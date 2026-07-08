@@ -1,0 +1,30 @@
+# ─────────────────────────────────────────────────────────────────────
+# .gitignore — repo personale di appunti/guide (memories)
+# ─────────────────────────────────────────────────────────────────────
+
+# ── Graphify — grafo della conoscenza ─────────────────────────────────
+# Scelta: repo PUBBLICO personale → IGNORIAMO graphify-out/ (rigenerabile
+# via `graphify .` / hook AST; pesa; cache/ contiene output LLM che non
+# vogliamo esporre). Per un setup TEAM togli queste 2 righe e committa
+# graph.json/report/manifest (vedi ai-tools/graphify-guida.md §4.7).
+# Tieni comunque .claudeignore per la prompt cache di Claude Code.
+graphify-out/
+graph.json
+
+# ── Secreti / credenziali (MAI committare) ────────────────────────────
+# .env contiene password/chiavi reali; .env.example (placeholder) VA committato.
+.env
+.env.*
+!.env.example
+
+# ── Claude Code ───────────────────────────────────────────────────────
+# settings.local.json = permessi locali/personali → ignora.
+# settings.json (condiviso) e .claude/skills/ vanno committati.
+.claude/settings.local.json
+
+# ── OS / editor ───────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

@@ -1,0 +1,75 @@
+# =============================================================================
+# gbrain backend — Postgres + pgvector (Opzione B)
+# =============================================================================
+# Porta HOST 5433 -> container 5432. Lascia libera la 5432 per un ALTRO database
+# (es. quello della didattica). gbrain punta a localhost:5433 (vedi ~/.gbrain/config.json).
+#
+# Volume ESTERNO gbrain-pgdata: riusato (contiene già il brain migrato da pglite).
+# NON viene ricreato/azzerato da compose.
+#
+# Password: letta da .env (GBRAIN_PG_PASSWORD). Il volume è già inizializzato con
+# quella password, quindi DEVE essere la stessa (su volume non vuoto POSTGRES_PASSWORD
+# viene ignorato da postgres, ma la URL di connessione deve combaciare).
+#
+# Comandi (dalla cartella che contiene questo file):
+#   docker compose up -d            avvia
+#   docker compose ps               stato
+#   docker compose logs -f gbrain-pg   log
+#   docker compose down             stop + rimuovi container (volume preservato)
+#   docker compose down -v          ATTENZIONE: cancella anche il volume (dati persi!)
+# Ispezione DB:
+#   docker compose exec gbrain-pg psql -U gbrain -d gbrain
+# =============================================================================
+
+name: gbrain-backend-db          # nome progetto compose (container/rete prefissati qui,
+                                 # indipendente dal nome cartella). container_name e volume
+                                 # sono pinati sotto, quindi questo rename è trasparente al DB.
+
+services:
+  gbrain-pg:
+    image: pgvector/pgvector:pg17
+    container_name: gbrain-pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: gbrain
+      POSTGRES_USER: gbrain
+      POSTGRES_PASSWORD: ${GBRAIN_PG_PASSWORD}
+    ports:
+      - "5433:5432"          # host 5433 -> container 5432. Cambia qui se vuoi un'altra porta.
+    volumes:
+      - gbrain-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gbrain -d gbrain"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------------------------------------
+  # (OPZIONALE) Secondo Postgres per la DIDATTICA, sulla porta standard 5432.
+  # Decommenta tutto il blocco + la voce in `volumes:` per attivarlo.
+  # Volume separato didattica-pgdata (vuoto, creato al primo up).
+  # ---------------------------------------------------------------------------
+  # didattica-db:
+  #   image: postgres:17
+  #   container_name: didattica-db
+  #   restart: unless-stopped
+  #   environment:
+  #     POSTGRES_DB: didattica
+  #     POSTGRES_USER: didattica
+  #     POSTGRES_PASSWORD: ${DIDATTICA_PG_PASSWORD}
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - didattica-pgdata:/var/lib/postgresql/data
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U didattica -d didattica"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+
+volumes:
+  gbrain-pgdata:
+    external: true            # riusa il volume esistente (brain già migrato)
+    name: gbrain-pgdata
+  # didattica-pgdata:         # decommenta con il service didattica-db
+  #   external: false          # compose lo crea al primo up

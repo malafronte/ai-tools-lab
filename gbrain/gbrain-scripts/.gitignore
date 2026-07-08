@@ -1,0 +1,11 @@
+# ── Secrets ───────────────────────────────────────────────────────────────
+# .env contiene la password reale del DB (GBRAIN_PG_PASSWORD). NON committarlo.
+# Il template .env.example (password placeholder/falsa) VA versionato, così chi
+# clona il repo sa quali variabili servono senza esporre segreti.
+.env
+
+# ── Artefatti locali di gbrain ────────────────────────────────────────────
+# `gbrain report --type <t> --content ...` scrive un .md in <CWD>/reports/<t>/<ts>.md.
+# Se lanci report da questa cartella, ignora i file generati (de-commenta se vuoi
+# versionarli).
+/reports/

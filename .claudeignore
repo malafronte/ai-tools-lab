@@ -1,0 +1,12 @@
+# .claudeignore — file esclusi da Claude Code (non letti/indicizzati,
+# e non considerati per la prompt cache).
+#
+# graphify scrive graph.json/graphify-out/ nel workspace a ogni estrazione:
+# se non ignorati qui, invalidano la prompt cache di Claude Code → re-upload
+# completo (tariffe cache-write) al turno successivo.
+#
+# Questo file è INDIPENDENTE da .gitignore: puoi committare il grafo in git
+# e comunque escluderlo dalla cache di Claude Code.
+# Riferimento: ai-tools/graphify-guida.md §4.7
+graph.json
+graphify-out/
