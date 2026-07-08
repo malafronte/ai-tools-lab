@@ -286,6 +286,26 @@ In ogni caso **crea sempre `.claudeignore`** con `graph.json` + `graphify-out/`:
 
 **Cambiare idea in futuro** è indolore: togli le due righe da `.gitignore`, lancia `graphify .` (o `/graphify`), `git add graphify-out/`, commit. `manifest.json` è portatile, quindi il primo checkout altrui non forza un rebuild.
 
+**Nota multi-agente: Opencode, Pi e gli altri NON leggono `.claudeignore`.** `.claudeignore` è una **convenzione esclusiva di Claude Code** — Opencode, Pi, Cursor, ecc. lo ignorano (non dà errore, ma non ha alcun effetto). Il **livello universale** che *tutti* gli agent rispettano per il context gathering / file discovery è **`.gitignore`**: con `graphify-out/` già lì dentro, sei coperto su ogni agente senza file aggiuntivi. `.claudeignore` resta un'**estensione Claude-Code-only**, che serve solo per il suo problema specifico di invalidazione della prompt cache sulle scritture del workspace.
+
+Meccanismi di ignore per agente (verificato sulle rispettive doc):
+
+| Agente | Legge `.claudeignore`? | Meccanismo ignore proprio |
+|---|---|---|
+| **Claude Code** | ✅ (suo) | `.claudeignore` — necessario per la prompt cache |
+| **Opencode** | ❌ | `watcher.ignore` in `opencode.json` + `.gitignore` per il file discovery |
+| **Pi (pi.dev)** | ❌ | solo `.gitignore` (agente minimale, nessun file ignore dedicato) |
+| **Cursor** | ❌ | `.cursorignore` / `.cursorindexignore` |
+| **GitHub Copilot** | ❌ | `.copilotignore` |
+| **Aider** | ❌ | `.aiderignore` (+ `.gitignore`) |
+| **Gemini CLI / Codex** | ❌ | `.gitignore` |
+
+> **In pratica:** per il normale uso (l'agente non deve leggere/indicizzare `graphify-out/`) **non serve nulla oltre a `.gitignore`** su nessun agente. Solo se volessi escludere dei path anche dal **file-watcher** di Opencode (non dal context gathering), aggiungi a `opencode.json`:
+> ```json
+> { "watcher": { "ignore": ["graphify-out/**"] } }
+> ```
+> Pi non ha né hook né file ignore dedicati (graphify gli installa **solo la skill**, vedi §4.1/§4.5): per lui `.gitignore` è l'unica leva, ed è sufficiente.
+
 ---
 
 ## 5. Utilizzo standalone (CLI)
