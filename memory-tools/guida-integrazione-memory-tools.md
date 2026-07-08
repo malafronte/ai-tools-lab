@@ -1,12 +1,13 @@
-# Guida operativa: integrazione di mem0, hindsight, llm_wiki e coesistenza con gbrain
+# Guida operativa: integrazione di mem0, hindsight, llm_wiki, TencentDB e coesistenza con gbrain
 
-Documento companion di `confronto-memory-tools.md`. Cinque focus operativi:
+Documento companion di `confronto-memory-tools.md`. Sei focus operativi:
 
 1. **mem0 vs hindsight** — come si integra e si usa in Claude Code e OpenCode (sono quasi alla pari come prestazioni).
 2. **llm_wiki** — installazione passo passo su Windows.
 3. **Coesistenza di gbrain con mem0/hindsight.**
 4. **Costi di hindsight** — stima mensile e configurazione consigliata (sez. 4).
 5. **Costi di gbrain e confronto con hindsight** (sez. 5).
+6. **TencentDB Agent Memory** — analisi e (mancata) integrazione in CC/OpenCode, uso combinato con gbrain + graphify (sez. 6).
 
 Setup di riferimento: **Windows 11**, shell Git Bash, due sottoscrizioni LLM entrambe OpenAI-compatible:
 
@@ -629,7 +630,155 @@ Le fasi LLM del dream (synthesize, patterns, consolidate) usano i **tier** di gb
 
 ---
 
-## 6. Riepilogo esecutivo
+## 6. TencentDB Agent Memory — analisi e integrazione (con gbrain + graphify)
+
+> Analisi completa in `confronto-memory-tools.md` §3.10. Qui: il *come* (o il
+> *non come*) si integra nel tuo stack, e l'uso combinato con gbrain/graphify.
+> Verifica luglio 2026 su repo + README + `package.json` + `openclaw.plugin.json`
+> + `SKILL.md`.
+
+### 6.1 Cos'è, in una riga
+
+Memoria per agenti a due pilastri: **(a) memoria simbolica a breve termine**
+(comprime i log del task in una canvas Mermaid + offload su file, −33/−61%
+token) + **(b) memoria a strati a lungo termine** (piramide L0 Conversation →
+L1 Atom → L2 Scenario → L3 Persona, drill-down lossless, white-box Markdown).
+TypeScript, MIT, storage locale SQLite + sqlite-vec, backing Tencent. v1.0.0
+(giugno 2026), 7.46k ⭐.
+
+### 6.2 Il punto critico — NON si integra in OpenCode/Claude Code
+
+A differenza di hindsight (plugin CC/OpenCode con hook) e mem0 (MCP cloud che
+vale per qualunque client), **TencentDB gira solo dentro OpenClaw (plugin
+nativo) o Hermes (Gateway)**. Non esiste:
+
+- ❌ plugin OpenCode o Claude Code,
+- ❌ server MCP,
+- ❌ hook di auto-capture per CC/OpenCode.
+
+Il `SKILL.md` nel repo è uno skill *per ambiente OpenClaw* (in cinese,
+`openclaw-memory-tencentdb-setup`), **non** uno skill Claude Code. Quindi per il
+tuo stack (OpenCode + Claude Code) **non è drop-in**: l'unica via è l'escape
+hatch del Gateway HTTP (6.3).
+
+### 6.3 Escape hatch — Hermes Gateway via HTTP (non supportato, alto attrito)
+
+Il **Hermes Gateway** (`docker/opensource/Dockerfile.hermes`) espone un'API HTTP
+su **:8420** con endpoint `GET /health`, `POST /capture`, `POST /search`,
+`POST /recall`. È disaccoppiato dal core Hermes (`TdaiCore + HostAdapter`), per
+cui in linea di principio puoi far girare solo il Gateway e chiamarlo da
+CC/OpenCode:
+
+```bash
+# build + run del solo gateway
+cd docker/opensource
+docker build -f Dockerfile.hermes -t hermes-memory .
+docker run -d -p 8420:8420 \
+  -e TDAI_LLM_API_KEY="sk-y..." \
+  -e TDAI_LLM_BASE_URL="https://opencode.ai/zen/go/v1" \   # OpenAI-compat
+  -e TDAI_LLM_MODEL="deepseek-v4-flash" \
+  -v hermes_data:/opt/data hermes-memory
+curl http://localhost:8420/health     # {"status":"ok"}
+```
+
+Poi da Claude Code/OpenCode chiameresti a mano (via `bash`/curl) `/capture` e
+`/recall`. **Ma**:
+
+- ❌ **niente auto-capture**: devi innescare tu ogni capture/recall (nessun hook
+  come hindsight), o costruirti un hook CC `/Stop` → curl `/capture` a mano.
+- ❌ integrazione **non documentata né supportata** (il path ufficiale è
+  OpenClaw/Hermes); aggiornamenti possono rompere il contratto HTTP.
+- ⚠️ Sicurezza Gateway: opt-in `TDAI_GATEWAY_API_KEY` (Bearer) + CORS; di
+  default è localhost aperto.
+
+**Verdetto 6.3:** fattibile come esperimento, ma se vuoi memoria trasparente in
+CC/OpenCode hindsight lo fa nativamente con un comando. TencentDB via Gateway
+HTTP è reinventare la ruota senza auto-capture.
+
+### 6.4 Embedding — remoto di default, Ollama locale per il 100% locale
+
+Come mem0/llm_wiki, l'embedding di default è un'**API OpenAI-compat remota**
+(`embedding.*`). Per il 100% locale punta `embedding.baseUrl` su Ollama (come
+già fai per gbrain/llm_wiki con `embeddinggemma`):
+
+```jsonc
+"embedding": {
+  "enabled": true,
+  "provider": "openai",
+  "baseUrl": "http://localhost:11434/v1",
+  "apiKey": "ollama",
+  "model": "embeddinggemma",
+  "sendDimensions": false   // embeddinggemma/BGE-M3 non supportano dimensions custom
+}
+```
+
+`sendDimensions: false` è obbligatorio per i modelli senza Matryoshka (altrimenti
+HTTP 400 `does not support matryoshka representation`). BM25 tokenizer default
+`zh` (jieba): per italiano imposta `bm25.language: "en"` o affida il recall
+all'hybrid.
+
+### 6.5 Uso combinato con gbrain + graphify (la domanda esplicita)
+
+I tre hanno **ruoli non sovrapponibili** — è una combinazione *per ruoli*, non
+una concorrenza:
+
+| Tool | Strato / ruolo | Cosa gestisce |
+|---|---|---|
+| **graphify** | Costruzione del grafo (input → KG) | Codice/doc → knowledge graph (god nodes, community detection, query/path) |
+| **gbrain** | Knowledge base + sintesi (long-term) | Pagine Markdown, `think` (synthesis + gap analysis), dream cycle, schema packs |
+| **TencentDB** | Memoria *live* del task + persona | Compressione contesto corrente (Mermaid offload) + profilo utente L0→L3 |
+
+In pratica:
+
+- **graphify** costruisce il grafo della *codebase/del materiale* (struttura
+  statica, "cosa c'è nel progetto").
+- **gbrain** lo cura, lo interroga, lo sintetizza e lo mantiene coerente di
+  notte (`think`, dream cycle). È il *cervello* che risponde a domande e
+  segnala gap/contraddizioni.
+- **TencentDB** gestisce ciò che né graphify né gbrain fanno bene: il
+  **contesto del task in corso** (offload Mermaid per non intasare la finestra)
+  e **chi sei tu** (persona L3: preferenze, voce, obiettivi ricorrenti).
+
+**Tre store, tre ruoli** — come lo scenario "tre strati" della sez. 3.5 del
+confronto. Attenzione ai tre vincoli noti: (1) un solo auto-capture (qui
+TencentDB *non* ha auto-capture in CC/OpenCode, quindi il punto è moot finché
+stai su quel stack); (2) tre costi di estrazione LLM cumulativi; (3)
+ridondanza — `extract_facts` (gbrain) + L1 Atom (TencentDB) catturano entrambi
+fatti atomici dalla conversazione → decidi una fonte di verità per categoria.
+
+**Il limite operativo resta il lock-in (6.2):** la combinazione "gbrain +
+graphify + TencentDB" ha senso *se adotti OpenClaw o Hermes come host per
+almeno una parte dei tuoi agenti*. Finché resti su OpenCode + Claude Code,
+TencentDB non entra in modo naturale: la sua nicchia (compressione del
+contesto + persona) resta scoperta o va coperta a mano.
+
+### 6.6 Costo (simile agli altri: LLM di estrazione)
+
+- TencentDB stesso: **$0** (MIT, self-host, SQLite locale).
+- Embedding: **$0** se su Ollama locale; altrimenti l'endpoint remoto.
+- **LLM di estrazione** (L1/L2/L3 + persona): la voce reale, come
+  hindsight/mem0. Estrae ogni N turni (default 5) + persona ogni 50 memorie. Su
+  DeepSeek diretto il costo è paragonabile a hindsight-basso (~$0.5–2/mese per
+  uso singolo), ma **non usare l'endpoint Opencode Go** (stesso problema di
+  throttle sui burst del §4.2 hindsight): usa DeepSeek diretto via `TDAI_LLM_*`.
+- `recall`: **$0** (BM25 + vector + rerank locali).
+
+### 6.7 Verdetto integrazione
+
+- **Da osservare, non da adottare ora.** Architettura la più interessante del
+  lotto (Mermaid offload + layering L0→L3, token-reduction record), ma
+  **inutilizzabile nel tuo stack** senza migrare almeno qualche agente su
+  OpenClaw/Hermes.
+- **Se in futuro adotti OpenClaw/Hermes**: TencentDB diventa candidato primario
+  per *memoria live del task + persona*, affiancando (non sostituendo) gbrain
+  (sintesi) e graphify (grafo). Tre ruoli puliti.
+- **Se resti su OpenCode/Claude Code**: la sua nicchia resta scoperta; hindsight
+  copre già la memoria trasparente. Tieni TencentDB in watchlist per la
+  *portable memory* (roadmap) che rimuoverebbe il lock-in.
+
+---
+
+## 7. Riepilogo esecutivo
 
 | Focus | Raccomandazione operativa |
 |---|---|
@@ -640,6 +789,7 @@ Le fasi LLM del dream (synthesize, patterns, consolidate) usano i **tier** di gb
 | **Vincitore "memoria trasparente"** | **hindsight** (plugin, 100% locale, provider nativi). |
 | **Vincitore "fatti espliciti cloud"** | **mem0** (MCP cloud, benchmark top). |
 | **llm_wiki (didattica)** | MSI v0.4.23, provider Custom Opencode Go, import cartella appunti, apri in Obsidian. |
+| **TencentDB Agent Memory** | ❌ **non drop-in** nel tuo stack (host OpenClaw/Hermes; niente plugin/MCP per CC/OpenCode). Escape hatch: Hermes Gateway HTTP :8420, no auto-capture. Embedding remoto di default (Ollama locale per il 100%). Combinabile con gbrain+graphify **per ruoli** (memoria live del task + persona) solo se adotti OpenClaw/Hermes. Vedi sez. 6. |
 | **Coesistenza gbrain** | Sì come processi separati; un solo auto-capture, gbrain in un solo client, mem0 in cloud per evitare collisione porta 8888. |
 
 ---
@@ -656,6 +806,8 @@ Le fasi LLM del dream (synthesize, patterns, consolidate) usano i **tier** di gb
 
 **gbrain:** brain locale verificato via `get_brain_identity` (PGLite v0.42.56.0).
 
+**TencentDB Agent Memory (sez. 6):** github.com/TencentCloud/TencentDB-Agent-Memory (README, `package.json`, `openclaw.plugin.json`, `SKILL.md`, `docker/opensource/Dockerfile.hermes`) · npm `@tencentdb-agent-memory/memory-tencentdb` (v1.0.0, MIT) · API GitHub per metadati repo (7.46k ⭐, creato 2026-04-07, v1.0.0 2026-06-11).
+
 ---
 
 ## Da fare (se vuoi)
@@ -663,3 +815,4 @@ Le fasi LLM del dream (synthesize, patterns, consolidate) usano i **tier** di gb
 - **Applicare le 2 correzioni** di sez. 0 a `confronto-memory-tools.md` (hindsight wrapper non è proxy HTTP; mem0 MCP solo cloud). Posso farlo io: dimmi "applica le correzioni".
 - **Prova mem0 cloud MCP** in Claude Code (5 min): `mem0 init --agent` poi `claude mcp add --transport http mem0-mcp https://mcp.mem0.ai/mcp`.
 - **Prova hindsight** in pip bare-metal (10 min) + plugin OpenCode per l'auto-capture.
+- **TencentDB Agent Memory** — solo se vuoi sperimentare: l'escape hatch Gateway HTTP (sez. 6.3) è alto attrito e non supportato. Più realistico: tienilo in watchlist e riprendilo in considerazione se (a) la *portable memory* della roadmap viene spedita, o (b) adotti OpenClaw/Hermes come host per qualche agente. Per ora hindsight copre già la memoria trasparente su CC/OpenCode.

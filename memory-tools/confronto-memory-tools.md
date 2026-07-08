@@ -1,14 +1,14 @@
-# Confronto memory/knowledge tool per agenti AI (10 tool)
+# Confronto memory/knowledge tool per agenti AI (11 tool)
 
 Analisi per uso duplice: (1) knowledge base didattica (insegnamento di
 informatica alle superiori) e (2) memoria smart per agenti AI nello
 sviluppo di progetti complessi con molte iterazioni e sessioni diverse.
 
-Tutti i 10 tool sono analizzati **allo stesso livello di dettaglio**.
+Tutti gli 11 tool sono analizzati **allo stesso livello di dettaglio**.
 
 Tool analizzati: **mem0**, **Graphiti**, **supermemory**, **Cognee**,
 **gbrain**, **Letta** (MemGPT), **hindsight**, **llm_wiki**,
-**claude-obsidian**, **OB1**.
+**claude-obsidian**, **TencentDB Agent Memory**, **OB1**.
 
 > **Avvertenza metodologica.** I benchmark citati provengono da fonti
 > eterogenee (self-reported, indipendenti, proprietarie) e **non sono
@@ -33,9 +33,19 @@ Ordinati per numero di star.
 | **hindsight** | 18k | MIT | **Sì nativo** | **Sì nativo** | Sì (Docker/pg0) | Biomimetic memory |
 | **llm_wiki** | 13.8k | GPL v3 | Sì (Custom) | Sì (Custom) | Sì (desktop) | Desktop wiki builder |
 | **claude-obsidian** | 8.9k | MIT | Indiretto | Indiretto | Sì (markdown) | Obsidian + skills |
+| **TencentDB Agent Memory** | 7.46k | MIT | ❌ (OpenClaw/Hermes)² | ❌ (OpenClaw/Hermes)² | Parziale³ | Layered + symbolic memory |
 | **OB1** | 4.1k | FSL-1.1¹ | Indiretto | Indiretto | No (Supabase) | Infrastructure layer |
 
 ¹ FSL-1.1-MIT: source-available, non OSI-approved. Diventa MIT 2 anni dopo il rilascio.
+
+² **Nessun plugin/MCP per OpenCode o Claude Code**: il tool gira nativamente
+solo dentro **OpenClaw** (plugin) o **Hermes** (Gateway). L'LLM di estrazione è
+OpenAI-compat (`llm.*`), quindi Opencode Go/Zai sarebbero *configurabili* come
+LLM — ma non c'è modo di usarli come host agente. Vedi sez. 3.10 e
+`guida-integrazione-memory-tools.md` sez. 6.
+
+³ Storage locale (SQLite + sqlite-vec, zero-config), ma embedding **remoto** di
+default (API OpenAI-compat). Puntabile su Ollama locale per il 100% locale.
 
 ---
 
@@ -60,6 +70,7 @@ Ordinati per numero di star.
 | **gbrain** | Configurato | Non doc. | Già installato con DeepSeek via Opencode Go |
 | **supermemory** | Sì (self-host) | Sì (self-host) | `OPENAI_BASE_URL` in self-hosted |
 | **llm_wiki** | Sì (Custom) | Sì (Custom) | Provider Custom nelle settings |
+| **TencentDB Agent Memory** | ❌ (host OpenClaw/Hermes) | ❌ (host OpenClaw/Hermes) | LLM OpenAI-compat via `llm.*`; niente plugin CC/OpenCode; embedding remoto default |
 | **OB1** | Indiretto | Indiretto | Via AI Gateway (OpenRouter) |
 | **claude-obsidian** | Indiretto | Indiretto | Usa l'LLM del client host |
 
@@ -523,7 +534,106 @@ v1.9.2, 212 commit.
 
 ---
 
-### 3.10 OB1 (NateBJones-Projects/OB1) — 4.1k ⭐, FSL-1.1-MIT
+### 3.10 TencentDB Agent Memory (TencentCloud/TencentDB-Agent-Memory) — 7.46k ⭐, MIT
+
+**Progetto ufficiale Tencent** (org `TencentCloud`), nato aprile 2026, **v1.0.0**
+(giugno 2026), npm `@tencentdb-agent-memory/memory-tencentdb`. TypeScript (ESM,
+Node ≥ 22.16). Architettura **a due pilastri**: *memoria simbolica* a breve
+termine (compressione del contesto via canvas Mermaid) + *memoria a strati* a
+lungo termine (piramide L0→L1→L2→L3). Pubblicizzato come "memoria lunga 100%
+locale, zero dipendenze da API esterne".
+
+**Architettura — la vera novità del panorama:**
+
+- **Memoria simbolica a breve termine (Symbolic Memory / Context Offload).**
+  Nei task lunghi il consumatore di token n.1 sono i log verbosi dei tool
+  (risultati di search, codice, stacktrace). TencentDB fa *context offloading*:
+  scarica i log completi su file (`refs/*.md`) e lascia in contesto solo una
+  **canvas Mermaid** ad alta densità (lo stato del task come grafo di simboli).
+  L'agente ragiona sul grafo; per un dettaglio recupera il testo raw via
+  `node_id`. → taglio token fino al −61% (vedi benchmark). **Nessun altro tool
+  della lista fa offload-to-Mermaid del contesto corrente.**
+
+- **Memoria a strati a lungo termine (piramide semantica L0→L3).**
+  - **L0 Conversation** — dialogo raw
+  - **L1 Atom** — fatti atomici estratti (con dedup vettoriale + conflict
+    detection)
+  - **L2 Scenario** — blocchi di scena aggregati (Markdown)
+  - **L3 Persona** — profilo utente (preferenze, voce, obiettivi), rigenerato
+    ogni N memorie (default 50)
+  Gli strati alti portano *struttura/giudizio*, quelli bassi *evidenza/precisione*.
+  **Recupero lossless**: percorso deterministico Persona → Scenario → Atom →
+  Conversation, niente compressione irreversibile.
+
+- **Storage eterogeneo + white-box.** Strati bassi (fatti/log) su database
+  (**SQLite + `sqlite-vec`** di default, zero-config; **TCVDB** = Tencent Cloud
+  Vector DB come backend cloud opzionale, con script di migrazione). Strati alti
+  (persona, scene, canvas) come **file Markdown ispezionabili**. Tutto sotto
+  `~/.openclaw/memory-tdai/`. → il debug è una passeggiata su file leggibili, non
+  un "probe di un DB opaco".
+
+- **Recall ibrido**: BM25 (jieba per cinese / tokenizer `en`) + vettoriale +
+  fusione **RRF**. Strategia `keyword` / `embedding` / `hybrid`.
+
+- **Pipeline automatica**: cattura conversazione, estrazione L1 ogni N turni
+  (default 5), warm-up che raddoppia (1→2→4), persona ogni N memorie (default
+  50), idle-timeout e intervalli minimi configurabili.
+
+**Benchmark (self-reported, misurati con OpenClaw come host — NON recall-accuracy):**
+
+| Benchmark | OpenClaw baseline | Con plugin | Δ relativo pass-rate | Token |
+|---|---|---|---|---|
+| WideSearch | 33% | 50% | **+51.52%** | **−61.38%** |
+| SWE-bench | 58.4% | 64.2% | +9.93% | −33.09% |
+| AA-LCR | 44.0% | 47.5% | +7.95% | −30.98% |
+| PersonaMem (lungo termine) | 48% | **76%** | +59% | — |
+
+> ⚠️ **NON confrontabili** con i LongMemEval/LoCoMo/BEAM degli altri tool. Qui si
+> misura *successo del task dell'agente + riduzione token su sessioni
+> long-horizon* (SWE-bench = 50 task consecutivi per simulare l'accumulo di
+> contesto reale), non accuratezza di recall su QA. Ed è tutto misurato **con
+> OpenClaw come host** (il plugin migliora la baseline di OpenClaw). Vedi sez. 9.
+
+**Pregi:**
+- **Symbolic memory / Mermaid offload è un differenziatore reale e unico.**
+  Nessun tool concorrente comprime il contesto *corrente* del task in un grafo
+  di simboli — gli altri (mem0, hindsight, gbrain) estraggono memoria lunga ma
+  non riducono i token del task in corso. Per task lunghi/SWE-bench è la storia
+  più forte del lotto (−33% token su SWE-bench, −61% su WideSearch).
+- **Piramide L0→L3 con drill-down lossless** elegante: persona/scene come
+  Markdown bianco, evidenza preservata. Il "white-box debuggability" è un
+  vantaggio concreto vs i vector-store black-box di mem0/hindsight.
+- **100% locale sullo storage** (SQLite + sqlite-vec, zero-config); backend cloud
+  (TCVDB) opzionale per scala.
+- **Backing Tencent**: longevità e risorse aziendali dietro il progetto; crescita
+  0→7.46k ⭐ in 3 mesi.
+
+**Limiti (critici per il tuo profilo):**
+- **🔒 Host lock-in — il dealbreaker.** Funziona nativamente solo dentro
+  **OpenClaw** (plugin, ≥ 2026.3.13) o **Hermes** (Gateway NousResearch).
+  **Nessun plugin, nessun MCP, nessun hook per OpenCode o Claude Code.** Lo
+  `SKILL.md` in repo è uno skill *in contesto OpenClaw* (cinese,
+  `openclaw-memory-tencentdb-setup`), non uno skill Claude Code. L'unica via per
+  usarlo da CC/OpenCode è chiamare a mano gli endpoint HTTP del **Hermes
+  Gateway** (:8420, `/capture` `/search` `/recall`) — niente auto-capture, devi
+  costruirti i ganci tu. È un'integrazione *non supportata*. hindsight, al
+  confronto, ha plugin ufficiali CC/OpenCode con hook automatici.
+- **Embedding remoto di default** (API OpenAI-compat) — stesso problema di
+  mem0/llm_wiki, e a differenza di hindsight (BGE locale) e gbrain (embeddinggemma
+  locale). Raggiungibile 100% locale solo puntando `embedding.baseUrl` su Ollama
+  locale.
+- **Tokenizer BM25 default `zh` (jieba).** Per contenuto italiano (i tuoi
+  appunti) passa a `en` o affida il recall all'embedding/hybrid.
+- **Progetto giovane** (3 mesi, v1.0.0, 263 issue aperte). Stabilità da
+  verificare. Le feature più interessanti per te — *portable memory*
+  (cross-agent/device), *skill generation*, *dashboard* — sono **roadmap, non
+  ancora spedite**. La "portable memory" risolverebbe proprio il lock-in sopra.
+- **Nessuna import di documenti**: è memoria *conversazionale*, non un ingestor
+  di PDF/DOCX. Per la KB didattica non serve a nulla (vs llm_wiki/Cognee).
+
+---
+
+### 3.11 OB1 (NateBJones-Projects/OB1) — 4.1k ⭐, FSL-1.1-MIT
 
 **Creato da Nate B. Jones.** Infrastructure layer per il pensiero: un
 database, un AI gateway, un canale di chat per qualsiasi AI.
@@ -578,6 +688,7 @@ Insegni informatica alle superiori. Hai bisogno di:
 | **hindsight** | Via API | No | No | API/CLI | Mental models | No |
 | **llm_wiki** | **PDF, DOCX, PPTX, XLSX, img** | **Sì (sigma.js)** | **Sì (Louvain)** | **Desktop (Tauri)** | No | **Sì (nativo)** |
 | **claude-obsidian** | Markdown | Sì (Obsidian) | No | Obsidian | No | **Sì (nativo)** |
+| **TencentDB Agent Memory** | No (solo conversazione) | Mermaid (task canvas) | No | Markdown (no GUI) | Persona L3 | No |
 | **OB1** | Via recipe | No | No | Dashboard web | No | No |
 
 **Verdetto knowledge base didattica:**
@@ -592,6 +703,10 @@ Insegni informatica alle superiori. Hai bisogno di:
 3. **claude-obsidian** — ottimo se usi già Obsidian. Methodology modes
    (Zettelkasten per note atomiche), tutto in markdown, zero lock-in.
    Richiede Claude Code.
+4. **TencentDB Agent Memory** — *non adatto* alla KB didattica: è memoria
+   **conversazionale** (L0→L3), non un ingestor di documenti. Il suo Mermaid
+   canvas comprime il contesto del *task in corso*, non struttura materiale
+   didattico. Inoltre non importa PDF/DOCX.
 
 ---
 
@@ -616,10 +731,12 @@ Hai bisogno di:
 | **supermemory** | 81.6 (self)² | MCP cloud / plugin | No | Auto-forgetting | Self-host (no MCP) | Self-host |
 | **llm_wiki** | N/D | MCP (base) | No | No | Sì (desktop) | Custom |
 | **claude-obsidian** | N/D | Nativo CC | No | No | Sì (markdown) | Indiretto |
+| **TencentDB Agent Memory** | N/D³ | ❌ (solo OpenClaw/Hermes) | No (Gateway HTTP) | Persona L3 + drill-down | Sì (SQLite) | ❌ (host lock-in) |
 | **OB1** | N/D | Shared MCP | No | No | No (Supabase) | Indiretto |
 
 ¹ hindsight 94.6% su LongMemEval**S** (variante diversa), validato indipendentemente da Virginia Tech.
 ² supermemory 81.6% su LongMemEval, self-reported.
+³ TencentDB usa benchmark **diversi** (WideSearch / SWE-bench / AA-LCR / PersonaMem) — misura *token reduction + task pass-rate su sessioni long-horizon*, NON recall-accuracy su LongMemEval. Non confrontabile. Vedi sez. 3.10 e 9.
 
 **Verdetto memoria coding agent:**
 
@@ -657,6 +774,15 @@ Hai bisogno di:
 design che cambiano nel tempo (architecture A → architecture B), il
 bi-temporal tracking di Graphiti è insuperabile. Sai non solo cosa è
 vero ora, ma quando è cambiato e perché.
+
+**Caso particolare — TencentDB Agent Memory**: architetturalmente il più
+innovativo del lotto (Mermaid offload del contesto + piramide L0→L3), con i
+risultati di *token reduction* più forti per task lunghi (−33% token su
+SWE-bench, −61% su WideSearch; +58% accuratezza PersonaMem). Ma è
+**inutilizzabile nel tuo stack** senza OpenClaw/Hermes come host: niente
+plugin/MCP per OpenCode/Claude Code. Da tenere d'occhio (la *portable memory*
+in roadmap rimuoverebbe il lock-in); da non adottare ora. Dettagli operativi
+in `guida-integrazione-memory-tools.md` sez. 6.
 
 ---
 
@@ -732,6 +858,13 @@ nessuna UI grafica, single-writer PGLite.
 - **Letta**: eccellente come piattaforma agent stateful, ma overkill
   per questi use case. Da considerare se in futuro vuoi agenti
   autonomi self-improving.
+- **TencentDB Agent Memory**: architettura la più interessante del lotto
+  (memoria simbolica Mermaid + layering L0→L3, token-reduction record su task
+  lunghi), ma **host lock-in** — gira solo in OpenClaw/Hermes, niente plugin/MCP
+  per OpenCode/Claude Code; embedding remoto di default. Da **osservare** (la
+  *portable memory* in roadmap rimuoverebbe il lock-in), **non da adottare ora**.
+  Se in futuro migrassi qualche agente su OpenClaw/Hermes, diventerebbe
+  candidato per *memoria live del task + persona* affiancando gbrain e graphify.
 
 ---
 
@@ -810,6 +943,7 @@ migrazione a Postgres Docker).
 | hindsight | 18k | https://github.com/vectorize-io/hindsight | https://hindsight.vectorize.io | MIT |
 | llm_wiki | 13.8k | https://github.com/nashsu/llm_wiki | README | GPL v3 |
 | claude-obsidian | 8.9k | https://github.com/AgriciDaniel/claude-obsidian | docs/ nel repo | MIT |
+| TencentDB Agent Memory | 7.46k | https://github.com/TencentCloud/TencentDB-Agent-Memory | README + openclaw.plugin.json | MIT |
 | OB1 | 4.1k | https://github.com/NateBJones-Projects/OB1 | docs/ nel repo | FSL-1.1-MIT |
 
 ### Benchmark reference
@@ -842,17 +976,24 @@ migrazione a Postgres Docker).
 - **Benchmark non confrontabili direttamente.** mem0 (94.8 LongMemEval),
   hindsight (94.6 LongMemEvalS — variante diversa), supermemory (81.6%
   self-reported), Cognee (BEAM 0.79 — benchmark diverso) usano dataset,
-  varianti e metodologie diverse. Sono indicativi, non definitivi.
+  varianti e metodologie diverse. Sono indicativi, non definitivi. **TencentDB
+  è il caso più estremo**: non misura recall-accuracy ma *token reduction +
+  task pass-rate* (WideSearch/SWE-bench/AA-LCR/PersonaMem) — un asse diverso e
+  argomentabilmente più rilevante per i coding agent, ma comunque **non
+  confrontabile** né con LongMemEval né con BEAM.
 
 - **Punteggi verificabili vs self-reported:**
   - **Verificabili** (dati pubblici, framework open-source): mem0
     (memory-benchmarks), hindsight (Agent Memory Benchmark / Virginia Tech),
     Cognee (BEAM)
   - **Self-reported** (metodo non riproducibile dalle docs pubbliche):
-    supermemory (81.6%)
+    supermemory (81.6%), **TencentDB** (WideSearch/SWE-bench/AA-LCR/PersonaMem
+    — misurati dal team Tencent con OpenClaw come host; nessun framework
+    esterno riproducibile pubblicato)
 
 - **Solo gbrain è testato personalmente nel tuo ambiente.** Gli altri
-  9 tool sono analizzati sulla base della documentazione pubblica.
+  10 tool (= 11 totali − gbrain) sono analizzati sulla base della
+  documentazione pubblica.
   Le raccomandazioni sono basate su feature dichiarate e benchmark
   pubblicati, non su test diretti (eccetto gbrain).
 
@@ -875,3 +1016,14 @@ migrazione a Postgres Docker).
   mem0 è **solo cloud** (`mcp.mem0.ai/mcp`) — il repo MCP self-hosted
   è archiviato; (3) llm_wiki **non** ha embedder locale di default
   (richiede endpoint `/v1/embeddings` separato).
+
+- **Nota TencentDB Agent Memory (aggiunta luglio 2026)**: (1) progetto
+  **giovane** (nato aprile 2026, v1.0.0 giugno 2026, 263 issue aperte) ma con
+  **backing Tencent** e crescita 0→7.46k ⭐ in 3 mesi — longevità probabile,
+  maturità da verificare; (2) **host lock-in strutturale** (solo OpenClaw/Hermes)
+  — non è una limitazione "da risolvere con config", ma l'assenza di plugin/MCP
+  per OpenCode/Claude Code; la *portable memory* in roadmap è l'unica uscita;
+  (3) benchmark su **asse diverso** (token/pass-rate, non recall) e
+  **self-reported** — vanno presi come indicazione di direzione, non come numero
+  da mettere a confronto con LongMemEval; (4) lo star-count in 3 mesi è alto:
+  possibile che includa Boost iniziale da comunità OpenClaw/Hermes.
