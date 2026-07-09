@@ -4,6 +4,14 @@ Analisi per uso duplice: (1) knowledge base didattica (insegnamento di
 informatica alle superiori) e (2) memoria smart per agenti AI nello
 sviluppo di progetti complessi con molte iterazioni e sessioni diverse.
 
+> **Leggere prima la sez. 0.** I due use case **non sono simmetrici**.
+> La distinzione che orienta le scelte non è "didattica vs coding" ma
+> l'**archetipo di agente** a cui la memoria serve: **coding agent
+> interattivo** (context window da tenere *scarica*, la memoria
+> auto-iniettata rischia di essere dannosa) vs **agente
+> autonomo/long-horizon** (OpenClaw, Hermes, "AI employees": la memoria
+> esterna è la tecnologia abilitante). Vedi sez. 0, 5, 6.
+
 Tutti gli 11 tool sono analizzati **allo stesso livello di dettaglio**.
 
 Tool analizzati: **mem0**, **Graphiti**, **supermemory**, **Cognee**,
@@ -15,6 +23,139 @@ Tool analizzati: **mem0**, **Graphiti**, **supermemory**, **Cognee**,
 > direttamente confrontabili** tra loro. Ogni sezione indica esplicitamente
 > la fonte e il tipo di validazione. Leggere la sezione 10 prima di
 > interpretare le tabelle.
+
+---
+
+## 0. La distinzione chiave: coding agent vs agente autonomo
+
+I due use case (KB didattica + memoria per agenti) non sono *simmetrici*
+rispetto alla context window. La distinzione che conta non è "didattica
+vs coding" ma l'**archetipo di agente** a cui la memoria serve — e i due
+archetipi hanno bisogni *opposti*. Tutte le raccomandazioni che seguono
+vanno lette attraverso questa lente.
+
+### 0.1 Archetipo A — Agente di coding interattivo (Claude Code, OpenCode, Cursor, Codex)
+
+Orizzonte breve/medio, **umano nel ciclo**, e soprattutto: la codebase +
+gli output dei tool (ricerche, diff, stacktrace) **già riempiono** la
+context window. Per questo archetipo il nemico numero uno è il **context
+rot**, ed è documentato alla fonte:
+
+> "as the number of tokens in the context window increases, the model's
+> ability to accurately recall information from that context decreases."
+> — Anthropic, *Effective context engineering for AI agents* (set. 2025)
+
+> "Most best practices are based on one constraint: Claude's context
+> window fills up fast, and performance degrades as it fills. […] During
+> long sessions, Claude's context window can fill with irrelevant
+> conversation, file contents, and commands. This can reduce performance
+> and sometimes distract Claude."
+> — Anthropic, *Best practices for Claude Code*
+
+Fondamento accademico: Liu et al. 2023, *Lost in the Middle*
+(arXiv 2307.03172) — *"performance is often highest when relevant
+information occurs at the beginning or end of the input context, and
+significantly degrades when models must access relevant information in the
+middle of long contexts, even for explicitly long-context models."*
+
+**Conseguenza per la memoria.** Per questo archetipo la memoria ideale
+*non* è un layer che **auto-inietta** ricordi nel prompt a ogni turno:
+questo aggiunge token e rumore → peggiora il context rot. Il pattern che
+Anthropic *endorsa* per Claude Code è ibrido:
+
+> "Claude Code is an agent that employs this hybrid model: CLAUDE.md
+> files are naively dropped into context up front, while primitives like
+> glob and grep allow it to navigate its environment and retrieve files
+> just-in-time, effectively bypassing the issues of stale indexing."
+> "This self-managed context window keeps the agent focused on relevant
+> subsets rather than drowning in exhaustive but potentially irrelevant
+> information." — Anthropic, *Effective context engineering*
+
+Cioè: (1) **contesto piccolo e curato** caricato up-front (CLAUDE.md /
+AGENTS.md — *"Keep it concise… Bloated CLAUDE.md files cause Claude to
+ignore your actual instructions!"*); (2) **retrieval on-demand** via tool
+(l'agente va a pescare solo quando serve); (3) **note scritte
+dall'agente** fuori contesto e *riportate selettivamente* — la cosiddetta
+*"agentic memory"* / *"structured note-taking… provides persistent memory
+with minimal overhead."*
+
+> "good context engineering means finding the smallest possible set of
+> high-signal tokens that maximize the likelihood of some desired
+> outcome." — Anthropic, *Effective context engineering*
+
+→ **Per un coding agent interattivo, una memoria che si auto-inietta a
+ogni turno è potenzialmente dannosa** (più rumore, più context rot); una
+memoria *on-demand e curata* — interrogata quando serve, popolata
+deliberatamente da utente o agente — è invece coerente con il pattern
+endorsement.
+
+### 0.2 Archetipo B — Agente autonomo / long-horizon / conversazionale (OpenClaw, Hermes, chatbot, "AI employees")
+
+Orizzonte **lungo** (ore o giorni), task aperti, umano spesso fuori dal
+ciclo, non sta tutto in una context window: deve ricordare interazioni
+passate, apprendere dai feedback, mantenere coerenza tra sessioni. Qui la
+memoria esterna è **la tecnologia abilitante**, non un optional:
+
+> "The core challenge of long-running agents is that they must work in
+> discrete sessions, and each new session begins with no memory of what
+> came before." — Anthropic, *Effective harnesses for long-running
+> agents* (nov. 2025)
+
+> "After context resets, the agent reads its own notes and continues
+> multi-hour training sequences or dungeon explorations. This coherence
+> across summarization steps enables long-horizon strategies that would
+> be impossible when keeping all the information in the LLM's context
+> window alone." — Anthropic, *Effective context engineering*
+
+È esattamente il caso d'uso che **Hindsight** dichiara come *ideale*
+(fonte primaria, README ufficiale del repo):
+
+> "Hindsight is built to support conversational AI agents as well as
+> agents that are intended to perform tasks autonomously. The ideal use
+> case for Hindsight are agents that require a blend of these features
+> such as AI employees that need to handle open-ended tasks, change
+> behavior based on user feedback, and learn to perform complex tasks to
+> automate work at a level that approximates a human work. Hindsight can
+> be used with simple AI workflows like those built with n8n and other
+> similar tools, but may be overkill for such applications."
+
+Coerentemente, Hindsight integra esplicitamente gli host di questo
+archetipo — **OpenClaw** e **Hermes Gateway** — nei propri blog ufficiali
+(*Adding memory to OpenClaw with Hindsight*, *OpenClaw shared memory*,
+*Hermes agent memory*, *Hermes native memory provider*). TencentDB Agent
+Memory (sez. 3.10) conferma la stessa mappa: gira nativamente solo in
+OpenClaw/Hermes.
+
+### 0.3 Cosa cambia nelle raccomandazioni
+
+| Archetipo / use case | Raccomandazione (luglio 2026) |
+|---|---|
+| **KB didattica** (archivio documentale) | non è "memoria di coding agent". Vincitori: **llm_wiki**, Cognee, claude-obsidian (sez. 4). |
+| **Memoria per coding agent *interattivo*** (Archetipo A) | Default: nessun memory layer auto-iniettato; CLAUDE.md/AGENTS.md piccolo + retrieval on-demand (git, grep, codebase). Per persistere pattern/convenzioni: **gbrain *on-demand e curato*** (pattern "agentic memory"), **non** auto-capture. hindsight/mem0 **non** più raccomandazione primaria qui. |
+| **Memoria per agente *autonomo/long-horizon/conversazionale*** (Archetipo B: OpenClaw, Hermes, chatbot, AI employee) | Qui **hindsight** (e mem0) tornano centrali. È la loro nicchia dichiarata e validata. |
+
+### 0.4 Onestà metodologica
+
+Anthropic **non** dice "la memoria è controproducente per i coding agent":
+dice che **conta il meccanismo**. L'auto-iniezione indiscriminata a ogni
+turno causa context rot; i pattern vincenti sono contesto piccolo+curato
+up-front + retrieval on-demand + note dell'agente riportate selettivamente.
+L'analisi applica quel principio alla scelta dei tool — non sostituisce
+un dogma ("memoria sempre") con l'altro ("memoria mai").
+
+Il caso **gbrain** è speciale proprio perché si presta a *entrambi* gli
+archetipi: come KB/wiki curata (didattica) e come memoria *on-demand* di
+pattern/convenzioni (coding), perché l'utente o l'agente la popola
+*deliberatamente* e la interroga *quando serve* (`think`, `search`,
+`volunteer_context` zero-LLM) — mai auto-iniettata a ogni turno. È il tool
+del lotto che più si avvicina al pattern "agentic memory" endorsement di
+Anthropic, pur restando interrogabile come knowledge base.
+
+**Fonti della sez. 0** (tutte verificate HTTP 200, citazioni verbatim):
+arXiv 2307.03172 · anthropic.com/engineering/effective-context-engineering-for-ai-agents ·
+anthropic.com/engineering/claude-code-best-practices ·
+anthropic.com/engineering/effective-harnesses-for-long-running-agents ·
+README ufficiale di hindsight (github.com/vectorize-io/hindsight).
 
 ---
 
@@ -393,6 +534,16 @@ release, maturity altissima (v0.16.8).
 Paper su arxiv (arxiv.org/abs/2512.12818). LongMemEvalS 94.6% validato
 indipendentemente (Virginia Tech).
 
+> **Posizionamento (verificato al README ufficiale).** Il caso d'uso
+> *ideale* dichiarato di hindsight è **agenti conversazionali + agenti
+> autonomi / "AI employees"**, non il coding agent interattivo (sez. 0.2).
+> È uno strumento eccellente per il suo archetipo (B); usarlo come
+> memoria *auto-iniettata a ogni turno* su un coding agent interattivo
+> (Archetipo A) significa applicarlo fuori dalla sua nicchia e peggiorare
+> il context rot. Le integrazioni OpenCode/Claude Code esistono, ma il
+> loro pattern di default (auto-recall a ogni turno) è proprio quello da
+> usare con cautela sull'Archetipo A.
+
 **Feature distintive:**
 - **Memoria biomimetica**: 3 tipi di memoria — Fatti del mondo,
   Esperienze dell'agente, Modelli mentali (riflessione su raw memories)
@@ -710,15 +861,26 @@ Insegni informatica alle superiori. Hai bisogno di:
 
 ---
 
-## 5. Confronto per use case 2: memoria coding agent
+## 5. Memoria per coding agent interattivo (Archetipo A)
 
-Sviluppi progetti complessi con molte iterazioni e sessioni diverse.
-Hai bisogno di:
-- Persistenza del contesto tra sessioni di sviluppo
-- Recall automatico di decisioni passate, pattern, bug fix
-- L'agente (opencode, Claude Code) deve poter leggere e scrivere
-  memoria senza attrito
-- Bassa latenza, zero configurazione per il coding
+> **Lettura obbligatoria: sez. 0.** Per un coding agent interattivo la
+> memoria *auto-iniettata a ogni turno* è proprio il pattern che il
+> context rot penalizza. La domanda non è "quale memory layer installo"
+> ma "serve davvero un memory layer, o mi basta CLAUDE.md/AGENTS.md +
+> retrieval on-demand?". Il **verdetto** qui sotto: per il coding
+> interattivo, hindsight **non** è la raccomandazione primaria.
+
+La tabella compara i tool che *potrebbero* entrare in questo ruolo, ma il
+fit va giudicato sul **meccanismo** (on-demand vs auto-iniezione), non sul
+benchmark di recall.
+
+Bisogni reali dell'Archetipo A (dopo la rielaborazione):
+- Persistenza *selettiva* di pattern/convenzioni/decisioni che hanno
+  funzionato — non "ricordare tutto"
+- Contesto che **resta scarico**: niente auto-iniezione a ogni turno
+- L'agente (opencode, Claude Code) deve poter **leggere e scrivere**
+  memoria *on-demand* quando serve, non dietro le quinte a ogni prompt
+- Bassa latenza, zero configurazione
 
 | Tool | LongMemEval | Integrazione (OpenCode/CC) | LLM wrapper drop-in | Temporal handling | Self-hosted | Opencode Go nativo |
 |---|---|---|---|---|---|---|
@@ -738,73 +900,121 @@ Hai bisogno di:
 ² supermemory 81.6% su LongMemEval, self-reported.
 ³ TencentDB usa benchmark **diversi** (WideSearch / SWE-bench / AA-LCR / PersonaMem) — misura *token reduction + task pass-rate su sessioni long-horizon*, NON recall-accuracy su LongMemEval. Non confrontabile. Vedi sez. 3.10 e 9.
 
-**Verdetto memoria coding agent:**
+**Verdetto memoria per coding agent interattivo:**
 
-> **Perché hindsight e non mem0, pur avendo mem0 il benchmark più alto?**
-> Il gap (mem0 94.8 vs hindsight 94.6 su variante diversa) è rumore
-> metodologico (LongMemEval vs LongMemEval**S**). Per il tuo profilo
-> (singolo PC Windows, privacy, memoria trasparente, provider Opencode
-> Go/Zai) hindsight vince su: auto-capture via plugin, 100% locale,
-> provider nativi lato server, niente embedder separato. mem0 resta la
-> scelta per il cloud e i fatti espliciti.
+> **Perché hindsight non è la scelta qui.** Il suo punto di forza —
+> l'auto-capture (recall a ogni `UserPromptSubmit`, retain a ogni `Stop`)
+> — è esattamente il pattern che il context rot penalizza sull'Archetipo
+> A: più memoria auto-iniettata a ogni turno = più rumore nel contesto
+> che la codebase già satura. hindsight resta uno strumento eccellente,
+> ma per il suo archetipo (B); qui è fuori nicchia.
 
-1. **hindsight** — raccomandazione principale per il coding.
-   - **Memoria trasparente**: plugin ufficiali con auto-capture (hook su
-     Claude Code, eventi su OpenCode) — l'agente ricorda senza dover
-     chiamare un tool. Zero modifiche al codice agente
-   - **100% locale** (pg0 embedded): nessuna dipendenza cloud, privacy
-     totale, niente variazioni di pricing/API di terzi
-   - Provider **opencode-go e zai nativi** sul server (zero config)
-   - LongMemEvalS 94.6% validato indipendentemente (Virginia Tech)
-   - Niente embedder separato (bundle locale nel full image)
-2. **mem0** — la scelta se preferisci cloud e fatti espliciti.
-   - LongMemEval **94.8** = più alto del settore, ma il gap vs hindsight
-     (94.6 su variante diversa) è **rumore metodologico**, non un motivo
-     per sceglierlo
-   - **MCP cloud**, setup pulito, ma **niente auto-capture** e cloud-only
-   - DeepSeek nativo solo in modalità library; nel cloud MCP l'LLM lo
-     scelgono loro
-   - Single-pass ADD-only = latenza ~1s, costo token basso
-3. **gbrain** — migliore come brain autonomo.
-   - Dream cycle notturno + gap analysis unici
-   - Già installato e funzionante con le tue chiavi
-   - Synthesis (`gbrain think`) restituisce risposte, non solo pagine
+1. **Default: nessun memory layer auto-iniettato.** Per un coding agent
+   interattivo il pattern endorsement (Anthropic, sez. 0.1) è
+   **CLAUDE.md / AGENTS.md piccolo e curato + retrieval on-demand** (git,
+   grep, la codebase stessa). Prima di aggiungere *qualsiasi* memoria,
+   chiediti se il tuo CLAUDE.md + il repo non coprano già il caso.
+   Spesso sì.
+2. **gbrain (on-demand e curato) — l'unico memory layer che si addice
+   all'Archetipo A.** Se vuoi davvero persistere pattern/convenzioni/
+   decisioni che hanno funzionato in un progetto, gbrain implementa il
+   pattern "agentic memory" endorsement: l'utente o l'agente lo popola
+   **deliberatamente** (`put_page`, `capture`), e lo interroga **quando
+   serve** (`think`, `search`) — `volunteer_context` è zero-LLM e push
+   confidenza-gated, non un'iniezione massiva. Non reprocessa il
+   transcript a ogni turno (costo flat, sez. 5 della guida
+   integrazione). È l'unico già installato e testato nel tuo ambiente.
+3. **hindsight / mem0 → spostati all'Archetipo B.** Il loro pattern di
+   punta (auto-capture dell'intera sessione, recall a ogni turno) è la
+   "auto-iniezione" da evitare sull'Archetipo A. **Eccezione onesta:**
+   entrambi *possono* girare in modalità manuale (hindsight:
+   `autoRecall:false`/`autoRetain:false` o MCP esplicito; mem0: MCP cloud
+   a chiamata esplicita). In quella modalità diventano uno store
+   on-demand *accettabile* — ma allora gbrain lo fa già meglio per il
+   tuo profilo (locale, synthesis, KB). La vera forza di hindsight
+   (memoria biomimetica, mental models, apprendimento dai feedback) si
+   esprime sull'Archetipo B, che è il suo caso d'uso dichiarato.
+4. **mem0 (MCP cloud, chiamata esplicita)** — nota di equità: il suo
+   modello "l'agente chiama `add`/`search` quando lo ritiene utile"
+   (niente auto-capture) è *più* allineato al pattern on-demand di
+   hindsight-auto-capture. Resta però **cloud** (privacy per il tuo
+   profilo) e l'agente deve "ricordarsi di ricordare". Se ti sta bene il
+   cloud, è un'alternativa on-demand ragionevole; in locale gbrain vince.
 
 **Caso particolare — Graphiti**: se i tuoi progetti hanno decisioni di
 design che cambiano nel tempo (architecture A → architecture B), il
-bi-temporal tracking di Graphiti è insuperabile. Sai non solo cosa è
-vero ora, ma quando è cambiato e perché.
+bi-temporal tracking di Graphiti è insuperabile. Qui la "memoria" è
+*interrogata on-demand* (non auto-iniettata), quindi è coerente con
+l'Archetipo A — a costo di un Neo4j/FalkorDB da gestire.
 
 **Caso particolare — TencentDB Agent Memory**: architetturalmente il più
 innovativo del lotto (Mermaid offload del contesto + piramide L0→L3), con i
 risultati di *token reduction* più forti per task lunghi (−33% token su
-SWE-bench, −61% su WideSearch; +58% accuratezza PersonaMem). Ma è
+SWE-bench, −61% su WideSearch; +58% accuratezza PersonaMem). La sua anima
+"symbolic memory / context offload" è anzi **direttamente rilevante per il
+context rot** (comprime il contesto del task invece di gonfiarlo) — ma è
 **inutilizzabile nel tuo stack** senza OpenClaw/Hermes come host: niente
-plugin/MCP per OpenCode/Claude Code. Da tenere d'occhio (la *portable memory*
-in roadmap rimuoverebbe il lock-in); da non adottare ora. Dettagli operativi
-in `guida-integrazione-memory-tools.md` sez. 6.
+plugin/MCP per OpenCode/Claude Code. È un tool dell'Archetipo B (e la sua
+compressione di contesto lo rende interessante proprio lì). Da tenere
+d'occhio (la *portable memory* in roadmap rimuoverebbe il lock-in); da non
+adottare ora. Dettagli operativi in `guida-integrazione-memory-tools.md`
+sez. 6.
 
 ---
 
 ## 6. Raccomandazione finale
 
-### 6.1 Strategia consigliata: due tool complementari
+La raccomandazione segue i **due archetipi** della sez. 0. Sintesi:
 
-**Per la knowledge base didattica → llm_wiki + Obsidian**
+| Archetipo | Raccomandazione | Tool |
+|---|---|---|
+| **KB didattica** | Archivio documentale curato | **llm_wiki** (+ Cognee, claude-obsidian) |
+| **A — Coding interattivo** | Niente memoria auto-iniettata; CLAUDE.md + retrieval on-demand; se serve, memoria **on-demand/curata** | **gbrain** |
+| **B — Autonomo/long-horizon** (OpenClaw, Hermes, chatbot) | Memoria esterna *è* la tecnologia abilitante | **hindsight** (mem0 cloud come alt.) |
+
+### 6.1 Knowledge base didattica → llm_wiki + Obsidian
 
 Nessun tool batte llm_wiki per UI desktop + graph viz + import
 multi-formato + community detection. Cognee è alternative valido se
-preferisci Python/Postgres a una desktop app.
+preferisci Python/Postgres a una desktop app. claude-obsidian se già
+usi Obsidian. Una KB didattica è un archivio documentale, non "memoria
+di coding agent": questa raccomandazione è indipendente dagli archetipi.
 
-**Per la memoria coding agent → hindsight** (cambiato a luglio 2026)
+### 6.2 Coding agent interattivo (Archetipo A) → gbrain on-demand, non hindsight
 
-Per il tuo profilo hindsight è ora la raccomandazione principale per il
-coding; mem0 resta l'alternativa cloud (sez. 6.2). Motivazione: memoria
-**trasparente** via plugin (auto-capture, zero modifiche al codice
-agente), **100% locale**, provider **opencode-go/zai nativi** sul server,
-niente embedder separato. Il gap di benchmark (mem0 94.8 vs hindsight
-94.6 su variante diversa) è rumore metodologico, non decisivo. Dettagli
-operativi in `guida-integrazione-memory-tools.md`.
+**Default: non aggiungere un memory layer.** Per il coding interattivo il
+pattern endorsement è **CLAUDE.md / AGENTS.md piccolo e curato +
+retrieval on-demand** (sez. 0.1). La codebase, git e grep coprono già la
+maggior parte dei "ricordi" di cui l'agente ha bisogno; gonfiare il
+contesto con memoria auto-iniettata peggiora il context rot.
+
+**Se vuoi persistere pattern/convenzioni che hanno funzionato → gbrain,
+usato on-demand e curato:**
+- L'utente o l'agente scrive *deliberatamente* (`put_page`, `capture`)
+  le convenzioni del progetto; si interroga *quando serve* (`think`,
+  `search`). `volunteer_context` è zero-LLM e confidenza-gated, non
+  un'iniezione massiva.
+- Non reprocessa il transcript a ogni turno → costo flat (sez. 5 della
+  guida integrazione), nessun aggravio del context rot.
+- Già installato e testato nel tuo ambiente. Backend Postgres/dream
+  cycle: `gbrain/guida-gbrain-postgres-e-dreamcycle.md`.
+
+> **Perché non hindsight qui.** Il suo punto di forza — l'auto-capture
+> via plugin (recall a ogni turno) — è proprio il pattern da evitare
+> sull'Archetipo A. hindsight *può* girare in modalità manuale (MCP
+> esplicito, `autoRecall:false`), ma in quel caso è solo uno store
+> on-demand che gbrain copre già meglio (locale, synthesis, KB). La sua
+> forza vera si esprime sull'Archetipo B (6.3).
+
+### 6.3 Agente autonomo / long-horizon / conversazionale (Archetipo B) → hindsight
+
+Se fai girare agenti **autonomi a lungo orizzonte** (OpenClaw, Hermes
+Gateway, chatbot personalizzati, "AI employees" che lavorano ore/giorni
+su task aperti e devono ricordare interazioni passate e imparare dai
+feedback), **qui hindsight torna a essere la raccomandazione principale**.
+È il suo caso d'uso dichiarato (sez. 0.2), con architettura biomimetica,
+mental models, retrieval a 4 strategie, provider `opencode-go`/`zai`
+nativi, 100% locale.
 
 **Setup hindsight (pip, più leggero su Windows):**
 ```bash
@@ -814,40 +1024,37 @@ export HINDSIGHT_API_LLM_API_KEY=sk-y...          # tua Zen key
 hindsight-api         # API su http://localhost:8888, UI su :9999
 ```
 
-**Memoria trasparente (auto-capture, raccomandata):**
-- **Claude Code**: `claude plugin marketplace add vectorize-io/hindsight`
-  → `claude plugin install hindsight-memory` (hook UserPromptSubmit→recall,
-  Stop→retain)
-- **OpenCode**: plugin `@vectorize-io/opencode-hindsight` in `opencode.json`
-- In entrambi i casi, punta il plugin al server (che usa opencode-go
-  nativo) via `hindsightApiUrl`
+> ⚠️ **Per l'LLM di estrazione usa DeepSeek diretto, non l'endpoint Go**
+> (throttle sui burst) — vedi sez. 4 della guida integrazione.
 
-**Memoria esplicita (MCP, l'agente chiama retain/recall/reflect):**
-```bash
-claude mcp add --transport http hindsight http://localhost:8888/mcp/
-```
+**Integrazione nell'host autonomo:** OpenClaw / Hermes hanno integrazioni
+ufficiali (blog hindsight: *Adding memory to OpenClaw with Hindsight*,
+*Hermes agent memory*, *Hermes native memory provider*). Per Claude
+Code/OpenCode in *modalità manuale on-demand* (Archetipo A, opzionale):
+MCP esplicito `claude mcp add --transport http hindsight
+http://localhost:8888/mcp/` — ma vedi 6.2 prima di farlo.
 
-### 6.2 Alternative valide per la memoria coding
+### 6.4 Se vuoi un solo tool → gbrain (spans didattica + coding on-demand)
 
-- **mem0**: se preferisci il **cloud** (zero processi da mantenere,
-  memoria cross-dispositivo) e **fatti espliciti** controllati
-  dall'agente. Benchmark top (94.8) ma **niente auto-capture** e
-  cloud-only. Setup: cloud MCP `claude mcp add --transport http mem0-mcp
-  https://mcp.mem0.ai/mcp` (API key su `app.mem0.ai`). Dettagli in
-  `guida-integrazione-memory-tools.md`.
-- **gbrain**: se vuoi synthesis + gap analysis + dream cycle autonomo.
-  Già installato. Approfondimento backend Postgres/dream cycle in
-  `guida-gbrain-postgres-e-dreamcycle.md`.
-- **Graphiti**: se i tuoi progetti hanno decisioni temporali che cambiano
-  (bi-temporal tracking unico).
+gbrain è l'unico che serve **più di un archetipo** senza forzature: KB
+wiki curata (didattica) + memoria on-demand di pattern (coding
+interattivo), perché è popolato e interrogato *deliberatamente*. Synthesis
+(`think`) + gap analysis + dream cycle unici. Compromesso: nessuna UI
+grafica, single-writer PGLite (risolvibile con backend Postgres).
 
-### 6.3 Se vuoi un solo tool per entrambi i casi → gbrain
+### 6.5 Alternative valide
 
-L'unico già installato, con synthesis + gap analysis uniche, e funziona
-per entrambi gli use case anche se non specializzato. Compromesso:
-nessuna UI grafica, single-writer PGLite.
+- **mem0 (MCP cloud)**: per l'Archetipo B in logica cloud, o per
+  *fatti espliciti* on-demand. Modello "l'agente chiama `add`/`search`
+  quando serve" (niente auto-capture) → on-demand, accettabile anche
+  sull'Archetipo A **se** ti sta bene il cloud. Setup: `claude mcp add
+  --transport http mem0-mcp https://mcp.mem0.ai/mcp`.
+- **Graphiti**: decisioni di design temporali che cambiano (bi-temporal
+  tracking unico); interrogazione on-demand → coerente con Archetipo A
+  a costo di un graph DB.
+- **Cognee**: KB didattica in stile Python/Postgres.
 
-### 6.4 Cosa NON consiglio
+### 6.6 Cosa NON consiglio
 
 - **OB1**: FSL-1.1 (non vera open source), nessuna release, dipendenza
   da Supabase, nessuna synthesis layer.
@@ -855,9 +1062,10 @@ nessuna UI grafica, single-writer PGLite.
 - **supermemory**: self-hosted castrato (no MCP, no connettori), cloud
   non è sul tuo dispositivo. I modelli proprietari migliori richiedono
   il cloud.
-- **Letta**: eccellente come piattaforma agent stateful, ma overkill
-  per questi use case. Da considerare se in futuro vuoi agenti
-  autonomi self-improving.
+- **Letta**: eccellente come piattaforma agent stateful. Ora, alla luce
+  della sez. 0, è un candidato naturale per l'**Archetipo B**
+  (agenti autonomi self-improving), ma overkill per la KB didattica e
+  non ottimale come "memoria leggera" per il coding interattivo.
 - **TencentDB Agent Memory**: architettura la più interessante del lotto
   (memoria simbolica Mermaid + layering L0→L3, token-reduction record su task
   lunghi), ma **host lock-in** — gira solo in OpenClaw/Hermes, niente plugin/MCP
@@ -870,21 +1078,30 @@ nessuna UI grafica, single-writer PGLite.
 
 ## 7. Prossimi passi concreti
 
-### 7.1 Provare hindsight (pip, più leggero su Windows) — raccomandato
+### 7.1 Per il coding interattivo (Archetipo A) — curare CLAUDE.md + gbrain on-demand (raccomandato)
 
+1. **Prima di tutto**: tieni **CLAUDE.md / AGENTS.md piccolo e curato**
+   (Anthropic: *"Bloated CLAUDE.md files cause Claude to ignore your
+   actual instructions!"*). È il "memoria" endorsement per l'Archetipo A.
+2. **Per persistere pattern/convenzioni del progetto**: usa **gbrain**
+   on-demand — l'agente o tu scrivete `put_page`/`capture` deliberatamente,
+   interrogate `think`/`search` quando serve. Già attivo. Popolarlo con
+   contenuti reali (convenzioni del progetto, note di sviluppo) **prima**
+   di schedulare il dream cycle. Per multi-client/dream notturno:
+   `gbrain/guida-gbrain-postgres-e-dreamcycle.md`.
+
+### 7.2 Per agenti autonomi (Archetipo B: OpenClaw, Hermes, chatbot) — hindsight
+
+Solo se fai girare agenti a lungo orizzonte che devono ricordare e
+imparare. **pip** (più leggero su Windows):
 ```bash
 pip install hindsight-api
 export HINDSIGHT_API_LLM_PROVIDER=opencode-go    # o zai, nativi
 export HINDSIGHT_API_LLM_API_KEY=sk-y...          # tua Zen key
 hindsight-api         # API su http://localhost:8888, UI su :9999
 ```
-
-Provider `opencode-go`/`zai` sono **nativi** (zero config). Per la
-**memoria trasparente** (auto-capture): Claude Code → plugin ufficiale
-(`claude plugin marketplace add vectorize-io/hindsight` + `claude plugin
-install hindsight-memory`); OpenCode → plugin `@vectorize-io/opencode-hindsight`.
-In entrambi i casi, punta il plugin al server (che usa opencode-go nativo)
-via `hindsightApiUrl`. Dettagli in `guida-integrazione-memory-tools.md`.
+> ⚠️ Per l'LLM di estrazione usa **DeepSeek diretto**, non l'endpoint Go
+> (throttle sui burst) — sez. 4 della guida integrazione.
 
 Oppure in **Docker**:
 ```bash
@@ -895,10 +1112,15 @@ docker run -d --name hindsight --restart unless-stopped \
   -v hindsight-data:/home/hindsight/.pg0 \
   ghcr.io/vectorize-io/hindsight:latest
 ```
+Integrazione nell'host autonomo: OpenClaw/Hermes via integrazioni
+ufficiali (blog hindsight). *Non* usare il plugin auto-capture su un
+coding agent interattivo a meno che tu non sappia perché (sez. 6.2).
+Dettagli in `guida-integrazione-memory-tools.md`.
 
-### 7.2 Provare mem0 (alternativa cloud)
+### 7.3 Provare mem0 (MCP cloud, on-demand)
 
-Via **MCP cloud**, in Claude Code:
+Per fatti espliciti on-demand (Archetipo A se ti sta bene il cloud) o
+memoria Archetipo B in cloud:
 ```bash
 mem0 init --agent              # API key su app.mem0.ai
 claude mcp add --transport http mem0-mcp https://mcp.mem0.ai/mcp
@@ -907,24 +1129,16 @@ claude mcp add --transport http mem0-mcp https://mcp.mem0.ai/mcp
 Via **CLI** (terminale) + skill per OpenCode/Claude Code:
 ```bash
 npm install -g @mem0/cli
-mem0 add "Test: sto valutando mem0 per memoria coding agent"
+mem0 add "Test: sto valutando mem0 come memoria on-demand"
 mem0 search "cosa sto valutando?"
 npx skills add https://github.com/mem0ai/mem0 --skill mem0 -g --copy
 npx skills add https://github.com/mem0ai/mem0 --skill mem0-cli -g --copy
 ```
 
-### 7.3 Provare llm_wiki per la knowledge base didattica
+### 7.4 Provare llm_wiki per la knowledge base didattica
 
 Scaricare da https://github.com/nashsu/llm_wiki/releases (Windows .msi),
 configurare provider Custom con endpoint Opencode Go (`https://opencode.ai/zen/go/v1`).
-
-### 7.4 Continuare con gbrain
-
-Già attivo. Popolarlo con contenuti reali (appunti dei corsi, note di
-sviluppo) **prima** di schedulare il dream cycle (su 5 pagine è sprecato).
-Per multi-client simultaneo e/o dream cycle notturno: vedi
-`guida-gbrain-postgres-e-dreamcycle.md` (PGLite + server HTTP, o
-migrazione a Postgres Docker).
 
 ---
 
@@ -968,6 +1182,29 @@ migrazione a Postgres Docker).
 - **Graphiti/Zep**: arxiv.org/abs/2501.13956 (Zep: Temporal Knowledge
   Graph Architecture for Agent Memory)
 - **hindsight**: arxiv.org/abs/2512.12818
+
+### Fonti della sez. 0 (coding agent vs agente autonomo)
+
+Tutte verificate HTTP 200, citazioni verbatim:
+
+- **Liu et al. 2023, *Lost in the Middle*** — arxiv.org/abs/2307.03172
+  (degradazione posizionale nei contesti lunghi)
+- **Anthropic, *Effective context engineering for AI agents*** (set. 2025) —
+  anthropic.com/engineering/effective-context-engineering-for-ai-agents
+  (definisce "context rot"; modello ibrido di Claude Code; "agentic memory")
+- **Anthropic, *Best practices for Claude Code*** —
+  anthropic.com/engineering/claude-code-best-practices
+  ("context window fills up fast, performance degrades"; CLAUDE.md conciso)
+- **Anthropic, *Effective harnesses for long-running agents*** (nov. 2025) —
+  anthropic.com/engineering/effective-harnesses-for-long-running-agents
+  (archetipo long-horizon: "each new session begins with no memory")
+- **Anthropic, *Harness design for long-running application development***
+  (mar. 2026) — anthropic.com/engineering/harness-design-long-running-apps
+  ("context anxiety", run di ore)
+- **README ufficiale di hindsight** — github.com/vectorize-io/hindsight
+  (caso d'uso ideale dichiarato: conversazionale + autonomo / AI employees)
+- **Blog hindsight** (sitemap ufficiale) — integrazioni OpenClaw e Hermes
+  confermate come target dell'Archetipo B
 
 ---
 
@@ -1027,3 +1264,22 @@ migrazione a Postgres Docker).
   **self-reported** — vanno presi come indicazione di direzione, non come numero
   da mettere a confronto con LongMemEval; (4) lo star-count in 3 mesi è alto:
   possibile che includa Boost iniziale da comunità OpenClaw/Hermes.
+
+- **Distinzione coding agent vs agente autonomo (sez. 0).** Per un
+  coding agent *interattivo* la memoria *auto-iniettata a ogni turno*
+  peggiora il **context rot** (context window già saturata dalla
+  codebase), e il pattern endorsement è CLAUDE.md/AGENTS.md piccolo +
+  retrieval on-demand + note agente riportate *selettivamente* (fonti
+  primarie: Anthropic engineering blog + arXiv 2307.03172, verificate
+  HTTP 200 con citazioni verbatim — sez. 8). hindsight/mem0 appartengono
+  al loro caso d'uso dichiarato (agenti conversazionali + autonomi /
+  "AI employees", Archetipo B), dove la memoria esterna è la tecnologia
+  abilitante; **gbrain** è la memoria on-demand/curata coerente con
+  l'Archetipo A. **Onestà metodologica:** Anthropic *non* afferma che la
+  memoria sia controproducente in assoluto — afferma che conta il
+  *meccanismo* (auto-iniezione massiva vs on-demand curato).
+  **Gap dichiarato:** i nomi di prodotto OpenClaw e Hermes non sono stati
+  verificati con ricerca web indipendente; la loro collocazione come host
+  dell'Archetipo B è tratta dalla documentazione *primaria di hindsight*
+  (blog/sitemap ufficiali) e dalla sez. 3.10 (TencentDB), non da fonti
+  terze.

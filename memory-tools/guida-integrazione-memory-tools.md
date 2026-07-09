@@ -2,12 +2,30 @@
 
 Documento companion di `confronto-memory-tools.md`. Sei focus operativi:
 
-1. **mem0 vs hindsight** — come si integra e si usa in Claude Code e OpenCode (sono quasi alla pari come prestazioni).
+1. **mem0 vs hindsight** — come si integra e si usa in Claude Code e OpenCode.
 2. **llm_wiki** — installazione passo passo su Windows.
 3. **Coesistenza di gbrain con mem0/hindsight.**
 4. **Costi di hindsight** — stima mensile e configurazione consigliata (sez. 4).
 5. **Costi di gbrain e confronto con hindsight** (sez. 5).
 6. **TencentDB Agent Memory** — analisi e (mancata) integrazione in CC/OpenCode, uso combinato con gbrain + graphify (sez. 6).
+
+> **⚠️ Cornice — leggere prima.** Questa guida mostra il *come*
+> installare hindsight/mem0; il *se/quando* usarli dipende dall'archetipo
+> (vedi [`confronto-memory-tools.md`](confronto-memory-tools.md) sez. 0):
+>
+> - **Coding agent interattivo (Archetipo A)** → la memoria
+>   *auto-iniettata a ogni turno* peggiora il **context rot** (fonte:
+>   Anthropic *Effective context engineering*, *Best practices for Claude
+>   Code*; arXiv 2307.03172). Default: CLAUDE.md/AGENTS.md piccolo +
+>   retrieval on-demand; se serve persistere pattern → **gbrain on-demand
+>   e curato**. **Non** usare il plugin auto-capture di hindsight qui.
+> - **Agente autonomo / long-horizon (Archetipo B: OpenClaw, Hermes,
+>   chatbot, "AI employees")** → qui hindsight (e mem0) sono la scelta
+>   giusta. È il loro caso d'uso dichiarato.
+>
+> I comandi di installazione di hindsight/mem0 valgono quindi per
+> l'**Archetipo B**, o per l'uso **manuale on-demand** sull'Archetipo A —
+> non come memoria auto-iniettata sul coding agent.
 
 Setup di riferimento: **Windows 11**, shell Git Bash, due sottoscrizioni LLM entrambe OpenAI-compatible:
 
@@ -17,19 +35,6 @@ Setup di riferimento: **Windows 11**, shell Git Bash, due sottoscrizioni LLM ent
 | Zai (GLM) | `https://api.z.ai/api/coding/paas/v4` | `glm-5.2` / `glm-4.5-flash` |
 
 > **Data e fonti.** Ricerca di luglio 2026 su fonti primarie (repo GitHub, docs ufficiali). Ogni comando riportato è verificato sulle docs ufficiali; dove un dettaglio non è documentato è segnato esplicitamente come *"non documentato"*.
-
----
-
-## 0. Premessa — due correzioni al documento principale
-
-La ricerca operativa ha corretto due affermazioni di `confronto-memory-tools.md` (sez. 3.1 mem0 e 3.7 hindsight):
-
-| Affermazione nel confronto | Verifica luglio 2026 |
-|---|---|
-| hindsight: "**LLM Wrapper drop-in, 2 righe, intercetta le chiamate LLM**" | Vero, **ma è una classe Python nel tuo codice**, non un proxy HTTP. Non puoi puntarci il `base_url` di Claude Code/OpenCode. Per quegli agenti il percorso *trasparente* usa i **plugin ufficiali** (hook), il wrapper vale solo per codice Python che scrivi tu. |
-| mem0: "**MCP server incluso**" / "**Skill non plugin MCP nativo**" | Il repo MCP self-hosted (`mem0ai/mem0-mcp`) è stato **archiviato il 24 marzo 2026**. Oggi l'MCP ufficiale è **solo cloud** (`https://mcp.mem0.ai/mcp`), richiede API key di `app.mem0.ai`. Lo self-hosted resta disponibile ma espone **solo REST API, niente MCP**. |
-
-Le conclusioni del confronto (mem0 primo per coding, hindsight come drop-in, gbrain come brain) **reggono**, ma il *come* si installa è diverso da quanto assunto. Dettaglio sotto. (Posso applicare queste due correzioni al documento principale se vuoi — vedi fine file.)
 
 ---
 
@@ -47,7 +52,7 @@ I due tool hanno filosofie opposte:
 | Dove stanno i dati | Cloud (o tuo server se self-host) | **Tuo PC** (pg0 embedded) |
 | Provider LLM per l'estrazione | Config dict; DeepSeek nativo ma **embedder da risolvere** | `opencode-go` e `zai` **nativi, zero config** |
 
-**Sintesi:** mem0 vince su *benchmark + ecosistema skill*, hindsight vince su *memoria trasparente + 100% locale + provider nativi*. Per un coding agent che deve "ricordare da solo", hindsight è meno attrito; per fatti espliciti controllati dal modello, mem0 cloud è più pulito.
+**Sintesi:** mem0 vince su *benchmark + ecosistema skill*, hindsight vince su *memoria trasparente + 100% locale + provider nativi* — ma **"memoria trasparente" è un vantaggio solo per l'Archetipo B**. La "memoria trasparente" = auto-iniezione a ogni turno = proprio il pattern che il context rot penalizza sul coding agent interattivo (Archetipo A, confronto sez. 0). hindsight-auto-capture va quindi sull'**Archetipo B** (agenti autonomi); sull'Archetipo A: o niente memoria (CLAUDE.md), o gbrain on-demand, oppure hindsight/mem0 in **modalità manuale** (MCP esplicito / `autoRecall:false`). Le tabelle operative qui sotto descrivono *come* si installa, non *se* installarlo sul coding agent.
 
 ### 1.2 mem0 in Claude Code
 
@@ -211,9 +216,25 @@ m = Memory.from_config(config)
 
 ### 1.9 Quale scegliere
 
-- **Vuoi che l'agente ricordi "da solo" senza pensarci** → **hindsight** (plugin, hook automatici, 100% locale, provider nativi). Minore attrito operativo.
-- **Vuoi fatti espliciti, controllati, cross-sessione, e ti sta bene il cloud** → **mem0** (MCP cloud, l'agente decide quando memorizzare). Benchmark più alto, ecosistema skill più ampio.
-- **Privacy assoluta / niente cloud** → **hindsight** (mem0 self-hosted è fattibile ma più laborioso e senza MCP).
+La scelta va fatta sull'**archetipo di agente** (confronto sez. 0), non
+sul benchmark di recall:
+
+- **Coding agent *interattivo* (Archetipo A)** → **di default nessun
+  memory layer**. CLAUDE.md/AGENTS.md piccolo + retrieval on-demand. Se
+  proprio vuoi persistere pattern → **gbrain on-demand** (locale, curato,
+  no auto-iniezione). hindsight/mem0 **solo in modalità manuale on-demand**
+  (MCP esplicito; `autoRecall:false`), e solo se ti serve uno scopo che
+  gbrain non copre.
+- **Agente *autonomo/long-horizon/conversazionale* (Archetipo B: OpenClaw,
+  Hermes, chatbot)** → **hindsight** con auto-capture (qui è giusto così:
+  il task è lungo, l'agente deve ricordare e imparare). 100% locale,
+  provider `opencode-go`/`zai` nativi. Minore attrito operativo.
+- **Fatti espliciti, controllati, cross-sessione, e ti sta bene il cloud**
+  → **mem0** MCP cloud (l'agente chiama `add`/`search` quando serve).
+  Modello on-demand → accettabile anche sull'Archetipo A **se** accetti il
+  cloud.
+- **Privacy assoluta / niente cloud, Archetipo B** → **hindsight**
+  self-hosted (mem0 self-hosted è fattibile ma più laborioso e senza MCP).
 
 ---
 
@@ -436,30 +457,46 @@ Architetturalmente **sì**: gbrain, mem0 e hindsight sono **processi indipendent
 
 ### 3.4 Strategia dei ruoli (come dividere il lavoro)
 
+> **I ruoli vanno assegnati *per archetipo*, non per "tool di coding".**
+> La tabella qui sotto descrive la *natura* di ciascun tool; ma su un
+> **coding agent interattivo (Archetipo A)** hindsight non dovrebbe avere
+> l'auto-capture attivo (context rot). La "memoria di sessione
+> trasparente" è un ruolo da riservare all'**Archetipo B** (agenti
+> autonomi). Sull'Archetipo A la memoria è **gbrain on-demand**.
+
 Per evitare sovrapposizioni, assegna a ciascun tool un **ruolo non concorrente**:
 
-| Tool | Ruolo | Cosa memorizza |
-|---|---|---|
-| **gbrain** | **Cervello/sintesi** (long-term) | Knowledge base del progetto, synthesis (`think`), gap analysis, contraddizioni. Il dream cycle la mantiene coerente. |
-| **hindsight** | **Memoria di sessione trasparente** (low-friction) | Cosa è successo in ogni sessione di coding, decisioni prese, errori fissati. Via hook, l'agente non ci pensa. |
-| **mem0** | **Fatti espliciti/preferenze** (cross-sessione) | Decisioni stabili, preferenze, convenzioni di progetto che l'agente deve richiamare a comando. |
+| Tool | Ruolo | Archetipo | Cosa memorizza |
+|---|---|---|---|
+| **gbrain** | **Cervello/sintesi on-demand** (long-term) | A + KB | Knowledge base del progetto, pattern/convenzioni, synthesis (`think`), gap analysis. Popolato e interrogato *deliberatamente*. |
+| **hindsight** | **Memoria che apprende** (auto-capture) | **B** | Cosa è successo nelle sessioni lunghe, decisioni, feedback → mental models. Via hook, l'agente non ci pensa. *Non* su coding interattivo. |
+| **mem0** | **Fatti espliciti** (on-demand, cloud) | A (cloud) / B | Decisioni stabili, preferenze, convenzioni richiamate a comando. |
 
-Oppure, più semplicemente: **un solo tool per la memoria di coding** (hindsight o mem0) + **gbrain per la knowledge base / sintesi**. È la configurazione con meno attrito e costo.
+Oppure, più semplicemente: sul **coding interattivo** basta
+**CLAUDE.md + gbrain on-demand** (zero hindsight auto-capture);
+hindsight/mem0 entrano solo se fai girare **agenti autonomi (B)** o vuoi
+uno store esplicito. È la configurazione con meno attrito, meno costo e
+meno context rot.
 
 ### 3.5 Due configurazioni consigliate
 
-**Scenario A — "Un cervello + una memoria" (consigliato all'inizio):**
-- **gbrain** come knowledge base del progetto (sintesi, grafo, gap analysis) — uso deliberato, in **un solo client alla volta** (es. opencode).
-- **hindsight** come memoria trasparente di coding (plugin, hook) — auto-cattura ON.
-- mem0 **non attivo** (o solo cloud MCP per fatti espliciti occasionali).
-- Costo token: gbrain dream cycle + hindsight retain. Sopportabile.
+**Scenario A — Coding interattivo: "CLAUDE.md + gbrain on-demand" (consigliato):**
+- **CLAUDE.md/AGENTS.md** piccolo e curato come contesto base.
+- **gbrain** come knowledge base del progetto + memoria on-demand di
+  pattern (uso deliberato, **un solo client alla volta**).
+- hindsight/mem0 **non attivi** sul coding interattivo (nessun
+  auto-capture → niente context rot).
+- Costo token: gbrain dream cycle + qualche `think`. Basso.
 
-**Scenario B — "I tre strati" (quando il progetto cresce):**
-- **gbrain** → knowledge/synthesis (un client, dream cycle ON).
-- **hindsight** → memoria sessione (auto-capture ON via plugin).
-- **mem0 cloud** → fatti espliciti (l'agente chiama `add`/`search` quando serve, no auto-capture).
-- mem0 in **modalità cloud** per evitare il conflitto di porta 8888 con hindsight.
-- Costo token: più alto; giustificato solo su progetti lunghi con molte sessioni.
+**Scenario B — Agenti autonomi (Archetipo B): "gbrain + hindsight":**
+- **gbrain** → knowledge/synthesis del dominio (un client, dream cycle ON).
+- **hindsight** → memoria con apprendimento dei tuoi agenti autonomi
+  (OpenClaw/Hermes/chatbot), auto-capture ON (qui è corretto).
+- **mem0 cloud** opzionale per fatti espliciti cross-sessione (no
+  auto-capture). In **modalità cloud** per evitare la collisione di porta
+  8888 con hindsight self-hosted.
+- Costo token: più alto; giustificato solo se hai davvero agenti
+  long-horizon in produzione.
 
 ### 3.6 Regole pratiche per farli convivere
 
@@ -621,7 +658,7 @@ Le fasi LLM del dream (synthesize, patterns, consolidate) usano i **tier** di gb
 
 - **Costo: gbrain è più economico**, soprattutto su sessioni lunghe (~$0.03-0.05/sessione vs ~$0.4 hindsight), perché **non riprocessa il transcript**.
 - **MA** hindsight cattura in modo **più ricco e automatico** (hook garantiti, consolidation); gbrain cattura più leggero e la cattura dipende dalle skill.
-- **Non sono in competizione diretta**: la divisione dei ruoli (sez. 3.4) regge — **hindsight = memoria di sessione trasparente** (friction zero, ricca), **gbrain = cervello/sintesi** (`think`, dream cycle, knowledge base). Insieme sono complementari; costo cumulativo basso (~$5-9/mese su DeepSeek per uso medio).
+- **Non sono in competizione diretta**: la divisione dei ruoli (sez. 3.4) regge — **hindsight = memoria che apprende sull'Archetipo B** (agenti autonomi), **gbrain = cervello/sintesi on-demand** (`think`, dream cycle, knowledge base; unico memory layer coerente con l'Archetipo A). Sull'Archetipo A, *non* coesistono: gbrain basta, hindsight va escluso dall'auto-capture. Il cumulo hindsight+gbrain ha senso solo se hai agenti autonomi in produzione.
 
 **Leve di risparmio gbrain:**
 - Per i lookup routine usa **`search`** (gratis); riserva **`think`** a quando ti serve sintesi/gap-analysis.
@@ -780,17 +817,20 @@ contesto + persona) resta scoperta o va coperta a mano.
 
 ## 7. Riepilogo esecutivo
 
+> La colonna destra va letta per **archetipo**: coding interattivo (A) →
+> CLAUDE.md + gbrain on-demand; agente autonomo (B) → hindsight.
+
 | Focus | Raccomandazione operativa |
 |---|---|
-| **mem0 in CC/OpenCode** | MCP cloud (`mcp.mem0.ai/mcp`) + API key `app.mem0.ai`. Auto-capture: ❌. LLM di estrazione gestito da mem0 cloud. |
-| **hindsight in CC/OpenCode** | Server locale (pip o Docker) + plugin ufficiale per auto-capture (hook/eventi). LLM di estrazione: **DeepSeek diretto** consigliato per il daemon (sez. 4); `opencode-go` ok per test. |
+| **Coding interattivo (Archetipo A)** | **Di default nessun memory layer.** CLAUDE.md/AGENTS.md piccolo + retrieval on-demand. Per pattern/convenzioni → **gbrain on-demand** (locale, curato, no auto-iniezione). hindsight/mem0 solo in **modalità manuale** se serve. |
+| **Agente autonomo (Archetipo B: OpenClaw/Hermes/chatbot)** | **hindsight** con auto-capture (qui è corretto). mem0 cloud come alternativa on-demand. |
+| **mem0 in CC/OpenCode** | MCP cloud (`mcp.mem0.ai/mcp`) + API key `app.mem0.ai`. Modello **on-demand** (l'agente chiama i tool) → accettabile anche sull'Archetipo A se ti sta bene il cloud. |
+| **hindsight in CC/OpenCode** | Server locale (pip o Docker). Plugin auto-capture = **solo Archetipo B**; sull'A usare MCP esplicito o `autoRecall:false`. LLM di estrazione: **DeepSeek diretto** per il daemon (sez. 4); `opencode-go` solo per test. |
 | **Costo hindsight** | ~$0.5–6/mese (DeepSeek diretto); embedding+reranker locali gratis; **non** usare l'endpoint Go (throttle sui burst). Vedi sez. 4. |
 | **Costo gbrain** | ~$0.7–2.8/mese su DeepSeek (gbrain è già su DeepSeek, embedding locale gratis); su sessioni lunghe scala meglio di hindsight (~$0.03-0.05/sessione). Vedi sez. 5. |
-| **Vincitore "memoria trasparente"** | **hindsight** (plugin, 100% locale, provider nativi). |
-| **Vincitore "fatti espliciti cloud"** | **mem0** (MCP cloud, benchmark top). |
 | **llm_wiki (didattica)** | MSI v0.4.23, provider Custom Opencode Go, import cartella appunti, apri in Obsidian. |
-| **TencentDB Agent Memory** | ❌ **non drop-in** nel tuo stack (host OpenClaw/Hermes; niente plugin/MCP per CC/OpenCode). Escape hatch: Hermes Gateway HTTP :8420, no auto-capture. Embedding remoto di default (Ollama locale per il 100%). Combinabile con gbrain+graphify **per ruoli** (memoria live del task + persona) solo se adotti OpenClaw/Hermes. Vedi sez. 6. |
-| **Coesistenza gbrain** | Sì come processi separati; un solo auto-capture, gbrain in un solo client, mem0 in cloud per evitare collisione porta 8888. |
+| **TencentDB Agent Memory** | ❌ **non drop-in** nel tuo stack (host OpenClaw/Hermes; niente plugin/MCP per CC/OpenCode). Escape hatch: Hermes Gateway HTTP :8420, no auto-capture. Embedding remoto di default (Ollama locale per il 100%). Archetipo B (la sua symbolic-memory/contest-compression è rilevante per il context rot, ma serve l'host OpenClaw/Hermes). Vedi sez. 6. |
+| **Coesistenza gbrain** | Sì come processi separati; un solo auto-capture (e solo sull'Archetipo B), gbrain in un solo client, mem0 in cloud per evitare collisione porta 8888. |
 
 ---
 
@@ -812,7 +852,16 @@ contesto + persona) resta scoperta o va coperta a mano.
 
 ## Da fare (se vuoi)
 
-- **Applicare le 2 correzioni** di sez. 0 a `confronto-memory-tools.md` (hindsight wrapper non è proxy HTTP; mem0 MCP solo cloud). Posso farlo io: dimmi "applica le correzioni".
-- **Prova mem0 cloud MCP** in Claude Code (5 min): `mem0 init --agent` poi `claude mcp add --transport http mem0-mcp https://mcp.mem0.ai/mcp`.
-- **Prova hindsight** in pip bare-metal (10 min) + plugin OpenCode per l'auto-capture.
-- **TencentDB Agent Memory** — solo se vuoi sperimentare: l'escape hatch Gateway HTTP (sez. 6.3) è alto attrito e non supportato. Più realistico: tienilo in watchlist e riprendilo in considerazione se (a) la *portable memory* della roadmap viene spedita, o (b) adotti OpenClaw/Hermes come host per qualche agente. Per ora hindsight copre già la memoria trasparente su CC/OpenCode.
+- **Per il coding interattivo**: cura il tuo **CLAUDE.md/AGENTS.md**
+  (conciso!) e popola **gbrain** on-demand con le convenzioni del progetto.
+  *Non* installare hindsight auto-capture sul coding agent.
+- **Prova mem0 cloud MCP** in Claude Code (5 min, modello on-demand):
+  `mem0 init --agent` poi `claude mcp add --transport http mem0-mcp https://mcp.mem0.ai/mcp`.
+- **Prova hindsight** (10 min, pip bare-metal) **solo se fai agenti autonomi
+  (Archetipo B)**: plugin OpenCode/Claude Code con auto-capture ha senso su
+  OpenClaw/Hermes/chatbot, non sul coding interattivo.
+- **TencentDB Agent Memory** — solo se vuoi sperimentare: l'escape hatch
+  Gateway HTTP (sez. 6.3) è alto attrito e non supportato. Più realistico:
+  tienilo in watchlist e riprendilo in considerazione se (a) la *portable
+  memory* della roadmap viene spedita, o (b) adotti OpenClaw/Hermes come
+  host per qualche agente (Archetipo B).
