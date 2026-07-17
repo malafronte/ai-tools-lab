@@ -2,12 +2,13 @@
 
 # AI Tools Lab
 
-Laboratorio personale di confronto, guide operative e ricette su strumenti di memoria/knowledge per agenti AI: memory layer, knowledge graph, synthesis engine e workflow di integrazione in Claude Code e OpenCode.
+Laboratorio personale di confronto, guide operative e ricette su strumenti per agenti AI: memoria e knowledge layer, knowledge graph, agent skills, conversione libri→skill e workflow di integrazione in Claude Code e OpenCode.
 
 [![Memory tools](https://img.shields.io/badge/memory--tools-11%20confrontati-2563EB)](memory-tools/)
 [![gbrain](https://img.shields.io/badge/gbrain-ricette%20%7C%20Postgres%20%7C%20dream-512BD4)](gbrain/)
 [![graphify](https://img.shields.io/badge/graphify-KG%20builder-7C3AED)](misc-tools/graphify-guida.md)
 [![Framework](https://img.shields.io/badge/frameworks-skills%20%7C%20gstack-0F766E)](ai-frameworks-and-skills/)
+[![book-to-skill](https://img.shields.io/badge/book--to--skill-libri%20%E2%86%92%20skill-DC2626)](book-to-skill/guida-book-to-skill.md)
 [![Platform](https://img.shields.io/badge/Windows-Claude%20Code%20%7C%20OpenCode-111827?logo=windows&logoColor=white)](#stack-di-riferimento)
 [![License](https://img.shields.io/badge/license-MIT-16A34A)](LICENSE)
 
@@ -24,12 +25,13 @@ Laboratorio personale di confronto, guide operative e ricette su strumenti di me
 
 ## Panoramica
 
-Questo repository non è un'applicazione. È un **laboratorio documentale** per orientarsi tra gli strumenti di **memoria e knowledge** per agenti AI: confronti allo stesso livello di dettaglio, guide operative passo-passo su Windows e **ricette** concrete (script PowerShell, schema pack, sync via Minions, export Obsidian) per mettere in produzione i tool scelti.
+Questo repository non è un'applicazione. È un **laboratorio documentale** per orientarsi tra tre categorie di strumenti per agenti AI — **memoria/knowledge**, **knowledge graph**, **agent skills e framework** — con confronti allo stesso livello di dettaglio, guide operative passo-passo su Windows e **ricette** concrete (script PowerShell, schema pack, sync via Minions, export Obsidian) per mettere in produzione i tool scelti.
 
-Il filo conduttore è duplice:
+Il filo conduttore è triplice:
 
 1. **Knowledge base didattica** — insegnamento di informatica alle superiori (import di PDF/slide/appunti, grafo di argomenti, interrogazione in linguaggio naturale).
 2. **Memoria per agenti AI** — progetti complessi con molte iterazioni e sessioni diverse: persistenza del contesto, recall di decisioni passate, coesistenza tra più strumenti.
+3. **Skill per agenti** — conversione di libri e documenti tecnici in skill interrogabili mentre programmi (Python Crash Course → `python-crash-course`): framework, anti-pattern, capitoli on-demand. 24×–51× meno token del dump del libro nel contesto.
 
 > **Rielaborazione di luglio 2026 — la distinzione che orienta davvero.**
 > I due use case **non sono simmetrici** rispetto alla context window, e la
@@ -54,21 +56,23 @@ Tutto è calibrato su un setup **Windows 11** con due sottoscrizioni OpenAI-comp
 
 ## Perché Esiste
 
-Nel panorama 2026 degli strumenti di memoria per agenti AI è facile perdersi: benchmark **non confrontabili** tra loro (LongMemEval vs BEAM vs token-reduction), integrazioni dichiarate "native" che in realtà sono solo cloud, plugin che si scoprono archiviati, licenze non-OSI spacciate per open source.
+Nel panorama 2026 degli strumenti per agenti AI è facile perdersi: benchmark **non confrontabili** tra loro (LongMemEval vs BEAM vs token-reduction), integrazioni dichiarate "native" che in realtà sono solo cloud, plugin che si scoprono archiviati, licenze non-OSI spacciate per open source. Il repo è nato come confronto di memory tool, ma si è esteso a knowledge graph, agent skills e conversione di libri in skill.
 
 Questo laboratorio esiste per:
 
 - confrontare gli strumenti **allo stesso livello di dettaglio**, con trasparenza metodologica sulle fonti dei benchmark;
 - correggere affermazioni diffuse usando le **fonti primarie** (repo, docs, codice, tabelle ufficiali);
 - fornire **ricette operative** concrete per Windows, non solo raccomandazioni astratte;
-- tenere separati i due use case (didattica vs memoria) **e i due archetipi di agente** (coding interattivo vs autonomo), con i relativi vincitori — la memoria serve in modo opposto ai due archetipi (context rot vs memoria abilitante);
+- tenere separati i tre use case (KB didattica, coding agent, libri come skill) **e i due archetipi di agente** (coding interattivo vs autonomo), con i relativi vincitori — la memoria serve in modo opposto ai due archetipi (context rot vs memoria abilitante);
 - giudicare ogni tool sul **fit con il profilo reale** (singolo PC Windows, privacy, provider Opencode Go/Zai), non sul punteggio grezzo.
 
 Le raccomandazioni non sono dogma: sono argomentate e dichiarano sempre **per quale profilo** valgono.
 
 ## Strumenti Trattati
 
-Un confronto omogeneo di **11 tool**, ordinati per star:
+### Memory & knowledge tools
+
+Confronto omogeneo di **11 tool di memoria e knowledge** per agenti AI, ordinati per star:
 
 | Tool | Tipo | Note chiave |
 | --- | --- | --- |
@@ -85,6 +89,17 @@ Un confronto omogeneo di **11 tool**, ordinati per star:
 | **OB1** | Infrastructure layer | FSL-1.1 (non vera OSS); Supabase |
 
 Dettaglio e verdetti in [`memory-tools/confronto-memory-tools.md`](memory-tools/confronto-memory-tools.md).
+
+### Agent skills, framework e knowledge graph
+
+Strumenti **non** di memoria, ma di strutturazione della conoscenza e integrazione con gli agenti:
+
+| Tool / Skill | Tipo | Note chiave |
+| --- | --- | --- |
+| **graphify** | Knowledge graph builder | Analisi statica di codebase → grafo navigabile; god nodes, community detection, query/path/explain |
+| **gstack** | Agent skill suite | Browse, scrape, QA, design review, ship, retro; client-side |
+| **book-to-skill** | Libri → agent skill | Conversione di PDF/EPUB/DOCX in skill interrogabili; 24×–51× meno token del dump; standard Agent Skills |
+| **python-crash-course** | Skill generata | Python Crash Course 3rd Ed. convertito in 20 capitoli on-demand (solo su disco, non pubblicata) |
 
 ## Stack di Riferimento
 
@@ -123,6 +138,24 @@ Entrambi sono **OpenAI-compatible**. Le guide preferiscono strumenti 100% locali
 | [`ai-frameworks-and-skills/confronto-gstack-agent-skills-gsd.md`](ai-frameworks-and-skills/confronto-gstack-agent-skills-gsd.md) | Confronto gstack / agent-skills / GSD |
 | [`ai-frameworks-and-skills/guida-gstack.md`](ai-frameworks-and-skills/guida-gstack.md) | Guida a gstack (browse/scrape client-side) |
 
+### book-to-skill — libri come skill
+
+| Documento | Scopo |
+| --- | --- |
+| [`book-to-skill/guida-book-to-skill.md`](book-to-skill/guida-book-to-skill.md) | Guida principale: installazione, conversione (caso Python Crash Course), setup venv+docling |
+| [`book-to-skill/esempi-utilizzo-python-crash-course.md`](book-to-skill/esempi-utilizzo-python-crash-course.md) | 12 esempi (didattici + professionali) di utilizzo della skill generata |
+| [`book-to-skill/liste-python-metafora-studenti.md`](book-to-skill/liste-python-metafora-studenti.md) | Metafore per spiegare le liste Python a studenti (Ch 3) |
+| [`book-to-skill/classi-python-metafora-studenti.md`](book-to-skill/classi-python-metafora-studenti.md) | 6 livelli di analogie per spiegare classi e OOP a studenti (Ch 9) |
+
+> ⚖️ **Copyright e fair use.** Il PDF originale **non** è nel repository.
+> La skill generata `python-crash-course` (capitoli, glossary, patterns,
+> cheatsheet) è esclusa da git (`.gitignore`) perché è un'opera derivata
+> dal libro di Eric Matthes. I file in `book-to-skill/` sono materiale
+> didattico **originale** (metafore, analogie, esempi d'uso scritti con
+> parole mie). Come recita il README di book-to-skill: *«Treat it like
+> handwritten study notes: yours, for personal use.»* La skill vive solo
+> sul mio disco, interrogabile in locale dagli agenti, mai pubblicata.
+
 ## Quick Start Didattico
 
 Percorso consigliato per orientarsi:
@@ -131,6 +164,7 @@ Percorso consigliato per orientarsi:
 2. Scegliere l'archetipo/use case: **KB didattica** (verdetto §4) · **memoria per coding interattivo → gbrain on-demand** (verdetto §5) · **memoria per agente autonomo → hindsight** (sez. 6.3).
 3. Per l'operatività concreto passare a [`memory-tools/guida-integrazione-memory-tools.md`](memory-tools/guida-integrazione-memory-tools.md): installazione su Windows, plugin, costi stimati.
 4. Per gbrain: partire da [`gbrain/guida-gbrain.md`](gbrain/guida-gbrain.md), poi le ricette in [`gbrain/g-brain-recipes/`](gbrain/g-brain-recipes/).
+5. Per le skill su agenti (libri convertiti in conoscenza interrogabile): [`book-to-skill/guida-book-to-skill.md`](book-to-skill/guida-book-to-skill.md) con il caso reale di Python Crash Course.
 
 ## Struttura
 
@@ -145,6 +179,12 @@ Percorso consigliato per orientarsi:
 ├── misc-tools/
 │   └── graphify-guida.md         # Guida a graphify
 ├── ai-frameworks-and-skills/    # Confronto e guide su framework/skill
+├── book-to-skill/
+│   ├── guida-book-to-skill.md    # Guida principale book-to-skill
+│   ├── esempi-utilizzo-python-crash-course.md
+│   ├── liste-python-metafora-studenti.md
+│   ├── classi-python-metafora-studenti.md
+│   └── input/                    # PDF sorgente per la conversione
 ├── .gitignore                    # Ignora graphify-out/, secrets, settings.local
 ├── .claudeignore                 # File esclusi dalla prompt cache di Claude Code
 ├── LICENSE
@@ -172,6 +212,10 @@ Prima versione di `memory-tools/confronto-memory-tools.md`: analisi di 10 strume
 
 Confronto esteso a **11 tool** con l'aggiunta di TencentDB Agent Memory (architettura a layering L0→L3 + memoria simbolica Mermaid, token-reduction record su task lunghi). Analisi del blocco critico: host lock-in OpenClaw/Hermes (niente plugin/MCP per OpenCode/Claude Code), benchmark su asse diverso (non confrontabili con LongMemEval), e valutazione d'uso combinato con gbrain + graphify per ruoli.
 
+### 5. book-to-skill: libri come skill interrogabili (luglio 2026)
+
+Installazione project-local di [`book-to-skill`](https://github.com/virgiliojr94/book-to-skill) (virgiliojr94) in `.agents/skills/` e `.claude/skills/`. Conversione di **Python Crash Course, 3rd Ed.** (Eric Matthes, 554 pagine, 243K token) in skill strutturata (`python-crash-course`): estrazione con docling in venv isolato (~12 min, 90+ pacchetti, 2.5 GB), generazione parallela (5 sotto-agenti) di SKILL.md + 20 capitoli + glossary + patterns + cheatsheet. Materiale didattico: metafore per liste (Ch 3) e classi/OOP (Ch 9), 12 esempi tra uso didattico e professionale. Tutto documentato in [`book-to-skill/guida-book-to-skill.md`](book-to-skill/guida-book-to-skill.md).
+
 </details>
 
 ## Come Leggere
@@ -185,10 +229,11 @@ Percorso consigliato:
 5. [`gbrain/guida-gbrain-postgres-e-dreamcycle.md`](gbrain/guida-gbrain-postgres-e-dreamcycle.md) — backend Postgres + dream cycle.
 6. [`misc-tools/graphify-guida.md`](misc-tools/graphify-guida.md) — knowledge graph builder.
 7. [`ai-frameworks-and-skills/`](ai-frameworks-and-skills/) — framework e skill per agenti.
+8. [`book-to-skill/guida-book-to-skill.md`](book-to-skill/guida-book-to-skill.md) — convertire libri in skill per agenti.
 
 ## Limiti Noti
 
-- **Solo gbrain è testato personalmente nel mio ambiente.** Gli altri 10 tool sono analizzati sulla base della documentazione pubblica; le raccomandazioni si basano su feature dichiarate e benchmark pubblicati, non su test diretti.
+- **Solo gbrain, graphify e book-to-skill sono testati personalmente nel mio ambiente.** Gli altri tool di memoria sono analizzati sulla base della documentazione pubblica; le raccomandazioni si basano su feature dichiarate e benchmark pubblicati, non su test diretti.
 - **Benchmark non confrontabili direttamente** tra tool diversi (LongMemEval vs LongMemEval**S** vs BEAM vs token-reduction di TencentDB). Sono indicativi, non definitivi. La sezione 9 del confronto esplicita fonti e tipo di validazione.
 - **Setup specifico Windows 11** con Opencode Go + Zai. Per use case, OS o provider diversi le raccomandazioni potrebbero cambiare.
 - Le guide privilegiano fonti primarie ma alcuni dettagli operativi (etichette esatte di campo, path di config) sono dedotti da ispezione del codice sorgente e marcati come *"non documentati"* dove è il caso.
@@ -208,6 +253,9 @@ Percorso consigliato:
 ### Stack
 - [OpenCode Go](https://opencode.ai/docs/go/) · [DeepSeek API](https://api-docs.deepseek.com/) · [Z.ai](https://z.ai/) · [Ollama](https://ollama.com/)
 
+### Skill e framework
+- [book-to-skill](https://github.com/virgiliojr94/book-to-skill) — virgiliojr94 · [Agent Skills standard](https://github.com/agentskills/agentskills) · [Python Crash Course (No Starch Press)](https://nostarch.com/python-crash-course-3rd-edition)
+
 ### Fonti: coding agent vs agente autonomo
 - [Lost in the Middle (Liu et al. 2023, arXiv)](https://arxiv.org/abs/2307.03172) — degradazione nei contesti lunghi
 - [Effective context engineering for AI agents (Anthropic)](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) — definisce "context rot"; modello ibrido Claude Code; "agentic memory"
@@ -218,5 +266,5 @@ Percorso consigliato:
 
 ## Conclusione
 
-`AI Tools Lab` non cerca "il miglior tool" in assoluto. Cerca il tool giusto **per un profilo reale** (Windows, privacy, Opencode Go/Zai) su due use case distinti (KB didattica + coding agent), con metodo trasparente e ricette verificabili. Il punto non è adottare tutto: è sapere perché si sceglie uno strumento invece di un altro.
+`AI Tools Lab` non cerca "il miglior tool" in assoluto. Cerca il tool giusto **per un profilo reale** (Windows, privacy, Opencode Go/Zai) su tre use case (KB didattica, coding agent, libri come skill), con metodo trasparente e ricette verificabili. Il punto non è adottare tutto: è sapere perché si sceglie uno strumento invece di un altro.
 </parameter>

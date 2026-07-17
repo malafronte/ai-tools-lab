@@ -21,6 +21,14 @@ graph.json
 # settings.local.json = permessi locali/personali → ignora.
 # settings.json (condiviso) e .claude/skills/ vanno committati.
 .claude/settings.local.json
+# Eccezione: le skill generate da libri copyrighted NON vanno committate.
+# book-to-skill (il converter, MIT) SÌ — le skill generate (es. python-crash-course) NO.
+.claude/skills/python-crash-course/
+.agents/skills/python-crash-course/
+
+# ── Python virtual environment ────────────────────────────────────────
+# book-to-skill/docling installato qui dentro (~2.5 GB, 90+ pacchetti).
+.venv/
 
 # ── OS / editor ───────────────────────────────────────────────────────
 .DS_Store
