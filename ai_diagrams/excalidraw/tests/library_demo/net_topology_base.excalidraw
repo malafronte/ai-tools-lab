@@ -1,0 +1,61 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "https://excalidraw.com",
+  "elements": [
+    {
+      "type": "text",
+      "id": "d_title",
+      "x": 60, "y": 30, "width": 1300, "height": 44,
+      "text": "Topologia di rete di esempio",
+      "originalText": "Topologia di rete di esempio",
+      "fontSize": 34, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#1e40af", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100, "angle": 0,
+      "seed": 900001, "version": 1, "versionNonce": 900002, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "containerId": null, "lineHeight": 1.25
+    },
+    {
+      "type": "text",
+      "id": "d_sub",
+      "x": 60, "y": 82, "width": 1300, "height": 24,
+      "text": "Icone fuse dalla libreria community \"Network topology icons\" (MIT) con library.py, ri-tematizzate sul tema light",
+      "originalText": "Icone fuse dalla libreria community \"Network topology icons\" (MIT) con library.py, ri-tematizzate sul tema light",
+      "fontSize": 16, "fontFamily": 3, "textAlign": "center", "verticalAlign": "top",
+      "strokeColor": "#475569", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100, "angle": 0,
+      "seed": 900003, "version": 1, "versionNonce": 900004, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "containerId": null, "lineHeight": 1.25
+    },
+    {
+      "type": "rectangle",
+      "id": "d_frame",
+      "x": 50, "y": 180, "width": 1360, "height": 380,
+      "strokeColor": "#64748b", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "dashed", "roughness": 0, "opacity": 100, "angle": 0,
+      "seed": 900005, "version": 1, "versionNonce": 900006, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "roundness": { "type": 3 }
+    },
+    {
+      "type": "text",
+      "id": "d_note",
+      "x": 70, "y": 200, "width": 1320, "height": 20,
+      "text": "I collegamenti sono frecce disegnate a mano; i simboli (Client, Router, Firewall, Server, VPN) provengono dalla libreria.",
+      "originalText": "I collegamenti sono frecce disegnate a mano; i simboli (Client, Router, Firewall, Server, VPN) provengono dalla libreria.",
+      "fontSize": 13, "fontFamily": 3, "textAlign": "left", "verticalAlign": "top",
+      "strokeColor": "#475569", "backgroundColor": "transparent", "fillStyle": "solid",
+      "strokeWidth": 1, "strokeStyle": "solid", "roughness": 0, "opacity": 100, "angle": 0,
+      "seed": 900007, "version": 1, "versionNonce": 900008, "isDeleted": false,
+      "groupIds": [], "boundElements": null, "link": null, "locked": false,
+      "containerId": null, "lineHeight": 1.25
+    }
+  ],
+  "appState": {
+    "viewBackgroundColor": "#ffffff",
+    "gridSize": 20
+  },
+  "files": {}
+}
