@@ -9,15 +9,20 @@ Laboratorio personale di confronto, guide operative e ricette su strumenti per a
 [![graphify](https://img.shields.io/badge/graphify-KG%20builder-7C3AED)](misc-tools/graphify-guida.md)
 [![Framework](https://img.shields.io/badge/frameworks-skills%20%7C%20gstack-0F766E)](ai-frameworks-and-skills/)
 [![book-to-skill](https://img.shields.io/badge/book--to--skill-libri%20%E2%86%92%20skill-DC2626)](book-to-skill/guida-book-to-skill.md)
+[![llm_wiki](https://img.shields.io/badge/llm__wiki-desktop%20wiki%20builder-3B82F6)](llm_wiki/README.md)
+[![ai-diagrams](https://img.shields.io/badge/ai--diagrams-Excalidraw%20%7C%20draw.io%20%7C%20Excalimate-7C3AED)](ai_diagrams/confronto_excalidraw_vs_drawio.md)
+[![markitdown](https://img.shields.io/badge/markitdown-docs%20%E2%86%92%20Markdown-16A34A)](markitdown/guida-markitdown.md)
 [![Platform](https://img.shields.io/badge/Windows-Claude%20Code%20%7C%20OpenCode-111827?logo=windows&logoColor=white)](#stack-di-riferimento)
 [![License](https://img.shields.io/badge/license-MIT-16A34A)](LICENSE)
 
 [Panoramica](#panoramica) ·
-[Strumenti Trattati](#strumenti-trattati) ·
+[Progetti Trattati](#progetti-trattati) ·
 [Stack di Riferimento](#stack-di-riferimento) ·
-[Documenti](#documenti) ·
-[Come Leggere](#come-leggere) ·
-[Limiti Noti](#limiti-noti)
+[Quick Start](#quick-start-didattico) ·
+[Struttura](#struttura) ·
+[Cronologia](#cronologia) ·
+[Limiti Noti](#limiti-noti) ·
+[Riferimenti](#riferimenti)
 
 </div>
 
@@ -25,13 +30,14 @@ Laboratorio personale di confronto, guide operative e ricette su strumenti per a
 
 ## Panoramica
 
-Questo repository non è un'applicazione. È un **laboratorio documentale** per orientarsi tra tre categorie di strumenti per agenti AI — **memoria/knowledge**, **knowledge graph**, **agent skills e framework** — con confronti allo stesso livello di dettaglio, guide operative passo-passo su Windows e **ricette** concrete (script PowerShell, schema pack, sync via Minions, export Obsidian) per mettere in produzione i tool scelti.
+Questo repository non è un'applicazione. È un **laboratorio documentale** per orientarsi tra gli strumenti per agenti AI — **memoria/knowledge**, **knowledge graph**, **agent skills e framework**, più due aree operative (**documenti → markdown**, **diagrammi e video con agenti AI**) — con confronti allo stesso livello di dettaglio, guide operative passo-passo su Windows e **ricette** concrete (script PowerShell, schema pack, sync via Minions, export Obsidian) per mettere in produzione i tool scelti.
 
-Il filo conduttore è triplice:
+Il filo conduttore è quadruplice:
 
 1. **Knowledge base didattica** — insegnamento di informatica alle superiori (import di PDF/slide/appunti, grafo di argomenti, interrogazione in linguaggio naturale).
 2. **Memoria per agenti AI** — progetti complessi con molte iterazioni e sessioni diverse: persistenza del contesto, recall di decisioni passate, coesistenza tra più strumenti.
 3. **Skill per agenti** — conversione di libri e documenti tecnici in skill interrogabili mentre programmi (Python Crash Course → `python-crash-course`): framework, anti-pattern, capitoli on-demand. 24×–51× meno token del dump del libro nel contesto.
+4. **Preparazione dei contenuti** — conversione documenti → markdown pulito (markitdown + OCR locale) e generazione di diagrammi (Excalidraw temato, draw.io, animazioni Excalimate fino al video narrato) come materiale per le lezioni e le knowledge base.
 
 > **Rielaborazione di luglio 2026 — la distinzione che orienta davvero.**
 > I due use case **non sono simmetrici** rispetto alla context window, e la
@@ -56,23 +62,23 @@ Tutto è calibrato su un setup **Windows 11** con due sottoscrizioni OpenAI-comp
 
 ## Perché Esiste
 
-Nel panorama 2026 degli strumenti per agenti AI è facile perdersi: benchmark **non confrontabili** tra loro (LongMemEval vs BEAM vs token-reduction), integrazioni dichiarate "native" che in realtà sono solo cloud, plugin che si scoprono archiviati, licenze non-OSI spacciate per open source. Il repo è nato come confronto di memory tool, ma si è esteso a knowledge graph, agent skills e conversione di libri in skill.
+Nel panorama 2026 degli strumenti per agenti AI è facile perdersi: benchmark **non confrontabili** tra loro (LongMemEval vs BEAM vs token-reduction), integrazioni dichiarate "native" che in realtà sono solo cloud, plugin che si scoprono archiviati, licenze non-OSI spacciate per open source. Il repo è nato come confronto di memory tool, ma si è esteso a knowledge graph, agent skills, conversione di libri in skill, documenti → markdown e diagrammi/video generati con l'AI.
 
 Questo laboratorio esiste per:
 
 - confrontare gli strumenti **allo stesso livello di dettaglio**, con trasparenza metodologica sulle fonti dei benchmark;
 - correggere affermazioni diffuse usando le **fonti primarie** (repo, docs, codice, tabelle ufficiali);
 - fornire **ricette operative** concrete per Windows, non solo raccomandazioni astratte;
-- tenere separati i tre use case (KB didattica, coding agent, libri come skill) **e i due archetipi di agente** (coding interattivo vs autonomo), con i relativi vincitori — la memoria serve in modo opposto ai due archetipi (context rot vs memoria abilitante);
+- tenere separati gli use case (KB didattica, coding agent, libri come skill, preparazione dei contenuti) **e i due archetipi di agente** (coding interattivo vs autonomo), con i relativi vincitori — la memoria serve in modo opposto ai due archetipi (context rot vs memoria abilitante);
 - giudicare ogni tool sul **fit con il profilo reale** (singolo PC Windows, privacy, provider Opencode Go/Zai), non sul punteggio grezzo.
 
 Le raccomandazioni non sono dogma: sono argomentate e dichiarano sempre **per quale profilo** valgono.
 
-## Strumenti Trattati
+## Progetti Trattati
 
-### Memory & knowledge tools
+### memory-tools — memoria e knowledge per agenti AI
 
-Confronto omogeneo di **11 tool di memoria e knowledge** per agenti AI, ordinati per star:
+Confronto omogeneo di **11 tool di memoria e knowledge** per agenti AI, ordinati per star. Il verdetto di fondo: **gbrain** per il coding interattivo (memoria on-demand e curata), **hindsight** per gli agenti autonomi/long-horizon, **llm_wiki** per la KB didattica.
 
 | Tool | Tipo | Note chiave |
 | --- | --- | --- |
@@ -88,40 +94,14 @@ Confronto omogeneo di **11 tool di memoria e knowledge** per agenti AI, ordinati
 | **TencentDB Agent Memory** | Layered + symbolic | Mermaid offload; host lock-in OpenClaw/Hermes |
 | **OB1** | Infrastructure layer | FSL-1.1 (non vera OSS); Supabase |
 
-Dettaglio e verdetti in [`memory-tools/confronto-memory-tools.md`](memory-tools/confronto-memory-tools.md).
-
-### Agent skills, framework e knowledge graph
-
-Strumenti **non** di memoria, ma di strutturazione della conoscenza e integrazione con gli agenti:
-
-| Tool / Skill | Tipo | Note chiave |
-| --- | --- | --- |
-| **graphify** | Knowledge graph builder | Analisi statica di codebase → grafo navigabile; god nodes, community detection, query/path/explain |
-| **gstack** | Agent skill suite | Browse, scrape, QA, design review, ship, retro; client-side |
-| **book-to-skill** | Libri → agent skill | Conversione di PDF/EPUB/DOCX in skill interrogabili; 24×–51× meno token del dump; standard Agent Skills |
-| **python-crash-course** | Skill generata | Python Crash Course 3rd Ed. convertito in 20 capitoli on-demand (solo su disco, non pubblicata) |
-
-## Stack di Riferimento
-
-Setup di riferimento per tutte le guide operative:
-
-| Sottoscrizione | Endpoint | Modello |
-| --- | --- | --- |
-| Opencode Go | `https://opencode.ai/zen/go/v1` | `deepseek-v4-flash` |
-| Zai (GLM) | `https://api.z.ai/api/coding/paas/v4` | `glm-5.2` / `glm-4.5-flash` |
-
-Entrambi sono **OpenAI-compatible**. Le guide preferiscono strumenti 100% locali (PGLite, pg0, SQLite, Ollama per gli embedding) e integrazioni client-side; ricorrono ai tool server-side (WebSearch/Reader) solo se esplicitamente richiesto. Per l'estrazione LLM in background (daemon di memoria, dream cycle) si raccomanda **DeepSeek diretto** (`api.deepseek.com`) e **non** l'endpoint Opencode Go, soggetto a throttle sui burst.
-
-## Documenti
-
-### Memory & knowledge tools
-
 | Documento | Scopo |
 | --- | --- |
 | [`memory-tools/confronto-memory-tools.md`](memory-tools/confronto-memory-tools.md) | Confronto omogeneo di 11 tool (tabelle, dettagli, verdetti) |
 | [`memory-tools/guida-integrazione-memory-tools.md`](memory-tools/guida-integrazione-memory-tools.md) | Guida operativa: mem0/hindsight in CC/OpenCode, llm_wiki su Windows, coesistenza con gbrain, costi, TencentDB |
 
-### gbrain — ricette e guide
+### gbrain — brain + synthesis per il coding interattivo
+
+Lo strumento scelto per la memoria del coding agent: `think` + dream cycle, backend PGLite o Postgres, con **memoria on-demand e curata** che non satura la context window.
 
 | Documento | Scopo |
 | --- | --- |
@@ -130,15 +110,35 @@ Entrambi sono **OpenAI-compatible**. Le guide preferiscono strumenti 100% locali
 | [`gbrain/g-brain-recipes/`](gbrain/g-brain-recipes/) | Ricette pronte: backup-restore, llm-wiki-index, minions sync, obsidian-vault-export, schema-pack-didattica |
 | [`gbrain/gbrain-scripts/`](gbrain/gbrain-scripts/) | Script PowerShell + docker-compose per il dream cycle |
 
-### graphify e framework/skills
+### graphify — knowledge graph builder
+
+Knowledge graph per codebase: analisi statica → grafo navigabile con god nodes, community detection e query/path/explain. Con nota multi-agente su `.ignore`.
 
 | Documento | Scopo |
 | --- | --- |
 | [`misc-tools/graphify-guida.md`](misc-tools/graphify-guida.md) | Guida a graphify (knowledge graph builder) |
+
+### gstack & agent skills — framework e skill per agenti
+
+Suite di skill client-side (browse, scrape, QA, design review, ship, retro) a confronto con i framework alternativi (agent-skills, GSD).
+
+| Tool / Skill | Tipo | Note chiave |
+| --- | --- | --- |
+| **gstack** | Agent skill suite | Browse, scrape, QA, design review, ship, retro; client-side |
+
+| Documento | Scopo |
+| --- | --- |
 | [`ai-frameworks-and-skills/confronto-gstack-agent-skills-gsd.md`](ai-frameworks-and-skills/confronto-gstack-agent-skills-gsd.md) | Confronto gstack / agent-skills / GSD |
 | [`ai-frameworks-and-skills/guida-gstack.md`](ai-frameworks-and-skills/guida-gstack.md) | Guida a gstack (browse/scrape client-side) |
 
-### book-to-skill — libri come skill
+### book-to-skill — libri come skill interrogabili
+
+Conversione di PDF/EPUB/DOCX in skill strutturate per agenti (standard Agent Skills): 24×–51× meno token del dump del libro nel contesto.
+
+| Tool / Skill | Tipo | Note chiave |
+| --- | --- | --- |
+| **book-to-skill** | Libri → agent skill | Conversione di PDF/EPUB/DOCX in skill interrogabili; 24×–51× meno token del dump; standard Agent Skills |
+| **python-crash-course** | Skill generata | Python Crash Course 3rd Ed. convertito in 20 capitoli on-demand (solo su disco, non pubblicata) |
 
 | Documento | Scopo |
 | --- | --- |
@@ -155,6 +155,55 @@ Entrambi sono **OpenAI-compatible**. Le guide preferiscono strumenti 100% locali
 > parole mie). Come recita il README di book-to-skill: *«Treat it like
 > handwritten study notes: yours, for personal use.»* La skill vive solo
 > sul mio disco, interrogabile in locale dagli agenti, mai pubblicata.
+
+### llm_wiki — desktop wiki builder per la KB didattica
+
+App desktop (nash_su) che realizza il **pattern LLM Wiki di Karpathy**: un LLM costruisce e mantiene progressivamente un wiki persistente dai tuoi documenti — ingest a due passaggi (analisi + generazione), query con citazioni, lint periodico. Migliore per la KB didattica (GPL v3). Documentato con guida completa in italiano, i dettagli tecnici di pipeline e modalità di ricerca/chat, e l'estensione Chrome (Web Clipper) che cattura pagine web in markdown pulito.
+
+| Documento | Scopo |
+| --- | --- |
+| [`llm_wiki/README.md`](llm_wiki/README.md) | Guida completa: pattern di Karpathy, installazione, ingest, ricerca, embedding, Obsidian, API locale/MCP/skill |
+| [`llm_wiki/docs/pipeline-ingest-e-ricerca.md`](llm_wiki/docs/pipeline-ingest-e-ricerca.md) | Dettagli tecnici del pipeline di ingest e del sistema di ricerca in 5 modalità |
+| [`llm_wiki/docs/modalita-ricerca-chat.md`](llm_wiki/docs/modalita-ricerca-chat.md) | Analisi del backend Rust: modalità di retrieval (standard/smart/faithful) e livelli di qualità |
+| [`llm_wiki/extension/web_clipper/`](llm_wiki/extension/web_clipper/) | Estensione Chrome: Readability.js + Turndown.js → markdown → auto-ingest |
+
+### ai_diagrams — diagrammi con agenti AI
+
+Tre stack per generare diagrammi con l'AI, con guide, skill installate e risultati reali (file + render):
+
+- **Excalidraw** (`excalidraw/`) — skill temata (`themed_excalidraw_diagram_skill`, fork di coleam00) con **4 temi verificati WCAG 2.1**, loop di auto-validazione render → view → fix, re-theming programmatico e fusione di librerie community; guide dei due MCP server (ufficiale `excalidraw-mcp`, community `yctimlin/mcp_excalidraw`) e guida export/import verso Office e Obsidian.
+- **draw.io** (`drawio/`) — guida a `drawio-skill` (Agents365-ai: 11 preset, 10k+ shape, import da codice/IaC/SQL, export **nativo PowerPoint**) e al MCP ufficiale `@drawio/mcp` (funziona in OpenCode), con 4 esempi reali (ciclo dell'acqua, piramide trofica, architettura 3-tier, pipeline CI/CD) e le note tecniche sugli export.
+- **Excalimate** (`excalimate/`) — pipeline **diagramma → animazione → video narrato**: skill `excalimate-animate-excalidraw` (animazioni mute con camera) e `excalimate-narrated-video` (TTS locale VoiceBox + mux FFmpeg), progetti d'esempio e test. I media generati (wav/mp4) sono esclusi da git.
+
+Completa il quadro il [confronto Excalidraw vs draw.io](ai_diagrams/confronto_excalidraw_vs_drawio.md): complementari, con il vincitore netto draw.io per l'export PowerPoint.
+
+| Documento | Scopo |
+| --- | --- |
+| [`ai_diagrams/confronto_excalidraw_vs_drawio.md`](ai_diagrams/confronto_excalidraw_vs_drawio.md) | Quando usare Excalidraw o draw.io (con focus export PowerPoint) |
+| [`ai_diagrams/excalidraw/README.md`](ai_diagrams/excalidraw/README.md) | Skill themata, guide MCP, import/export, test (4 temi, ciclo dell'acqua, librerie) |
+| [`ai_diagrams/drawio/README.md`](ai_diagrams/drawio/README.md) | Skill drawio-skill + MCP ufficiale, prerequisiti Windows, esempi |
+| [`ai_diagrams/excalimate/README.md`](ai_diagrams/excalimate/README.md) | Pipeline animazione + video narrato, skill, workflow passo-passo |
+
+### markitdown — documenti → Markdown per LLM
+
+Tool Microsoft (CLI + libreria Python, pipx) che converte PDF, DOCX, PPTX, XLSX, EPUB, HTML, immagini e audio in **markdown pulito** per LLM e pipeline di indicizzazione. Documentato con installazione su Windows (pipx + plugin `markitdown-ocr` + **LLM vision locale via Ollama**), wrapper OCR per batch, comandi testati su 4 documenti reali (incluso un manoscritto in italiano) e il **benchmark confronto vs MinerU**.
+
+| Documento | Scopo |
+| --- | --- |
+| [`markitdown/guida-markitdown.md`](markitdown/guida-markitdown.md) | Guida completa: installazione pipx, plugin OCR con Ollama, casi d'uso, risultati e metriche |
+| [`markitdown/confronto-minerU/CONFRONTO-MINERU-vs-MARKITDOWN.md`](markitdown/confronto-minerU/CONFRONTO-MINERU-vs-MARKITDOWN.md) | Benchmark markitdown vs MinerU sui PDF didattici |
+| [`markitdown/scripts/markitdown-ocr.py`](markitdown/scripts/markitdown-ocr.py) | Wrapper OCR: batch di file con report dei risultati |
+
+## Stack di Riferimento
+
+Setup di riferimento per tutte le guide operative:
+
+| Sottoscrizione | Endpoint | Modello |
+| --- | --- | --- |
+| Opencode Go | `https://opencode.ai/zen/go/v1` | `deepseek-v4-flash` |
+| Zai (GLM) | `https://api.z.ai/api/coding/paas/v4` | `glm-5.2` / `glm-4.5-flash` |
+
+Entrambi sono **OpenAI-compatible**. Le guide preferiscono strumenti 100% locali (PGLite, pg0, SQLite, Ollama per gli embedding) e integrazioni client-side; ricorrono ai tool server-side (WebSearch/Reader) solo se esplicitamente richiesto. Per l'estrazione LLM in background (daemon di memoria, dream cycle) si raccomanda **DeepSeek diretto** (`api.deepseek.com`) e **non** l'endpoint Opencode Go, soggetto a throttle sui burst.
 
 ## Quick Start Didattico
 
@@ -185,6 +234,13 @@ Percorso consigliato per orientarsi:
 │   ├── liste-python-metafora-studenti.md
 │   ├── classi-python-metafora-studenti.md
 │   └── input/                    # PDF sorgente per la conversione
+├── llm_wiki/                     # Guida llm_wiki + docs tecnici + web clipper
+├── ai_diagrams/
+│   ├── confronto_excalidraw_vs_drawio.md
+│   ├── excalidraw/               # Skill temata + guide MCP + test
+│   ├── drawio/                   # Skill drawio-skill + MCP + esempi
+│   └── excalimate/               # Pipeline animazione + video narrato
+├── markitdown/                   # Guida + confronto MinerU + wrapper OCR
 ├── .gitignore                    # Ignora graphify-out/, secrets, settings.local
 ├── .claudeignore                 # File esclusi dalla prompt cache di Claude Code
 ├── LICENSE
@@ -216,6 +272,18 @@ Confronto esteso a **11 tool** con l'aggiunta di TencentDB Agent Memory (archite
 
 Installazione project-local di [`book-to-skill`](https://github.com/virgiliojr94/book-to-skill) (virgiliojr94) in `.agents/skills/` e `.claude/skills/`. Conversione di **Python Crash Course, 3rd Ed.** (Eric Matthes, 554 pagine, 243K token) in skill strutturata (`python-crash-course`): estrazione con docling in venv isolato (~12 min, 90+ pacchetti, 2.5 GB), generazione parallela (5 sotto-agenti) di SKILL.md + 20 capitoli + glossary + patterns + cheatsheet. Materiale didattico: metafore per liste (Ch 3) e classi/OOP (Ch 9), 12 esempi tra uso didattico e professionale. Tutto documentato in [`book-to-skill/guida-book-to-skill.md`](book-to-skill/guida-book-to-skill.md).
 
+### 6. llm_wiki: documentazione tecnica e web clipper (luglio 2026)
+
+[`llm_wiki/`](llm_wiki/README.md) documenta l'app desktop di nash_su che implementa il pattern di Karpathy: guida completa in italiano, i due documenti tecnici (pipeline ingest e ricerca, modalità di ricerca/chat del backend Rust) e l'estensione Chrome Web Clipper (Readability.js + Turndown.js) per catturare pagine web in markdown pulito con auto-ingest via API locale.
+
+### 7. ai_diagrams: skill e MCP per diagrammi (luglio 2026)
+
+[`ai_diagrams/`](ai_diagrams/confronto_excalidraw_vs_drawio.md) copre tre stack: la **skill Excalidraw temata** (fork di coleam00 con 4 temi WCAG e patch Windows, test sui 4 temi + caso didattico + fusione librerie), le guide dei due **MCP server** Excalidraw, lo stack **draw.io** (skill Agents365-ai + MCP ufficiale, con 4 esempi esportati) e la pipeline **Excalimate** (animazioni con camera e video narrati con TTS locale). Chiusa dal confronto formale Excalidraw vs draw.io con verdetto sull'export PowerPoint.
+
+### 8. markitdown: documenti → markdown con OCR locale (luglio 2026)
+
+[`markitdown/`](markitdown/guida-markitdown.md) documenta il tool Microsoft: installazione con pipx (venv isolato), plugin `markitdown-ocr` con LLM vision **locale via Ollama** (niente cloud), wrapper OCR per batch (`scripts/markitdown-ocr.py`), risultati e metriche su 4 documenti di prova (scansione, PDF strutturato con tabelle, Word con immagini, manoscritto italiano) e il benchmark confronto **vs MinerU** in [`markitdown/confronto-minerU/`](markitdown/confronto-minerU/CONFRONTO-MINERU-vs-MARKITDOWN.md).
+
 </details>
 
 ## Come Leggere
@@ -230,10 +298,13 @@ Percorso consigliato:
 6. [`misc-tools/graphify-guida.md`](misc-tools/graphify-guida.md) — knowledge graph builder.
 7. [`ai-frameworks-and-skills/`](ai-frameworks-and-skills/) — framework e skill per agenti.
 8. [`book-to-skill/guida-book-to-skill.md`](book-to-skill/guida-book-to-skill.md) — convertire libri in skill per agenti.
+9. [`llm_wiki/README.md`](llm_wiki/README.md) — wiki desktop auto-costruito per la KB didattica.
+10. [`ai_diagrams/confronto_excalidraw_vs_drawio.md`](ai_diagrams/confronto_excalidraw_vs_drawio.md) — diagrammi con agenti AI (Excalidraw / draw.io / Excalimate).
+11. [`markitdown/guida-markitdown.md`](markitdown/guida-markitdown.md) — documenti → markdown con OCR locale.
 
 ## Limiti Noti
 
-- **Solo gbrain, graphify e book-to-skill sono testati personalmente nel mio ambiente.** Gli altri tool di memoria sono analizzati sulla base della documentazione pubblica; le raccomandazioni si basano su feature dichiarate e benchmark pubblicati, non su test diretti.
+- **gbrain, graphify, book-to-skill, llm_wiki, ai_diagrams (Excalidraw/draw.io/Excalimate) e markitdown sono testati personalmente nel mio ambiente** — con ricette eseguite, artefatti reali (esempi, render, test) e comandi verificati su questa macchina. Gli altri tool di memoria del confronto (mem0, Graphiti, supermemory, Cognee, Letta, hindsight, claude-obsidian, TencentDB, OB1) sono invece analizzati sulla base della documentazione pubblica; le raccomandazioni si basano su feature dichiarate e benchmark pubblicati, non su test diretti.
 - **Benchmark non confrontabili direttamente** tra tool diversi (LongMemEval vs LongMemEval**S** vs BEAM vs token-reduction di TencentDB). Sono indicativi, non definitivi. La sezione 9 del confronto esplicita fonti e tipo di validazione.
 - **Setup specifico Windows 11** con Opencode Go + Zai. Per use case, OS o provider diversi le raccomandazioni potrebbero cambiare.
 - Le guide privilegiano fonti primarie ma alcuni dettagli operativi (etichette esatte di campo, path di config) sono dedotti da ispezione del codice sorgente e marcati come *"non documentati"* dove è il caso.
@@ -256,6 +327,15 @@ Percorso consigliato:
 ### Skill e framework
 - [book-to-skill](https://github.com/virgiliojr94/book-to-skill) — virgiliojr94 · [Agent Skills standard](https://github.com/agentskills/agentskills) · [Python Crash Course (No Starch Press)](https://nostarch.com/python-crash-course-3rd-edition)
 
+### Knowledge base e documenti
+- [llm_wiki](https://github.com/nashsu/llm_wiki) — nash_su · [llm_wiki skill per agenti](https://github.com/nashsu/llm_wiki_skill)
+- [markitdown (Microsoft)](https://github.com/microsoft/markitdown) · [plugin markitdown-ocr (PyPI)](https://pypi.org/project/markitdown-ocr/)
+
+### Diagrammi con agenti AI
+- [excalidraw-diagram-skill (coleam00)](https://github.com/coleam00/excalidraw-diagram-skill) · [excalidraw-mcp (ufficiale)](https://github.com/excalidraw/excalidraw-mcp) · [mcp_excalidraw (yctimlin)](https://github.com/yctimlin/mcp_excalidraw)
+- [drawio-skill (Agents365-ai)](https://github.com/Agents365-ai/drawio-skill) · [drawio-mcp (jgraph)](https://github.com/jgraph/drawio-mcp)
+- [Excalimate](https://github.com/excalimate/excalimate) · [draw.io desktop](https://github.com/jgraph/drawio-desktop/releases)
+
 ### Fonti: coding agent vs agente autonomo
 - [Lost in the Middle (Liu et al. 2023, arXiv)](https://arxiv.org/abs/2307.03172) — degradazione nei contesti lunghi
 - [Effective context engineering for AI agents (Anthropic)](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) — definisce "context rot"; modello ibrido Claude Code; "agentic memory"
@@ -266,5 +346,4 @@ Percorso consigliato:
 
 ## Conclusione
 
-`AI Tools Lab` non cerca "il miglior tool" in assoluto. Cerca il tool giusto **per un profilo reale** (Windows, privacy, Opencode Go/Zai) su tre use case (KB didattica, coding agent, libri come skill), con metodo trasparente e ricette verificabili. Il punto non è adottare tutto: è sapere perché si sceglie uno strumento invece di un altro.
-</parameter>
+`AI Tools Lab` non cerca "il miglior tool" in assoluto. Cerca il tool giusto **per un profilo reale** (Windows, privacy, Opencode Go/Zai) sugli use case trattati (KB didattica, coding agent, libri come skill, documenti → markdown, diagrammi e video), con metodo trasparente e ricette verificabili. Il punto non è adottare tutto: è sapere perché si sceglie uno strumento invece di un altro.
