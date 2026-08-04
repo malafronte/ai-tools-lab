@@ -1,0 +1,149 @@
+{
+  "sections": [
+    {
+      "id": "intro",
+      "text": "Il ciclo dell'acqua è uno dei cicli vitali del pianeta: l'acqua si sposta in continuazione tra le riserve dell'idrosfera, cambiando stato fisico. Non c'è un inizio né una fine: evaporazione, condensazione, precipitazione, infiltrazione e scorrimento si ripetono senza sosta, e nessuna molecola si perde mai.",
+      "duration_ms": 17760,
+      "action_ids": [
+        "a_title",
+        "a_cycle"
+      ],
+      "start_ms": 0,
+      "end_ms": 17760
+    },
+    {
+      "id": "sole",
+      "text": "Tutto comincia dal Sole, l'energia motrice del ciclo. Senza il raffreddamento dell'evaporazione, l'effetto serra porterebbe la temperatura superficiale a sessantasette gradi.",
+      "duration_ms": 10260,
+      "action_ids": [
+        "b_sun",
+        "b_suntext"
+      ],
+      "start_ms": 18160,
+      "end_ms": 28420
+    },
+    {
+      "id": "oceani_evaporazione",
+      "text": "Gli oceani contengono il novantasette virgola venticinque per cento delle riserve d'acqua del pianeta, e da lì parte l'ottantasei per cento dell'evaporazione globale. Il calore del Sole trasforma l'acqua liquida in vapore, che sale verso l'alto: è l'evaporazione.",
+      "duration_ms": 14520,
+      "action_ids": [
+        "c_ocean",
+        "c_evap"
+      ],
+      "start_ms": 28820,
+      "end_ms": 43340
+    },
+    {
+      "id": "condensazione",
+      "text": "In quota, il vapore acqueo incontra minuscole particelle sospese, i nuclei di condensazione, e torna allo stato liquido formando le nuvole: è la condensazione.",
+      "duration_ms": 9860,
+      "action_ids": [
+        "d_cond"
+      ],
+      "start_ms": 43740,
+      "end_ms": 53600
+    },
+    {
+      "id": "precipitazioni",
+      "text": "Dalle nuvole l'acqua cade sulla superficie terrestre sotto forma di pioggia, neve e grandine, ma anche di rugiada, brina e nebbia: sono le precipitazioni.",
+      "duration_ms": 8900,
+      "action_ids": [
+        "e_precip"
+      ],
+      "start_ms": 54000,
+      "end_ms": 62900
+    },
+    {
+      "id": "terra",
+      "text": "Sulle montagne le precipitazioni cadono solide e alimentano neve e ghiacciai, che custodiscono il due per cento delle riserve. L'acqua scorre in superficie nei fiumi e nei torrenti, evapora dal suolo e traspira dalle piante.",
+      "duration_ms": 11740,
+      "action_ids": [
+        "f_mtn",
+        "f_runoff",
+        "f_evapotr",
+        "f_ground"
+      ],
+      "start_ms": 63300,
+      "end_ms": 75040
+    },
+    {
+      "id": "sottosuolo",
+      "text": "Parte dell'acqua si infiltra nel terreno: attraversa la zona insatura e raggiunge la falda acquifera, dove può restare anche più di diecimila anni. È l'acqua fossile.",
+      "duration_ms": 9700,
+      "action_ids": [
+        "g_infiltr",
+        "g_insatura",
+        "g_falda"
+      ],
+      "start_ms": 75440,
+      "end_ms": 85140
+    },
+    {
+      "id": "ritorno",
+      "text": "Le acque sotterranee scorrono lentamente in profondità e, insieme al deflusso dei fiumi, tornano al mare, chiudendo il ciclo.",
+      "duration_ms": 7140,
+      "action_ids": [
+        "h_underflow",
+        "h_discharge"
+      ],
+      "start_ms": 85540,
+      "end_ms": 92680
+    },
+    {
+      "id": "dati_bilancio",
+      "text": "Il bilancio idrico globale è in equilibrio: ogni anno l'evaporazione degli oceani supera le precipitazioni di trentaseimila chilometri cubi. È il deflusso delle terre a colmare la differenza e a riportare l'acqua al mare.",
+      "duration_ms": 11340,
+      "action_ids": [
+        "i_bilancio"
+      ],
+      "start_ms": 93080,
+      "end_ms": 104420
+    },
+    {
+      "id": "dati_riserve",
+      "text": "Dove si trova l'acqua del pianeta? Il novantasette per cento è negli oceani, poco più del due per cento nei ghiacciai, e una parte minuscola, inferiore all'uno per cento, è acqua dolce disponibile per l'uomo. La riserva più piccola è la biosfera.",
+      "duration_ms": 13060,
+      "action_ids": [
+        "i_riserve"
+      ],
+      "start_ms": 104820,
+      "end_ms": 117880
+    },
+    {
+      "id": "dati_tempi",
+      "text": "Ogni riserva ha il suo tempo di residenza: l'acqua dell'atmosfera si rinnova circa trenta volte l'anno e resta in media dodici giorni, il suolo la trattiene per settimane, i laghi per anni. Le acque sotterranee, invece, possono restare imprigionate per più di diecimila anni.",
+      "duration_ms": 15180,
+      "action_ids": [
+        "i_tempi"
+      ],
+      "start_ms": 118280,
+      "end_ms": 133460
+    },
+    {
+      "id": "clima",
+      "text": "Il riscaldamento globale accelera il ciclo: con temperature più alte aumentano evaporazione e precipitazioni, e diventano più frequenti i fenomeni estremi, come alluvioni, uragani e siccità. I ghiacciai sono in ritiro dal milleottocentocinquanta, e molte attività umane, dalle dighe ai pozzi, alterano questo delicato equilibrio.",
+      "duration_ms": 18220,
+      "action_ids": [
+        "l_clima"
+      ],
+      "start_ms": 133860,
+      "end_ms": 152080
+    },
+    {
+      "id": "osservazione",
+      "text": "Un'osservazione importante: mentre scorre, l'acqua trasporta verso il mare sali e sedimenti. È proprio così che gli oceani sono diventati salati.",
+      "duration_ms": 7800,
+      "action_ids": [
+        "l_obs"
+      ],
+      "start_ms": 152480,
+      "end_ms": 160280
+    }
+  ],
+  "total_ms": 160780,
+  "pause_between_sections_ms": 400,
+  "sample_rate": 24000,
+  "lead_in_ms": 300,
+  "tail_ms": 500,
+  "tts_backend": "voicebox"
+}

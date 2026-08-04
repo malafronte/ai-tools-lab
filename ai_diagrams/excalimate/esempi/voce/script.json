@@ -1,0 +1,46 @@
+{
+  "title": "Skill Excalidraw Diagram - narrazione",
+  "language": "it",
+  "voice_profile_id": "bc3ddaa2-e655-4107-a01f-f2cd16803c4b",
+  "engine": "qwen",
+  "model_size": "1.7B",
+  "pause_between_sections_ms": 400,
+  "sections": [
+    {
+      "id": "titolo",
+      "text": "Questa è la panoramica della skill Excalidraw Diagram.",
+      "suggested_duration_ms": 4000,
+      "action_ids": ["reveal-title"]
+    },
+    {
+      "id": "filosofia",
+      "text": "La filosofia centrale è: ARGUE, non DISPLAY. Ogni forma deve rispecchiare il concetto che rappresenta. Due test guidano la qualità: l'Isomorphism Test e l'Education Test.",
+      "suggested_duration_ms": 9000,
+      "action_ids": ["s1-header", "s1-argue", "s1-detail", "s1-compare"]
+    },
+    {
+      "id": "multi-zoom",
+      "text": "Il metodo Multi-Zoom definisce tre livelli di dettaglio: L1 per il sommario, L2 per i confini delle sezioni, L3 per i dettagli con evidenza.",
+      "suggested_duration_ms": 7000,
+      "action_ids": ["s2-header-l1", "s2-l2", "s2-l3"]
+    },
+    {
+      "id": "workflow",
+      "text": "Il workflow ha quattro fasi: capire la richiesta, mappare ai pattern visivi, generare il JSON, renderizzare e validare. Se la validazione fallisce, si torna indietro con un loop di fix e retry.",
+      "suggested_duration_ms": 10000,
+      "action_ids": ["s3-header-s1", "s3-step2", "s3-step3", "s3-step4-loop", "s3-final"]
+    },
+    {
+      "id": "visual-patterns",
+      "text": "I pattern visivi principali sono quattro: Fan-Out per le ramificazioni, Convergence per le sintesi, Tree per le gerarchie, Timeline per le sequenze temporali.",
+      "suggested_duration_ms": 8000,
+      "action_ids": ["s4-header", "s4-fan", "s4-conv", "s4-tree", "s4-time"]
+    },
+    {
+      "id": "evidence",
+      "text": "Nei diagrammi tecnici, inserire snippet di codice reale nel pannello evidence aggiunge valore didattico, non solo etichette.",
+      "suggested_duration_ms": 7000,
+      "action_ids": ["s5-header", "s5-panel", "s5-code"]
+    }
+  ]
+}

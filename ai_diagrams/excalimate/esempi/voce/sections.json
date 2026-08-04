@@ -1,0 +1,85 @@
+{
+  "sections": [
+    {
+      "id": "titolo",
+      "text": "Questa è la panoramica della skill Excalidraw Diagram.",
+      "duration_ms": 4000,
+      "action_ids": [
+        "reveal-title"
+      ],
+      "start_ms": 0,
+      "end_ms": 4000
+    },
+    {
+      "id": "filosofia",
+      "text": "La filosofia centrale è: ARGUE, non DISPLAY. Ogni forma deve rispecchiare il concetto che rappresenta. Due test guidano la qualità: l'Isomorphism Test e l'Education Test.",
+      "duration_ms": 12240,
+      "action_ids": [
+        "s1-header",
+        "s1-argue",
+        "s1-detail",
+        "s1-compare"
+      ],
+      "start_ms": 4400,
+      "end_ms": 16640
+    },
+    {
+      "id": "multi-zoom",
+      "text": "Il metodo Multi-Zoom definisce tre livelli di dettaglio: L1 per il sommario, L2 per i confini delle sezioni, L3 per i dettagli con evidenza.",
+      "duration_ms": 9440,
+      "action_ids": [
+        "s2-header-l1",
+        "s2-l2",
+        "s2-l3"
+      ],
+      "start_ms": 17040,
+      "end_ms": 26480
+    },
+    {
+      "id": "workflow",
+      "text": "Il workflow ha quattro fasi: capire la richiesta, mappare ai pattern visivi, generare il JSON, renderizzare e validare. Se la validazione fallisce, si torna indietro con un loop di fix e retry.",
+      "duration_ms": 13120,
+      "action_ids": [
+        "s3-header-s1",
+        "s3-step2",
+        "s3-step3",
+        "s3-step4-loop",
+        "s3-final"
+      ],
+      "start_ms": 26880,
+      "end_ms": 40000
+    },
+    {
+      "id": "visual-patterns",
+      "text": "I pattern visivi principali sono quattro: Fan-Out per le ramificazioni, Convergence per le sintesi, Tree per le gerarchie, Timeline per le sequenze temporali.",
+      "duration_ms": 10480,
+      "action_ids": [
+        "s4-header",
+        "s4-fan",
+        "s4-conv",
+        "s4-tree",
+        "s4-time"
+      ],
+      "start_ms": 40400,
+      "end_ms": 50880
+    },
+    {
+      "id": "evidence",
+      "text": "Nei diagrammi tecnici, inserire snippet di codice reale nel pannello evidence aggiunge valore didattico, non solo etichette.",
+      "duration_ms": 8480,
+      "action_ids": [
+        "s5-header",
+        "s5-panel",
+        "s5-code"
+      ],
+      "start_ms": 51280,
+      "end_ms": 59760
+    }
+  ],
+  "total_ms": 60260,
+  "pause_between_sections_ms": 400,
+  "sample_rate": 24000,
+  "lead_in_ms": 300,
+  "tail_ms": 500,
+  "tts_backend": "voicebox"
+}

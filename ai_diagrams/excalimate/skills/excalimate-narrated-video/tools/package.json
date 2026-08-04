@@ -1,0 +1,11 @@
+{
+  "name": "excalimate-narrated-video-tools",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Local validation of Excalimate V2 projects (official @excalimate/project-schema codec)",
+  "type": "module",
+  "dependencies": {
+    "@excalimate/project-schema": "0.5.0",
+    "zod": "^3.24.0"
+  }
+}

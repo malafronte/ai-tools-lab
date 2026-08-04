@@ -1,0 +1,17 @@
+# Python dependencies of the excalimate-narrated-video skill
+#
+# The scripts in scripts/tts_generate.py and scripts/retime_project.py use ONLY
+# the Python standard library (urllib, json, wave, uuid, hashlib): no
+# installation needed. Python >= 3.9 is required.
+#
+# The scripts/export_video.py script requires Playwright + Chromium in a
+# dedicated skill venv (DO NOT install into the global Python):
+#
+#   uv venv .venv
+#   uv pip install --python .venv playwright
+#   .\.venv\Scripts\python.exe -m playwright install chromium
+#
+# and must be run with:
+#   .\.venv\Scripts\python.exe scripts\export_video.py ...
+#
+# (this file lists the dependencies by convention; the base runtime is zero)
