@@ -553,17 +553,6 @@ markitdown-ocr 0.1.0, thinking disabilitato).
 | `file1.pdf` | idem | 22 | 23 MB | `markitdown-ocr --model glm-ocr --ocr-only` | ✅ 33.4 KB, **identica qualità, 3,5× più veloce** | **2,8 min** (~10 s/pag) |
 | `file4.pdf` | **PDF manoscritto** (appunti sul Purgatorio, it) | 4 | 2,1 MB | `markitdown-ocr --ocr-only --model qwen3.6:35b…` | ✅ 4.879 byte, trascrizione buona (limiti §6.10) | **4,8 min** (~55–110 s/pag) |
 
-Output prodotti in `markitdown\output\`:
-
-| File | Origine | Byte | Contenuto |
-|---|---|---|---|
-| `file2-base.md` | es. 2 | 1.944 | testo digitale pulito |
-| `file2-plugin.md` | es. 11 | 1.861 | via plugin (equivalente) |
-| `file3-base.md` | es. 3 | 18.696 | codice C# |
-| `file3-plugin.md` | §4.1 | 18.696 | identico al base |
-| `file1-base.md` | controprova | **4** | PDF scansionato senza OCR = vuoto |
-| `file1-ocr.md` | es. 9 | 33.425 | 22 pagine OCR |
-| `file4-ocr.md` | es. 10 | 4.879 | 4 pagine manoscritte OCR |
 
 Note di performance misurate su questa macchina (61,8 GB RAM, modello split
 CPU/GPU):

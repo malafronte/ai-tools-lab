@@ -26,9 +26,15 @@ graph.json
 .claude/skills/python-crash-course/
 .agents/skills/python-crash-course/
 
-# ── Python virtual environment ────────────────────────────────────────
+# ── Python ────────────────────────────────────────────────────────────
 # book-to-skill/docling installato qui dentro (~2.5 GB, 90+ pacchetti).
 .venv/
+__pycache__/
+*.py[cod]
+
+# ── Node.js ───────────────────────────────────────────────────────────
+# node_modules/ a qualsiasi profondità (es. ai_diagrams/excalimate/skills/*/tools).
+node_modules/
 
 # ── OS / editor ───────────────────────────────────────────────────────
 .DS_Store

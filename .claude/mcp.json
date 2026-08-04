@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "excalimate": {
+      "command": "npx",
+      "args": ["-y", "@excalimate/mcp-server", "--stdio"]
+    }
+  }
+}
