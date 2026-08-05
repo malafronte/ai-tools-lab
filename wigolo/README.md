@@ -123,11 +123,13 @@ pagamento spendendo $0.
 
 ## Usare wigolo in Claude Code e OpenCode
 
-wigolo è pensato per essere il **tool web di default dell'agente** nei casi d'uso di
-retrieval: l'obiettivo è che l'agente chiami `wigolo_search` / `wigolo_fetch` e non
-ripieghi su `curl` o `WebFetch`, che nel benchmark sono risultati strutturalmente
-inadeguati (i motori di ricerca bloccano le richieste scriptate; il fetch semplice non
-gestisce SPA, anti-bot, estrazione e cache).
+wigolo è pensato per coprire i casi in cui i tool nativi non bastano — in primo
+luogo la **ricerca web senza un URL specifico**, poi il fetch di pagine che
+`WebFetch`/`curl` non leggono (SPA, anti-bot, PDF, sezioni) e l'ecosistema
+extract/crawl/cache. Per una pagina statica con URL noto, il fetch nativo resta la
+scelta migliore: nel benchmark i problemi dei tool nativi emergono proprio quando si
+passa dalla lettura di una pagina nota alla ricerca (i motori bloccano le richieste
+scriptate) e alle pagine difficili.
 
 ### Configurazione MCP
 
@@ -199,13 +201,28 @@ prefisso `wigolo_*` (es. `wigolo_search`, `wigolo_fetch`, `wigolo_extract`).
 
 ### Casi d'uso: quando l'agente deve usare wigolo
 
-**Usare wigolo (e non curl/WebFetch) quando:**
+La regola di fondo è la stessa dell'albero di decisione del documento teorico
+(sez. 16): **partire dal tool nativo** — se `WebFetch` o `curl` risolvono, sono la
+scelta migliore (gratis, immediati, zero latenza di processo). wigolo interviene
+quando il nativo non basta. Il caso d'uso primario di wigolo è la **ricerca senza un
+URL specifico**: è lì che curl/WebFetch non possono fare nulla e i motori di ricerca
+bloccano le richieste scriptate (misurato nel benchmark: Bing, DuckDuckGo e Mojeek
+rispondono con captcha/challenge a un semplice GET).
+
+**Usare il tool nativo (`WebFetch`/`curl`) quando:**
+
+- Si ha già **un URL esatto** di una **pagina statica** (HTML server-side) e serve
+  solo leggerla: il fetch nativo è sufficiente e più rapido.
+
+**Usare wigolo (prefisso `wigolo_*`) quando:**
 
 1. **Serve cercare senza conoscere l'URL** — `wigolo_search` (18 motori + rank fusion).
-   È il caso in cui curl/WebFetch non possono fare nulla e i motori bloccano le
-   richieste scriptate.
-2. **Serve leggere una pagina nota** — `wigolo_fetch`: markdown pulito, rendering JS
-   automatico per le SPA, gestione PDF e sezioni, escalation al browser su anti-bot.
+   È il caso d'uso principale: i tool nativi non cercano.
+2. **La pagina nota non si legge col nativo** — `wigolo_fetch`: SPA/JS rendering
+   automatico, anti-bot con escalation al browser, PDF, sezioni, pagine che il
+   fetch semplice fallisce (nel benchmark markitdown/WebFetch è fallito 1 URL su 5
+   che wigolo ha letto). Utile anche per il **riuso**: la seconda richiesta dello
+   stesso URL viene servita dalla cache.
 3. **Serve estrarre dati strutturati** — `wigolo_extract`: tabelle, JSON-LD, named
    schema, JSON Schema custom.
 4. **Serve un sito intero o molte pagine** — `wigolo_crawl`.
@@ -232,19 +249,21 @@ Blocco pronto da incollare (in `AGENTS.md` per OpenCode, in `CLAUDE.md` per Clau
 ```markdown
 ## Recupero di informazioni dal web
 
-Per qualsiasi esigenza web, usare i tool MCP di wigolo (prefisso `wigolo_*`),
-non `curl` e non `WebFetch`: i motori di ricerca bloccano le richieste scriptate
-e il fetch semplice non gestisce SPA, anti-bot, estrazione e cache.
+Ordine di preferenza:
 
-1. `wigolo_search` — trovare URL pertinenti a una query (non conosco l'URL).
-2. `wigolo_fetch` — leggere una pagina nota (markdown pulito, JS rendering
-   automatico, PDF, sezioni).
-3. `wigolo_extract` — dati strutturati (tabelle, JSON-LD, schema JSON) da una
+1. `WebFetch` / `curl` — URL già noto, pagina statica: è il default, il fetch
+   nativo basta e costa zero.
+2. `wigolo_search` — non conosco l'URL e serve cercare: è il caso d'uso
+   principale di wigolo (i motori bloccano le richieste scriptate, i tool
+   nativi non cercano).
+3. `wigolo_fetch` — URL noto ma la pagina non si legge col nativo (SPA/JS,
+   anti-bot, PDF, sezioni) o serve il riuso dalla cache.
+4. `wigolo_extract` — dati strutturati (tabelle, JSON-LD, schema JSON) da una
    pagina nota.
-4. `wigolo_crawl` — molte pagine di un sito.
-5. `wigolo_cache` — ri-query della stessa domanda (istantanea, offline).
-6. `wigolo_research` / `wigolo_agent` — domande composite con sintesi citata.
-7. `wigolo_diff` / `wigolo_watch` — cosa è cambiato su una pagina.
+5. `wigolo_crawl` — molte pagine di un sito.
+6. `wigolo_cache` — ri-query della stessa domanda (istantanea, offline).
+7. `wigolo_research` / `wigolo_agent` — domande composite con sintesi citata.
+8. `wigolo_diff` / `wigolo_watch` — cosa è cambiato su una pagina.
 
 Eccezioni (strumenti dedicati, non wigolo):
 - Documentazione di una libreria/framework → Context7 (`query-docs`).
