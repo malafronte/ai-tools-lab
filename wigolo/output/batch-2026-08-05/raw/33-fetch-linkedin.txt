@@ -1,0 +1,101 @@
+{"ts":"2026-08-05T19:03:24.239Z","level":"info","msg":"multi-browser pool initialized","module":"fetch","data":{"types":["chromium"],"strategy":"round-robin"}}
+{"ts":"2026-08-05T19:03:24.929Z","level":"info","msg":"extract provider ready","module":"providers","data":{"provider":"extract","impl":"v1"}}
+{"ts":"2026-08-05T19:03:25.556Z","level":"info","msg":"Loading rerank model","module":"reranker","data":{"modelId":"Xenova/ms-marco-MiniLM-L-6-v2"}}
+dtype not specified for "model". Using the default dtype (fp32) for this device (cpu).
+{"ts":"2026-08-05T19:03:25.777Z","level":"info","msg":"rerank provider ready","module":"providers","data":{"provider":"rerank","impl":"transformers","modelId":"Xenova/ms-marco-MiniLM-L-6-v2"}}
+{
+  "url": "https://www.linkedin.com/",
+  "title": "LinkedIn: Log In or Sign Up",
+  "markdown": "## Welcome to your professional community\n\n[Sign in with email](https://www.linkedin.com/login)\n\nBy clicking ÔÇ£ContinueÔÇØ to join or sign in, you agree to LinkedIn [User Agreement](https://www.linkedin.com/legal/user-agreement?trk=linkedin-tc_auth-button_user-agreement), [Privacy Policy](https://www.linkedin.com/legal/privacy-policy?trk=linkedin-tc_auth-button_privacy-policy), and [Cookie Policy](https://www.linkedin.com/legal/cookie-policy?trk=linkedin-tc_auth-button_cookie-policy). LinkedIn is partially supported by advertising, which means we may use your data to show you sponsored content and ads that we believe may be of interest to you.\n\nNew to LinkedIn? [Join now](https://www.linkedin.com/signup)\n\n![Welcome to your professional community](https://static.licdn.com/aero-v1/sc/h/dxf91zhqd2z6b0bwg85ktm5s4)\n\nDiscover relevant posts and expert insights ÔÇö curated by topic and in one place.\n\n*   [Career](https://www.linkedin.com/top-content/career/)\n*   [Productivity](https://www.linkedin.com/top-content/productivity/)\n*   [Finance](https://www.linkedin.com/top-content/finance/)\n*   [Soft Skills & Emotional Intelligence](https://www.linkedin.com/top-content/soft-skills-emotional-intelligence/)\n*   [Project Management](https://www.linkedin.com/top-content/project-management/)\n*   [Education](https://www.linkedin.com/top-content/education/)\n*   [Technology](https://www.linkedin.com/top-content/technology/)\n*   [Leadership](https://www.linkedin.com/top-content/leadership/)\n*   [Ecommerce](https://www.linkedin.com/top-content/ecommerce/)\n*   [Show all](https://www.linkedin.com/top-content/)\n\n*   [Engineering](https://www.linkedin.com/jobs/engineering-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Business Development](https://www.linkedin.com/jobs/business-development-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Finance](https://www.linkedin.com/jobs/finance-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Administrative Assistant](https://www.linkedin.com/jobs/administrative-assistant-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Retail Associate](https://www.linkedin.com/jobs/retail-associate-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Customer Service](https://www.linkedin.com/jobs/customer-service-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Operations](https://www.linkedin.com/jobs/operations-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Information Technology](https://www.linkedin.com/jobs/information-technology-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Marketing](https://www.linkedin.com/jobs/marketing-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Human Resources](https://www.linkedin.com/jobs/human-resources-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Healthcare Service](https://www.linkedin.com/jobs/healthcare-services-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Sales](https://www.linkedin.com/jobs/sales-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Program and Project Management](https://www.linkedin.com/jobs/program-and-project-management-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Accounting](https://www.linkedin.com/jobs/accounting-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Arts and Design](https://www.linkedin.com/jobs/arts-and-design-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Community and Social Services](https://www.linkedin.com/jobs/community-and-social-services-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Consulting](https://www.linkedin.com/jobs/consulting-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Education](https://www.linkedin.com/jobs/education-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Entrepreneurship](https://www.linkedin.com/jobs/entrepreneurship-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Legal](https://www.linkedin.com/jobs/legal-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Media and Communications](https://www.linkedin.com/jobs/media-and-communications-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Military and Protective Services](https://www.linkedin.com/jobs/military-and-protective-services-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Product Management](https://www.linkedin.com/jobs/product-management-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Purchasing](https://www.linkedin.com/jobs/purchasing-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Quality Assurance](https://www.linkedin.com/jobs/quality-assurance-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Real Estate](https://www.linkedin.com/jobs/real-estate-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Research](https://www.linkedin.com/jobs/research-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Support](https://www.linkedin.com/jobs/support-jobs-rho?trk=homepage-basic_suggested-search)\n*   [Administrative](https://www.linkedin.com/jobs/administrative-jobs-rho?trk=homepage-basic_suggested-search)\n\n[Post a job](https://www.linkedin.com/talent/post-a-job?trk=homepage-basic_talent-finder-cta)\n\nConnect with buyers who have first-hand experience to find the best products for you.\n\n*   [E-Commerce Platforms](https://www.linkedin.com/products/categories/e-commerce-platforms)\n*   [CRM Software](https://www.linkedin.com/products/categories/customer-relationship-management-software)\n*   [Human Resources Management Systems](https://www.linkedin.com/products/categories/human-resources-management-systems)\n*   [Recruiting Software](https://www.linkedin.com/products/categories/recruiting-software)\n*   [Sales Intelligence Software](https://www.linkedin.com/products/categories/sales-intelligence-software)\n*   [Project Management Software](https://www.linkedin.com/products/categories/project-management-software)\n*   [Help Desk Software](https://www.linkedin.com/products/categories/help-desk-software)\n*   [Social Networking Software](https://www.linkedin.com/products/categories/social-networking-software)\n*   [Desktop Publishing Software](https://www.linkedin.com/products/categories/desktop-publishing-software)\n*   [Show all](https://www.linkedin.com/products/home)\n\n*   With the Open To Work feature, you can privately tell recruiters or publicly share with the LinkedIn community that you are looking for new job opportunities.\n    \n*   Sending messages to people you know is a great way to strengthen relationships as you take the next step in your career.\n    \n*   From live videos, to stories, to newsletters and more, LinkedIn is full of ways to stay up to date on the latest discussions in your industry.\n    \n\n[Find people you know](https://www.linkedin.com/pub/dir/+/+?trk=homepage-basic)\n\nAnyone looking to navigate their professional life.\n\n[Get started](https://www.linkedin.com/signup?trk=homepage-basic_join-cta)",
+  "metadata": {
+    "title": "LinkedIn: Log In or Sign Up",
+    "description": "1 billion members | Manage your professional identity. Build and engage with your professional network. Access knowledge, insights and opportunities.",
+    "og_type": "website",
+    "canonical_url": "https://www.linkedin.com/",
+    "language": "en"
+  },
+  "links": [
+    "https://www.linkedin.com/login",
+    "https://www.linkedin.com/legal/user-agreement?trk=linkedin-tc_auth-button_user-agreement",
+    "https://www.linkedin.com/legal/privacy-policy?trk=linkedin-tc_auth-button_privacy-policy",
+    "https://www.linkedin.com/legal/cookie-policy?trk=linkedin-tc_auth-button_cookie-policy",
+    "https://www.linkedin.com/signup",
+    "https://www.linkedin.com/top-content/career/",
+    "https://www.linkedin.com/top-content/productivity/",
+    "https://www.linkedin.com/top-content/finance/",
+    "https://www.linkedin.com/top-content/soft-skills-emotional-intelligence/",
+    "https://www.linkedin.com/top-content/project-management/",
+    "https://www.linkedin.com/top-content/education/",
+    "https://www.linkedin.com/top-content/technology/",
+    "https://www.linkedin.com/top-content/leadership/",
+    "https://www.linkedin.com/top-content/ecommerce/",
+    "https://www.linkedin.com/top-content/",
+    "https://www.linkedin.com/jobs/engineering-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/business-development-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/finance-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/administrative-assistant-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/retail-associate-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/customer-service-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/operations-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/information-technology-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/marketing-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/human-resources-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/healthcare-services-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/sales-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/program-and-project-management-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/accounting-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/arts-and-design-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/community-and-social-services-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/consulting-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/education-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/entrepreneurship-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/legal-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/media-and-communications-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/military-and-protective-services-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/product-management-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/purchasing-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/quality-assurance-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/real-estate-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/research-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/support-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/jobs/administrative-jobs-rho?trk=homepage-basic_suggested-search",
+    "https://www.linkedin.com/talent/post-a-job?trk=homepage-basic_talent-finder-cta",
+    "https://www.linkedin.com/products/categories/e-commerce-platforms",
+    "https://www.linkedin.com/products/categories/customer-relationship-management-software",
+    "https://www.linkedin.com/products/categories/human-resources-management-systems",
+    "https://www.linkedin.com/products/categories/recruiting-software",
+    "https://www.linkedin.com/products/categories/sales-intelligence-software",
+    "https://www.linkedin.com/products/categories/project-management-software",
+    "https://www.linkedin.com/products/categories/help-desk-software",
+    "https://www.linkedin.com/products/categories/social-networking-software",
+    "https://www.linkedin.com/products/categories/desktop-publishing-software",
+    "https://www.linkedin.com/products/home",
+    "https://www.linkedin.com/pub/dir/+/+?trk=homepage-basic",
+    "https://www.linkedin.com/signup?trk=homepage-basic_join-cta"
+  ],
+  "images": [
+    "https://static.licdn.com/aero-v1/sc/h/dxf91zhqd2z6b0bwg85ktm5s4"
+  ],
+  "cached": false,
+  "fetch_method": "http",
+  "http_status": 200,
+  "content_hash": "19abeed67afee5c1f02efe258a93a04e8750c86098893434e69d626d853709eb",
+  "evidence": [
+    {
+      "title": "LinkedIn: Log In or Sign Up",
+      "url": "https://www.linkedin.com/",
+      "section_heading": "Welcome to your professional community",
+      "excerpt": "[Sign in with email](https://www.linkedin.com/login)",
+      "score": 4.884582996368408,
+      "citation_id": "7f37f31e6d1d",
+      "source_span": {
+        "start": 43,
+        "end": 95
+      }
+    }
+  ],
+  "response_time_ms": 1935
+}
+{"ts":"2026-08-05T19:03:26.197Z","level":"info","msg":"EmbeddingService shut down","module":"embedding"}
+
+=== 33-fetch-linkedin DURATION: 3.9763936 s ===

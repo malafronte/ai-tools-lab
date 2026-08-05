@@ -1,0 +1,8 @@
+{
+  "name": "wigolo-test",
+  "private": true,
+  "type": "commonjs",
+  "dependencies": {
+    "wigolo": "^0.2.1"
+  }
+}

@@ -1,0 +1,65 @@
+  Ôòª ÔòªÔòªÔòöÔòÉÔòùÔòöÔòÉÔòùÔòª  ÔòöÔòÉÔòù
+  ÔòæÔòæÔòæÔòæÔòæ ÔòªÔòæ ÔòæÔòæ  Ôòæ Ôòæ
+  ÔòÜÔò®ÔòØÔò®ÔòÜÔòÉÔòØÔòÜÔòÉÔòØÔò®ÔòÉÔòØÔòÜÔòÉÔòØ
+  Local-first web intelligence for AI agents
+  v0.2.1
+  Checking your system...
+  Ô£ô Node.js 24.16.0
+  Ô£ô Python 3.13.9 (python)
+Ô£ô Docker 29.6.1 (optional)
+  Ô£ô Disk: 674265 MB free
+
+  Ôä? System check passed.
+
+[wigolo init] Starting wigolo warmup
+[wigolo init] Installing browser engine (chromium)...
+[wigolo init] playwright failed: browser download timed out (slow or restricted network). Retry `wigolo warmup --browser`, or point PLAYWRIGHT_DOWNLOAD_HOST at a mirror.
+[wigolo init] Search engine sidecar: skipped ÔÇö using multi-engine core backend
+[wigolo init] Downloading ML reranker model (cross-encoder)...
+[wigolo init] reranker failed: Cannot find package 'onnxruntime-common' imported from C:\Users\genna\AppData\Local\npm-cache\_npx\6301df25ace19226\node_modules\@huggingface\transformers\dist\transformers.node.mjs
+[wigolo init] Installing browser engine (firefox)...
+[wigolo init] firefox installed
+[wigolo init] Installing browser engine (webkit)...
+[wigolo init] webkit installed
+[wigolo init] Downloading semantic embeddings model (fastembed)...
+{"ts":"2026-08-05T18:34:54.469Z","level":"info","msg":"Loading embedding model","module":"embedding","data":{"modelId":"BGE-small-en-v1.5"}}
+[wigolo init] embeddings failed: Cannot find package 'C:\Users\genna\AppData\Local\npm-cache\_npx\6301df25ace19226\node_modules\onnxruntime-node\index.js' imported from C:\Users\genna\AppData\Local\npm-cache\_npx\6301df25ace19226\node_modules\fastembed\lib\esm\fastembed.js
+[wigolo init] 
+[wigolo init] Summary:
+[wigolo init]   Browser:       failed (browser download timed out (slow or restricted network). Retry `wigolo warmup --browser`, or point PLAYWRIGHT_DOWNLOAD_HOST at a mirror.)
+[wigolo init]   Search engine: skipped
+[wigolo init]   ML reranker:   failed (Cannot find package 'onnxruntime-common' imported from C:\Users\genna\AppData\Local\npm-cache\_npx\6301df25ace19226\node_modules\@huggingface\transformers\dist\transformers.node.mjs)
+[wigolo init]   Firefox:       ok
+[wigolo init]   WebKit:        ok
+[wigolo init]   Embeddings:    failed (Cannot find package 'C:\Users\genna\AppData\Local\npm-cache\_npx\6301df25ace19226\node_modules\onnxruntime-node\index.js' imported from C:\Users\genna\AppData\Local\npm-cache\_npx\6301df25ace19226\node_modules\fastembed\lib\esm\fastembed.js)
+[wigolo init]   Local language model: off (default ÔÇö set WIGOLO_LOCAL_LLM=auto to auto-detect a keyless local model)
+
+  Ôä? Engine ready ÔÇö no agent wiring requested.
+  Point your MCP client at:  npx wigolo mcp
+  Local LLM server detected at http://localhost:11434 ÔÇö enable essay-grade research synthesis with `WIGOLO_LLM_PROVIDER=ollama` (no API key needed).
+
+  Setup: 2/6 ready
+    Ô£ô browser
+    Ôùï agents(none) ÔÇö engine-only ÔÇö point your MCP client at `npx wigolo mcp`
+    Ô£ô search(core)
+    Ôùï embeddings ÔÇö downloads on first use ÔÇö `wigolo warmup --embeddings` pre-caches
+    ÔÜá ML reranker ÔÇö relevance reranking off
+    ÔÜá LLM key   ÔåÆ research/agent disabled (optional)
+  Run `wigolo doctor` for detail. Re-run setup: `wigolo init`.
+
+  Component setup:
+  Ô£ù Browser engine: failed ÔÇö browser download timed out (slow or restricted network). Retry `wigolo warmup --browser`, or point PLAYWRIGHT_DOWNLOAD_HOST at a mirror.
+    Fix: re-run `wigolo warmup --all`, or `npx playwright install chromium`
+  Ô£ù Embeddings model: failed ÔÇö Cannot find package 'C:\Users\genna\AppData\Local\npm-cache\_npx\6301df25ace19226\node_modules\onnxruntime-node\index.js' imported from C:\Users\genna\AppData\Local\npm-cache\_npx\6301df25ace19226\node_modules\fastembed\lib\esm\fastembed.js
+    Fix: re-run `wigolo warmup --all` (embeddings lazy-retry on first use)
+  Ô£ù ML reranker: failed ÔÇö Cannot find package 'onnxruntime-common' imported from C:\Users\genna\AppData\Local\npm-cache\_npx\6301df25ace19226\node_modules\@huggingface\transformers\dist\transformers.node.mjs
+    Fix: re-run `wigolo warmup --all` (reranker lazy-retries on first use)
+
+  Diagnostics (doctor cold checks):
+  Ô£ù browser: failed ÔÇö chromium missing
+  Ô£ù embeddings: failed ÔÇö lazy ÔÇö downloads on first use
+  Ôùï searxng: skipped ÔÇö sidecar not configured (core backend)
+  Ô£ô breakers: ok ÔÇö all closed
+  Ô£ô data-dir: ok ÔÇö writable (C:\Users\genna\.wigolo)
+
+=== INIT DURATION: 520.8215745 s ===

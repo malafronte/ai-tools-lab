@@ -1,0 +1,346 @@
+{
+  "results": [
+    {
+      "title": "How to Handle Backpressure in Async Rust — Rust FAQ",
+      "url": "https://www.rustfaq.org/en/how-to-handle-backpressure-in-async-rust/",
+      "snippet": "In async Rust, you do not implement backpressure with custom locks or manual semaphore counters. You get it for free by picking the right channel type. What backpressure actually is Backpressure is just flow control applied to data streams. Think of a garden hose connected to a sprinkler. If you open the tap fully, water rushes out.",
+      "relevance_score": 0.9847742479321426,
+      "evidence_score": {
+        "final": 0.9847742479321426,
+        "components": {
+          "base_rrf": 0.05,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.75,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.1333333333333333,
+          "cross_encoder": 1
+        },
+        "explanation": "base=0.050, domain=1.00, lex=0.75, engines=1, xenc=1.00"
+      },
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:48"
+    },
+    {
+      "title": "Backpressure: Stop Your System From Drowning in Requests",
+      "url": "https://thecodeforge.io/system-design/backpressure/",
+      "snippet": "By the end of this, you'll know how to implement backpressure in your async pipelines, what patterns actually work in production, and — more importantly — which ones will burn you.",
+      "relevance_score": 0.9811980406064917,
+      "evidence_score": {
+        "final": 0.9811980406064917,
+        "components": {
+          "base_rrf": 0.05129032258064516,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.75,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.1333333333333333,
+          "cross_encoder": 0.9247921624259671
+        },
+        "explanation": "base=0.051, domain=1.00, lex=0.75, engines=1, xenc=0.92"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:48"
+    },
+    {
+      "title": "How to use promises",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Async_JS/Promises",
+      "snippet": "Promises are the foundation of asynchronous programming in modern JavaScript. A promise is an object returned by an asynchronous function, which represents the current state of the operation. At the time the promise is returned to the caller, the operation often isn't finished, but the promise object provides methods to handle the eventual success or failure of the operation.",
+      "relevance_score": 0.12317503760188875,
+      "evidence_score": {
+        "final": 0.12317503760188875,
+        "components": {
+          "base_rrf": 0.061129032258064514,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.25,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.09514093705886804
+        },
+        "explanation": "base=0.061, domain=1.00, lex=0.25, engines=1, xenc=0.10"
+      },
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:48"
+    }
+  ],
+  "query": "how to handle backpressure in async pipelines",
+  "engines_used": [
+    "mdn",
+    "duckduckgo"
+  ],
+  "total_time_ms": 3,
+  "response_time_ms": 3,
+  "search_time_ms": 0,
+  "fetch_time_ms": 0,
+  "query_understanding": {
+    "intent": "docs",
+    "entities": [],
+    "date_hint": null,
+    "language": "en",
+    "is_brand_collision_prone": false,
+    "rewrites": [],
+    "compound_terms": []
+  },
+  "queries_executed": [
+    "how to handle backpressure in async pipelines"
+  ],
+  "evidence": [
+    {
+      "title": "Backpressure: Stop Your System From Drowning in Requests",
+      "url": "https://thecodeforge.io/system-design/backpressure/",
+      "section_heading": null,
+      "excerpt": "By the end of this, you'll know how to implement backpressure in your async pipelines, what patterns actually work in production, and — more importantly — which ones will burn you.",
+      "score": 4.316775798797607,
+      "citation_id": "87dd21effbc2",
+      "source_span": {
+        "start": 0,
+        "end": 180
+      }
+    },
+    {
+      "title": "How to Handle Backpressure in Async Rust — Rust FAQ",
+      "url": "https://www.rustfaq.org/en/how-to-handle-backpressure-in-async-rust/",
+      "section_heading": "The firehose problem",
+      "excerpt": "Backpressure is the mechanism that stops this from happening. It forces the fast side to wait for the slow side. In async Rust, you do not implement backpressure with custom locks or manual semaphore counters. You get it for free by picking the right channel type.",
+      "score": 4.067824363708496,
+      "citation_id": "aac4ad995934",
+      "source_span": {
+        "start": 1033,
+        "end": 1297
+      }
+    },
+    {
+      "title": "How to Handle Backpressure in Async Rust — Rust FAQ",
+      "url": "https://www.rustfaq.org/en/how-to-handle-backpressure-in-async-rust/",
+      "section_heading": "How the channel enforces the limit",
+      "excerpt": "This waker registration is what makes async backpressure efficient. You are not polling the channel in a loop. You are not burning CPU cycles checking a flag. The runtime handles the wake-up signal directly. The producer only runs when it can actually make progress.",
+      "score": 3.467466354370117,
+      "citation_id": "839b885c5f86",
+      "source_span": {
+        "start": 3339,
+        "end": 3605
+      }
+    },
+    {
+      "title": "How to Handle Backpressure in Async Rust — Rust FAQ",
+      "url": "https://www.rustfaq.org/en/how-to-handle-backpressure-in-async-rust/",
+      "section_heading": "The bounded channel solution",
+      "excerpt": "/// Demonstrates bounded channel backpressure with a producer and consumer.\nasync fn run_pipeline() {\n    // Capacity of 10 means at most 10 messages sit in memory at once.\n    let (tx, mut rx) = mpsc::channel::<String>(10);",
+      "score": 3.2565176486968994,
+      "citation_id": "15241ac93bfa",
+      "source_span": {
+        "start": 3940,
+        "end": 4164
+      }
+    },
+    {
+      "title": "How to Handle Backpressure in Async Rust — Rust FAQ",
+      "url": "https://www.rustfaq.org/en/how-to-handle-backpressure-in-async-rust/",
+      "section_heading": "The bounded channel solution",
+      "excerpt": "// Spawn the consumer task.\n    let consumer = tokio::spawn(async move {\n        while let Some(msg) = rx.recv().await {\n            // Simulate slow processing to trigger backpressure.\n            tokio::time::sleep(std::time::Duration::from_millis(50)).await;\n            println!(\"Processed: {msg}\");\n        }\n    });",
+      "score": 1.9553927183151245,
+      "citation_id": "6d9ad6f639f4",
+      "source_span": {
+        "start": 4570,
+        "end": 4891
+      }
+    },
+    {
+      "title": "How to Handle Backpressure in Async Rust — Rust FAQ",
+      "url": "https://www.rustfaq.org/en/how-to-handle-backpressure-in-async-rust/",
+      "section_heading": "Real-world async pipeline",
+      "excerpt": "// Producer simulates incoming network data.\n    let producer = tokio::spawn(async move {\n        for i in 0..1000 {\n            let event = LogEvent {\n                id: i,\n                payload: \"sample-data\".to_string(),\n            };\n            // Backpressure kicks in when the 50-slot buffer fills.\n            // The producer yields until a worker finishes and frees a slot.\n            if tx.send(event).await.is_err() {\n                break;\n            }\n        }\n    });",
+      "score": 0.9496766924858093,
+      "citation_id": "bc34927a094e",
+      "source_span": {
+        "start": 7543,
+        "end": 8031
+      }
+    },
+    {
+      "title": "How to Handle Backpressure in Async Rust — Rust FAQ",
+      "url": "https://www.rustfaq.org/en/how-to-handle-backpressure-in-async-rust/",
+      "section_heading": "Real-world async pipeline",
+      "excerpt": "/// Spawns a worker pool that consumes events and applies backpressure upstream.\nasync fn run_worker_pool() {\n    // Bounded channel between network receiver and worker pool.\n    let (tx, mut rx) = mpsc::channel::<LogEvent>(50);",
+      "score": 0.4071264863014221,
+      "citation_id": "25c551cde671",
+      "source_span": {
+        "start": 6744,
+        "end": 6972
+      }
+    },
+    {
+      "title": "How to Handle Backpressure in Async Rust — Rust FAQ",
+      "url": "https://www.rustfaq.org/en/how-to-handle-backpressure-in-async-rust/",
+      "section_heading": "What backpressure actually is",
+      "excerpt": "Backpressure is just flow control applied to data streams. Think of a garden hose connected to a sprinkler. If you open the tap fully, water rushes out. If you step on the hose, the pressure builds upstream. The water stops flowing until you lift your foot. The hose itself does not stretch to hold infinite water. It forces the tap to match the sprinkler's pace.",
+      "score": 0.4049071669578552,
+      "citation_id": "2a7849608b29",
+      "source_span": {
+        "start": 1333,
+        "end": 1696
+      }
+    },
+    {
+      "title": "How to Handle Backpressure in Async Rust — Rust FAQ",
+      "url": "https://www.rustfaq.org/en/how-to-handle-backpressure-in-async-rust/",
+      "section_heading": "When things go wrong",
+      "excerpt": "Backpressure fails when you bypass the `await` boundary or use the wrong channel type. The most common mistake is reaching for `try_send` when you actually need `send`. The `try_send` method returns `Result` immediately. If the channel is full, it returns `Err(TrySendError::Full(msg))`. Your code must handle the error, usually by dropping the message or retrying later. If you drop the message, you lost data. If you retry in a tight loop without yielding, you spin the CPU and starve other tasks. ",
+      "score": -2.032806873321533,
+      "citation_id": "9460157fa1c0",
+      "source_span": {
+        "start": 8803,
+        "end": 9303
+      }
+    },
+    {
+      "title": "How to Handle Backpressure in Async Rust — Rust FAQ",
+      "url": "https://www.rustfaq.org/en/how-to-handle-backpressure-in-async-rust/",
+      "section_heading": null,
+      "excerpt": "Use bounded channels in async Rust to automatically throttle producers when consumers fall behind, preventing memory overflows.",
+      "score": -3.834019660949707,
+      "citation_id": "8f3db14891e7",
+      "source_span": {
+        "start": 50,
+        "end": 177
+      }
+    },
+    {
+      "title": "How to Handle Backpressure in Async Rust — Rust FAQ",
+      "url": "https://www.rustfaq.org/en/how-to-handle-backpressure-in-async-rust/",
+      "section_heading": "The bounded channel solution",
+      "excerpt": "Tokio provides `tokio::sync::mpsc` for multi-producer, single-consumer channels. The `mpsc` name comes from classic concurrency literature. It means multiple tasks can hold a sender, but only one task holds the receiver. The channel capacity is the backpressure valve.",
+      "score": -4.289238452911377,
+      "citation_id": "c6fda8988119",
+      "source_span": {
+        "start": 3640,
+        "end": 3908
+      }
+    },
+    {
+      "title": "How to Handle Backpressure in Async Rust — Rust FAQ",
+      "url": "https://www.rustfaq.org/en/how-to-handle-backpressure-in-async-rust/",
+      "section_heading": "What backpressure actually is",
+      "excerpt": "In async Rust, an unbounded channel is like a hose that stretches infinitely. It accepts every message you throw at it. A bounded channel is the hose with a fixed length. Once it is full, the next `send` operation cannot proceed. The producer task yields control back to the runtime. It sleeps until the consumer reads a message and frees up a slot. The producer wakes up, sends the next message, and the cycle continues.",
+      "score": -4.97969388961792,
+      "citation_id": "ad617b12ba11",
+      "source_span": {
+        "start": 1698,
+        "end": 2119
+      }
+    },
+    {
+      "title": "How to use promises",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Async_JS/Promises",
+      "section_heading": "[async and await](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Async_JS/Promises#async_and_await)",
+      "excerpt": "Inside an async function, you can use the `await` keyword before a call to a function that returns a promise. This makes the code wait at that point until the promise is settled, at which point the fulfilled value of the promise is treated as a return value, or the rejected value is thrown.",
+      "score": -5.456719398498535,
+      "citation_id": "e227307715f0",
+      "source_span": {
+        "start": 17094,
+        "end": 17385
+      }
+    },
+    {
+      "title": "How to Handle Backpressure in Async Rust — Rust FAQ",
+      "url": "https://www.rustfaq.org/en/how-to-handle-backpressure-in-async-rust/",
+      "section_heading": "The firehose problem",
+      "excerpt": "You are building an async web scraper in Rust. It fetches a list of URLs, spawns a task for each one, downloads the HTML, and pushes the results into a channel for a downstream parser. In Python or JavaScript, you might reach for `asyncio.gather` or `Promise.all`. The code runs fast until it does not. Your memory usage climbs linearly with the number of URLs. The garbage collector panics. The process gets killed by the OOM killer.",
+      "score": -5.960050582885742,
+      "citation_id": "641cad95b756",
+      "source_span": {
+        "start": 204,
+        "end": 638
+      }
+    },
+    {
+      "title": "How to use promises",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Async_JS/Promises",
+      "section_heading": "How to use promises",
+      "excerpt": "In the [previous article](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Async_JS/Introducing), we talked about the use of callbacks to implement asynchronous functions. With that design, you call the asynchronous function, passing in your callback function. The function returns immediately and calls your callback when the operation is finished.",
+      "score": -6.117385387420654,
+      "citation_id": "f4b0ddec56b8",
+      "source_span": {
+        "start": 1148,
+        "end": 1522
+      }
+    },
+    {
+      "title": "How to Handle Backpressure in Async Rust — Rust FAQ",
+      "url": "https://www.rustfaq.org/en/how-to-handle-backpressure-in-async-rust/",
+      "section_heading": "The bounded channel solution",
+      "excerpt": "The capacity parameter `10` is the only thing that enforces the limit. If you change it to `1000`, the producer will blast through 1000 messages before the consumer even reads the first one. The backpressure still exists, but the threshold is higher. The key insight is that the channel capacity directly controls how much work is allowed to be in flight.",
+      "score": -6.144496917724609,
+      "citation_id": "2e32b3d68ed3",
+      "source_span": {
+        "start": 4984,
+        "end": 5339
+      }
+    },
+    {
+      "title": "How to use promises",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Async_JS/Promises",
+      "section_heading": "[async and await](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Async_JS/Promises#async_and_await)",
+      "excerpt": "You'll probably use `async` functions a lot where you might otherwise use promise chains, and they make working with promises much more intuitive.",
+      "score": -6.266524314880371,
+      "citation_id": "4638c524f203",
+      "source_span": {
+        "start": 20799,
+        "end": 20945
+      }
+    },
+    {
+      "title": "How to Handle Backpressure in Async Rust — Rust FAQ",
+      "url": "https://www.rustfaq.org/en/how-to-handle-backpressure-in-async-rust/",
+      "section_heading": "Real-world async pipeline",
+      "excerpt": "Consider a log ingestion service. A network task receives raw bytes. It deserializes them into structured events. A pool of worker tasks processes each event. A final task writes the results to a database. If the database is slow, the workers pile up. If the workers pile up, the deserialization channel fills. If that channel fills, the network task stops reading from the socket. The TCP buffer fills. The remote server slows down its transmission. The backpressure travels all the way to the sourc",
+      "score": -6.306002616882324,
+      "citation_id": "fff9d287dd09",
+      "source_span": {
+        "start": 6070,
+        "end": 6570
+      }
+    },
+    {
+      "title": "How to Handle Backpressure in Async Rust — Rust FAQ",
+      "url": "https://www.rustfaq.org/en/how-to-handle-backpressure-in-async-rust/",
+      "section_heading": "The firehose problem",
+      "excerpt": "Rust async tasks are cheap to spawn, but they are not free. Every task holds a future, a state machine, and a stack frame. Every message you push into an unbounded channel sits in a heap allocation until someone reads it. When the producer outpaces the consumer, the queue grows until your RAM runs out. The system does not politely ask you to slow down. It exhausts your memory and crashes.",
+      "score": -6.410857677459717,
+      "citation_id": "15e8093397fa",
+      "source_span": {
+        "start": 640,
+        "end": 1031
+      }
+    }
+  ],
+  "citations": [
+    {
+      "index": 1,
+      "url": "https://www.rustfaq.org/en/how-to-handle-backpressure-in-async-rust/",
+      "title": "How to Handle Backpressure in Async Rust — Rust FAQ",
+      "snippet": "In async Rust, you do not implement backpressure with custom locks or manual semaphore counters. You get it for free by picking the right channel type. What backpressure actually is Backpressure is just flow control applied to data streams. Think of a garden hose connected to a sprinkler. If you open the tap fully, water rushes out.",
+      "citation_id": "aac4ad995934"
+    },
+    {
+      "index": 2,
+      "url": "https://thecodeforge.io/system-design/backpressure/",
+      "title": "Backpressure: Stop Your System From Drowning in Requests",
+      "snippet": "By the end of this, you'll know how to implement backpressure in your async pipelines, what patterns actually work in production, and — more importantly — which ones will burn you.",
+      "citation_id": "87dd21effbc2"
+    },
+    {
+      "index": 3,
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Async_JS/Promises",
+      "title": "How to use promises",
+      "snippet": "Promises are the foundation of asynchronous programming in modern JavaScript. A promise is an object returned by an asynchronous function, which represents the current state of the operation. At the time the promise is returned to the caller, the operation often isn't finished, but the promise object provides methods to handle the eventual success or failure of the operation.",
+      "citation_id": "e227307715f0"
+    }
+  ]
+}

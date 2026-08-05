@@ -1,0 +1,554 @@
+{
+  "results": [
+    {
+      "title": "bge-small-en-v1.5: Text-to-Text model — overview, use cases, alternatives",
+      "url": "https://www.aimodels.fyi/models/huggingFace/bge-small-en-v15-baai",
+      "snippet": "Overview bge-small-en-v1.5 is a lightweight English text embedding model developed by BAAI that maps text to dense vectors for retrieval, semantic search, and similarity tasks. This small-scale model achieves competitive performance comparable to larger variants while maintaining minimal computational overhead, making it ideal for resource-constrained deployments and real-time applications ...",
+      "relevance_score": 0.7629237606757926,
+      "evidence_score": {
+        "final": 0.7629237606757926,
+        "components": {
+          "base_rrf": 0.010769230769230769,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.8571428571428571,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.1333333333333333,
+          "cross_encoder": 0.9732473537705734
+        },
+        "explanation": "base=0.011, domain=1.00, lex=0.86, engines=1, xenc=0.97"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:05:08"
+    },
+    {
+      "title": "bge-small-en-v1.5 download | SourceForge.net",
+      "url": "https://sourceforge.net/projects/bge-small-en-v1-5/",
+      "snippet": "BAAI/bge-small-en-v1.5 is a lightweight English sentence embedding model developed by the Beijing Academy of Artificial Intelligence (BAAI) as part of the BGE (BAAI General Embedding) series. Designed for dense retrieval, semantic search, and similarity tasks, it produces 384-dimensional embeddings that can be used to compare and rank sentences or passages. This version (v1.5) improves ...",
+      "relevance_score": 0.7614158950312362,
+      "evidence_score": {
+        "final": 0.7614158950312362,
+        "components": {
+          "base_rrf": 0.01044776119402985,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.8571428571428571,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.1333333333333333,
+          "cross_encoder": 1
+        },
+        "explanation": "base=0.010, domain=1.00, lex=0.86, engines=1, xenc=1.00"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:05:08"
+    },
+    {
+      "title": "BAAI/bge-small-en · Hugging Face",
+      "url": "https://huggingface.co/BAAI/bge-small-en",
+      "snippet": "update embedding model: release bge-*-v1.5 embedding model to alleviate the issue of the similarity distribution, and enhance its retrieval ability without instruction. More 09/07/2023: Update fine-tune code: Add script to mine hard negatives and support adding instruction during fine-tuning.",
+      "relevance_score": 0.7591096132570533,
+      "evidence_score": {
+        "final": 0.7591096132570533,
+        "components": {
+          "base_rrf": 0.011475409836065573,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.8571428571428571,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.1333333333333333,
+          "cross_encoder": 0.8859732136001174
+        },
+        "explanation": "base=0.011, domain=1.00, lex=0.86, engines=1, xenc=0.89"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:05:08"
+    },
+    {
+      "title": "bge-small-en-v1.5: Text-to-Text model — overview, use cases, alternatives",
+      "url": "https://www.aimodels.fyi/models/huggingFace/bge-small-en-v1.5-baai",
+      "snippet": "Overview bge-small-en-v1.5 is a compact English-language text embedding model produced by BAAI, part of the FlagEmbedding project focused on retrieval-augmented systems. The model encodes text into dense vector representations optimized for semantic search and retrieval tasks. It uses the sentence-transformers library and can be loaded with standard transformer frameworks. The v1.5 update ...",
+      "relevance_score": 0.7511628251285625,
+      "evidence_score": {
+        "final": 0.7511628251285625,
+        "components": {
+          "base_rrf": 0.010294117647058823,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.8571428571428571,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.1333333333333333,
+          "cross_encoder": 0.9746565959223742
+        },
+        "explanation": "base=0.010, domain=1.00, lex=0.86, engines=1, xenc=0.97"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:05:08"
+    },
+    {
+      "title": "abis330/bge-small-en-v1.5: bge-small-en-v1.5 - GitHub",
+      "url": "https://github.com/abis330/bge-small-en-v1.5/",
+      "snippet": "update embedding model: release bge-*-v1.5 embedding model to alleviate the issue of the similarity distribution, and enhance its retrieval ability without instruction. 09/07/2023: Update fine-tune code: Add script to mine hard negatives and support adding instruction during fine-tuning.",
+      "relevance_score": 0.748499642156488,
+      "evidence_score": {
+        "final": 0.748499642156488,
+        "components": {
+          "base_rrf": 0.010606060606060605,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.8571428571428571,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.1333333333333333,
+          "cross_encoder": 0.9321912985578453
+        },
+        "explanation": "base=0.011, domain=1.00, lex=0.86, engines=1, xenc=0.93"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:05:08"
+    },
+    {
+      "title": "bge-small-en-v1.5 — Use Cases, Pros & Cons | AI Tools Directory",
+      "url": "https://aiappdex.com/models/baai-bge-small-en-v1-5/",
+      "snippet": "bge-small-en-v1.5: Small English dense embedding model from BAAI's BGE (BAAI General Embedding) series, producing 384-dimensional vectors via MIT license. Optimized for MTEB retrieval benchmarks through a retrieval-focused training strategy, it achieves competitive scores relative to its parameter c",
+      "relevance_score": 0.7444320852892952,
+      "evidence_score": {
+        "final": 0.7444320852892952,
+        "components": {
+          "base_rrf": 0.01,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.8571428571428571,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.1333333333333333,
+          "cross_encoder": 0.9777283411571805
+        },
+        "explanation": "base=0.010, domain=1.00, lex=0.86, engines=1, xenc=0.98"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:05:08"
+    },
+    {
+      "title": "Moving Smart Energy Forward | BGE - An Exelon Company",
+      "url": "https://www.bge.com/",
+      "snippet": "Welcome to BGE We’re committed to powering a cleaner, brighter future for our customers and communities. BGE is Here to Help …",
+      "relevance_score": 0.29267161792601165,
+      "evidence_score": {
+        "final": 0.29267161792601165,
+        "components": {
+          "base_rrf": 0.03647540983606558,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.14285714285714285,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.17068647170404666
+        },
+        "explanation": "base=0.036, domain=1.00, lex=0.14, engines=1, xenc=0.17"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:05:08"
+    },
+    {
+      "title": "Baltimore Gas and Electric - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Baltimore_Gas_and_Electric",
+      "snippet": "Headquartered in Baltimore, BGE provides service to more than 1.2 million electric customers and more than 650,000 natural gas …",
+      "relevance_score": 0.25593460297568443,
+      "evidence_score": {
+        "final": 0.25593460297568443,
+        "components": {
+          "base_rrf": 0.035606060606060606,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.14285714285714285,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.07187848576336572
+        },
+        "explanation": "base=0.036, domain=1.00, lex=0.14, engines=1, xenc=0.07"
+      },
+      "cached": true,
+      "cached_at": "2026-08-05 19:05:08"
+    },
+    {
+      "title": "Pay My Bill | BGE - An Exelon Company",
+      "url": "https://www.bge.com/my-account/my-dashboard/pay-my-bill",
+      "snippet": "Pay your Baltimore Gas and Electric bill conveniently online through your account dashboard.",
+      "relevance_score": 0.2474377057461278,
+      "evidence_score": {
+        "final": 0.2474377057461278,
+        "components": {
+          "base_rrf": 0.036290322580645164,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.14285714285714285,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0
+        },
+        "explanation": "base=0.036, domain=1.00, lex=0.14, engines=1, xenc=0.00"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:05:08"
+    },
+    {
+      "title": "BGE - Maryland",
+      "url": "https://opc.maryland.gov/Consumer-Learning/Utility-Rates-and-Basics/BGE",
+      "snippet": "Baltimore Gas and Electric BGE is a company that provides both electricity and gas to Maryland. It is owned by a larger Illinois-based …",
+      "relevance_score": 0.05303950584879553,
+      "evidence_score": {
+        "final": 0.05303950584879553,
+        "components": {
+          "base_rrf": 0.020144927536231885,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.14285714285714285,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.11645585556692435
+        },
+        "explanation": "base=0.020, domain=1.00, lex=0.14, engines=1, xenc=0.12"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:05:08"
+    }
+  ],
+  "query": "BGE-small-en-v1.5 embedding model dimension",
+  "engines_used": [
+    "bing",
+    "duckduckgo"
+  ],
+  "total_time_ms": 2,
+  "response_time_ms": 2,
+  "search_time_ms": 0,
+  "fetch_time_ms": 0,
+  "query_understanding": {
+    "intent": "general",
+    "entities": [
+      "BGE-small-en-v1.5"
+    ],
+    "date_hint": null,
+    "language": "en",
+    "is_brand_collision_prone": false,
+    "rewrites": [],
+    "compound_terms": []
+  },
+  "queries_executed": [
+    "BGE-small-en-v1.5 embedding model dimension"
+  ],
+  "evidence": [
+    {
+      "title": "bge-small-en-v1.5 — Use Cases, Pros & Cons | AI Tools Directory",
+      "url": "https://aiappdex.com/models/baai-bge-small-en-v1-5/",
+      "section_heading": null,
+      "excerpt": "bge-small-en-v1.5: Small English dense embedding model from BAAI's BGE (BAAI General Embedding) series, producing 384-dimensional vectors via MIT license. Optimized for MTEB retrieval benchmarks through a retrieval-focused training strategy, it achieves competitive scores relative to its parameter c",
+      "score": 9.248125076293945,
+      "citation_id": "bb1d136b5252",
+      "source_span": {
+        "start": 0,
+        "end": 300
+      }
+    },
+    {
+      "title": "bge-small-en-v1.5 download | SourceForge.net",
+      "url": "https://sourceforge.net/projects/bge-small-en-v1-5/",
+      "section_heading": null,
+      "excerpt": "BAAI/bge-small-en-v1.5 is a lightweight English sentence embedding model developed by the Beijing Academy of Artificial Intelligence (BAAI) as part of the BGE (BAAI General Embedding) series. Designed for dense retrieval, semantic search, and similarity tasks, it produces 384-dimensional embeddings that can be used to compare and rank sentences or passages. This version (v1.5) improves ...",
+      "score": 8.904571533203125,
+      "citation_id": "5ef8a4d03cb2",
+      "source_span": {
+        "start": 0,
+        "end": 392
+      }
+    },
+    {
+      "title": "bge-small-en-v1.5: Text-to-Text model — overview, use cases, alternatives",
+      "url": "https://www.aimodels.fyi/models/huggingFace/bge-small-en-v1.5-baai",
+      "section_heading": null,
+      "excerpt": "Overview bge-small-en-v1.5 is a compact English-language text embedding model produced by BAAI, part of the FlagEmbedding project focused on retrieval-augmented systems. The model encodes text into dense vector representations optimized for semantic search and retrieval tasks. It uses the sentence-transformers library and can be loaded with standard transformer frameworks. The v1.5 update ...",
+      "score": 8.382362365722656,
+      "citation_id": "c968fb3a15fe",
+      "source_span": {
+        "start": 0,
+        "end": 395
+      }
+    },
+    {
+      "title": "bge-small-en-v1.5: Text-to-Text model — overview, use cases, alternatives",
+      "url": "https://www.aimodels.fyi/models/huggingFace/bge-small-en-v15-baai",
+      "section_heading": null,
+      "excerpt": "Overview bge-small-en-v1.5 is a lightweight English text embedding model developed by BAAI that maps text to dense vectors for retrieval, semantic search, and similarity tasks. This small-scale model achieves competitive performance comparable to larger variants while maintaining minimal computational overhead, making it ideal for resource-constrained deployments and real-time applications ...",
+      "score": 8.33134937286377,
+      "citation_id": "2b211b871263",
+      "source_span": {
+        "start": 0,
+        "end": 396
+      }
+    },
+    {
+      "title": "BAAI/bge-small-en · Hugging Face",
+      "url": "https://huggingface.co/BAAI/bge-small-en",
+      "section_heading": null,
+      "excerpt": "update embedding model: release bge-*-v1.5 embedding model to alleviate the issue of the similarity distribution, and enhance its retrieval ability without instruction. More 09/07/2023: Update fine-tune code: Add script to mine hard negatives and support adding instruction during fine-tuning.",
+      "score": 5.651228904724121,
+      "citation_id": "8e8ce7ad3101",
+      "source_span": {
+        "start": 0,
+        "end": 293
+      }
+    },
+    {
+      "title": "abis330/bge-small-en-v1.5: bge-small-en-v1.5 - GitHub",
+      "url": "https://github.com/abis330/bge-small-en-v1.5/",
+      "section_heading": null,
+      "excerpt": "update embedding model: release bge-*-v1.5 embedding model to alleviate the issue of the similarity distribution, and enhance its retrieval ability without instruction. 09/07/2023: Update fine-tune code: Add script to mine hard negatives and support adding instruction during fine-tuning.",
+      "score": 5.630212306976318,
+      "citation_id": "454014ab069e",
+      "source_span": {
+        "start": 0,
+        "end": 288
+      }
+    },
+    {
+      "title": "Moving Smart Energy Forward | BGE - An Exelon Company",
+      "url": "https://www.bge.com/",
+      "section_heading": null,
+      "excerpt": "Welcome to BGE We’re committed to powering a cleaner, brighter future for our customers and communities. BGE is Here to Help …",
+      "score": -6.108306884765625,
+      "citation_id": "e3bc40e19ebf",
+      "source_span": {
+        "start": 0,
+        "end": 126
+      }
+    },
+    {
+      "title": "Baltimore Gas and Electric - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Baltimore_Gas_and_Electric",
+      "section_heading": null,
+      "excerpt": "BGE is a member of two shared-crew networks in the Southeast and Mid-Atlantic regions and frequently sends crews to help restore power to customers across those regions after severe weather events.[\\[16\\]](#cite_note-16) The utility has dealt with major outages following meteorological events in the mid-Atlantic region, including the [June 2012 derecho](https://en.wikipedia.org/wiki/June_2012_North_American_derecho \"June 2012 North American derecho\") and [Hurricane Sandy](https://en.wikipedia.or",
+      "score": -6.58646297454834,
+      "citation_id": "0e663663713c",
+      "source_span": {
+        "start": 6388,
+        "end": 6888
+      }
+    },
+    {
+      "title": "Baltimore Gas and Electric - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Baltimore_Gas_and_Electric",
+      "section_heading": null,
+      "excerpt": "In 1955, the company rebranded to become Baltimore Gas and Electric, and began to recognize the acronym BGE sometime during the 1990s.[\\[12\\]](#cite_note-12)",
+      "score": -6.967996120452881,
+      "citation_id": "407a563a9970",
+      "source_span": {
+        "start": 4109,
+        "end": 4266
+      }
+    },
+    {
+      "title": "Baltimore Gas and Electric - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Baltimore_Gas_and_Electric",
+      "section_heading": null,
+      "excerpt": "In 2015, BGE launched a program that allows customers to report osprey nests on or near electrical lines. The company then insulates or moves the nest to special platforms. In the program's first year, learned of 23 nests built on electrical equipment.[\\[24\\]](#cite_note-24)",
+      "score": -7.457511901855469,
+      "citation_id": "528e50a7c06c",
+      "source_span": {
+        "start": 8951,
+        "end": 9226
+      }
+    },
+    {
+      "title": "Baltimore Gas and Electric - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Baltimore_Gas_and_Electric",
+      "section_heading": null,
+      "excerpt": "Headquartered in [Baltimore](https://en.wikipedia.org/wiki/Baltimore \"Baltimore\"), BGE provides service to more than 1.2 million electric customers and more than 650,000 natural gas customers in central Maryland.[\\[6\\]](#cite_note-6) BGE employs 3,100 people in the state of Maryland, making the company one of the 15 largest private employers in the region.[\\[7\\]](#cite_note-GreaterBaltimore-7)",
+      "score": -7.727840423583984,
+      "citation_id": "e9972c8436fc",
+      "source_span": {
+        "start": 1138,
+        "end": 1534
+      }
+    },
+    {
+      "title": "Baltimore Gas and Electric - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Baltimore_Gas_and_Electric",
+      "section_heading": null,
+      "excerpt": "In October 2015, BGE filed a lawsuit against the city of Baltimore over the city's attempt to increase the fee it charges the utility for the use of its underground conduit system.[\\[20\\]](#cite_note-20) In November 2016, BGE and the city settled the suit, with the utility accepting an increase to $24 million a year to use the city's 741 miles (1,193 km) long conduit system.[\\[21\\]](#cite_note-21)",
+      "score": -8.137889862060547,
+      "citation_id": "a5c33068712b",
+      "source_span": {
+        "start": 7892,
+        "end": 8292
+      }
+    },
+    {
+      "title": "BGE - Maryland",
+      "url": "https://opc.maryland.gov/Consumer-Learning/Utility-Rates-and-Basics/BGE",
+      "section_heading": null,
+      "excerpt": "Baltimore Gas and Electric BGE is a company that provides both electricity and gas to Maryland. It is owned by a larger Illinois-based …",
+      "score": -8.205852508544922,
+      "citation_id": "117063d9d019",
+      "source_span": {
+        "start": 0,
+        "end": 136
+      }
+    },
+    {
+      "title": "Baltimore Gas and Electric - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Baltimore_Gas_and_Electric",
+      "section_heading": null,
+      "excerpt": "In 2012, the company began replacing analog electric meters with smart meters to create a less expensive grid system. In June 2016, the Maryland Public Service Commission turned down BGE's request for a rate increase to recover the $48 million cost of installing smart meters, granting them instead an increase that was only 50% of what the utility requested.[\\[19\\]](#cite_note-19) The $2.80 rate increase went into effect in June 2016 and raised BGE customers’ average electric bill to $134.33 per ",
+      "score": -8.417977333068848,
+      "citation_id": "e45829b1023c",
+      "source_span": {
+        "start": 7384,
+        "end": 7884
+      }
+    },
+    {
+      "title": "Baltimore Gas and Electric - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Baltimore_Gas_and_Electric",
+      "section_heading": null,
+      "excerpt": "As part of BGE's bicentennial celebration in 2016, the company added large, decorative murals to the three large storage tanks on its Spring Gardens campus in south Baltimore.[\\[25\\]](#cite_note-25) BGE also partnered with the [Cal Ripken, Sr.](https://en.wikipedia.org/wiki/Cal_Ripken,_Sr. \"Cal Ripken, Sr.\") Foundation in 2016 to construct [Eddie Murray](https://en.wikipedia.org/wiki/Eddie_Murray \"Eddie Murray\") Field in west Baltimore.",
+      "score": -8.675416946411133,
+      "citation_id": "a7560bc6348e",
+      "source_span": {
+        "start": 9228,
+        "end": 9668
+      }
+    },
+    {
+      "title": "Baltimore Gas and Electric - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Baltimore_Gas_and_Electric",
+      "section_heading": null,
+      "excerpt": "The Public Service Commission released a report stating: \"Based on the response and evidence submitted by BGE, Staff concludes that BGE failed to provide for safe operation and maintenance of the facilities\"[\\[13\\]](#cite_note-auto-13) following a 2019 gas explosion in [Columbia, Maryland](https://en.wikipedia.org/wiki/Columbia,_Maryland \"Columbia, Maryland\") which destroyed a 57,000 square-foot [commercial building](https://en.wikipedia.org/wiki/Commercial_building \"Commercial building\").[\\[14\\",
+      "score": -8.703368186950684,
+      "citation_id": "f7db386511c5",
+      "source_span": {
+        "start": 4724,
+        "end": 5224
+      }
+    },
+    {
+      "title": "Baltimore Gas and Electric - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Baltimore_Gas_and_Electric",
+      "section_heading": null,
+      "excerpt": "Through its Green Grants program, BGE offers grants of up to $10,000 to environmental non-profits in central Maryland. Since 2013, the company has awarded more than $1 million through the program.[\\[22\\]](#cite_note-22) Past recipients include:[\\[23\\]](#cite_note-23)",
+      "score": -9.808942794799805,
+      "citation_id": "bad016485e19",
+      "source_span": {
+        "start": 8294,
+        "end": 8561
+      }
+    },
+    {
+      "title": "Baltimore Gas and Electric - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Baltimore_Gas_and_Electric",
+      "section_heading": null,
+      "excerpt": "On August 10, 2020 at approximately 9:54 AM (EDT) a major natural gas explosion leveled 3 homes in [Reisterstown Station](https://en.wikipedia.org/wiki/Reisterstown_Station,_Baltimore \"Reisterstown Station, Baltimore\") on the 4200 block of Labyrinth Road, trapping multiple people, killing two and injuring seven.[\\[15\\]](#cite_note-15) Representatives for BGE stated the cause of the explosion is unknown.[\\[13\\]](#cite_note-auto-13)",
+      "score": -10.644505500793457,
+      "citation_id": "355517677c56",
+      "source_span": {
+        "start": 5243,
+        "end": 5677
+      }
+    }
+  ],
+  "citations": [
+    {
+      "index": 1,
+      "url": "https://www.aimodels.fyi/models/huggingFace/bge-small-en-v15-baai",
+      "title": "bge-small-en-v1.5: Text-to-Text model — overview, use cases, alternatives",
+      "snippet": "Overview bge-small-en-v1.5 is a lightweight English text embedding model developed by BAAI that maps text to dense vectors for retrieval, semantic search, and similarity tasks. This small-scale model achieves competitive performance comparable to larger variants while maintaining minimal computational overhead, making it ideal for resource-constrained deployments and real-time applications ...",
+      "citation_id": "2b211b871263"
+    },
+    {
+      "index": 2,
+      "url": "https://sourceforge.net/projects/bge-small-en-v1-5/",
+      "title": "bge-small-en-v1.5 download | SourceForge.net",
+      "snippet": "BAAI/bge-small-en-v1.5 is a lightweight English sentence embedding model developed by the Beijing Academy of Artificial Intelligence (BAAI) as part of the BGE (BAAI General Embedding) series. Designed for dense retrieval, semantic search, and similarity tasks, it produces 384-dimensional embeddings that can be used to compare and rank sentences or passages. This version (v1.5) improves ...",
+      "citation_id": "5ef8a4d03cb2"
+    },
+    {
+      "index": 3,
+      "url": "https://huggingface.co/BAAI/bge-small-en",
+      "title": "BAAI/bge-small-en · Hugging Face",
+      "snippet": "update embedding model: release bge-*-v1.5 embedding model to alleviate the issue of the similarity distribution, and enhance its retrieval ability without instruction. More 09/07/2023: Update fine-tune code: Add script to mine hard negatives and support adding instruction during fine-tuning.",
+      "citation_id": "8e8ce7ad3101"
+    },
+    {
+      "index": 4,
+      "url": "https://www.aimodels.fyi/models/huggingFace/bge-small-en-v1.5-baai",
+      "title": "bge-small-en-v1.5: Text-to-Text model — overview, use cases, alternatives",
+      "snippet": "Overview bge-small-en-v1.5 is a compact English-language text embedding model produced by BAAI, part of the FlagEmbedding project focused on retrieval-augmented systems. The model encodes text into dense vector representations optimized for semantic search and retrieval tasks. It uses the sentence-transformers library and can be loaded with standard transformer frameworks. The v1.5 update ...",
+      "citation_id": "c968fb3a15fe"
+    },
+    {
+      "index": 5,
+      "url": "https://github.com/abis330/bge-small-en-v1.5/",
+      "title": "abis330/bge-small-en-v1.5: bge-small-en-v1.5 - GitHub",
+      "snippet": "update embedding model: release bge-*-v1.5 embedding model to alleviate the issue of the similarity distribution, and enhance its retrieval ability without instruction. 09/07/2023: Update fine-tune code: Add script to mine hard negatives and support adding instruction during fine-tuning.",
+      "citation_id": "454014ab069e"
+    },
+    {
+      "index": 6,
+      "url": "https://aiappdex.com/models/baai-bge-small-en-v1-5/",
+      "title": "bge-small-en-v1.5 — Use Cases, Pros & Cons | AI Tools Directory",
+      "snippet": "bge-small-en-v1.5: Small English dense embedding model from BAAI's BGE (BAAI General Embedding) series, producing 384-dimensional vectors via MIT license. Optimized for MTEB retrieval benchmarks through a retrieval-focused training strategy, it achieves competitive scores relative to its parameter c",
+      "citation_id": "bb1d136b5252"
+    },
+    {
+      "index": 7,
+      "url": "https://www.bge.com/",
+      "title": "Moving Smart Energy Forward | BGE - An Exelon Company",
+      "snippet": "Welcome to BGE We’re committed to powering a cleaner, brighter future for our customers and communities. BGE is Here to Help …",
+      "citation_id": "e3bc40e19ebf"
+    },
+    {
+      "index": 8,
+      "url": "https://en.wikipedia.org/wiki/Baltimore_Gas_and_Electric",
+      "title": "Baltimore Gas and Electric - Wikipedia",
+      "snippet": "Headquartered in Baltimore, BGE provides service to more than 1.2 million electric customers and more than 650,000 natural gas …",
+      "citation_id": "0e663663713c"
+    },
+    {
+      "index": 9,
+      "url": "https://www.bge.com/my-account/my-dashboard/pay-my-bill",
+      "title": "Pay My Bill | BGE - An Exelon Company",
+      "snippet": "Pay your Baltimore Gas and Electric bill conveniently online through your account dashboard."
+    },
+    {
+      "index": 10,
+      "url": "https://opc.maryland.gov/Consumer-Learning/Utility-Rates-and-Basics/BGE",
+      "title": "BGE - Maryland",
+      "snippet": "Baltimore Gas and Electric BGE is a company that provides both electricity and gas to Maryland. It is owned by a larger Illinois-based …",
+      "citation_id": "117063d9d019"
+    }
+  ]
+}

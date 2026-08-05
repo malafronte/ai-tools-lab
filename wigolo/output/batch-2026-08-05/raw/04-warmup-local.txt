@@ -1,0 +1,39 @@
+[wigolo warmup] Starting wigolo warmup
+[wigolo warmup] Installing browser engine (chromium)...
+[wigolo warmup] playwright installed
+[wigolo warmup] Search engine sidecar: skipped ÔÇö using multi-engine core backend
+[wigolo warmup] Downloading ML reranker model (cross-encoder)...
+{"ts":"2026-08-05T18:43:46.690Z","level":"info","msg":"Loading rerank model","module":"reranker","data":{"modelId":"Xenova/ms-marco-MiniLM-L-6-v2"}}
+dtype not specified for "model". Using the default dtype (fp32) for this device (cpu).
+{"ts":"2026-08-05T18:45:47.285Z","level":"info","msg":"rerank provider ready","module":"providers","data":{"provider":"rerank","impl":"transformers","modelId":"Xenova/ms-marco-MiniLM-L-6-v2"}}
+[wigolo warmup] reranker model Xenova/ms-marco-MiniLM-L-6-v2 ready
+[wigolo warmup] Installing browser engine (firefox)...
+[wigolo warmup] firefox installed
+[wigolo warmup] Installing browser engine (webkit)...
+[wigolo warmup] webkit installed
+[wigolo warmup] Downloading semantic embeddings model (fastembed)...
+{"ts":"2026-08-05T18:45:50.286Z","level":"info","msg":"Loading embedding model","module":"embedding","data":{"modelId":"BGE-small-en-v1.5"}}
+
+{"ts":"2026-08-05T18:47:50.297Z","level":"info","msg":"Embedding model ready","module":"embedding","data":{"modelId":"BGE-small-en-v1.5","dim":384}}
+[wigolo warmup] embeddings model BGE-small-en-v1.5 ready
+[wigolo warmup] 
+[wigolo warmup] Summary:
+[wigolo warmup]   Browser:       ok
+[wigolo warmup]   Search engine: skipped
+[wigolo warmup]   ML reranker:   ok
+[wigolo warmup]   Firefox:       ok
+[wigolo warmup]   WebKit:        ok
+[wigolo warmup]   Embeddings:    ok
+[wigolo warmup]   Local language model: off (default ÔÇö set WIGOLO_LOCAL_LLM=auto to auto-detect a keyless local model)
+[wigolo warmup] 
+[wigolo warmup] Verifying setup...
+[wigolo warmup] Search engine sidecar: skipped ÔÇö using multi-engine core backend
+[wigolo warmup] Checking ML reranker (cross-encoder)...
+[wigolo warmup] reranker installed (Xenova/ms-marco-MiniLM-L-6-v2)
+[wigolo warmup] Checking embeddings...
+[wigolo warmup] embeddings installed
+[wigolo warmup] 
+[wigolo warmup] Ô£ô Done. Connect to your AI tool:
+[wigolo warmup]   claude mcp add wigolo --scope user -- npx wigolo
+
+=== WARMUP-LOCAL DURATION: 247.8595871 s ===

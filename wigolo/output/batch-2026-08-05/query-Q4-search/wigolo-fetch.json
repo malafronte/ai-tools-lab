@@ -1,0 +1,77 @@
+{
+  "url": "https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0",
+  "title": "pipe(2) man page",
+  "markdown": "  \n[man page](https://manpage.me/) | [Documentation Library](https://manpage.me/docs/) | [Writing UNIX manpages](https://manpage.me/manuals-7)\n\n* * *\n\n```\nPIPE(2)                    Linux Programmer's Manual                   PIPE(2)\n\nNAME\n       pipe, pipe2 - create pipe\n\nSYNOPSIS\n       #include <unistd.h>\n\n       int pipe(int pipefd[2]);\n\n       #define _GNU_SOURCE             /* See feature_test_macros(7) */\n       #include <fcntl.h>              /* Obtain O_* constant definitions */\n       #include <unistd.h>\n\n       int pipe2(int pipefd[2], int flags);\n\nDESCRIPTION\n       pipe() creates a pipe, a unidirectional data channel that can be used\n       for interprocess communication.  The array pipefd is used to return two\n       file descriptors referring to the ends of the pipe.  pipefd[0] refers\n       to the read end of the pipe.  pipefd[1] refers to the write end of the\n       pipe.  Data written to the write end of the pipe is buffered by the\n       kernel until it is read from the read end of the pipe.  For further\n       details, see pipe(7).\n\n       If flags is 0, then pipe2() is the same as pipe().  The following\n       values can be bitwise ORed in flags to obtain different behavior:\n\n       O_CLOEXEC\n              Set the close-on-exec (FD_CLOEXEC) flag on the two new file\n              descriptors.  See the description of the same flag in open(2)\n              for reasons why this may be useful.\n\n       O_DIRECT (since Linux 3.4)\n              Create a pipe that performs I/O in \"packet\" mode.  Each write(2)\n              to the pipe is dealt with as a separate packet, and read(2)s\n              from the pipe will read one packet at a time.  Note the\n              following points:\n\n              *  Writes of greater than PIPE_BUF bytes (see pipe(7)) will be\n                 split into multiple packets.  The constant PIPE_BUF is\n                 defined in _limits.h_.\n\n              *  If a read(2) specifies a buffer size that is smaller than the\n                 next packet, then the requested number of bytes are read, and\n                 the excess bytes in the packet are discarded.  Specifying a\n                 buffer size of PIPE_BUF will be sufficient to read the\n                 largest possible packets (see the previous point).\n\n              *  Zero-length packets are not supported.  (A read(2) that\n                 specifies a buffer size of zero is a no-op, and returns 0.)\n\n              Older kernels that do not support this flag will indicate this\n              via an EINVAL error.\n\n       O_NONBLOCK\n              Set the O_NONBLOCK file status flag on the two new open file\n              descriptions.  Using this flag saves extra calls to fcntl(2) to\n              achieve the same result.\n\nRETURN VALUE\n       On success, zero is returned.  On error, -1 is returned, and errno is\n       set appropriately.\n\nERRORS\n       EFAULT pipefd is not valid.\n\n       EINVAL (pipe2()) Invalid value in flags.\n\n       EMFILE Too many file descriptors are in use by the process.\n\n       ENFILE The system limit on the total number of open files has been\n              reached.\n\nVERSIONS\n       pipe2() was added to Linux in version 2.6.27; glibc support is\n       available starting with version 2.9.\n\nCONFORMING TO\n       pipe(): POSIX.1-2001.\n\n       pipe2() is Linux-specific.\n\nEXAMPLE\n       The following program creates a pipe, and then fork(2)s to create a\n       child process; the child inherits a duplicate set of file descriptors\n       that refer to the same pipe.  After the fork(2), each process closes\n       the descriptors that it doesn't need for the pipe (see pipe(7)).  The\n       parent then writes the string contained in the program's command-line\n       argument to the pipe, and the child reads this string a byte at a time\n       from the pipe and echoes it on standard output.\n\n   Program source\n       #include <sys/types.h>\n       #include <sys/wait.h>\n       #include <stdio.h>\n       #include <stdlib.h>\n       #include <unistd.h>\n       #include <string.h>\n\n       int\n       main(int argc, char *argv[])\n       {\n           int pipefd[2];\n           pid_t cpid;\n           char buf;\n\n           if (argc != 2) {\n               fprintf(stderr, \"Usage: %s <string>\\n\", argv[0]);\n               exit(EXIT_FAILURE);\n           }\n\n           if (pipe(pipefd) == -1) {\n               perror(\"pipe\");\n               exit(EXIT_FAILURE);\n           }\n\n           cpid = fork();\n           if (cpid == -1) {\n               perror(\"fork\");\n               exit(EXIT_FAILURE);\n           }\n\n           if (cpid == 0) {    /* Child reads from pipe */\n               close(pipefd[1]);          /* Close unused write end */\n\n               while (read(pipefd[0], &buf, 1) > 0)\n                   write(STDOUT_FILENO, &buf, 1);\n\n               write(STDOUT_FILENO, \"\\n\", 1);\n               close(pipefd[0]);\n               _exit(EXIT_SUCCESS);\n\n           } else {            /* Parent writes argv[1] to pipe */\n               close(pipefd[0]);          /* Close unused read end */\n               write(pipefd[1], argv[1], strlen(argv[1]));\n               close(pipefd[1]);          /* Reader will see EOF */\n               wait(NULL);                /* Wait for child */\n               exit(EXIT_SUCCESS);\n           }\n       }\n\nSEE ALSO\n       fork(2), read(2), socketpair(2), write(2), popen(3), pipe(7)\n\nCOLOPHON\n       This page is part of release 3.74 of the Linux man-pages project.  A\n       description of the project, information about reporting bugs, and the\n       latest version of this page, can be found at\n       http://www.kernel.org/doc/man-pages/.\n\nLinux                             2014-07-08                           PIPE(2)\n```\n\n* * *\n\n[NAME](https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#NAME) | [SYNOPSIS](https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#SYNOPSIS) | [DESCRIPTION](https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#DESCRIPTION) | [RETURN VALUE](https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#RETURN_VALUE) | [ERRORS](https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#ERRORS) | [VERSIONS](https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#VERSIONS) | [CONFORMING TO](https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#CONFORMING_TO) | [EXAMPLE](https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#EXAMPLE) | [SEE ALSO](https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#SEE_ALSO) | [COLOPHON](https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#COLOPHON)\n\npermalink to the pipe command: [https://manpage.me/?pipe](https://manpage.me/?pipe)  \nlink by Name, Section, and OS version of this man page: [/?q=pipe&sektion=2&manpath=Debian+8.1.0](https://manpage.me/?q=pipe&sektion=2&manpath=Debian+8.1.0)  \n\n[man pages](https://manpage.me/) | [documentation library](https://manpage.me/docs/) | [Writing UNIX manpages](https://manpage.me/manuals-7)\n\n* * *\n\n[Privacy Policy](https://manpage.me/privacy-policy) ✶ [Cookie Policy](https://manpage.me/cookie-policy) ✶ [manpages@manpage.me](https://manpage.me/hostmaster.html) — 2026-8-5",
+  "metadata": {
+    "title": "pipe(2) man page",
+    "description": "man pages for UNIX, BSD, Linux, SunOS, HP-UX, AIX, Minux, Ultrix, Plan9, Darwin, XFree86, & Perl Man & Info Pages, plus Application manuals",
+    "keywords": [
+      "man",
+      "manual",
+      "command",
+      "info",
+      "page",
+      "RTFM",
+      "UNIX",
+      "BSD",
+      "Linux",
+      "SUN",
+      "OS",
+      "HPUX",
+      "Perl",
+      "versions",
+      "option",
+      "applications",
+      "documantation",
+      "grotty",
+      "groff",
+      "troff",
+      "mdoc",
+      "apropos",
+      "keyword",
+      "search",
+      "help"
+    ],
+    "language": "en"
+  },
+  "links": [
+    "https://manpage.me/",
+    "https://manpage.me/docs/",
+    "https://manpage.me/manuals-7",
+    "https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#NAME",
+    "https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#SYNOPSIS",
+    "https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#DESCRIPTION",
+    "https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#RETURN_VALUE",
+    "https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#ERRORS",
+    "https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#VERSIONS",
+    "https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#CONFORMING_TO",
+    "https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#EXAMPLE",
+    "https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#SEE_ALSO",
+    "https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0#COLOPHON",
+    "https://manpage.me/?pipe",
+    "https://manpage.me/?q=pipe&sektion=2&manpath=Debian+8.1.0",
+    "https://manpage.me/privacy-policy",
+    "https://manpage.me/cookie-policy",
+    "https://manpage.me/hostmaster.html"
+  ],
+  "images": [],
+  "cached": false,
+  "fetch_method": "http",
+  "http_status": 200,
+  "content_hash": "0ec8fd69c9e3a41f52527d00f8d0efb46293082e113c784333e24dfb4b65251a",
+  "evidence": [
+    {
+      "title": "pipe(2) man page",
+      "url": "https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0",
+      "section_heading": null,
+      "excerpt": "permalink to the pipe command: [https://manpage.me/?pipe](https://manpage.me/?pipe)  \nlink by Name, Section, and OS version of this man page: [/?q=pipe&sektion=2&manpath=Debian+8.1.0](https://manpage.me/?q=pipe&sektion=2&manpath=Debian+8.1.0)",
+      "score": 5.725559711456299,
+      "citation_id": "01a8f824ee7e",
+      "source_span": {
+        "start": 6747,
+        "end": 6989
+      }
+    }
+  ],
+  "response_time_ms": 7499
+}

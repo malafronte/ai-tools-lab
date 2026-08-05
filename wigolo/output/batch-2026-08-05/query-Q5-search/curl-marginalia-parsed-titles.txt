@@ -1,0 +1,8 @@
+- https://discourse.joplinapp.org/t/gsoc-2026-proposal-draft-idea-3-ai-based-categorisation-harsh16gupta/49363/8 | GSo&shy;C 2&shy;0&shy;2&shy;6&shy; Proposal Draft -&shy; Idea 3&shy;:&shy; AI-&shy;based categorisation -&shy; Harsh1&shy;6&shy;gupta -&shy; #&shy;8&shy; by Harsh1&shy;6&shy;gupta -&shy; GSo&shy;C Proposal Drafts -&shy; Jopli.&shy;.&shy;.&shy;
+- https://hazyresearch.stanford.edu/blog/2024-01-11-m2-bert-retrieval | Long-&shy;Context Retrieval Models with Monarch Mixer ·&shy; Hazy Research
+- https://www.networknt.com/design/light-genai-4j/memory-embedding.html | Memory Embedding -&shy; Light-&shy;4&shy;j Platform
+- https://www.mikeayles.com/blog/goformersearch/ | goformersearch:&shy; Vector Search in Pure Go |&shy; Michael Ayles
+- https://llbbl.com/posts/2026-04-23-how-pick-embedding-model-without/ | How to Pick an Embedding Model (&shy;Without Overthinking.&shy;.&shy;.&shy; |&shy; llbbl
+- https://www.mostlylucid.net/blog/building-a-lawyer-gpt-for-your-blog-part3 | Building a "&shy;Lawyer GPT"&shy; for Your Blog -&shy; Part 3&shy;:&shy; Understanding Embeddings &amp; Vector Databases (&shy;English)&shy;
+- https://llm.co/llms/voyage-4-nano | voyage-&shy;4&shy;-&shy;nano:&shy; Private Embedding Model for Self-&shy;Hosted RAG
+- https://www.together.ai/blog/long-context-retrieval-models-with-monarch-mixer | Long context retrieval models with Monarch Mixer

@@ -1,0 +1,11 @@
+{
+  "data": {
+    "title": "Welcome to Flask ÔÇö Flask Documentation (3.1.x)",
+    "canonical_url": "https://flask.palletsprojects.com/en/stable/"
+  },
+  "source_url": "https://flask.palletsprojects.com",
+  "mode": "metadata",
+  "response_time_ms": 38
+}
+
+=== 15-extract-metadata-flask DURATION: 2.3 s ===

@@ -1,0 +1,426 @@
+{
+  "results": [
+    {
+      "title": "pipe (2) man page",
+      "url": "https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0",
+      "snippet": "EINVAL (pipe2 ()) Invalid value in flags. EMFILE Too many file descriptors are in use by the process. ENFILE The system limit on the total number of open files has been reached. VERSIONS pipe2 () was added to Linux in version 2.6.27; glibc support is available starting with version 2.9. CONFORMING TO pipe (): POSIX.1-2001. pipe2 () is Linux ...",
+      "relevance_score": 0.9922295308430017,
+      "evidence_score": {
+        "final": 0.9922295308430017,
+        "components": {
+          "base_rrf": 0.011475409836065573,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.6,
+          "cross_encoder": 0.9689181233720067
+        },
+        "explanation": "base=0.011, domain=1.00, lex=1.00, engines=1, xenc=0.97"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:59"
+    },
+    {
+      "title": "PIPE linux command man page - commandlinux.com",
+      "url": "https://commandlinux.com/man-page/man2/pipe/",
+      "snippet": "EINVAL (pipe2 ()) Invalid value in flags. EMFILE Too many file descriptors are in use by the process. ENFILE The system limit on the total number of open files has been reached. VERSIONS pipe2 () was added to Linux in version 2.6.27; glibc support is available starting with version 2.9. CONFORMING TO pipe (): POSIX.1-2001. pipe2 () is Linux ...",
+      "relevance_score": 0.9894657466859983,
+      "evidence_score": {
+        "final": 0.9894657466859983,
+        "components": {
+          "base_rrf": 0.010769230769230769,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.6,
+          "cross_encoder": 1
+        },
+        "explanation": "base=0.011, domain=1.00, lex=1.00, engines=1, xenc=1.00"
+      },
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:59"
+    },
+    {
+      "title": "pipe (2) Linux Man Page - System Grab Bag - sysgrabbag.com",
+      "url": "https://sysgrabbag.com/reference/man/linux/2/pipe",
+      "snippet": "EINVAL( pipe2 ()) Invalid value in flags. EMFILE The per-process limit on the number of open file descriptors has been reached. ENFILE The system-wide limit on the total number of open files has been reached. ENFILE The user hard limit on memory that can be allocated for pipes has been reached and the caller is not privileged; see pipe (7).",
+      "relevance_score": 0.9802461328475137,
+      "evidence_score": {
+        "final": 0.9802461328475137,
+        "components": {
+          "base_rrf": 0.01111111111111111,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.6,
+          "cross_encoder": 0.9635602471223573
+        },
+        "explanation": "base=0.011, domain=1.00, lex=1.00, engines=1, xenc=0.96"
+      },
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:59"
+    },
+    {
+      "title": "Ubuntu Manpage: pipe, pipe2 - create pipe",
+      "url": "https://manpages.ubuntu.com/manpages/noble/man2/pipe.2.html",
+      "snippet": "The Linux-specific pipe2 () system call likewise does not modify pipefd on failure. ERRORS EFAULT pipefd is not valid. EINVAL (pipe2 ()) Invalid value in flags. EMFILE The per-process limit on the number of open file descriptors has been reached. ENFILE The system-wide limit on the total number of open files has been reached. ENFILE",
+      "relevance_score": 0.9556450584779167,
+      "evidence_score": {
+        "final": 0.9556450584779167,
+        "components": {
+          "base_rrf": 0.010606060606060605,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.6,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.6,
+          "cross_encoder": 0.9315000354578148
+        },
+        "explanation": "base=0.011, domain=1.00, lex=0.60, engines=1, xenc=0.93"
+      },
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:59"
+    },
+    {
+      "title": "Pipe (2) Linux Manual Page - SysTutorials",
+      "url": "https://www.systutorials.com/linux-manual-page-2-pipe/",
+      "snippet": "EINVAL (pipe2 ()) Invalid value in flags. EMFILE The per-process limit on the number of open file descriptors has been reached. ENFILE The system-wide limit on the total number of open files has been reached. ENFILE The user hard limit on memory that can be allocated for pipes has been reached and the caller is not privileged; see pipe (7 ...",
+      "relevance_score": 0.94956491437572,
+      "evidence_score": {
+        "final": 0.94956491437572,
+        "components": {
+          "base_rrf": 0.0109375,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.8,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.6,
+          "cross_encoder": 0.8812162488609833
+        },
+        "explanation": "base=0.011, domain=1.00, lex=0.80, engines=1, xenc=0.88"
+      },
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:59"
+    },
+    {
+      "title": "pipe2 (2): create pipe - Linux man page",
+      "url": "https://linux.die.net/man/2/pipe2",
+      "snippet": "EINVAL (pipe2 ()) Invalid value in flags. EMFILE Too many file descriptors are in use by the process. ENFILE The system limit on the total number of open files has been reached. Versions pipe2 () was added to Linux in version 2.6.27; glibc support is available starting with version 2.9. Conforming to pipe (): POSIX.1-2001. pipe2 () is Linux ...",
+      "relevance_score": 0.7754620005521476,
+      "evidence_score": {
+        "final": 0.7754620005521476,
+        "components": {
+          "base_rrf": 0.11129032258064517,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.6,
+          "cross_encoder": 0.9862721944206866
+        },
+        "explanation": "base=0.111, domain=1.00, lex=1.00, engines=1, xenc=0.99"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:59"
+    }
+  ],
+  "query": "EINVAL pipe2 linux man page",
+  "engines_used": [
+    "bing",
+    "duckduckgo"
+  ],
+  "total_time_ms": 4,
+  "response_time_ms": 4,
+  "search_time_ms": 0,
+  "fetch_time_ms": 0,
+  "query_understanding": {
+    "intent": "general",
+    "entities": [
+      "EINVAL"
+    ],
+    "date_hint": null,
+    "language": "en",
+    "is_brand_collision_prone": false,
+    "rewrites": [],
+    "compound_terms": [
+      "pipe2"
+    ]
+  },
+  "queries_executed": [
+    "EINVAL pipe2 linux man page"
+  ],
+  "evidence": [
+    {
+      "title": "pipe (2) man page",
+      "url": "https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0",
+      "section_heading": null,
+      "excerpt": "EINVAL (pipe2 ()) Invalid value in flags. EMFILE Too many file descriptors are in use by the process. ENFILE The system limit on the total number of open files has been reached. VERSIONS pipe2 () was added to Linux in version 2.6.27; glibc support is available starting with version 2.9. CONFORMING TO pipe (): POSIX.1-2001. pipe2 () is Linux ...",
+      "score": 4.780611038208008,
+      "citation_id": "f6316bde52e5",
+      "source_span": {
+        "start": 0,
+        "end": 346
+      }
+    },
+    {
+      "title": "pipe2 (2): create pipe - Linux man page",
+      "url": "https://linux.die.net/man/2/pipe2",
+      "section_heading": null,
+      "excerpt": "EINVAL (pipe2 ()) Invalid value in flags. EMFILE Too many file descriptors are in use by the process. ENFILE The system limit on the total number of open files has been reached. Versions pipe2 () was added to Linux in version 2.6.27; glibc support is available starting with version 2.9. Conforming to pipe (): POSIX.1-2001. pipe2 () is Linux ...",
+      "score": 4.780611038208008,
+      "citation_id": "f68f12bc2e37",
+      "source_span": {
+        "start": 0,
+        "end": 346
+      }
+    },
+    {
+      "title": "Ubuntu Manpage: pipe, pipe2 - create pipe",
+      "url": "https://manpages.ubuntu.com/manpages/noble/man2/pipe.2.html",
+      "section_heading": "DESCRIPTION",
+      "excerpt": "Since Linux 4.5, it is possible to change the **O\\_DIRECT** setting of a pipe file descriptor using [**fcntl** (2)](https://manpages.ubuntu.com/manpages/noble/man2/fcntl.2.html).",
+      "score": 1.3156085014343262,
+      "citation_id": "fbaa923e087f",
+      "source_span": {
+        "start": 2677,
+        "end": 2855
+      }
+    },
+    {
+      "title": "Pipe (2) Linux Manual Page - SysTutorials",
+      "url": "https://www.systutorials.com/linux-manual-page-2-pipe/",
+      "section_heading": "VERSIONS",
+      "excerpt": "`pipe2`() was added to Linux in version 2.6.27; glibc support is available starting with version 2.9.",
+      "score": 0.8184176683425903,
+      "citation_id": "67ee5c4dcdb6",
+      "source_span": {
+        "start": 3789,
+        "end": 3890
+      }
+    },
+    {
+      "title": "Ubuntu Manpage: pipe, pipe2 - create pipe",
+      "url": "https://manpages.ubuntu.com/manpages/noble/man2/pipe.2.html",
+      "section_heading": "EXAMPLES",
+      "excerpt": "The following program creates a pipe, and then [**fork** (2)](https://manpages.ubuntu.com/manpages/noble/man2/fork.2.html) s to create a child process; the child inherits a duplicate set of file descriptors that refer to the same pipe. After the [**fork** (2)](https://manpages.ubuntu.com/manpages/noble/man2/fork.2.html), each process closes the file descriptors that it doesn't need for the pipe (see [**pipe** (7)](https://manpages.ubuntu.com/manpages/noble/man7/pipe.7.html)). The parent then wri",
+      "score": 0.700803279876709,
+      "citation_id": "3496edecd859",
+      "source_span": {
+        "start": 5147,
+        "end": 5647
+      }
+    },
+    {
+      "title": "Ubuntu Manpage: pipe, pipe2 - create pipe",
+      "url": "https://manpages.ubuntu.com/manpages/noble/man2/pipe.2.html",
+      "section_heading": "DESCRIPTION",
+      "excerpt": "Create a pipe that performs I/O in \"packet\" mode. Each [**write** (2)](https://manpages.ubuntu.com/manpages/noble/man2/write.2.html) to the pipe is dealt with as a separate packet, and [**read** (2)](https://manpages.ubuntu.com/manpages/noble/man2/read.2.html) s from the pipe will read one packet at a time. Note the following points:",
+      "score": -0.041030582040548325,
+      "citation_id": "7109cee7cb1a",
+      "source_span": {
+        "start": 1476,
+        "end": 1811
+      }
+    },
+    {
+      "title": "Ubuntu Manpage: pipe, pipe2 - create pipe",
+      "url": "https://manpages.ubuntu.com/manpages/noble/man2/pipe.2.html",
+      "section_heading": "DESCRIPTION",
+      "excerpt": "*   Writes of greater than **PIPE\\_BUF** bytes (see [**pipe** (7)](https://manpages.ubuntu.com/manpages/noble/man7/pipe.7.html)) will be split into multiple packets. The constant **PIPE\\_BUF** is defined in _<limits.h>_.\n*   If a [**read** (2)](https://manpages.ubuntu.com/manpages/noble/man2/read.2.html) specifies a buffer size that is smaller than the next packet, then the requested number of bytes are read, and the excess bytes in the packet are discarded. Specifying a buffer size of **PIPE\\_B",
+      "score": -0.17903202772140503,
+      "citation_id": "c1abb7d949f6",
+      "source_span": {
+        "start": 1813,
+        "end": 2313
+      }
+    },
+    {
+      "title": "pipe (2) Linux Man Page - System Grab Bag - sysgrabbag.com",
+      "url": "https://sysgrabbag.com/reference/man/linux/2/pipe",
+      "section_heading": "Description",
+      "excerpt": "O\\_DIRECT (since Linux 3.4)  \nCreate a pipe that performs I/O in \"packet\" mode. Each [write](https://sysgrabbag.com/reference/man/auto/2/write) (2) to the pipe is dealt with as a separate packet, and [read](https://sysgrabbag.com/reference/man/auto/2/read) (2)s from the pipe will read one packet at a time. Note the following points:",
+      "score": -1.115713119506836,
+      "citation_id": "d2fc7a143470",
+      "source_span": {
+        "start": 1428,
+        "end": 1762
+      }
+    },
+    {
+      "title": "pipe (2) Linux Man Page - System Grab Bag - sysgrabbag.com",
+      "url": "https://sysgrabbag.com/reference/man/linux/2/pipe",
+      "section_heading": "Return Value",
+      "excerpt": "On Linux (and other systems), pipe() does not modify pipefd on failure. A requirement standardizing this behavior was added in [POSIX.1-2008](https://ieeexplore.ieee.org/document/4694976) TC2. The Linux-specific pipe2() system call likewise does not modify pipefd on failure.",
+      "score": -1.2145230770111084,
+      "citation_id": "b6ba1ab18134",
+      "source_span": {
+        "start": 3454,
+        "end": 3729
+      }
+    },
+    {
+      "title": "Pipe (2) Linux Manual Page - SysTutorials",
+      "url": "https://www.systutorials.com/linux-manual-page-2-pipe/",
+      "section_heading": "COLOPHON",
+      "excerpt": "This page is part of release 5.10 of the Linux _man-pages_ project. A description of the project, information about reporting bugs, and the latest version of this page, can be found at [https://www.kernel.org/doc/man-pages/.](https://www.kernel.org/doc/man-pages/.)",
+      "score": -1.6307876110076904,
+      "citation_id": "8d887d876f27",
+      "source_span": {
+        "start": 7193,
+        "end": 7458
+      }
+    },
+    {
+      "title": "Pipe (2) Linux Manual Page - SysTutorials",
+      "url": "https://www.systutorials.com/linux-manual-page-2-pipe/",
+      "section_heading": "EXAMPLES",
+      "excerpt": "The following program creates a pipe, and then `[fork](https://www.systutorials.com/linux-manual-page-2-fork/)`(2)s to create a child process; the child inherits a duplicate set of file descriptors that refer to the same pipe. After the `[fork](https://www.systutorials.com/linux-manual-page-2-fork/)`(2), each process closes the file descriptors that it doesn’t need for the pipe (see `[pipe](https://www.systutorials.com/linux-manual-page-7-pipe/)`(7)). The parent then writes the string contained ",
+      "score": -1.7451159954071045,
+      "citation_id": "332549d20252",
+      "source_span": {
+        "start": 4613,
+        "end": 5113
+      }
+    },
+    {
+      "title": "Pipe (2) Linux Manual Page - SysTutorials",
+      "url": "https://www.systutorials.com/linux-manual-page-2-pipe/",
+      "section_heading": "RETURN VALUE",
+      "excerpt": "On Linux (and other systems), `pipe`() does not modify _pipefd_ on failure. A requirement standardizing this behavior was added in POSIX.1-2008 TC2. The Linux-specific `pipe2`() system call likewise does not modify _pipefd_ on failure.",
+      "score": -1.7474734783172607,
+      "citation_id": "6636500108c8",
+      "source_span": {
+        "start": 3073,
+        "end": 3308
+      }
+    },
+    {
+      "title": "pipe (2) Linux Man Page - System Grab Bag - sysgrabbag.com",
+      "url": "https://sysgrabbag.com/reference/man/linux/2/pipe",
+      "section_heading": "Description",
+      "excerpt": "Since Linux 4.5, it is possible to change the O\\_DIRECT setting of a pipe file descriptor using [fcntl](https://sysgrabbag.com/reference/man/auto/2/fcntl) (2).",
+      "score": -2.0213470458984375,
+      "citation_id": "f8fbd99a62eb",
+      "source_span": {
+        "start": 2557,
+        "end": 2716
+      }
+    },
+    {
+      "title": "Ubuntu Manpage: pipe, pipe2 - create pipe",
+      "url": "https://manpages.ubuntu.com/manpages/noble/man2/pipe.2.html",
+      "section_heading": "RETURN VALUE",
+      "excerpt": "On Linux (and other systems), **pipe** () does not modify _pipefd_ on failure. A requirement standardizing this behavior was added in POSIX.1-2008 TC2. The Linux-specific **pipe2** () system call likewise does not modify _pipefd_ on failure.",
+      "score": -2.2683358192443848,
+      "citation_id": "eb671867c896",
+      "source_span": {
+        "start": 3582,
+        "end": 3823
+      }
+    },
+    {
+      "title": "Ubuntu Manpage: pipe, pipe2 - create pipe",
+      "url": "https://manpages.ubuntu.com/manpages/noble/man2/pipe.2.html",
+      "section_heading": "ERRORS",
+      "excerpt": "The user hard limit on memory that can be allocated for pipes has been reached and the caller is not privileged; see [**pipe** (7)](https://manpages.ubuntu.com/manpages/noble/man7/pipe.7.html).",
+      "score": -3.035111427307129,
+      "citation_id": "8eaa72dd8bdc",
+      "source_span": {
+        "start": 4057,
+        "end": 4250
+      }
+    },
+    {
+      "title": "Pipe (2) Linux Manual Page - SysTutorials",
+      "url": "https://www.systutorials.com/linux-manual-page-2-pipe/",
+      "section_heading": "DESCRIPTION",
+      "excerpt": "Since Linux 4.5, it is possible to change the `O_DIRECT` setting of a pipe file descriptor using `[fcntl](https://www.systutorials.com/linux-manual-page-2-fcntl/)`(2).",
+      "score": -3.260302782058716,
+      "citation_id": "beb860bc0fbc",
+      "source_span": {
+        "start": 2509,
+        "end": 2676
+      }
+    },
+    {
+      "title": "Pipe (2) Linux Manual Page - SysTutorials",
+      "url": "https://www.systutorials.com/linux-manual-page-2-pipe/",
+      "section_heading": "DESCRIPTION",
+      "excerpt": "Create a pipe that performs I/O in \"packet\" mode. Each `[write](https://www.systutorials.com/linux-manual-page-2-write/)`(2) to the pipe is dealt with as a separate packet, and `[read](https://www.systutorials.com/linux-manual-page-2-read/)`(2)s from the pipe will read one packet at a time. Note the following points:",
+      "score": -3.545260190963745,
+      "citation_id": "d65fdc329096",
+      "source_span": {
+        "start": 1358,
+        "end": 1676
+      }
+    },
+    {
+      "title": "pipe (2) Linux Man Page - System Grab Bag - sysgrabbag.com",
+      "url": "https://sysgrabbag.com/reference/man/linux/2/pipe",
+      "section_heading": "Errors",
+      "excerpt": "ENOPKG ( pipe2 ()) O\\_NOTIFICATION\\_PIPE was passed in flags and support for notifications ( CONFIG\\_WATCH\\_QUEUE ) is not compiled into the kernel.",
+      "score": -3.725152015686035,
+      "citation_id": "91e06a17a0a8",
+      "source_span": {
+        "start": 4173,
+        "end": 4321
+      }
+    }
+  ],
+  "citations": [
+    {
+      "index": 1,
+      "url": "https://manpage.me/index.cgi?q=pipe&sektion=2&apropos=0&manpath=Debian+8.1.0",
+      "title": "pipe (2) man page",
+      "snippet": "EINVAL (pipe2 ()) Invalid value in flags. EMFILE Too many file descriptors are in use by the process. ENFILE The system limit on the total number of open files has been reached. VERSIONS pipe2 () was added to Linux in version 2.6.27; glibc support is available starting with version 2.9. CONFORMING TO pipe (): POSIX.1-2001. pipe2 () is Linux ...",
+      "citation_id": "f6316bde52e5"
+    },
+    {
+      "index": 2,
+      "url": "https://commandlinux.com/man-page/man2/pipe/",
+      "title": "PIPE linux command man page - commandlinux.com",
+      "snippet": "EINVAL (pipe2 ()) Invalid value in flags. EMFILE Too many file descriptors are in use by the process. ENFILE The system limit on the total number of open files has been reached. VERSIONS pipe2 () was added to Linux in version 2.6.27; glibc support is available starting with version 2.9. CONFORMING TO pipe (): POSIX.1-2001. pipe2 () is Linux ..."
+    },
+    {
+      "index": 3,
+      "url": "https://sysgrabbag.com/reference/man/linux/2/pipe",
+      "title": "pipe (2) Linux Man Page - System Grab Bag - sysgrabbag.com",
+      "snippet": "EINVAL( pipe2 ()) Invalid value in flags. EMFILE The per-process limit on the number of open file descriptors has been reached. ENFILE The system-wide limit on the total number of open files has been reached. ENFILE The user hard limit on memory that can be allocated for pipes has been reached and the caller is not privileged; see pipe (7).",
+      "citation_id": "d2fc7a143470"
+    },
+    {
+      "index": 4,
+      "url": "https://manpages.ubuntu.com/manpages/noble/man2/pipe.2.html",
+      "title": "Ubuntu Manpage: pipe, pipe2 - create pipe",
+      "snippet": "The Linux-specific pipe2 () system call likewise does not modify pipefd on failure. ERRORS EFAULT pipefd is not valid. EINVAL (pipe2 ()) Invalid value in flags. EMFILE The per-process limit on the number of open file descriptors has been reached. ENFILE The system-wide limit on the total number of open files has been reached. ENFILE",
+      "citation_id": "fbaa923e087f"
+    },
+    {
+      "index": 5,
+      "url": "https://www.systutorials.com/linux-manual-page-2-pipe/",
+      "title": "Pipe (2) Linux Manual Page - SysTutorials",
+      "snippet": "EINVAL (pipe2 ()) Invalid value in flags. EMFILE The per-process limit on the number of open file descriptors has been reached. ENFILE The system-wide limit on the total number of open files has been reached. ENFILE The user hard limit on memory that can be allocated for pipes has been reached and the caller is not privileged; see pipe (7 ...",
+      "citation_id": "67ee5c4dcdb6"
+    },
+    {
+      "index": 6,
+      "url": "https://linux.die.net/man/2/pipe2",
+      "title": "pipe2 (2): create pipe - Linux man page",
+      "snippet": "EINVAL (pipe2 ()) Invalid value in flags. EMFILE Too many file descriptors are in use by the process. ENFILE The system limit on the total number of open files has been reached. Versions pipe2 () was added to Linux in version 2.6.27; glibc support is available starting with version 2.9. Conforming to pipe (): POSIX.1-2001. pipe2 () is Linux ...",
+      "citation_id": "f68f12bc2e37"
+    }
+  ]
+}

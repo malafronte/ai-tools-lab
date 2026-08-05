@@ -1,0 +1,36 @@
+[wigolo warmup] Starting wigolo warmup
+[wigolo warmup] Installing browser engine (chromium)...
+[wigolo warmup] playwright installed
+[wigolo warmup] Search engine sidecar: skipped ÔÇö using multi-engine core backend
+[wigolo warmup] Downloading ML reranker model (cross-encoder)...
+[wigolo warmup] reranker failed: Cannot find package 'onnxruntime-common' imported from C:\Users\genna\AppData\Local\npm-cache\_npx\6301df25ace19226\node_modules\@huggingface\transformers\dist\transformers.node.mjs
+[wigolo warmup] Installing browser engine (firefox)...
+[wigolo warmup] firefox installed
+[wigolo warmup] Installing browser engine (webkit)...
+[wigolo warmup] webkit installed
+[wigolo warmup] Downloading semantic embeddings model (fastembed)...
+{"ts":"2026-08-05T18:38:04.677Z","level":"info","msg":"Loading embedding model","module":"embedding","data":{"modelId":"BGE-small-en-v1.5"}}
+[wigolo warmup] embeddings failed: Cannot find package 'C:\Users\genna\AppData\Local\npm-cache\_npx\6301df25ace19226\node_modules\onnxruntime-node\index.js' imported from C:\Users\genna\AppData\Local\npm-cache\_npx\6301df25ace19226\node_modules\fastembed\lib\esm\fastembed.js
+[wigolo warmup] 
+[wigolo warmup] Summary:
+[wigolo warmup]   Browser:       ok
+[wigolo warmup]   Search engine: skipped
+[wigolo warmup]   ML reranker:   failed (Cannot find package 'onnxruntime-common' imported from C:\Users\genna\AppData\Local\npm-cache\_npx\6301df25ace19226\node_modules\@huggingface\transformers\dist\transformers.node.mjs)
+[wigolo warmup]   Firefox:       ok
+[wigolo warmup]   WebKit:        ok
+[wigolo warmup]   Embeddings:    failed (Cannot find package 'C:\Users\genna\AppData\Local\npm-cache\_npx\6301df25ace19226\node_modules\onnxruntime-node\index.js' imported from C:\Users\genna\AppData\Local\npm-cache\_npx\6301df25ace19226\node_modules\fastembed\lib\esm\fastembed.js)
+[wigolo warmup]   Local language model: off (default ÔÇö set WIGOLO_LOCAL_LLM=auto to auto-detect a keyless local model)
+[wigolo warmup] 
+[wigolo warmup] Verifying setup...
+[wigolo warmup] Search engine sidecar: skipped ÔÇö using multi-engine core backend
+[wigolo warmup] Checking ML reranker (cross-encoder)...
+[wigolo warmup] reranker failed: not installed
+[wigolo warmup] Checking embeddings...
+[wigolo warmup] embeddings failed: not installed
+[wigolo warmup] ML reranker downloads on first use. Pre-cache: npx wigolo warmup --reranker
+[wigolo warmup] Embeddings model downloads on first use. Pre-cache: npx wigolo warmup --embeddings
+[wigolo warmup] 
+[wigolo warmup] Ô£ô Done. Connect to your AI tool:
+[wigolo warmup]   claude mcp add wigolo --scope user -- npx wigolo
+
+=== WARMUP DURATION: 162.2558543 s ===

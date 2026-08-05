@@ -1,0 +1,715 @@
+{
+  "results": [
+    {
+      "title": "Release Notes - PostgreSQL",
+      "url": "https://www.postgresql.org/docs/release/18.1/",
+      "snippet": "Release Notes PostgreSQL 18.1 ... Release date: 2025-11-13 This release contains a variety of fixes from 18.0. For information about new features in major release 18, see Section E.5.",
+      "relevance_score": 0.9444482115395723,
+      "evidence_score": {
+        "final": 0.9444482115395723,
+        "components": {
+          "base_rrf": 0.19129032258064516,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.6,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.08,
+          "cross_encoder": 0.7777928461582893
+        },
+        "explanation": "base=0.191, domain=1.00, lex=0.60, engines=1, xenc=0.78"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:37"
+    },
+    {
+      "title": "PostgreSQL 18 Released!",
+      "url": "https://www.postgresql.org/about/news/postgresql-18-released-3142/",
+      "snippet": "The PostgreSQL Global Development Group today announced the release of PostgreSQL 18, the latest version of the world's most advanced open source database. Translations of this press release are available in the PostgreSQL 18 press kit. PostgreSQL 18 improves performance for workloads of all sizes through a new I/O subsystem that has demonstrated up to 3× performance improvements when reading ...",
+      "relevance_score": 0.7548537339938525,
+      "evidence_score": {
+        "final": 0.7548537339938525,
+        "components": {
+          "base_rrf": 0.19147540983606556,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.6,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.08,
+          "cross_encoder": 0.9004440272290817
+        },
+        "explanation": "base=0.191, domain=1.00, lex=0.60, engines=1, xenc=0.90"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:37"
+    },
+    {
+      "title": "PostgreSQL 18: What's New and Where It Stands in 2026",
+      "url": "https://chrislongros.com/2026/03/01/postgresql-18-released/",
+      "snippet": "PostgreSQL 18 was released in September 2025, and it's packed with major improvements across the board. As of February 2026, the latest point release is PostgreSQL 18.3 — an out-of-cycle release on February 26th that fixes several regressions from the last update.",
+      "relevance_score": 0.75,
+      "freshness_signal": {
+        "published_date": "2026-03-01",
+        "inferred": true,
+        "confidence": "inferred-url"
+      },
+      "evidence_score": {
+        "final": 0.75,
+        "components": {
+          "base_rrf": 0.01111111111111111,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.8,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.1600000000000001,
+          "cross_encoder": 1
+        },
+        "explanation": "base=0.011, domain=1.00, lex=0.80, engines=1, xenc=1.00"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:37"
+    },
+    {
+      "title": "PostgreSQL 18 Press Kit",
+      "url": "https://www.postgresql.org/about/press/presskit18/",
+      "snippet": "PostgreSQL 18 Press Kit Contents Original Press Release About PostgreSQL More About The Features Where to Download Documentation Licence Contacts Images and Logos Corporate Support Original Press Release PostgreSQL 18 Released! September 25, 2025 - The PostgreSQL Global Development Group today announced the release of PostgreSQL 18, the latest version of the world's most advanced open source ...",
+      "relevance_score": 0.7362735322601768,
+      "evidence_score": {
+        "final": 0.7362735322601768,
+        "components": {
+          "base_rrf": 0.19129032258064516,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.6,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.08,
+          "cross_encoder": 0.8410478862661406
+        },
+        "explanation": "base=0.191, domain=1.00, lex=0.60, engines=1, xenc=0.84"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:37"
+    },
+    {
+      "title": "PostgreSQL 18 RC 1 Released!",
+      "url": "https://www.postgresql.org/about/news/postgresql-18-rc-1-released-3130/",
+      "snippet": "As a release candidate, PostgreSQL 18 RC 1 will be mostly identical to the initial release of PostgreSQL 18, though some more fixes may be applied prior to the general availability of PostgreSQL 18. The planned date for the general availability of PostgreSQL 18 is September 25, 2025. Please see the \"Release Schedule\" section for more details.",
+      "relevance_score": 0.7172475094482931,
+      "evidence_score": {
+        "final": 0.7172475094482931,
+        "components": {
+          "base_rrf": 0.19044776119402984,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.6,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.08,
+          "cross_encoder": 0.7933939395272761
+        },
+        "explanation": "base=0.190, domain=1.00, lex=0.60, engines=1, xenc=0.79"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:37"
+    },
+    {
+      "title": "PostgreSQL: Release Notes",
+      "url": "https://www.postgresql.org/docs/release/18.3/",
+      "snippet": "Release date: 2026-02-26 This release contains a small number of fixes from 18.2. For information about new features in major release 18, see Section E.5.",
+      "relevance_score": 0.7038178306486382,
+      "evidence_score": {
+        "final": 0.7038178306486382,
+        "components": {
+          "base_rrf": 0.1906060606060606,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.6,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.7664011176549841
+        },
+        "explanation": "base=0.191, domain=1.00, lex=0.60, engines=1, xenc=0.77"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:37"
+    },
+    {
+      "title": "PostgreSQL 18 Beta 2 Released!",
+      "url": "https://www.postgresql.org/about/news/postgresql-18-beta-2-released-3103/",
+      "snippet": "The stability of each PostgreSQL release greatly depends on you, the community, to test the upcoming version with your workloads and testing tools to find bugs and regressions before the general availability of PostgreSQL 18. As this is a Beta, minor changes to database behaviors, feature details, and APIs are still possible.",
+      "relevance_score": 0.6889559415817403,
+      "evidence_score": {
+        "final": 0.6889559415817403,
+        "components": {
+          "base_rrf": 0.19,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.6,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.08,
+          "cross_encoder": 0.6937961985190467
+        },
+        "explanation": "base=0.190, domain=1.00, lex=0.60, engines=1, xenc=0.69"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:37"
+    },
+    {
+      "title": "PostgreSQL: Release Notes",
+      "url": "https://www.postgresql.org/docs/release/18/",
+      "snippet": "The above items and other new features of PostgreSQL 18 are explained in more detail in the sections below.",
+      "relevance_score": 0.6793533311372334,
+      "evidence_score": {
+        "final": 0.6793533311372334,
+        "components": {
+          "base_rrf": 0.19147540983606556,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.6,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.08,
+          "cross_encoder": 0.5984424158026054
+        },
+        "explanation": "base=0.191, domain=1.00, lex=0.60, engines=1, xenc=0.60"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:37"
+    },
+    {
+      "title": "PostgreSQL: The world's most advanced open source database",
+      "url": "https://www.postgresql.org/",
+      "snippet": "19 hours ago · PostgreSQL is a powerful, open source object-relational database system with over 35 years of active development …",
+      "relevance_score": 0.31253134252779374,
+      "published_date": "2026-08-05T00:04:33.358Z",
+      "freshness_signal": {
+        "published_date": "2026-08-05T00:04:33.358Z",
+        "inferred": false,
+        "confidence": "extracted"
+      },
+      "evidence_score": {
+        "final": 0.31253134252779374,
+        "components": {
+          "base_rrf": 0.20265195701378153,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.2,
+          "recency_boost": 1.9739562533065955,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.31806601371397025
+        },
+        "explanation": "base=0.203, domain=1.00, lex=0.20, recency=1.97, engines=1, xenc=0.32"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:37"
+    },
+    {
+      "title": "PostgreSQL Tutorial - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/postgresql/postgresql-tutorial/",
+      "snippet": "Jul 10, 2026 · PostgreSQL is a free and open-source database management system used to store, organize and manage data …",
+      "relevance_score": 0.29373121376333466,
+      "published_date": "2026-07-10T00:00:00.000Z",
+      "freshness_signal": {
+        "published_date": "2026-07-10T00:00:00.000Z",
+        "inferred": false,
+        "confidence": "extracted"
+      },
+      "evidence_score": {
+        "final": 0.3015211013729343,
+        "components": {
+          "base_rrf": 0.025177719971498338,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.2,
+          "recency_boost": 1.4093597111653353,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.33769845618093236
+        },
+        "explanation": "base=0.025, domain=1.00, lex=0.20, recency=1.41, engines=1, xenc=0.34"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:37"
+    },
+    {
+      "title": "PostgreSQL: Downloads",
+      "url": "https://www.postgresql.org/download/",
+      "snippet": "PostgreSQL is available for download as ready-to-use packages or installers for various platforms, as well as a source code archive …",
+      "relevance_score": 0.2702190122487605,
+      "evidence_score": {
+        "final": 0.2702190122487605,
+        "components": {
+          "base_rrf": 0.19129032258064516,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.2,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.1752051462408767
+        },
+        "explanation": "base=0.191, domain=1.00, lex=0.20, engines=1, xenc=0.18"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:37"
+    },
+    {
+      "title": "Introduction to PostgreSQL - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/postgresql/introduction-to-postgresql/",
+      "snippet": "Jul 6, 2026 · PostgreSQL is an open-source relational database management system (RDBMS) that stores and manages data in …",
+      "relevance_score": 0.10075228896838939,
+      "published_date": "2026-07-06T00:00:00.000Z",
+      "freshness_signal": {
+        "published_date": "2026-07-06T00:00:00.000Z",
+        "inferred": false,
+        "confidence": "extracted"
+      },
+      "evidence_score": {
+        "final": 0.10426907886548425,
+        "components": {
+          "base_rrf": 0.023982095415623204,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.2,
+          "recency_boost": 1.358260697103029,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.36820611052236796
+        },
+        "explanation": "base=0.024, domain=1.00, lex=0.20, recency=1.36, engines=1, xenc=0.37"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:37"
+    },
+    {
+      "title": "PostgreSQL: News Archive - PostgreSQL Project",
+      "url": "https://www.postgresql.org/about/newsarchive/pgsql/",
+      "snippet": "News articles are either from the PostgreSQL project or contributeed by other related organisations. If you wish to share news related to PostgreSQL, you may submit your own articles for consideration after logging in.",
+      "relevance_score": 0.09595366187103796,
+      "evidence_score": {
+        "final": 0.09595366187103796,
+        "components": {
+          "base_rrf": 0.1902941176470588,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.4,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.37212829412903753
+        },
+        "explanation": "base=0.190, domain=1.00, lex=0.40, engines=1, xenc=0.37"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:37"
+    },
+    {
+      "title": "pgAdmin - PostgreSQL Tools",
+      "url": "https://www.pgadmin.org/",
+      "snippet": "Mar 16, 2026 · The Most Popular PostgreSQL Admin Tool Feature-rich, open-source administration and development platform for …",
+      "relevance_score": 0.05359766109783711,
+      "published_date": "2026-03-16T00:00:00.000Z",
+      "freshness_signal": {
+        "published_date": "2026-03-16T00:00:00.000Z",
+        "inferred": false,
+        "confidence": "extracted"
+      },
+      "evidence_score": {
+        "final": 0.0689797868723521,
+        "components": {
+          "base_rrf": 0.02069692363412022,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.2,
+          "recency_boost": 1.0085670854928483,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.25220272450402925
+        },
+        "explanation": "base=0.021, domain=1.00, lex=0.20, recency=1.01, engines=1, xenc=0.25"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:37"
+    },
+    {
+      "title": "PostgreSQL - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/PostgreSQL",
+      "snippet": "PostgreSQL was originally named POSTGRES, referring to its origins as a successor to the Ingres database developed at the …",
+      "relevance_score": 0.05303317819993309,
+      "evidence_score": {
+        "final": 0.05303317819993309,
+        "components": {
+          "base_rrf": 0.02111111111111111,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.2,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.17602711362796117
+        },
+        "explanation": "base=0.021, domain=1.00, lex=0.20, engines=1, xenc=0.18"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true,
+      "cached": true,
+      "cached_at": "2026-08-05 19:04:37"
+    }
+  ],
+  "query": "PostgreSQL 18 latest point release news",
+  "engines_used": [
+    "bing_news",
+    "duckduckgo"
+  ],
+  "total_time_ms": 3,
+  "response_time_ms": 3,
+  "search_time_ms": 0,
+  "fetch_time_ms": 0,
+  "query_understanding": {
+    "intent": "news",
+    "entities": [
+      "PostgreSQL"
+    ],
+    "date_hint": null,
+    "language": "en",
+    "is_brand_collision_prone": true,
+    "rewrites": [],
+    "compound_terms": []
+  },
+  "queries_executed": [
+    "PostgreSQL 18 latest point release news"
+  ],
+  "brand_collision_warning": {
+    "detected": true,
+    "reason": "query \"PostgreSQL 18 latest point release news\" pairs the entity \"PostgreSQL\" with a generic term — the entity name may collide with an unrelated meaning; results may drift off-entity",
+    "brand_domains_in_top_3": [],
+    "suggested_rewrites": [
+      "\"PostgreSQL\" 18 latest point release news",
+      "PostgreSQL (software)",
+      "PostgreSQL official site"
+    ]
+  },
+  "evidence": [
+    {
+      "title": "PostgreSQL 18: What's New and Where It Stands in 2026",
+      "url": "https://chrislongros.com/2026/03/01/postgresql-18-released/",
+      "section_heading": null,
+      "excerpt": "PostgreSQL 18 was released in September 2025, and it's packed with major improvements across the board. As of February 2026, the latest point release is PostgreSQL 18.3 — an out-of-cycle release on February 26th that fixes several regressions from the last update.",
+      "score": 9.227418899536133,
+      "citation_id": "c8c57068814b",
+      "source_span": {
+        "start": 0,
+        "end": 264
+      }
+    },
+    {
+      "title": "PostgreSQL 18 Released!",
+      "url": "https://www.postgresql.org/about/news/postgresql-18-released-3142/",
+      "section_heading": null,
+      "excerpt": "The PostgreSQL Global Development Group today announced the release of PostgreSQL 18, the latest version of the world's most advanced open source database. Translations of this press release are available in the PostgreSQL 18 press kit. PostgreSQL 18 improves performance for workloads of all sizes through a new I/O subsystem that has demonstrated up to 3× performance improvements when reading ...",
+      "score": 7.025507926940918,
+      "citation_id": "3f71469d0762",
+      "source_span": {
+        "start": 0,
+        "end": 399
+      }
+    },
+    {
+      "title": "PostgreSQL 18 Press Kit",
+      "url": "https://www.postgresql.org/about/press/presskit18/",
+      "section_heading": null,
+      "excerpt": "PostgreSQL 18 Press Kit Contents Original Press Release About PostgreSQL More About The Features Where to Download Documentation Licence Contacts Images and Logos Corporate Support Original Press Release PostgreSQL 18 Released! September 25, 2025 - The PostgreSQL Global Development Group today announced the release of PostgreSQL 18, the latest version of the world's most advanced open source ...",
+      "score": 6.664251804351807,
+      "citation_id": "95de1f193094",
+      "source_span": {
+        "start": 0,
+        "end": 398
+      }
+    },
+    {
+      "title": "Release Notes - PostgreSQL",
+      "url": "https://www.postgresql.org/docs/release/18.1/",
+      "section_heading": null,
+      "excerpt": "Release Notes PostgreSQL 18.1 ... Release date: 2025-11-13 This release contains a variety of fixes from 18.0. For information about new features in major release 18, see Section E.5.",
+      "score": 5.725887775421143,
+      "citation_id": "c446b919850c",
+      "source_span": {
+        "start": 0,
+        "end": 183
+      }
+    },
+    {
+      "title": "PostgreSQL 18 RC 1 Released!",
+      "url": "https://www.postgresql.org/about/news/postgresql-18-rc-1-released-3130/",
+      "section_heading": null,
+      "excerpt": "As a release candidate, PostgreSQL 18 RC 1 will be mostly identical to the initial release of PostgreSQL 18, though some more fixes may be applied prior to the general availability of PostgreSQL 18. The planned date for the general availability of PostgreSQL 18 is September 25, 2025. Please see the \"Release Schedule\" section for more details.",
+      "score": 5.247198104858398,
+      "citation_id": "616c49676ec8",
+      "source_span": {
+        "start": 0,
+        "end": 344
+      }
+    },
+    {
+      "title": "PostgreSQL 18 Beta 2 Released!",
+      "url": "https://www.postgresql.org/about/news/postgresql-18-beta-2-released-3103/",
+      "section_heading": null,
+      "excerpt": "The stability of each PostgreSQL release greatly depends on you, the community, to test the upcoming version with your workloads and testing tools to find bugs and regressions before the general availability of PostgreSQL 18. As this is a Beta, minor changes to database behaviors, feature details, and APIs are still possible.",
+      "score": 2.5898799896240234,
+      "citation_id": "e71f493e0c26",
+      "source_span": {
+        "start": 0,
+        "end": 327
+      }
+    },
+    {
+      "title": "PostgreSQL: Release Notes",
+      "url": "https://www.postgresql.org/docs/release/18/",
+      "section_heading": null,
+      "excerpt": "The above items and other new features of PostgreSQL 18 are explained in more detail in the sections below.",
+      "score": 0.835010826587677,
+      "citation_id": "31199b58ad16",
+      "source_span": {
+        "start": 0,
+        "end": 107
+      }
+    },
+    {
+      "title": "Introduction to PostgreSQL - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/postgresql/introduction-to-postgresql/",
+      "section_heading": null,
+      "excerpt": "Jul 6, 2026 · PostgreSQL is an open-source relational database management system (RDBMS) that stores and manages data in …",
+      "score": 0.4270802140235901,
+      "citation_id": "6f88d59fd46f",
+      "source_span": {
+        "start": 0,
+        "end": 122
+      }
+    },
+    {
+      "title": "PostgreSQL Tutorial - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/postgresql/postgresql-tutorial/",
+      "section_heading": null,
+      "excerpt": "Jul 10, 2026 · PostgreSQL is a free and open-source database management system used to store, organize and manage data …",
+      "score": 0.03137868642807007,
+      "citation_id": "670ac3562997",
+      "source_span": {
+        "start": 0,
+        "end": 120
+      }
+    },
+    {
+      "title": "PostgreSQL: The world's most advanced open source database",
+      "url": "https://www.postgresql.org/",
+      "section_heading": null,
+      "excerpt": "19 hours ago · PostgreSQL is a powerful, open source object-relational database system with over 35 years of active development …",
+      "score": -0.7322209477424622,
+      "citation_id": "61c5770fd196",
+      "source_span": {
+        "start": 0,
+        "end": 129
+      }
+    },
+    {
+      "title": "PostgreSQL: News Archive - PostgreSQL Project",
+      "url": "https://www.postgresql.org/about/newsarchive/pgsql/",
+      "section_heading": null,
+      "excerpt": "News articles are either from the PostgreSQL project or contributeed by other related organisations. If you wish to share news related to PostgreSQL, you may submit your own articles for consideration after logging in.",
+      "score": -1.236082673072815,
+      "citation_id": "67ced19297bf",
+      "source_span": {
+        "start": 0,
+        "end": 218
+      }
+    },
+    {
+      "title": "pgAdmin - PostgreSQL Tools",
+      "url": "https://www.pgadmin.org/",
+      "section_heading": null,
+      "excerpt": "Mar 16, 2026 · The Most Popular PostgreSQL Admin Tool Feature-rich, open-source administration and development platform for …",
+      "score": -2.007852554321289,
+      "citation_id": "096de508aed4",
+      "source_span": {
+        "start": 0,
+        "end": 125
+      }
+    },
+    {
+      "title": "PostgreSQL: Downloads",
+      "url": "https://www.postgresql.org/download/",
+      "section_heading": null,
+      "excerpt": "PostgreSQL is available for download as ready-to-use packages or installers for various platforms, as well as a source code archive …",
+      "score": -2.3314924240112305,
+      "citation_id": "22008fb915c4",
+      "source_span": {
+        "start": 0,
+        "end": 133
+      }
+    },
+    {
+      "title": "PostgreSQL - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/PostgreSQL",
+      "section_heading": null,
+      "excerpt": "PostgreSQL was originally named POSTGRES, referring to its origins as a successor to the Ingres database developed at the …",
+      "score": -2.548492908477783,
+      "citation_id": "bb45c85f38a1",
+      "source_span": {
+        "start": 0,
+        "end": 123
+      }
+    },
+    {
+      "title": "PostgreSQL: Release Notes",
+      "url": "https://www.postgresql.org/docs/release/18.3/",
+      "section_heading": null,
+      "excerpt": "Release date: 2026-02-26 This release contains a small number of fixes from 18.2. For information about new features in major release 18, see Section E.5.",
+      "score": -4.5280303955078125,
+      "citation_id": "1b55607831fa",
+      "source_span": {
+        "start": 0,
+        "end": 154
+      }
+    }
+  ],
+  "citations": [
+    {
+      "index": 1,
+      "url": "https://www.postgresql.org/docs/release/18.1/",
+      "title": "Release Notes - PostgreSQL",
+      "snippet": "Release Notes PostgreSQL 18.1 ... Release date: 2025-11-13 This release contains a variety of fixes from 18.0. For information about new features in major release 18, see Section E.5.",
+      "citation_id": "c446b919850c"
+    },
+    {
+      "index": 2,
+      "url": "https://www.postgresql.org/about/news/postgresql-18-released-3142/",
+      "title": "PostgreSQL 18 Released!",
+      "snippet": "The PostgreSQL Global Development Group today announced the release of PostgreSQL 18, the latest version of the world's most advanced open source database. Translations of this press release are available in the PostgreSQL 18 press kit. PostgreSQL 18 improves performance for workloads of all sizes through a new I/O subsystem that has demonstrated up to 3× performance improvements when reading ...",
+      "citation_id": "3f71469d0762"
+    },
+    {
+      "index": 3,
+      "url": "https://chrislongros.com/2026/03/01/postgresql-18-released/",
+      "title": "PostgreSQL 18: What's New and Where It Stands in 2026",
+      "snippet": "PostgreSQL 18 was released in September 2025, and it's packed with major improvements across the board. As of February 2026, the latest point release is PostgreSQL 18.3 — an out-of-cycle release on February 26th that fixes several regressions from the last update.",
+      "citation_id": "c8c57068814b"
+    },
+    {
+      "index": 4,
+      "url": "https://www.postgresql.org/about/press/presskit18/",
+      "title": "PostgreSQL 18 Press Kit",
+      "snippet": "PostgreSQL 18 Press Kit Contents Original Press Release About PostgreSQL More About The Features Where to Download Documentation Licence Contacts Images and Logos Corporate Support Original Press Release PostgreSQL 18 Released! September 25, 2025 - The PostgreSQL Global Development Group today announced the release of PostgreSQL 18, the latest version of the world's most advanced open source ...",
+      "citation_id": "95de1f193094"
+    },
+    {
+      "index": 5,
+      "url": "https://www.postgresql.org/about/news/postgresql-18-rc-1-released-3130/",
+      "title": "PostgreSQL 18 RC 1 Released!",
+      "snippet": "As a release candidate, PostgreSQL 18 RC 1 will be mostly identical to the initial release of PostgreSQL 18, though some more fixes may be applied prior to the general availability of PostgreSQL 18. The planned date for the general availability of PostgreSQL 18 is September 25, 2025. Please see the \"Release Schedule\" section for more details.",
+      "citation_id": "616c49676ec8"
+    },
+    {
+      "index": 6,
+      "url": "https://www.postgresql.org/docs/release/18.3/",
+      "title": "PostgreSQL: Release Notes",
+      "snippet": "Release date: 2026-02-26 This release contains a small number of fixes from 18.2. For information about new features in major release 18, see Section E.5.",
+      "citation_id": "1b55607831fa"
+    },
+    {
+      "index": 7,
+      "url": "https://www.postgresql.org/about/news/postgresql-18-beta-2-released-3103/",
+      "title": "PostgreSQL 18 Beta 2 Released!",
+      "snippet": "The stability of each PostgreSQL release greatly depends on you, the community, to test the upcoming version with your workloads and testing tools to find bugs and regressions before the general availability of PostgreSQL 18. As this is a Beta, minor changes to database behaviors, feature details, and APIs are still possible.",
+      "citation_id": "e71f493e0c26"
+    },
+    {
+      "index": 8,
+      "url": "https://www.postgresql.org/docs/release/18/",
+      "title": "PostgreSQL: Release Notes",
+      "snippet": "The above items and other new features of PostgreSQL 18 are explained in more detail in the sections below.",
+      "citation_id": "31199b58ad16"
+    },
+    {
+      "index": 9,
+      "url": "https://www.postgresql.org/",
+      "title": "PostgreSQL: The world's most advanced open source database",
+      "snippet": "19 hours ago · PostgreSQL is a powerful, open source object-relational database system with over 35 years of active development …",
+      "citation_id": "61c5770fd196"
+    },
+    {
+      "index": 10,
+      "url": "https://www.geeksforgeeks.org/postgresql/postgresql-tutorial/",
+      "title": "PostgreSQL Tutorial - GeeksforGeeks",
+      "snippet": "Jul 10, 2026 · PostgreSQL is a free and open-source database management system used to store, organize and manage data …",
+      "citation_id": "670ac3562997"
+    },
+    {
+      "index": 11,
+      "url": "https://www.postgresql.org/download/",
+      "title": "PostgreSQL: Downloads",
+      "snippet": "PostgreSQL is available for download as ready-to-use packages or installers for various platforms, as well as a source code archive …",
+      "citation_id": "22008fb915c4"
+    },
+    {
+      "index": 12,
+      "url": "https://www.geeksforgeeks.org/postgresql/introduction-to-postgresql/",
+      "title": "Introduction to PostgreSQL - GeeksforGeeks",
+      "snippet": "Jul 6, 2026 · PostgreSQL is an open-source relational database management system (RDBMS) that stores and manages data in …",
+      "citation_id": "6f88d59fd46f"
+    },
+    {
+      "index": 13,
+      "url": "https://www.postgresql.org/about/newsarchive/pgsql/",
+      "title": "PostgreSQL: News Archive - PostgreSQL Project",
+      "snippet": "News articles are either from the PostgreSQL project or contributeed by other related organisations. If you wish to share news related to PostgreSQL, you may submit your own articles for consideration after logging in.",
+      "citation_id": "67ced19297bf"
+    },
+    {
+      "index": 14,
+      "url": "https://www.pgadmin.org/",
+      "title": "pgAdmin - PostgreSQL Tools",
+      "snippet": "Mar 16, 2026 · The Most Popular PostgreSQL Admin Tool Feature-rich, open-source administration and development platform for …",
+      "citation_id": "096de508aed4"
+    },
+    {
+      "index": 15,
+      "url": "https://en.wikipedia.org/wiki/PostgreSQL",
+      "title": "PostgreSQL - Wikipedia",
+      "snippet": "PostgreSQL was originally named POSTGRES, referring to its origins as a successor to the Ingres database developed at the …",
+      "citation_id": "bb45c85f38a1"
+    }
+  ]
+}

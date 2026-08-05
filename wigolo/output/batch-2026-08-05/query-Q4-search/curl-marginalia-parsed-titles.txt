@@ -1,0 +1,8 @@
+- https://www.mankier.com/2/pipe | pipe:&shy; create pipe |&shy; Man Page |&shy; System Calls |&shy; Man&shy;Kier
+- https://dashdash.io/2/pipe | pipe(&shy;2&shy;)&shy;:&shy; create pipe |&shy; Linux Man Page
+- https://docs.kernel.org/6.1/process/adding-syscalls.html | Adding a New System Call —&shy; The Linux Kernel  documentation
+- https://go.googlesource.com/sys/+/refs/tags/v0.13.0/unix/syscall_linux.go | unix/&shy;syscall_&shy;linux.&shy;go -&shy; sys -&shy; Git at Google
+- https://www.stackoverflow.com/questions/62909860 | https:&shy;/&shy;/&shy;www.&shy;stackoverflow.&shy;com/&shy;questions/&shy;6&shy;2&shy;9&shy;0&shy;9&shy;8&shy;6&shy;0&shy;
+- https://man.netbsd.org/pipe.2 | pipe(&shy;2&shy;)&shy; -&shy; Net&shy;BSD Manual Pages
+- https://man.he.net/man2/pipe | pipe
+- https://man.cx/pipe%282%29 | Linux Manpages Online -&shy; man.&shy;cx manual pages

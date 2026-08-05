@@ -1,0 +1,80 @@
+[wigolo doctor] Data dir:        C:\Users\genna\.wigolo
+  Writable:      yes
+
+[wigolo doctor] Runtime:
+  Python 3:      not available
+  Docker:        available (docker, Docker version 29.6.1, build 8900f1d)
+
+[wigolo doctor] Browser engine:
+  Installation:  not installed
+  Browsers:      chromium OK  firefox OK  webkit OK
+  Chromium path: C:\Users\genna\AppData\Local\ms-playwright\chromium-1223\chrome-win64\chrome.exe
+
+[wigolo doctor] Fetch tiers:
+  tls_tier:      off (default)
+
+[wigolo doctor] Optional components:
+  ML reranker:        installed (cross-encoder)
+  Embeddings model:   installed (fastembed BGE-small-en-v1.5)
+
+[wigolo doctor] LLM (extract / research / agent):
+  anthropic  no key (ANTHROPIC_API_KEY unset)
+  openai     no key (OPENAI_API_KEY unset)
+  gemini     no key (GEMINI_API_KEY unset)
+  groq       no key (GROQ_API_KEY unset)
+  cache TTL:   7 days
+  per-request: 1 call(s) max
+  Local LLM server detected at http://localhost:11434 ÔÇö enable essay-grade research synthesis with `WIGOLO_LLM_PROVIDER=ollama` (no API key needed).
+  local language model (WIGOLO_LOCAL_LLM): off (default) ÔÇö set to `auto` to auto-detect a keyless local model server
+
+[wigolo doctor] Search backend:
+  Backend:       core (default: core)
+  Modes:         * core     searxng     hybrid
+
+[wigolo doctor] Search engines:
+  devdocs         code       ok
+  duckduckgo      code       ok
+  github-code     code       needs-key (set WIGOLO_GITHUB_TOKEN to enable this engine)
+  mdn             code       ok
+  stackoverflow   code       ok
+  bing            docs       ok
+  devdocs         docs       ok
+  duckduckgo      docs       ok
+  mdn             docs       ok
+  bing            general    ok
+  brave           general    disabled (set BRAVE_API_KEY to enable this engine)
+  duckduckgo      general    ok
+  marginalia      general    ok
+  mojeek          general    ok ÔÇö note: may intermittently 403 (IP reputation / rate-limit); rotates its browser fingerprint on a blocked retry and degrades gracefully behind its breaker
+  wikipedia       general    ok
+  brave-image     images     disabled (set BRAVE_API_KEY to enable this engine)
+  ddg-image       images     ok
+  bing_news       news       ok
+  duckduckgo      news       ok
+  hn-algolia      news       ok
+  lobsters        news       ok
+  mojeek          news       ok ÔÇö note: may intermittently 403 (IP reputation / rate-limit); rotates its browser fingerprint on a blocked retry and degrades gracefully behind its breaker
+  arxiv           papers     ok
+  semantic-scholar papers     ok
+
+[wigolo doctor] Core embeddings:
+  provider:      installed (fastembed BGE-small-en-v1.5)
+
+[wigolo doctor] Core sqlite-vec:
+  extension:     loaded (vec_version v0.1.9)
+
+[wigolo doctor] Local cache:
+  urls:          0 (cache empty ÔÇö populate via fetch/crawl)
+
+[wigolo doctor] Background embedding queue:
+  pending:       0 (idle)
+
+[wigolo doctor] RSS feeds:
+  feeds:         none configured (set WIGOLO_RSS_FEEDS to opt in)
+
+[wigolo doctor] Telemetry: opt-in disabled (WIGOLO_TELEMETRY=1 to opt in)
+
+[wigolo doctor] TUI env:
+  WIGOLO_TUI_REDUCED_MOTION: (unset) ÔÇö animations enabled (set to 1 to disable spinners/gradient/transitions in the settings TUI)
+
+[wigolo doctor] Overall: OK
