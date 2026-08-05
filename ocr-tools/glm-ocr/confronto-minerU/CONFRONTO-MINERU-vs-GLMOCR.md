@@ -1,12 +1,19 @@
 # Confronto MinerU vs GLM-OCR — Analisi dettagliata
 
 > **Data del confronto**: 5 agosto 2026
-> **Benchmark di riferimento MinerU**: [`malafronte/mineru-lab` — `output/batch-2026-07-28/`](https://github.com/malafronte/mineru-lab/tree/main/output/batch-2026-07-28) (28 luglio 2026)
+> **Benchmark di riferimento MinerU**: [`malafronte/mineru-lab` - `output/batch-2026-07-28/`](https://github.com/malafronte/mineru-lab/tree/main/output/batch-2026-07-28) (28 luglio 2026)
 > **Benchmark GLM-OCR**: `ocr-tools/glm-ocr/output/batch-2026-08-04/` (5 agosto 2026)
 > **Hardware condiviso**: AMD Ryzen 7 8845HS, 62 GB RAM, NVIDIA RTX 4060 Laptop (8 GB VRAM)
 > **Nota**: i tempi MinerU includono il cold start del container (~120 s); quelli GLM-OCR
 > sono a modello caldo (Ollama, 100% GPU). Per i numeri di PaddleOCR e markitdown sui
 > medesimi documenti, vedi i relativi confronti in questo repo.
+>
+> **Aggiornamento 5 agosto 2026 (sera) — pipeline SDK + vLLM**: GLM-OCR è stato
+> testato anche con l'SDK `glmocr` (layout PP-DocLayoutV3 + OCR a regioni
+> parallele) servito da **vLLM** (Docker/WSL2): totale benchmark **227,4 s**
+> (vs 1479,8 s via Ollama, 6,5× più veloce; vs 255 s MinerU). Dettagli nel
+> report [`output/batch-2026-08-05-vllm/REPORT-elaborazione.md`](../../glm-ocr/output/batch-2026-08-05-vllm/REPORT-elaborazione.md).
+> Con questa pipeline la colonna GLM-OCR di questo confronto cambia così:
 
 ---
 
@@ -20,19 +27,24 @@ Per ciascuno si confrontano **qualità dell'output** e **tempo di elaborazione**
 
 | # | Documento | MinerU (metodo) | GLM-OCR (metodo) | Vincitore tempo | Vincitore qualità |
 |---|---|---|---|---|---|
-| 01 | Scansione tedesco (22 pag) | vlm-engine (167 s) | OCR per pagina (240,5 s) | **MinerU** (1,4×) | **parità** |
-| 02 | PDF digitale AI Report (10 pag) | hybrid-engine (51 s) | OCR per pagina (95,4 s) | **MinerU** (1,9×) | **MinerU**¹ |
-| 03 | DOCX Godot (70 img) | hybrid-engine (16 s) | python-docx + OCR immagini (1101,0 s) | **MinerU** (68×) | **MinerU**² |
-| 04 | Manoscritto italiano (4 pag) | vlm-engine (21 s) | OCR per pagina (42,9 s) | **MinerU** (2×) | **parità** (grezzo) |
-| 04+ | Manoscritto + post-proc. (visione) | 253 s totali | 42,9 + 158,8 = **201,7 s** | **GLM-OCR** | **parità** |
+| 01 | Scansione tedesco (22 pag) | vlm-engine (167 s) | Ollama: 240,5 s / **SDK+vLLM: 70,2 s** | MinerU (1,9× vs vLLM) / **GLM-OCR 2,4×** con vLLM | **parità** |
+| 02 | PDF digitale AI Report (10 pag) | hybrid-engine (51 s) | Ollama: 95,4 s / **SDK+vLLM: 31,0 s** | **GLM-OCR SDK+vLLM** (1,6×) | **MinerU**¹ |
+| 03 | DOCX Godot (70 img) | hybrid-engine (16 s) | Ollama: 1101,0 s / **SDK+vLLM: 112,2 s** | **MinerU** (7× vs vLLM) | **MinerU**² (ma vLLM: 63/70) |
+| 04 | Manoscritto italiano (4 pag) | vlm-engine (21 s) | Ollama: 42,9 s / **SDK+vLLM: 14,0 s** | **GLM-OCR SDK+vLLM** (1,5×) | **parità** (grezzo) |
+| 04+ | Manoscritto + post-proc. (visione) | 253 s totali | Ollama: **201,7 s** / SDK+vLLM: 14,0 + 158,6 = **172,6 s** | **GLM-OCR** | **parità** |
 
 > ¹ MinerU vince su 02 perché produce `<table>` HTML dalle tabelle del report e
 > descrive i grafici; GLM-OCR (modalità Ollama a pagina intera) appiattisce tutto
-> in testo lineare.
+> in testo lineare. Con SDK+vLLM il modello SA generare `<table>` HTML (verificato
+> inviando un crop di tabella con "Table Recognition:"), ma il layout detector non
+> etichetta le tabelle di questo report come regioni `table` a 150 DPI: l'output
+> resta appiattito. MinerU resta il più completo su layout/tabelle/formule.
 >
-> ² GLM-OCR entra in **loop di ripetizione** su 42/70 immagini del DOCX (27 loop
-> puri + 15 parziali): solo 28/70 immagini vengono trascritte fedelmente. MinerU
-> non legge le immagini ma non degenera mai.
+> ² GLM-OCR via Ollama entra in **loop di ripetizione** su 42/70 immagini del DOCX
+> (27 loop puri + 15 parziali): solo 28/70 immagini vengono trascritte fedelmente.
+> Con **SDK+vLLM**: 63/70 ok, 6 vuoto (immagini senza testo, saltate) e **1 loop
+> residuo (1,4%)** in 112,2 s — 9,8× più veloce di Ollama. MinerU non legge le
+> immagini ma non degenera mai.
 
 ---
 

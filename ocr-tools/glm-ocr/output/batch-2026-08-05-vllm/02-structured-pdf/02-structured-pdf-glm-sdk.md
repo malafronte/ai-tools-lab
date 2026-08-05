@@ -1,0 +1,212 @@
+<!-- PAGINA 1 -->
+
+## Technical Performance
+
+## Overview
+
+AI models improved rapidly in 2025, with benchmark scores rising across language, reasoning, coding, and math. However, evaluations are being outpaced by the progress they were built to measure, and benchmarks face growing questions about their reliability. Even with those limitations, a clear pattern emerges: the gap between top models is shrinking. This narrowing extends geographically, as the distance between top U.S. and Chinese models has closed almost completely. With capability no longer a clear differentiator, competitive pressure is shifting toward cost, reliability, and real-world usefulness. In professional domains, evaluations in tax, legal reasoning, and corporate finance show stronger performance in some areas than others. The range of what AI systems can do is also expanding. Al agents are improving, but still fail roughly one in three attempts. Video generation models are no longer just producing realistic-looking content; some are beginning to learn how the physical world actually works, progress that could help bring AI into physical spaces. That transition is still early, as robots struggle in unstructured environments, though autonomous vehicles are a notable exception, having reached mass-scale deployment with promising early safety records. Overall, AI's technical advancement is a story of wonder and speed, faster than many of the evaluation, governance, and adoption frameworks discussed in later chapters.
+
+<!-- PAGINA 2 -->
+
+## Contents
+
+Chapter Highlights 71
+
+Timeline: Significant Model Releases 73
+
+**2.1 Overall Performance Trends** 75
+Technical Performance
+Benchmarks vs. Human
+Performance 75
+Closed- vs. Open-Weight Models 76
+US vs. China Technical Performance 77
+Model Performance Converges at
+the Frontier 78
+Benchmarking AI 78
+
+**2.2 Language** 81
+Understanding 81
+MMLU: Massive Multitask
+Language Understanding 81
+Generation 82
+Arena Leaderboard 82
+Specialized Language Tasks 83
+RAG: Retrieval Augment
+Generation 83
+Berkeley Function Calling
+Leaderboard 84
+MTEB: Massive Text
+Embedding Benchmark 85
+Highlight: The Gap Between
+Long Context Windows and
+Deep Understanding 86
+
+**2.3 Image and Video** 87
+Understanding 87
+MVBench 87
+Video-MMMU 88
+Generation 89
+Arena: Vision 90
+
+Video-Bench 90
+VBench-2.0 91
+Highlight: Progress in Video Generation 92
+
+## 2.4 Reasoning 93
+General Reasoning 93
+MMMU: A Massive Multi-discipline Multimodal Understanding and Reasoning Benchmark for Expert AGI 93
+GPQA: A Graduate-Level Google-Proof Q&A Benchmark 94
+ARC-AGI-2 95
+Humanity's Last Exam 95
+Highlight: Time Understanding in MLLMs 96
+Planning 98
+PlanBench 98
+
+## 2.5 Performance in Specific Domains 100
+Software 100
+SWE-bench 100
+Terminal-Bench 101
+Vibe Code Bench 102
+Mathematics 103
+FrontierMath 103
+MathArena 103
+Highlight: Theorem Proving 104
+Finance 106
+TaxEval 106
+MortgageTax 107
+CorpFin 108
+Finance Agent 109
+Law 110
+CaseLaw 110
+
+<!-- PAGINA 3 -->
+
+LegalBench 111
+
+2.6 AI Agents 112
+GAIA 112
+OSWorld 113
+WebArena 113
+MLE-bench 114
+CyBench 115
+τ-bench 115
+
+2.7 Robotics and Autonomous Motion 116
+Robotics 116
+RLBench 116
+BEHAVIOR-1K 116
+Highlight: Humanoid Robotics 118
+Highlight: Physical AI and Foundation Models for Robotics 120
+Self-Driving Cars 121
+Deployment 121
+Technical Innovations and New Benchmarks 122
+Safety 123
+
+![Image 0-0](imgs/cropped_page0_idx0.jpg)
+
+<!-- PAGINA 4 -->
+
+## Chapter Highlights
+
+1 AI capability is outpacing the benchmarks designed to measure it, and surpassing human-level performance. Frontier models gained 30 percentage points in a single year on Humanity's Last Exam, a benchmark built to be hard for Al and favorable to human experts. Evaluations intended to be challenging for years are saturated in months, compressing the window in which benchmarks remain useful for tracking progress.
+
+2 Top model performance is converging, with 4 companies now clustered within 25 Elo points (inspired by chess ratings) when rated against one another by human voting in the Arena Leaderboard and benchmark. As of March 2026, Anthropic (1,503), xAI (1,495), Google (1,494), OpenAI (1,481), Alibaba (1,449), and DeepSeek (1,424) all occupy the top tier of the Arena Elo ratings, shifting competitive pressure toward cost, reliability, and domain-specific performance.
+
+3 The open model performance gap reopened in 2025 after briefly closing in 2024. As of March 2026, the top closed model leads the top open model by 3.3% up from 0.5% in August 2024. Six of the top ten models on the Arena Leaderboard are now closed.
+
+4 The U.S.-China AI model performance gap has effectively closed. U.S. and Chinese models have traded places at the top of performance rankings multiple times since early 2025.In February 2025, DeepSeek-R1 briefly matched the top U.S.model.As of March 2026,the top U.S.model leads by 2.7% ,with a gap that fluctuated over the past year while remaining in the single digits.
+
+5 The benchmarks used to measure AI progress face growing reliability and gaming concerns, with error rates up to 42% on widely used evaluations. A review found invalid question rates ranging from 2% on MMLU Math to 42% on GSM8K. Separate research suggests that Arena leaderboard standing may partly reflect adaptation to the platform rather than general capability.
+
+6 Video generation models are starting to capture how objects behave. Google DeepMind's Veo 3, tested across more than 18,000 generated videos, demonstrated abilities like simulating buoyancy and solving mazes without being trained on those tasks.
+
+7 AI models can win a gold medal at the International Mathematical Olympiad but still can't reliably tell time, illustrating what researchers call jagged intelligence. Gemini Deep Think scored 35 points (gold) at the 2025 IMO, working end to end in natural language within the 4.5-hour time limit, up from the 28-point silver achieved in 2024. On ClockBench,the top model read analog clocks correctly 50.6% of the time, compared with 90.1% for humans.
+
+8 AI models are expanding into professional domains, showing performance ranging from 60 to 90% in evaluations in tax, mortgage processing, corporate finance, and legal reasoning. The performance of the top 15 models is separated by as little as 3 percentage points in each benchmark. These kinds of domains where high competency and reliability are required remain a great challenge for Al models.
+
+<!-- PAGINA 5 -->
+
+9 AI agents advanced from answering questions to completing tasks in 2025, though they still fail roughly one in three attempts on structured benchmarks. On OSWorld, which tests agents on real computer tasks across operating systems, accuracy rose from roughly 12% to 66.3%, within 6 percentage points of human performance.
+
+10 Robots still fail at most household tasks, even as they excel in controlled environments. Robots succeed in only 12% of real household tasks, highlighting how far AI is from mastering the physical world. On RLBench, robotic manipulation in software-based simulations has reached 89.4% success, but the gap between predictable lab settings and unpredictable household environments is wide.
+
+11 Autonomous vehicles reached mass-scale deployment in 2025. Waymo reached approximately 450,000 weekly trips across five U.S.cities.In China,Apollo Go completed 11 million fully driverless rides,a 175% year-over-year increase.European operators are active but comparable deployment data is not publicly available, limiting the global picture. Deployments so far are in areas with generally favorable weather and humans are available off-site to take over when necessary.
+
+![Image 0-0](imgs/cropped_page0_idx0.jpg)
+
+<!-- PAGINA 6 -->
+
+## Timeline: Significant Model Releases
+
+Open AI
+
+Google DeepMind
+
+![Image 0-0](imgs/cropped_page0_idx0.jpg)
+
+ANTHROP\C
+
+![Image 0-1](imgs/cropped_page0_idx1.jpg)
+
+DeepSeek
+
+![Image 0-2](imgs/cropped_page0_idx2.jpg)
+
+Mistral
+
+xAI
+
+NVIDIA
+
+Al21 Labs
+
+Alibaba Cloud
+
+Build.ai
+
+Meta
+
+Runway
+
+<!-- PAGINA 7 -->
+
+![Image 0-0](imgs/cropped_page0_idx0.jpg)
+
+<!-- PAGINA 8 -->
+
+## 2.1 Overall Performance Trends
+
+This section examines patterns in AI performance, from the pace at which models are reaching human-level baselines to how competition among leading models and countries has narrowed. It also assesses where the tools used to measure this progress are themselves falling short. To enable comparison across diverse valuation tasks, performance metrics are scaled to a common reference point. The scaling methodology, developed by the AI Index team, calibrates each benchmark so that the best-performing model in a given year is measured as a percentage of the established human baseline for that task. For example, using this approach, a value of 105% indicates that a model performs 5% better than the human baseline. The benchmarks included in this analysis represent tasks that can be structurally evaluated. It may not fully capture the breadth of capabilities required for real-world AI deployment. The Benchmarking AI subsection later in this section explores these limitations in detail.
+
+## Technical Performance Benchmarks vs. Human Performance
+
+AI performance continued to improve across a broad set of benchmark categories in 2025, with some of the largest gains appearing on tasks that were well below human baseline performance just a few years ago (Figure 2.1.1). Frontier systems now meet or exceed established human performance levels on long-running benchmarks, including ImageNet, SuperGLUE, and MMLU. Since last year's report, several benchmarks designed to test more advanced reasoning have reached or approached the human benchmark, including PhD-level science questions (GPQA Diamond), multimodal reasoning (MMMU), and mathematical reasoning (AIME). Models are still performing below the baseline in the areas of autonomous software engineering (SWE-bench Verified) and agent-based multimodal computer use (OSWorld), but the pace of improvement is rapidly accelerating. On SWE-bench Verified, for example, performance rose from approximately 60% in 2024 to close to 100% in 2025.
+
+![Image 0-0](imgs/cropped_page0_idx0.jpg)
+
+<!-- PAGINA 9 -->
+
+Select AI Index technical performance benchmarks vs. human performance
+Source: Al Index, 2026 | Chart: 2026 AI Index report
+
+Figure 2.1.1 $^{1}$
+
+## Closed- vs. Open-Weight Models
+
+The performance gap between leading closed-weight and open-weight models has fluctuated over the past three years, with open-weight systems closing in and then falling behind as new proprietary models are released (Figure 2.1.2). In May 2023, the leading closed-weight model (GPT-4-0314) outperformed the top open-weight model (Vicuna-13B) by 174 points （15.2%）on the Arena Leaderboard. Stronger open-weight releases, including Mixtral, WizardLM, and Llama-3.1-405B, narrowed the gap to just 7 points （0.5%）by August 2024. Over the past year, that trend reversed with the arrival of new closed-weight frontier systems such as o1-preview and Gemini 2.5 Pro.As of March 2026,the top closed-weight model, Claude Opus 4.6 (1,503), led the top open-weight model GLM-5 (1,454) by 49 points （3.4%）. While closed-weight models still lead, open-weight models are far more competitive than they were a few years ago.
+
+<!-- PAGINA 10 -->
+
+## US vs. China Technical Performance
+
+Figure 2.1.2 $^{2}$
+
+The United States' substantial lead in 2023 shrank considerably by early 2025, and the performance gap has remained narrow since then (Figure 2.1.3). In February 2025, DeepSeek-R1(1,400) trailed the leading U.S. model (o1-2024-12-17, 1,405) by just 5 Arena points (0.4%). As of March 2026, the top U.S. model (Claude Opus 4.6, 1,503) led the top Chinese model (Dola-Seed-2.0 Preview, 1,464) by 39 points (2.7%). Over the past year, the gap has fluctuated between near parity and low single digits. This convergence is particularly notable because it has emerged from two distinct development environments and institutional contexts, including the research dynamics examined in Chapter 1 and the investment patterns discussed in Chapter 4.
+
+Performance of top United States vs. Chinese models on the Arena
+
+2 Source: the Arena historical leaderboard (Public, Style Control On), exported in March 2026.
+
+Figure 2.1.3 $^{3}$
+
+3 Source: the Arena historical leaderboard (Public, Style Control On), exported in March 2026.

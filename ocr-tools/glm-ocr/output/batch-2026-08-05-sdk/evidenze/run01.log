@@ -1,0 +1,8 @@
+[SDK] 01: 22 pagine renderizzate (150 DPI)
+[SDK] init SDK (layout model): 11.9 s
+[SDK] warmup: 1.4 s
+[SDK] 01 pagina 1: 87.7 s, 23 regioni, 18677 caratteri
+[SDK] 01 pagina 2: 114.7 s, 35 regioni, 24003 caratteri
+[SDK] 01 pagina 3: 124.1 s, 29 regioni, 28001 caratteri
+[SDK] 01 pagina 4: 130.2 s, 30 regioni, 31987 caratteri
+[SDK] 01 pagina 5: 112.5 s, 29 regioni, 21040 caratteri

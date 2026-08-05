@@ -39,9 +39,9 @@ Piattaforma di riferimento: **Windows 11** · Stack: **Claude Code / OpenCode** 
 
 ## 1. Il problema duale dell'output
 
-Se la **lettura** di un documento richiede un ponte tra il file su disco e la sequenza di token che l'LLM consuma (vedi [`come-leggono-i-documenti-gli-agenti.md`](./come-leggono-i-documenti-gli-agenti.md)), la **scrittura** richiede il ponte inverso: trasformare la sequenza di token generati dal modello in byte organizzati secondo le regole di un formato.
+Se la **lettura** di un documento richiede un ponte tra il file su disco e la sequenza di token[^token] che l'LLM[^llm] consuma (vedi [`come-leggono-i-documenti-gli-agenti.md`](./come-leggono-i-documenti-gli-agenti.md)), la **scrittura** richiede il ponte inverso: trasformare la sequenza di token generati dal modello in byte organizzati secondo le regole di un formato.
 
-Per i file di **testo puro** il ponte inverso è banale: si concatenano i token e si scrivono su disco come UTF‑8. Per i formati **binari** o **container** (DOCX, XLSX, PPTX, PDF, EPUB, ODT) l'LLM non può emettere direttamente i byte — non sa niente di ZIP+XML, di struttura OOXML, di PDF object streams. Serve uno **strumento generatore** che prenda il testo prodotto dal modello e lo impacchetti nel formato corretto.
+Per i file di **testo puro** il ponte inverso è banale: si concatenano i token e si scrivono su disco come UTF‑8. Per i formati **binari** o **container**[^container] (DOCX, XLSX, PPTX, PDF, EPUB, ODT) l'LLM non può emettere direttamente i byte — non sa niente di ZIP+XML, di struttura OOXML[^ooxml], di PDF object streams. Serve uno **strumento generatore** che prenda il testo prodotto dal modello e lo impacchetti nel formato corretto.
 
 > **L'idea chiave, spesso fraintesa.** Dire "l'agente scrive un `.docx`" è
 > una scorciatoia. Tecnicamente l'agente o **(a)** scrive il contenuto in
@@ -55,8 +55,8 @@ Per i file di **testo puro** il ponte inverso è banale: si concatenano i token 
 Il ponte di output si realizza in tre modi principali, con ibridi:
 
 1. **Scrittura diretta** — il tool `Write` emette testo puro (Markdown, HTML, CSV, LaTeX…); per i formati che sono già testo, il file è finito.
-2. **Conversione** — il modello produce un formato testuale intermedio (di solito Markdown o HTML) e una CLI esterna (`pandoc`, `libreoffice`, `wkhtmltopdf`) lo converte nel formato binario finale.
-3. **Generazione programmatica** — una libreria (`python-docx`, `openpyxl`, `python-pptx`, `reportlab`) costruisce il file binario tramite chiamate API a partire da dati strutturati (spesso JSON) prodotti dal modello.
+2. **Conversione** — il modello produce un formato testuale intermedio (di solito Markdown o HTML) e una CLI[^cli] esterna (`pandoc`, `libreoffice`, `wkhtmltopdf`) lo converte nel formato binario finale.
+3. **Generazione programmatica** — una libreria (`python-docx`, `openpyxl`, `python-pptx`, `reportlab`) costruisce il file binario tramite chiamate API[^api] a partire da dati strutturati (spesso JSON) prodotti dal modello.
 
 La scelta dipende dal formato target, dal grado di controllo che serve (styling, tabelle, formule, layout) e dalla complessità accettabile.
 
@@ -94,7 +94,7 @@ Esistono eccezioni molto specifiche in cui un agente può emettere "pseudobinari
 
 ## 3. Cosa fa il tool nativo `Write`
 
-Il tool `Write` (o `write_file`, `edit_file`) di Claude Code / OpenCode sa fare una cosa sola: **scrivere una stringa di testo su un percorso**. La stringa viene scritta byte per byte così com'è, in UTF‑8 (con la normale gestione dei line ending della piattaforma).
+Il tool `Write` (o `write_file`, `edit_file`) di Claude Code / OpenCode sa fare una cosa sola: **scrivere una stringa di testo su un percorso**. La stringa viene scritta byte per byte così com'è, in UTF‑8[^utf8] (con la normale gestione dei line ending della piattaforma).
 
 ### ✅ Cosa il `Write` produce direttamente (file finito)
 
@@ -102,7 +102,7 @@ Il tool `Write` (o `write_file`, `edit_file`) di Claude Code / OpenCode sa fare 
 |---|---|---|
 | **Testo puro** | `.txt`, `.log`, `.csv`, `.tsv` | Diretto |
 | **Markdown** | `.md`, `.markdown` | Diretto, è la forma nativa degli LLM |
-| **Markdown leggergermente esteso** | `.mdx`, `.qmd` (Quarto) | Diretto |
+| **Markdown leggermente esteso** | `.mdx`[^mdx], `.qmd` (Quarto) | Diretto |
 | **Markup web** | `.html`, `.htm`, `.css`, `.svg` (come XML) | Diretto |
 | **XML / dati strutturati** | `.xml`, `.rss`, `.atom` | Diretto |
 | **Markup alternativi** | `.rst` (reStructuredText), `.adoc` (AsciiDoc), `.org` (OrgMode), `.tex` (LaTeX) | Diretti: sono tutti testo |
@@ -121,7 +121,7 @@ Il `Write` **può** creare un file `.docx` o `.pdf` con il nome giusto, ma il co
 
 ### Un dettaglio Windows: i line ending
 
-Su Windows il `Write` può introdurre CRLF (a seconda del runtime e delle impostazioni di git), mentre su Unix LF. Per i formati di testo puro e Markdown è irrilevante; per formati sensibili (`.sh`, `.tex` compilati da tool Unix‑like) può creare problemi. Pandoc e LibreOffice normalizzano automaticamente. In questo repo si presenta spesso il warning `LF will be replaced by CRLF` — è benigno per i documenti.
+Su Windows il `Write` può introdurre CRLF (a seconda del runtime[^runtime] e delle impostazioni di git), mentre su Unix LF. Per i formati di testo puro e Markdown è irrilevante; per formati sensibili (`.sh`, `.tex` compilati da tool Unix‑like) può creare problemi. Pandoc e LibreOffice normalizzano automaticamente. In questo repo si presenta spesso il warning `LF will be replaced by CRLF` — è benigno per i documenti.
 
 ---
 
@@ -161,7 +161,7 @@ Su Windows il `Write` può introdurre CRLF (a seconda del runtime e delle impost
 | 2 | **Librerie native** | Builder programmatico del file binario | Quando serve controllo fine (formule Excel, layout PPTX, PDF pixel‑perfect) | Più codice da scrivere; serve il tool giusto |
 | 3 | **Conversione da Markdown** | Markdown → DOCX/PDF/EPUB via CLI | Quando basta la semantica (titoli, liste, tabelle MD) | Styling base, poco controllo sul template |
 | 4 | **Template + fill** | Template pre‑compilato con placeholder | Quando serve look professionale coerente (lettere, fatture, report aziendali) | Richiede template creato a priori |
-| 5 | **Office engine** | LibreOffice headless converte formati | Fallback universale Office, batch | Avvio lento (cold start), fedeltà non perfetta |
+| 5 | **Office engine** | LibreOffice headless converte formati | Fallback universale Office, batch | Avvio lento (cold start[^coldstart]), fedeltà non perfetta |
 
 Le sezioni seguenti entrano nel dettaglio.
 
@@ -240,12 +240,12 @@ doc.save("report.docx")
 
 | Libreria/CLI | Approccio | Punti di forza | Limiti |
 |---|---|---|---|
-| `reportlab` (Python) | Costruzione programmatica (canvas, platypus) | Massimo controllo, PDF pixel‑perfect | Verboso, curva di apprendimento |
+| `reportlab` (Python) | Costruzione programmatica (canvas, platypus) | Massimo controllo, PDF pixel‑perfect[^pixelperfect] | Verboso, curva di apprendimento |
 | `fpdf2` (Python) | Più semplice di reportlab | Facile da usare | Meno funzioni |
 | `weasyprint` (Python) | HTML/CSS → PDF | Usa CSS standard, ottima qualità | Lento su documenti grossi |
 | `wkhtmltopdf` (CLI) | HTML → PDF (WebKit) | Veloce, collaudato | Deprecato, rendering non sempre moderno |
-| `puppeteer` / `playwright` | HTML → PDF (Chromium headless) | Rendering Chrome, fedeltà web | Pesante (Node + browser) |
-| `pdflatex` / `xelatex` (CLI) | LaTeX → PDF | Qualità editoriale, formule | Richiede installazione TeX (~5 GB) |
+| `puppeteer` / `playwright` | HTML → PDF (Chromium headless)[^headless] | Rendering Chrome, fedeltà web | Pesante (Node + browser) |
+| `pdflatex` / `xelatex` (CLI) | LaTeX[^latex] → PDF | Qualità editoriale, formule | Richiede installazione TeX (~5 GB) |
 | `pandoc` (+ LaTeX) | Markdown → PDF | Pipeline unificata (vedi sez. 7) | Richiede comunque LaTeX |
 | `chromium --headless --print-to-pdf` | HTML → PDF | Engine Chrome | Come puppeteer, più diretto |
 
@@ -309,7 +309,7 @@ pandoc doc.md -o doc.org
 ### 7.2 Punti di forza di pandoc
 
 - **Universale**: un'unica CLI per decine di conversioni.
-- **Frontmatter YAML**: titolo, autore, data, template.
+- **Frontmatter YAML**[^frontmatter]: titolo, autore, data, template.
 - **Reference doc**: si fornisce un `.docx`/`.pptx` di riferimento e pandoc ne eredita gli stili.
 - **Citazioni bibliografiche**: integrazione con BibTeX/CSL.
 - **Tabelle, liste, codice, immagini**: supporto nativo.
@@ -317,13 +317,13 @@ pandoc doc.md -o doc.org
 ### 7.3 Limiti
 
 - **Layout complesso**: colonne, posizionamento assoluto, oggetti floating — pandoc appiattisce.
-- **Formule in DOCX**: passa tramite MathML/OMML, a volte imperfette.
+- **Formule in DOCX**: passa tramite MathML[^mathml]/OMML[^omml], a volte imperfette.
 - **PDF**: richiede un engine (`pdflatex`, `xelatex`, `weasyprint`, `wkhtmltopdf`, `prince`, `context`, `typst`).
 - **PPTX**: ogni slide è essenziale, niente animazioni/transizioni.
 
 > **Cross-reference.** Per generare PDF di qualità da Markdown su Windows
 > senza installare LaTeX (5 GB), si può usare **weasyprint** (Python,
-> HTML+CSS → PDF, ~200 MB) o **typst** (CLI moderna, ~50 MB, sintassi
+> HTML+CSS → PDF, ~200 MB) o **typst**[^typst] (CLI moderna, ~50 MB, sintassi
 > alternativa a LaTeX, pandoc 3.x ha `--pdf-engine=typst`).
 
 ---
@@ -332,14 +332,14 @@ pandoc doc.md -o doc.org
 
 ## 8. Strategia 4 — Template + fill (officecli, docxtpl)
 
-Per documenti con **look professionale coerente** (lettere aziendali, fatture, report periodici, contratti) il pattern migliore è il **template + riempimento**: si prepara un template con placeholder e l'LLM produce i valori da iniettare.
+Per documenti con **look professionale coerente** (lettere aziendali, fatture, report periodici, contratti) il pattern migliore è il **template + riempimento**: si prepara un template con placeholder[^placeholder] e l'LLM produce i valori da iniettare.
 
 ### 8.1 Strumenti
 
 | Strumento | Idea | Note |
 |---|---|---|
 | **`officecli`** (skill installata in questo repo) | CLI per ispezionare, creare, modificare documenti Office con controllo su stili/formattazione | È la skill raccomandata per Office in questo ambiente |
-| **`docxtpl`** (Python) | Jinja2 templating dentro `.docx` | `{{ nome }}`, `{% for riga in righe %}` direttamente nel documento Word |
+| **`docxtpl`** (Python) | Jinja2[^jinja2] templating dentro `.docx` | `{{ nome }}`, `{% for riga in righe %}` direttamente nel documento Word |
 | **`xlwings`** (Python) | Automazione Excel via app Excel installata | Richiede Excel; potente ma non headless |
 | **`openpyxl` + template** | Si carica un `.xlsx` esistente e si scrive nelle celle | Headless, semplice |
 | **LibreOffice + macro Basic/Python** | Templating lato LO | Cross‑platform, scripting potente |
@@ -440,7 +440,7 @@ soffice --headless --convert-to pdf *.docx
 
 ### 10.3 HTML — landing page, dashboard, report interattivi
 
-HTML+CSS+JS sono testo: il `Write` li produce direttamente. Per dashboard interattive, l'LLM può generare anche il JS (Chart.js, D3, Plotly). Il limite è la **complessità**: oltre un certo numero di file (es. una SPA React), meglio usare tool specifici. Per un report statico self‑contained, basta un singolo `.html`.
+HTML+CSS+JS sono testo: il `Write` li produce direttamente. Per dashboard interattive, l'LLM può generare anche il JS (Chart.js, D3, Plotly). Il limite è la **complessità**: oltre un certo numero di file (es. una SPA[^spa] React), meglio usare tool specifici. Per un report statico self‑contained[^selfcontained], basta un singolo `.html`.
 
 ---
 
@@ -578,7 +578,7 @@ Questo documento è la cornice teorica dell'output. I tool operativi (dove esist
 ## 15. Limiti noti e trasparenza metodologica
 
 - **Tool nativi descritti**: il `Write` tool qui descritto è quello di **Claude Code / OpenCode**. Altri coding agent hanno tool equivalenti con dettagli diversi (es. gestione dei permessi, atomicità della scrittura).
-- **Tool testati direttamente in questo repo**: nessuno dei tool di output Office/PDF è ancora documentato con benchmark in questo laboratorio. Lo saranno nelle future guide di [`ai-office/`](../ai-office/). Le informazioni qui sono **conoscienza operativa consolidata** dei tool (pandoc, python-docx, openpyxl, python-pptx, LibreOffice headless, weasyprint, typst, Marp), non misurazioni di questa macchina.
+- **Tool testati direttamente in questo repo**: nessuno dei tool di output Office/PDF è ancora documentato con benchmark in questo laboratorio. Lo saranno nelle future guide di [`ai-office/`](../ai-office/). Le informazioni qui sono **conoscenza operativa consolidata** dei tool (pandoc, python-docx, openpyxl, python-pptx, LibreOffice headless, weasyprint, typst, Marp), non misurazioni di questa macchina.
 - **Installazioni Windows**: i comandi `winget install` citati sono indicativi; su questo setup si raccomanda di usare **`uv`** per le librerie Python (in venv locale, vedi regola in `AGENTS.md`) e `winget`/`choco` per le CLI native (pandoc, typst, LibreOffice, MiKTeX).
 - **PDF via LaTeX**: richiede una distribuzione TeX (~5 GB con MiKTeX full, ~3 GB con TeX Live). Per setup leggeri preferire `weasyprint` (~200 MB) o `typst` (~50 MB).
 - **Fedeltà della conversione Office**: nessun converter riproduce al 100% il rendering di Word/Excel/PowerPoint. Per documenti con layout critici (contratti, brochure), preferire la generazione programmatica con template piuttosto che Markdown → Office.
@@ -647,6 +647,56 @@ Questo documento è la cornice teorica dell'output. I tool operativi (dove esist
 - [draw.io export PowerPoint](../ai-diagrams/drawio/README.md) — `ai-diagrams/drawio/`
 - [Excalidraw import/export Office](../ai-diagrams/excalidraw/excalidraw_import_export.md) — `ai-diagrams/excalidraw/`
 - [markitdown (input → Markdown)](../markitdown/guida-markitdown.md) — `markitdown/`
+
+---
+
+<a name="note-termini"></a>
+
+## Note ai termini tecnici
+
+Le note che seguono spiegano, in forma discorsiva e per chi non ha familiarità con l'architettura di LLM e agenti AI, gli acronimi e i termini tecnici usati nel testo. Sono richiamate nel corpo del documento tramite marker numerati e integrano il glossario (sez. 16) con spiegazioni più estese.
+
+[^token]: Unità simbolica (sotto‑parola) prodotta dal tokenizer e consumata dall'LLM come fosse una "parola" del suo vocabolario interno. È l'atomo di tutto ciò che il modello elabora e produce.
+
+[^llm]: Large Language Model: modello di intelligenza artificiale addestrato su enormi quantità di testo per prevedere il token successivo. GPT, Claude, Gemini, Llama, GLM e DeepSeek sono tutti LLM.
+
+[^container]: Formato "contenitore": un file che al suo interno raccoglie più oggetti (testo, immagini, stili, metadati) secondo una struttura definita. I formati Office, EPUB e ODF sono contenitori ZIP.
+
+[^ooxml]: Office Open XML: lo standard (ECMA‑376) che descrive i file `.docx`, `.xlsx`, `.pptx`. Sono archivi ZIP contenenti più file XML con il contenuto, gli stili, le immagini e le relazioni tra gli elementi.
+
+[^cli]: Command‑Line Interface: programma che si usa da terminale testuale, digitando comandi, senza interfaccia grafica.
+
+[^api]: Application Programming Interface: insieme di definizioni che permette a un programma di chiamare funzioni di una libreria (es. `python-docx`) o di un servizio remoto (es. le API di OpenAI).
+
+[^utf8]: UTF‑8 è la codifica universale del testo: ogni lettera, accento o simbolo viene trasformato in una sequenza standardizzata di byte, leggibile su qualsiasi sistema.
+
+[^mdx]: MDX è una variante di Markdown che permette di inserire componenti JSX (React) direttamente nel testo, usata nei siti documentali moderni.
+
+[^runtime]: L'ambiente software che fa da tramite tra l'utente, il filesystem e il modello. Claude Code, OpenCode, Cursor sono runtime diversi che espongono tool simili (`Read`, `Write`) con dettagli propri.
+
+[^pixelperfect]: Letteralmente "perfetto al pixel": controllo assoluto sulla posizione e sull'aspetto di ogni elemento della pagina, tipico della generazione programmatica con librerie come reportlab.
+
+[^latex]: LaTeX (si pronuncia "latek"): sistema di composizione tipografica molto diffuso in ambito scientifico, è lo standard de facto per scrivere paper e tesi con formule matematiche.
+
+[^coldstart]: Tempo di avvio di un processo (LibreOffice, Chromium, un modello in RAM) prima che sia pronto a rispondere alla prima richiesta. Per LibreOffice headless è di 3–5 secondi.
+
+[^headless]: "Headless" (senza testa) indica un programma dotato di interfaccia grafica (LibreOffice, Chrome) che viene eseguito senza mostrarla, pilotato da riga di comando. È la modalità tipica per conversioni batch e screenshot automatici.
+
+[^mathml]: Mathematical Markup Language: formato XML per rappresentare formule matematiche, usato in HTML, EPUB e documenti Office.
+
+[^omml]: Office Math Markup Language: la variante di MathML usata nativamente dai file `.docx` per rappresentare le formule.
+
+[^frontmatter]: Blocco di metadati (titolo, autore, data) posto all'inizio di un file Markdown, delimitato da `---`, che tool come pandoc e i generatori di siti statici leggono per configurare l'output.
+
+[^typst]: Typst è un sistema moderno di composizione tipografica (2023+), più leggero e semplice di LaTeX, che produce PDF di alta qualità. Pandoc può usarlo come engine PDF.
+
+[^jinja2]: Jinja2 è il motore di template più diffuso in Python: permette di inserire logica (`{% for %}`, `{{ variabile }}`) dentro testi che vengono poi "riempiti" con dati a runtime.
+
+[^placeholder]: Segnaposto: testo convenzionale (es. `{{ nome }}`) inserito in un template che verrà sostituito con un valore reale al momento della generazione del documento.
+
+[^spa]: Single Page Application: applicazione web in cui una sola pagina HTML viene aggiornata dinamicamente via JavaScript senza ricaricare il browser (tipico esempio: React, Vue).
+
+[^selfcontained]: File HTML "autosufficiente": un singolo `.html` con CSS, JavaScript e immagini incorporati al suo interno, senza dipendenze esterne. Si può inviare come allegato e funziona ovunque.
 
 ---
 

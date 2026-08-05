@@ -45,8 +45,9 @@
 | Trascrivere **scansioni di testo stampato** (libri, moduli) | **PaddleOCR** | ~1 s/pagina su GPU — 7× più veloce di MinerU, qualità equivalente |
 | Trascrivere **appunti manoscritti** in italiano | **MinerU + post-processing** (velocità) oppure **PaddleOCR/GLM-OCR + post-processing con visione** (parità qualità) | La qualità alta richiede SEMPRE un LLM vision (qwen3.6:35b) che "rivede" la grafia originale |
 | Estrarre **tabelle, formule, descrizioni di immagini** | **MinerU** (semanticamente completo) o **PaddleOCR** (grafici → tabelle dati) | Solo questi due fanno layout analysis strutturata |
-| Leggere il **testo dentro le immagini di un DOCX** | **PaddleOCR** | 69/69 immagini in 22,8 s — unico nello scenario |
+| Leggere il **testo dentro le immagini di un DOCX** | **PaddleOCR** | 69/69 immagini in 22,8 s — il più veloce; GLM-OCR SDK+vLLM secondo (63/70 in 112 s) |
 | Avere **il setup più semplice** (nessuna GPU garantita) | **GLM-OCR** o **markitdown** | `ollama pull glm-ocr` (2,2 GB) o `pipx install markitdown` |
+| **Scansioni + layout + immagini** con un solo strumento (con GPU/Docker) | **GLM-OCR SDK + vLLM** | Pipeline ufficiale: 3,2 s/pagina, 63/70 immagini DOCX, layout analysis — 6,5× più veloce di GLM-OCR via Ollama |
 
 **La regola d'oro**: per i **manoscritti** nessuno strumento produce testo
 perfetto da solo. La qualità alta si ottiene solo con un LLM vision (qwen3.6:35b,
@@ -67,11 +68,13 @@ Tipologia di documento da convertire
 ├─ SCAN di testo STAMPATO (libri, riviste, moduli a stampa)
 │  └─► PaddleOCR  (~1 s/pagina su GPU, il più veloce)
 │         · senza GPU → GLM-OCR (~11 s/pagina) o PaddleOCR CPU (~10 s/pagina)
+│         · con GPU + Docker → GLM-OCR SDK+vLLM (~3 s/pagina, layout analysis incluso)
 │         · se serve anche layout/immagini descritte → MinerU
 │
 ├─ MANOSCRITTO (appunti a mano, lettere, moduli compilati a penna)
 │  └─► OCR veloce + post-processing con visione (qwen3.6:35b)
 │         · PaddleOCR → post  (3 s OCR + 184 s post = 187 s totali) ✅ più veloce
+│         · GLM-OCR SDK+vLLM → post  (14 s OCR + 159 s post = 173 s totali) △ quasi pari (5/8 termini)
 │         · GLM-OCR → post    (43 s OCR + 159 s post = 202 s totali) ✅ qualità pari
 │         · MinerU → post     (21 s OCR + 232 s post = 253 s totali) ✅ qualità pari
 │         · SENZA post-processing → qualità rumorosa su tutti gli strumenti
@@ -82,7 +85,8 @@ Tipologia di documento da convertire
 │
 └─ DOCX con SCREENSHOT/immagini che contengono testo
    └─► PaddleOCR  (doc2md + OCR integrato: 69/69 immagini lette in 23 s)
-          · GLM-OCR è inaffidabile (60% delle immagini entra in loop di ripetizione)
+          · GLM-OCR SDK+vLLM → 63/70 immagini in 112 s (loop residuo 1,4%)
+          · GLM-OCR via Ollama → inaffidabile (60% in loop di ripetizione)
           · MinerU estrae le immagini ma non ne legge il testo
           · markitdown base ignora le immagini
 ```
@@ -101,7 +105,7 @@ Tipologia di documento da convertire
 | **MinerU** | Pipeline di **document understanding** basata su VLM (Vision-Language Model `MinerU2.5-Pro`): analizza layout, estrae tabelle, formule, descrive immagini. Backend `vlm-engine` (VLM puro), `hybrid-engine` (text layer + VLM), `pipeline` (OCR tradizionale). | [`malafronte/mineru-lab`](https://github.com/malafronte/mineru-lab) |
 | **markitdown** | **Convertitore universale** file → Markdown di Microsoft. Legge PDF, DOCX, PPTX, XLSX, HTML, immagini, audio. Con il plugin `markitdown-ocr` + un LLM vision via Ollama fa anche OCR su scansioni/manoscritti. | [`markitdown/guida-markitdown.md`](../markitdown/guida-markitdown.md) |
 | **PaddleOCR** | OCR CNN-first (`PP-OCRv6`) + pipeline `PP-StructureV3` (layout, tabelle, formule, **grafici → tabelle**) + `doc2md` per Office con OCR integrato delle immagini. | [`ocr-tools/paddle-ocr/README.md`](../ocr-tools/paddle-ocr/README.md) |
-| **GLM-OCR** | Modello OCR **multimodale leggero** (1,1B parametri) servito da Ollama. Specializzato per testo stampato, setup minimale. L'SDK `glmocr` aggiunge layout analysis (non testato qui). | [`ocr-tools/glm-ocr/README.md`](../ocr-tools/glm-ocr/README.md) |
+| **GLM-OCR** | Modello OCR **multimodale leggero** (1,1B parametri) servito da Ollama o vLLM. Specializzato per testo stampato. Con l'SDK `glmocr` + vLLM aggiunge layout analysis (PP-DocLayoutV3) e OCR a regioni parallele (testato il 5/8/2026); con Ollama la pipeline SDK degenera in loop (non praticabile). | [`ocr-tools/glm-ocr/README.md`](../ocr-tools/glm-ocr/README.md) |
 
 ---
 
@@ -147,18 +151,19 @@ La qualità si valuta su dimensioni diverse: **testo puro**, **layout/tabelle**,
 
 | Capacità | MinerU | PaddleOCR | GLM-OCR | markitdown |
 |---|---|---|---|---|
-| **Layout analysis** (colonne, sezioni) | ✅ Completo | ✅ `PP-StructureV3` | ❌ Nessuno in modalità Ollama | ❌ Solo struttura logica (titoli, elenchi) |
-| **Tabelle** | ✅ HTML `<table>` | ✅ Pipe-table Markdown (SLANeXt) | ❌ Appiattite (0 righe su 10 pagine) | △ Appiattite a pipe-table |
+| **Layout analysis** (colonne, sezioni) | ✅ Completo | ✅ `PP-StructureV3` | ✅ Con SDK+vLLM (PP-DocLayoutV3) / ❌ in modalità Ollama | ❌ Solo struttura logica (titoli, elenchi) |
+| **Tabelle** | ✅ HTML `<table>` | ✅ Pipe-table Markdown (SLANeXt) | ⚠️ Capacità verificata (`<table>` HTML con "Table Recognition:"), ma il layout non etichetta quelle di questo report → appiattite | △ Appiattite a pipe-table |
 | **Formule** | ✅ LaTeX | ✅ LaTeX (`PP-FormulaNet`) | n.d. | ❌ Non supportate |
 | **Grafici → tabelle dati** | ❌ Descritti a parole | ✅ **`PP-Chart2Table`** (unico) | ❌ Appiattiti in elenchi | ❌ Ignorati |
-| **Immagini** | ✅ Estrae + **descrive** (VLM: "Portrait of a smiling young girl…") | ✅ Estrae + **legge il testo interno** (69/69) | ⚠️ 28/70 ok, **42/70 in loop di ripetizione** | ❌ Ignorate (base) / allucinate (plugin OCR con qwen3.5:9b) |
+| **Immagini** | ✅ Estrae + **descrive** (VLM: "Portrait of a smiling young girl…") | ✅ Estrae + **legge il testo interno** (69/69) | ⚠️ Ollama: 28/70 ok (42/70 in loop) / **SDK+vLLM: 63/70 ok in 112 s** | ❌ Ignorate (base) / allucinate (plugin OCR con qwen3.5:9b) |
 
 > **Punti chiave**:
 > - **MinerU** è l'unico che **descrive semanticamente** le immagini (VLM dedicato).
 > - **PaddleOCR** è l'unico che converte i **grafici in tabelle dati** e legge il
 >   **testo dentro le immagini dei DOCX** in tempi praticabili (22,8 s per 69 img).
-> - **GLM-OCR** ha un limite grave: il 60% delle immagini con poco testo entra in
->   un **loop di ripetizione deterministico e irrecuperabile**.
+> - **GLM-OCR** in modalità Ollama ha un limite grave: il 60% delle immagini con
+>   poco testo entra in un **loop di ripetizione deterministico e irrecuperabile**.
+>   Con **SDK+vLLM** il loop residuo è l'1,4% (63/70 immagini lette in 112 s).
 > - **markitdown** con il plugin OCR e `qwen3.5:9b` **allucina** sulle immagini
 >   decorative (inventa testo poetico su sfondi colorati).
 
@@ -183,6 +188,7 @@ recuperati ovunque):
 |---|---|---|
 | PaddleOCR + qwen3.6:35b | **186,9 s** | ✅ 8/10 |
 | GLM-OCR + qwen3.6:35b | 201,7 s | ✅ 8/10 |
+| GLM-OCR SDK+vLLM + qwen3.6:35b | 172,6 s | △ 6/10 (5/8 termini chiave) |
 | MinerU + post-processing | 253 s | ✅ 8/10 |
 | markitdown qwen3.6:35b diretto (senza OCR intermedio) | 293 s | △ 7/10 |
 
@@ -197,10 +203,10 @@ recuperati ovunque):
 |---|---|---|
 | Testo stampato (purezza) | **GLM-OCR** / markitdown (digitali) | Nessun refuso, zero allucinazioni |
 | Layout strutturato | **MinerU** | Analisi più completa e semantica |
-| Tabelle | **MinerU** (HTML) / PaddleOCR (Markdown) | GLM-OCR non ne produce |
+| Tabelle | **MinerU** (HTML) / PaddleOCR (Markdown) | GLM-OCR SDK+vLLM sa produrle (`<table>` HTML verificato), ma il layout non le rileva su questo documento |
 | Formule | MinerU / PaddleOCR | Entrambi in LaTeX |
 | Grafici → dati | **PaddleOCR** | Unico con `PP-Chart2Table` |
-| Immagini nei DOCX | **PaddleOCR** | 69/69 in 23 s, gli altri falliscono |
+| Immagini nei DOCX | **PaddleOCR** | 69/69 in 23 s; GLM-OCR SDK+vLLM secondo: 63/70 in 112 s |
 | Manoscritto (grezzo) | parità | Tutti rumorosi |
 | Manoscritto (+ post visione) | **parità** | Tutti recuperano i termini chiave |
 
@@ -215,11 +221,11 @@ sulla stessa macchina. Non includono il cold start (vedi §5.4).
 
 | # | Documento | MinerU | PaddleOCR | GLM-OCR | markitdown |
 |---|---|---:|---:|---:|---:|
-| 01 | Scansione (22 pag) | 167 s | **23,3 s** ✅ | 240,5 s | 226,6 s (glm-ocr) / 606 s (qwen3.5) |
-| 02 | PDF digitale (10 pag) | 51 s | 135,5 s | 95,4 s | **4,9 s** ✅ |
-| 03 | DOCX (70 img) | 16 s | 38,7 s (con OCR img) | 1101,0 s ❌ | **7,0 s** (senza OCR img) |
-| 04 | Manoscritto (4 pag) | 21 s | **3,0 s** ✅ | 42,9 s | 293 s |
-| 04+ | Manoscritto + post visione | 253 s | **186,9 s** ✅ | 201,7 s | 293 s |
+| 01 | Scansione (22 pag) | 167 s | **23,3 s** ✅ | 240,5 s (Ollama) / **70,2 s (SDK+vLLM)** | 226,6 s (glm-ocr) / 606 s (qwen3.5) |
+| 02 | PDF digitale (10 pag) | 51 s | 135,5 s | 95,4 s (Ollama) / **31,0 s (SDK+vLLM)** | **4,9 s** ✅ |
+| 03 | DOCX (70 img) | 16 s | 38,7 s (con OCR img) | 1101,0 s (Ollama) / **112,2 s (SDK+vLLM)** | **7,0 s** (senza OCR img) |
+| 04 | Manoscritto (4 pag) | 21 s | **3,0 s** ✅ | 42,9 s (Ollama) / **14,0 s (SDK+vLLM)** | 293 s |
+| 04+ | Manoscritto + post visione | 253 s | **186,9 s** ✅ | 201,7 s (Ollama) / 172,6 s (SDK+vLLM) | 293 s |
 
 #### Quando vince chi
 
@@ -227,15 +233,16 @@ sulla stessa macchina. Non includono il cold start (vedi §5.4).
   ~1 s/pagina, 7× più veloce del VLM di MinerU.
 - **markitdown base vince sui documenti digitali**: usa il text layer ed è
   10× più veloce di MinerU sul PDF digitale (4,9 s vs 51 s).
+- **GLM-OCR con SDK+vLLM è competitivo**: 3-10× più veloce della modalità
+  Ollama su tutti i documenti (totale 227,4 s vs 1479,8 s), grazie a layout +
+  OCR a regioni parallele. Resta dietro a PaddleOCR sulle scansioni pure
+  (70,2 s vs 23,3 s) e sul manoscritto (14,0 s vs 3,0 s).
 - **MinerU vince sui DOCX senza considerare le immagini**: 16 s vs 38,7 s di
   PaddleOCR (che però include l'OCR delle 69 immagini).
-- **GLM-OCR non è competitivo sui tempi** in nessuno scenario, tranne che nel
-  post-processing del manoscritto dove è il più veloce (158,8 s di correzione).
-
-> **Il dettaglio del DOCX è istruttivo**: GLM-OCR impiega 18 minuti e 21 secondi
-> sul documento 03 perché il 60% delle immagini entra in loop di ripetizione, con
-> generazione bloccata a 2048 token per immagine (~22 s a immagine degenerata).
-> PaddleOCR sullo stesso DOCX legge 69/69 immagini in 22,8 s senza degenerazioni.
+- **Il dettaglio del DOCX è istruttivo**: GLM-OCR via Ollama impiega 18 minuti
+  perché il 60% delle immagini entra in loop di ripetizione; con SDK+vLLM
+  legge 63/70 immagini in 112 s (1,6 s/immagine) — il loop residuo è 1/70.
+  PaddleOCR sullo stesso DOCX legge 69/69 immagini in 22,8 s senza degenerazioni.
 
 ---
 
@@ -243,12 +250,12 @@ sulla stessa macchina. Non includono il cold start (vedi §5.4).
 
 | Aspetto | MinerU | markitdown | PaddleOCR | GLM-OCR |
 |---|---|---|---|---|
-| **GPU obbligatoria?** | ✅ **Sì** (vLLM richiede NVIDIA CUDA) | ❌ No | ❌ No (ma consigliata) | ❌ No (ma consigliata) |
-| **VRAM minima** | 8 GB+ (VLM) | — | 4-8 GB (CUDA 11.8/12.6/12.8) | 2,9 GB |
-| **VRAM consigliata** | 8 GB+ | — | 4-8 GB | 2,9 GB |
-| **RAM consigliata** | 16 GB+ (container) | 16-32 GB se si usa qwen3.6:35b via Ollama | ≥16 GB per PP-StructureV3; 8 GB per solo OCR | 8 GB |
-| **Funziona su solo CPU?** | ❌ **No** | ✅ Sì | ✅ Sì (10-17× più lento) | ✅ Sì (più lento) |
-| **Disk modelli** | ~10+ GB (container Docker) | 0,9-22 GB (modelli Ollama) | ~2 GB + ~1,5 GB CUDA | **2,2 GB** |
+| **GPU obbligatoria?** | ✅ **Sì** (vLLM richiede NVIDIA CUDA) | ❌ No | ❌ No (ma consigliata) | ❌ No (Ollama) / ✅ Sì con SDK+vLLM (Docker+WSL2) |
+| **VRAM minima** | 8 GB+ (VLM) | — | 4-8 GB (CUDA 11.8/12.6/12.8) | 2,9 GB (Ollama) / ~4 GB (vLLM BF16) |
+| **VRAM consigliata** | 8 GB+ | — | 4-8 GB | 2,9 GB (Ollama) / 8 GB (vLLM) |
+| **RAM consigliata** | 16 GB+ (container) | 16-32 GB se si usa qwen3.6:35b via Ollama | ≥16 GB per PP-StructureV3; 8 GB per solo OCR | 8 GB (Ollama) / 16 GB+ (vLLM + layout) |
+| **Funziona su solo CPU?** | ❌ **No** | ✅ Sì | ✅ Sì (10-17× più lento) | ✅ Sì (Ollama, più lento) / ❌ No con vLLM |
+| **Disk modelli** | ~10+ GB (container Docker) | 0,9-22 GB (modelli Ollama) | ~2 GB + ~1,5 GB CUDA | **2,2 GB** (Ollama) / ~2,5 GB BF16 + immagine vLLM ~6 GB (Docker) |
 
 #### Il caso CPU-only
 
@@ -288,6 +295,12 @@ uv venv .venv && uv pip install -r requirements.txt
 
 Niente Docker, niente vLLM, nessun download di modelli aggiuntivi. Il modello è
 già nella libreria Ollama. Ideale per partire subito.
+
+> **Per la pipeline completa (layout + OCR a regioni, testata il 5/8/2026)**:
+> serve l'SDK `glmocr` + vLLM via Docker/WSL2 (deploy tipo MinerU). Il modello
+> Ollama NON supporta l'OCR a regioni dell'SDK (loop di ripetizione sistematici).
+> Guida dettagliata (container, fix, uso da CLI):
+> [`ocr-tools/glm-ocr/guida-installazione-vllm.md`](../ocr-tools/glm-ocr/guida-installazione-vllm.md).
 
 #### 🟢 markitdown — setup semplice (10 minuti)
 
@@ -360,6 +373,7 @@ Guida completa: [`mineru-opzioni-installazione.md`](https://github.com/malafront
 |---|---|---|
 | Corpus strutturato con tabelle HTML, formule LaTeX, descrizioni semantiche delle immagini | **MinerU** `hybrid-engine` `effort=high` | È l'unico che descrive le immagini (VLM dedicato `MinerU2.5-Pro`) e produce `<table>` HTML e formule LaTeX in una sola passata |
 | Batch di documenti scansionati per RAG | **PaddleOCR** | ~1 s/pagina su GPU, qualità equivalente a MinerU sul testo, 7× più veloce |
+| Scansioni con struttura del documento (RAG semantico) | **GLM-OCR SDK+vLLM** (alternativa) | 3,2 s/pagina + layout analysis con un solo servizio vLLM; qualità testuale eccellente |
 | OCR di volumi enormi di testo stampato | **PaddleOCR** PP-OCRv6 | Throughput imbattibile su GPU; per corpora da migliaia di pagine |
 | Estrazione di grafici come tabelle dati (per dataset numerici) | **PaddleOCR** `PP-Chart2Table` | Unico strumento che converte i grafici in tabelle |
 | Documenti digitali (PDF con text layer) per corpora puliti | **markitdown** base | 10× più veloce di MinerU, testo perfetto, zero allucinazioni |
@@ -399,6 +413,7 @@ accettabile (ore, non giorni) rispetto al valore estratto.
 | Estrazione di dati strutturati da PDF (tabelle, grafici → JSON/CSV) | **PaddleOCR** `PP-StructureV3` + `PP-Chart2Table` | Unico che trasforma grafici in tabelle dati — prezioso per data extraction |
 | Document understanding semantico (descrizione immagini per prodotti AI-first) | **MinerU** via API REST | Lo espone come microservizio con vLLM; descrizioni VLM come valore di prodotto |
 | Pipeline OCR su volumi enormi con budget hardware contenuto | **PaddleOCR** su GPU anche modesta (4 GB VRAM) | Rapporto costo/throughput imbattuto |
+| Servizio OCR VLM con layout per scansioni (se già su Docker) | **GLM-OCR SDK+vLLM** | Un solo container vLLM: layout + OCR a regioni + API OpenAI-compatible; 63/70 immagini DOCX in 112 s |
 
 **Perché PaddleOCR come backend principale**: per uno sviluppatore la combinazione
 di **determinismo** (modelli CNN, non VLM non-deterministici), **velocità**
@@ -435,6 +450,7 @@ comprensione semantica delle immagini, aggiungere MinerU come servizio dedicato.
 | Verifiche/quiz scansionati (testi a stampa) | **GLM-OCR** via Ollama | `ollama pull glm-ocr` (2,2 GB), setup più semplice in assoluto, qualità di stampa pari o superiore agli altri |
 | Moduli compilati a mano / appunti degli studenti | **Onestà**: qualità alta richiede qwen3.6:35b (~22 GB RAM) | Vedi sotto |
 | Batch di una cartella di verifiche | **markitdown** in loop PowerShell (digitali) o PaddleOCR CPU (scansioni) | Entrambi CPU-only e sufficienti per volumi didattici |
+| (Con GPU) Scansioni + struttura del documento | **GLM-OCR SDK + vLLM** | 3,2 s/pagina con layout analysis; richiede Docker/WSL2 (vedi README glm-ocr) |
 
 #### Il caso delicato: il manoscritto a scuola
 
@@ -496,16 +512,16 @@ Con questo setup l'insegnante converte:
 | Criterio | MinerU | markitdown | PaddleOCR | GLM-OCR |
 |---|:---:|:---:|:---:|:---:|
 | **Qualità testo stampato** | 5 | 5 (digitali) / 4 (OCR) | 4 | **5** |
-| **Qualità layout/tabelle/formule** | **5** | 2 | 4 | 1 |
+| **Qualità layout/tabelle/formule** | **5** | 2 | 4 | 2 (SDK+vLLM: layout ✅, tabelle ⚠️ su questo doc) |
 | **Qualità manoscritto (grezzo)** | 3 | 2 | 3 | 3 |
-| **Qualità manoscritto (+ post visione)** | **5** | 4 | **5** | **5** |
-| **Velocità su digitali** | 3 | **5** | 3 | 3 |
-| **Velocità su scansioni** | 4 | 3 | **5** | 2 |
-| **Velocità su manoscritto** | 4 | 1 | **5** | 3 |
-| **Leggerezza hardware** | 1 | 4 | 3 | **5** |
-| **Funzionamento CPU-only** | 0 | 4 | 3 | 4 |
-| **Semplicità setup** | 1 | 4 | 3 | **5** |
-| **Affidabilità / niente degenerazioni** | 5 | 3 (plugin) | **5** | 2 (loop immagini) |
+| **Qualità manoscritto (+ post visione)** | **5** | 4 | **5** | 4 (SDK+vLLM) / **5** (Ollama) |
+| **Velocità su digitali** | 3 | **5** | 3 | 3 (Ollama) / 4 (SDK+vLLM) |
+| **Velocità su scansioni** | 4 | 3 | **5** | 2 (Ollama) / 3 (SDK+vLLM) |
+| **Velocità su manoscritto** | 4 | 1 | **5** | 3 (Ollama) / 4 (SDK+vLLM) |
+| **Leggerezza hardware** | 1 | 4 | 3 | **5** (Ollama) / 2 (vLLM) |
+| **Funzionamento CPU-only** | 0 | 4 | 3 | 4 (Ollama) / 0 (vLLM) |
+| **Semplicità setup** | 1 | 4 | 3 | **5** (Ollama) / 2 (vLLM) |
+| **Affidabilità / niente degenerazioni** | 5 | 3 (plugin) | **5** | 2 (Ollama, loop) / 4 (SDK+vLLM, 1,4%) |
 
 ### Per utente tipo (raccomandazione finale)
 
@@ -536,10 +552,20 @@ limiti da tenere presenti:
    corsiva italiana. Manoscritti in altre lingue o con grafie diverse possono
    comportarsi differentemente.
 
-4. **GLM-OCR testato solo via Ollama**: l'SDK `glmocr` (con `PP-DocLayoutV3` +
-   OCR a regioni parallele) non è stato esercitato in questi benchmark. Con
-   l'SDK, GLM-OCR potrebbe recuperare la layout analysis mancante (tabelle,
-   figure) — possibile evoluzione futura.
+4. **GLM-OCR testato in due modalità (5 agosto 2026)**: oltre alla modalità
+   Ollama (a pagina intera), è stata esercitata la pipeline SDK `glmocr`
+   (layout PP-DocLayoutV3 + OCR a regioni parallele) con backend **Ollama** e
+   **vLLM** (Docker/WSL2). Esito: SDK+Ollama **non praticabile** (le regioni
+   degenerano in loop di ripetizione sistematici — il renderer custom di
+   Ollama rompe l'EOS sui crop); SDK+vLLM **funziona** ed è 3-10× più veloce
+   della modalità Ollama, con layout analysis e loop residui all'1,4%. Limiti
+   residui: le tabelle di questo report non vengono etichettate `table` dal
+   layout detector a 150 DPI (la capacità di generarle è verificata a parte),
+   e sul manoscritto il post-processing recupera 5/8 termini chiave (vs 8/8
+   del flusso Ollama). Analisi completa:
+   [`ocr-tools/glm-ocr/output/batch-2026-08-05-sdk/ANALISI-SDK.md`](../ocr-tools/glm-ocr/output/batch-2026-08-05-sdk/ANALISI-SDK.md)
+   e report
+   [`batch-2026-08-05-vllm`](../ocr-tools/glm-ocr/output/batch-2026-08-05-vllm/REPORT-elaborazione.md).
 
 5. **Post-processing del manoscritto**: tutti i benchmark del manoscritto
    "corretto" usano lo stesso modello (`qwen3.6:35b-a3b-mtp`) con le immagini
@@ -573,7 +599,7 @@ limiti da tenere presenti:
 | **MinerU** | [`mineru-lab/README.md`](https://github.com/malafronte/mineru-lab/blob/main/README.md) | [`output/batch-2026-07-28/REPORT-elaborazione.md`](https://github.com/malafronte/mineru-lab/tree/main/output/batch-2026-07-28) | — (riferimento) |
 | **markitdown** | [`markitdown/guida-markitdown.md`](../markitdown/guida-markitdown.md) | [`markitdown/output/`](../markitdown/output/) | [`markitdown/confronto-minerU/CONFRONTO-MINERU-vs-MARKITDOWN.md`](../markitdown/confronto-minerU/CONFRONTO-MINERU-vs-MARKITDOWN.md) |
 | **PaddleOCR** | [`ocr-tools/paddle-ocr/README.md`](../ocr-tools/paddle-ocr/README.md) | [`paddle-ocr/output/batch-2026-08-04/REPORT-elaborazione.md`](../ocr-tools/paddle-ocr/output/batch-2026-08-04/REPORT-elaborazione.md) | [`paddle-ocr/confronto-minerU/CONFRONTO-MINERU-vs-PADDLEOCR.md`](../ocr-tools/paddle-ocr/confronto-minerU/CONFRONTO-MINERU-vs-PADDLEOCR.md) |
-| **GLM-OCR** | [`ocr-tools/glm-ocr/README.md`](../ocr-tools/glm-ocr/README.md) | [`glm-ocr/output/batch-2026-08-04/REPORT-elaborazione.md`](../ocr-tools/glm-ocr/output/batch-2026-08-04/REPORT-elaborazione.md) | [`glm-ocr/confronto-minerU/CONFRONTO-MINERU-vs-GLMOCR.md`](../ocr-tools/glm-ocr/confronto-minerU/CONFRONTO-MINERU-vs-GLMOCR.md) |
+| **GLM-OCR** | [`ocr-tools/glm-ocr/README.md`](../ocr-tools/glm-ocr/README.md) · [guida installazione vLLM](../ocr-tools/glm-ocr/guida-installazione-vllm.md) | [`glm-ocr/output/batch-2026-08-04/REPORT-elaborazione.md`](../ocr-tools/glm-ocr/output/batch-2026-08-04/REPORT-elaborazione.md) (Ollama) · [`batch-2026-08-05-vllm/REPORT-elaborazione.md`](../ocr-tools/glm-ocr/output/batch-2026-08-05-vllm/REPORT-elaborazione.md) (SDK+vLLM) · [`ANALISI-SDK.md`](../ocr-tools/glm-ocr/output/batch-2026-08-05-sdk/ANALISI-SDK.md) | [`glm-ocr/confronto-minerU/CONFRONTO-MINERU-vs-GLMOCR.md`](../ocr-tools/glm-ocr/confronto-minerU/CONFRONTO-MINERU-vs-GLMOCR.md) |
 
 ### Documenti di input (condivisi)
 

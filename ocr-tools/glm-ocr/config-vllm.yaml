@@ -1,0 +1,72 @@
+# Configurazione SDK glmocr con backend vLLM (Docker, porta 8080).
+# vLLM serve zai-org/GLM-OCR (BF16) come servizio OpenAI-compatible.
+# Rispetto a Ollama, vLLM gestisce i crop di regione in modo affidabile.
+logging:
+  level: INFO
+
+pipeline:
+  maas:
+    enabled: false
+
+  ocr_api:
+    api_host: localhost
+    api_port: 8080
+    api_path: /v1/chat/completions
+    model: glm-ocr
+    api_mode: openai
+    request_timeout: 300
+    retry_max_attempts: 2
+    connection_pool_size: 128
+
+  max_workers: 16
+
+  page_loader:
+    max_tokens: 4096
+    temperature: 0.0
+    top_p: 0.00001
+    top_k: 1
+    repetition_penalty: 1.1
+    task_prompt_mapping:
+      text: "Text Recognition:"
+      table: "Table Recognition:"
+      formula: "Formula Recognition:"
+
+  layout:
+    model_dir: PaddlePaddle/PP-DocLayoutV3_safetensors
+    device: cpu
+    threshold: 0.3
+    batch_size: 1
+    label_task_mapping:
+      text:
+        - abstract
+        - algorithm
+        - content
+        - doc_title
+        - figure_title
+        - paragraph_title
+        - reference_content
+        - text
+        - vertical_text
+        - vision_footnote
+        - seal
+        - formula_number
+      table:
+        - table
+      formula:
+        - display_formula
+        - inline_formula
+      skip:
+        - chart
+        - image
+      abandon:
+        - header
+        - footer
+        - number
+        - footnote
+        - aside_text
+        - reference
+        - footer_image
+        - header_image
+
+  result_formatter:
+    output_format: both

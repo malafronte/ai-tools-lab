@@ -1,0 +1,86 @@
+{
+  "per_page_seconds": [
+    4.04,
+    4.39,
+    2.97,
+    3.37,
+    2.51,
+    1.65,
+    1.26,
+    3.81,
+    3.74,
+    3.27
+  ],
+  "total_seconds": 31.03,
+  "init_seconds": 8.56,
+  "regions_per_page": [
+    3,
+    3,
+    2,
+    9,
+    4,
+    15,
+    1,
+    5,
+    4,
+    7
+  ],
+  "labels_per_page": [
+    {
+      "paragraph_title": 2,
+      "text": 1
+    },
+    {
+      "paragraph_title": 1,
+      "content": 2
+    },
+    {
+      "content": 1,
+      "image": 1
+    },
+    {
+      "paragraph_title": 1,
+      "text": 8
+    },
+    {
+      "text": 3,
+      "image": 1
+    },
+    {
+      "paragraph_title": 1,
+      "text": 11,
+      "image": 3
+    },
+    {
+      "image": 1
+    },
+    {
+      "paragraph_title": 2,
+      "text": 2,
+      "image": 1
+    },
+    {
+      "figure_title": 2,
+      "paragraph_title": 1,
+      "text": 1
+    },
+    {
+      "paragraph_title": 1,
+      "vision_footnote": 3,
+      "text": 1,
+      "figure_title": 2
+    }
+  ],
+  "pipe_lines_per_page": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0
+  ]
+}

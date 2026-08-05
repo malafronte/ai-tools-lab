@@ -34,9 +34,9 @@ Piattaforma di riferimento: **Windows 11** · Stack: **Claude Code / OpenCode** 
 
 ## 1. Il problema fondamentale
 
-Un agente AI basato su LLM è, nella sua essence, un **motore che consuma token di testo**. Non "apre i file" nel senso umano del termine: riceve in input una sequenza di token e ne produce un'altra in output. Tutta la magia dell'integrazione con il filesystem consiste nel **ponte** tra il file su disco e la sequenza di token (o di immagini) che il modello può effettivamente elaborare.
+Un agente AI basato su LLM[^llm] è, nella sua essenza, un **motore che consuma token di testo**[^token]. Non "apre i file" nel senso umano del termine: riceve in input una sequenza di token e ne produce un'altra in output. Tutta la magia dell'integrazione con il filesystem consiste nel **ponte** tra il file su disco e la sequenza di token (o di immagini) che il modello può effettivamente elaborare.
 
-Per i file di **testo puro** il ponte è banale: il tool nativo legge i byte, li decodifica come UTF‑8 (o altra codifica) e li passa al modello. Per i formati **binari** o **container** (PDF, DOCX, XLSX, PPTX, EPUB, immagini raster, audio, video, database) il ponte non esiste nativamente: serve uno strumento esterno che faccia la **traduzione** in testo (o in immagine, se il modello è multimodale).
+Per i file di **testo puro** il ponte è banale: il tool nativo legge i byte, li decodifica come UTF‑8[^utf8] (o altra codifica) e li passa al modello. Per i formati **binari** o **container**[^container] (PDF, DOCX, XLSX, PPTX, EPUB, immagini raster, audio, video, database) il ponte non esiste nativamente: serve uno strumento esterno che faccia la **traduzione** in testo (o in immagine, se il modello è multimodale[^multimodale]).
 
 > **L'idea chiave, spesso fraintesa.** Dire "l'agente legge il PDF" è una
 > scorciatoia. Tecnicamente l'agente legge **la rappresentazione testuale
@@ -49,17 +49,17 @@ Per i file di **testo puro** il ponte è banale: il tool nativo legge i byte, li
 
 ### Perché i formati Office sono "binari" anche quando sembrano testo
 
-I file `.docx`, `.xlsx`, `.pptx`, `.odt` (e anche `.epub`) non sono formati binari opachi: sono **archivi ZIP** contenenti **XML** secondo lo standard **ECMA‑376 / OOXML** (o ODF per LibreOffice). In teoria basterebbe `unzip` e leggere l'XML. In pratica:
+I file `.docx`, `.xlsx`, `.pptx`, `.odt` (e anche `.epub`) non sono formati binari opachi: sono **archivi ZIP** contenenti **XML** secondo lo standard **ECMA‑376 / OOXML**[^ooxml] (o ODF per LibreOffice). In teoria basterebbe `unzip` e leggere l'XML. In pratica:
 
 - il contenuto testuale è sparso tra più file XML (`word/document.xml`, `xl/sharedStrings.xml`, `ppt/slides/slide1.xml`);
 - le relazioni, gli stili, le immagini, gli oggetti embedded sono in file separati con nomi generati;
-- il testo è spesso frammentato in run (`<w:r>`) che spezzano le parole.
+- il testo è spesso frammentato in run[^run] (`<w:r>`) che spezzano le parole.
 
-Leggerli a mano è possibile ma inutilizzabile. Ecco perché servono parser dedicati (`python-docx`, `openpyxl`, `python-pptx`, `mammoth`, `pandoc`, `libreoffice --headless`) o pipeline di livello superiore (`markitdown`, `unstructured`, `docling`).
+Leggerli a mano è possibile ma inutilizzabile. Ecco perché servono parser[^parser] dedicati (`python-docx`, `openpyxl`, `python-pptx`, `mammoth`, `pandoc`, `libreoffice --headless`) o pipeline di livello superiore (`markitdown`, `unstructured`, `docling`).
 
 > ⚠️ **Conseguenza pratica.** Se provi a leggere un `.docx` con un tool
 > pensato per il testo (o con `cat`), ottieni una salsiccia di byte ZIP
-> illeggibile — non il documento. L'errore tipico del principiente è dare
+> illeggibile — non il documento. L'errore tipico del principiante è dare
 > in pasto all'LLM l'output grezzo di `cat documento.docx`.
 
 ---
@@ -72,15 +72,15 @@ Un LLM moderno può consumare, in input, due tipi di dato:
 
 | Tipo | Cosa è | Esempi |
 |---|---|---|
-| **Token di testo** | Lasequenza simbolica che il tokenizer ha prodotto dal testo UTF‑8 | Sorgenti codice, Markdown, JSON, XML, testo estratto da PDF/Office |
-| **Patch di immagine** (solo modelli multimodali / VLM) | L'immagine raster codificata (PNG/JPG) e trasformata in patch dal vision encoder | Foto, scan, screenshot, pagina di PDF renderizzata |
+| **Token di testo** | La sequenza simbolica che il tokenizer[^tokenizer] ha prodotto dal testo UTF‑8 | Sorgenti codice, Markdown, JSON, XML, testo estratto da PDF/Office |
+| **Patch di immagine** (solo modelli multimodali / VLM[^vlm]) | L'immagine raster codificata (PNG/JPG) e trasformata in patch dal vision encoder | Foto, scan, screenshot, pagina di PDF renderizzata |
 
-Un LLM **solo-testo** (es. DeepSeek, GLM base, la maggior parte dei modelli locali non‑vision) consuma solo token. Un LLM **multimodale / vision** (GPT‑4o, Gemini, Claude 3.5+ con vision, GLM‑4V, Qwen‑Vision, Llama 3.2 Vision, `glm-ocr`, `qwen3.5/3.6` via Ollama) consuma entrambi.
+Un LLM **solo-testo** (es. DeepSeek V4, GLM‑4.7 base, la maggior parte dei modelli locali non‑vision) consuma solo token. Un LLM **multimodale / vision** (GPT‑5.6, Gemini 3, Claude 5 con vision, GLM‑5.1, Qwen 3.5/3.6, Llama 4, `glm-ocr` via Ollama) consuma entrambi.
 
 Da questo derivano tre conseguenze operative:
 
 1. **Per il testo** basta estrarlo dal file → renderlo come stringa → passarlo al modello.
-2. **Per le immagini** (incluse le pagine dei PDF renderizzate come bitmap) serve un modello vision, altrimenti l'immagine va prima convertita in testo via OCR.
+2. **Per le immagini** (incluse le pagine dei PDF renderizzate come bitmap) serve un modello vision, altrimenti l'immagine va prima convertita in testo via OCR[^ocr].
 3. **Per l'audio/video** serve un modello che li supporti nativamente (es. Gemini per l'audio, GPT‑4o) oppure un pre‑processing (whisper per la trascrizione, ffmpeg per i frame).
 
 La distinzione **solo-testo vs multimodale** è il primo filtro quando si sceglie come far leggere un documento all'agente.
@@ -99,19 +99,19 @@ I coding agent principali (Claude Code, OpenCode, e altri nello stesso filone) e
 |---|---|---|
 | **Testo puro** | `.txt`, `.md`, sorgenti codice (`.py`, `.js`, `.ts`, `.java`, `.go`, `.rs`, `.c`, `.cpp`, `.cs`, `.rb`, `.php`, `.swift`, `.kt`, …), dati strutturati (`.json`, `.yaml`, `.yml`, `.xml`, `.csv`, `.tsv`, `.toml`, `.ini`, `.cfg`), markup (`.html`, `.css`, `.svg` come XML), config files, log | Byte decodificati come testo (di solito UTF‑8), riga per riga |
 | **Immagini raster** | `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.bmp` | Restituite come **allegato**; il modello le elabora se è multimodale |
-| **PDF** | `.pdf` | Il testo embedded viene **estratto** e passato al modello; in alcuni runtime (Claude) anche le pagine vengono renderizzate come immagini allegate |
+| **PDF** | `.pdf` | Il testo embedded viene **estratto** e passato al modello; in alcuni runtime[^runtime] (Claude) anche le pagine vengono renderizzate come immagini allegate |
 
 ### ❌ Cosa il `Read` NON legge nativamente
 
 | Famiglia | Perché |
 |---|---|
-| **Office binari** `.docx`, `.xlsx`, `.pptx`, `.odt`, `.ods`, `.odp` | Sono ZIP+XML: il tool li aprirrebbe come byte grezzi → garbage |
+| **Office binari** `.docx`, `.xlsx`, `.pptx`, `.odt`, `.ods`, `.odp` | Sono ZIP+XML: il tool li aprirebbe come byte grezzi → garbage |
 | **EPUB** | Anche questo è ZIP+XHTML |
 | **Formati compressi** `.zip`, `.7z`, `.gz`, `.tar`, `.rar` | Binari |
 | **Database / formato proprietari** `.sqlite`, `.db`, `.accdb`, `.pst`, `.ost` | Binari |
 | **Audio/Video** `.mp3`, `.wav`, `.mp4`, `.mkv`, `.mov` | Richiedono trascrizione / estrazione frame |
 | **CAD, immagini disco, formati grafici vettoriali complessi** `.dwg`, `.iso`, `.psd` | Binari, serve convertitore specifico |
-| **PDF scansionati senza text layer** | Il `Read` estrae il testo embedded, ma se non ce n'è (solo pixel) l'output è vuoto |
+| **PDF scansionati senza text layer**[^textlayer] | Il `Read` estrae il testo embedded, ma se non ce n'è (solo pixel) l'output è vuoto |
 
 ### Il caso "PDF" merita attenzione
 
@@ -178,11 +178,11 @@ Sono librerie/CLI che leggono il formato nativo senza AI: estraggono testo, stru
 
 | Strumento | Tipo | Punti di forza | Limiti |
 |---|---|---|---|
-| `pdfplumber` (Python) | Libreria | Testo + tabelle + bounding box, posizione (x,y) | Niente OCR, lento su PDF grandi |
+| `pdfplumber` (Python) | Libreria | Testo + tabelle + bounding box[^bbox], posizione (x,y) | Niente OCR, lento su PDF grandi |
 | `PyMuPDF` / `fitz` | Libreria | Velocissimo, estrae testo, immagini, annotazioni, rendering pagina | API meno "pythonica" |
 | `pdfminer.six` | Libreria | Layout fine, posizione precisa | Lento, API di basso livello |
 | `pypdf` / `PyPDF2` | Libreria | Lettura/scrittura, merge/split | Estrazione testo debole su layout complessi |
-| `pdftotext` (poppler) | CLI | Veloce, semplice | Niente struttura, perde tabelle |
+| `pdftotext` (poppler) | CLI[^cli] | Veloce, semplice | Niente struttura, perde tabelle |
 | `poppler-utils` | CLI | `pdftotext`, `pdftoppm`, `pdfinfo` | Strumento Unix classico |
 
 ### 5.2 Office
@@ -223,11 +223,11 @@ Gli OCR engine sono **modelli di AI specializzati** che riconoscono testo dai pi
 | Engine | Origine | Punti di forza | Limiti |
 |---|---|---|---|
 | **Tesseract** | HP → Google, open source | Standard de facto, ~110 lingue, API in tanti linguaggi | Layout weak, lento su manoscriti, niente GPU nativa |
-| **PaddleOCR** | Baidu, OSS | Veloce (GPU), multilingua, **PP‑StructureV3** per layout/tabelle/formule/grafici | Setup più pesante (PaddlePaddle) |
+| **PaddleOCR** | Baidu, OSS[^oss] | Veloce (GPU)[^gpu], multilingua, **PP‑StructureV3** per layout/tabelle/formule/grafici | Setup più pesante (PaddlePaddle) |
 | **EasyOCR** | Community, OSS | Semplice (PyTorch), 80+ lingue | Più lento di PaddleOCR |
 | **Surya** | Community, OSS | OCR + layout + table detection, moderno | Più giovane, meno documentato |
 | **GLM-OCR** (via Ollama) | Z.ai, dedicato | **Specializzato OCR su stampa**, ~10 s/pagina, 0,9 GB | Debole su manoscritti |
-| **DocTR** | Mindee, OSS | Layout-aware, good quality | Meno lingue asiatiche |
+| **DocTR** | Mindee, OSS | Layout-aware[^layoutaware], good quality | Meno lingue asiatiche |
 | **Azure AI Document Intelligence**, **AWS Textract**, **Google Document AI** | Cloud | Altissima qualità, form, tabelle, hand‑print | Costo per pagina, lock‑in cloud |
 
 ### 6.2 Cosa fa un OCR engine
@@ -237,15 +237,15 @@ Gli OCR engine sono **modelli di AI specializzati** che riconoscono testo dai pi
 3. **Text recognition**: per ogni regione, riconosce i caratteri.
 4. **Layout analysis** (non tutti): raggruppa le regioni in paragrafi, colonne, tabelle, figure.
 
-I motori moderni (PaddleOCR PP‑StructureV3, MinerU, docling) fanno anche **table recognition** (ricostruiscono la griglia) e **formula recognition** (MathML/LaTeX).
+I motori moderni (PaddleOCR PP‑StructureV3, MinerU, docling) fanno anche **table recognition** (ricostruiscono la griglia) e **formula recognition** (MathML[^mathml]/LaTeX[^latex]).
 
 ### 6.3 Limiti onesti dell'OCR
 
-- **Manoscritti**: anche il miglior OCR sbaglia su grafie ambigue. Va sempre rilettto a fronte per uso critico.
+- **Manoscritti**: anche il miglior OCR sbaglia su grafie ambigue. Va sempre riletto a fronte per uso critico.
 - **Non determinismo**: due esecuzioni danno risultati leggermente diversi.
 - **Layout complesso**: riviste, quotidiani, poster con colonne e inserzioni spezzano l'ordine di lettura.
 - **Lingue miste**: italiano + tedesco + simboli matematici nella stessa pagina richiedono engine multilingua.
-- **Caratteri piccoli/degradati**: scansioni a bassa DPI (< 200) peggiorano drasticamente la qualità.
+- **Caratteri piccoli/degradati**: scansioni a basso DPI (< 200) peggiorano drasticamente la qualità.
 
 > **Cross-reference.** In questo repo è documentato il benchmark di
 > **PaddleOCR** (PP‑OCRv6, ~1 s/pagina su GPU, PP‑StructureV3) contro MinerU:
@@ -272,14 +272,14 @@ I **Vision Language Model** (VLM) sono LLM addestrati a consumare immagini oltre
 
 | Modello | Tipo | Dove | Note |
 |---|---|---|---|
-| **GPT‑4o / GPT‑4o mini** | Cloud | OpenAI API | Ottimo su testo + figure, costo medio |
-| **Gemini 1.5/2.x Pro / Flash** | Cloud | Google AI Studio / Vertex | Lunga context, audio+video+immagine |
-| **Claude 3.5 Sonnet / Opus** (vision) | Cloud | Anthropic API | Eccellente su trascrizione e reasoning visivo |
-| **GLM‑4V** | Cloud / self‑host | Z.ai / HuggingFace | Modello cinese, buono su CJK + inglese |
-| **Qwen‑Vision** (`qwen-vl`) | Open weights | HF / Ollama | Forte su OCR, CJK |
-| **Llama 3.2 Vision** (11B, 90B) | Open weights | HF / Ollama | Primo Llama multimodale |
-| **`glm-ocr`** (1B) | Open weights dedicato | Ollama | Specializzato OCR stampa, ~10 s/pagina |
-| **`qwen3.5:9b` / `qwen3.6:35b`** (vision) | Open weights | Ollama | Generalisti vision, buoni su manoscritti |
+| **GPT‑5.6 Sol / Terra / Luna** | Cloud | OpenAI API[^api] | Ottimo su testo + figure, reasoning visivo |
+| **Gemini 3 Pro / 3.5 Flash** | Cloud | Google AI Studio / Vertex | Lunga context, audio+video+immagine |
+| **Claude Fable 5 / Opus 5 / Sonnet 5** (vision) | Cloud | Anthropic API | Eccellente su trascrizione e reasoning visivo |
+| **GLM‑5.1** | Cloud / self‑host | Z.ai / HuggingFace | Modello cinese, buono su CJK[^cjk] + inglese |
+| **Qwen 3.5 / Qwen 3.6** (vision) | Open weights[^openweights] | HF / Ollama | Forte su OCR, CJK |
+| **Llama 4 Scout / Maverick** | Open weights | HF / Ollama | Llama multimodale |
+| **`glm-ocr`** | Open weights dedicato | Ollama | Specializzato OCR stampa, ~10 s/pagina |
+| **`qwen3.6:35b`** (vision) | Open weights | Ollama | Generalista vision, buono su manoscritti |
 
 ### 7.2 Il pattern "page-as-image"
 
@@ -300,7 +300,7 @@ I modelli Ollama recenti con capability `thinking` (qwen3.5, qwen3.6, gemma4) ge
 | Scenario | Vince |
 |---|---|
 | PDF scansionato, **stampa pulita**, 100+ pagine, MAX SPEED | **GLM‑OCR** o **PaddleOCR** (3–10× più veloci dei VLM generalisti) |
-| Manoscritto italiano | **VLM potente** (`qwen3.6:35b` o cloud Gemini/GPT‑4o) |
+| Manoscritto italiano | **VLM potente** (`qwen3.6:35b` o cloud Gemini 3 / GPT‑5.6) |
 | Figure, diagrammi, foto da descrivere | **VLM** (l'OCR engine restituisce solo il testo) |
 | Formule matematiche | **VLM** o engine con modulo dedicato (PaddleOCR PP‑Structure) |
 | Tabella complessa | **PaddleOCR PP‑StructureV3** o **MinerU** o **VLM** |
@@ -320,9 +320,9 @@ Nessuna strategia isolata basta in generale. Le **pipeline ibride** sono i tool 
 | Tool | Origine | Idee chiave | Output |
 |---|---|---|---|
 | **markitdown** | Microsoft, OSS | Converter registry con priorità, plugin OCR via LLM vision | Markdown pulito |
-| **MinerU** | Shanghai AI Lab, OSS | Pipeline industriale, VLM dedicato (MinerU2.5‑Pro) su vLLM | Markdown + JSON + immagini estratte |
-| **docling** | IBM, OSS | Layout‑aware, chunking per RAG, table + figure extraction | Markdown + JSON + DocTags |
-| **unstructured** | Unstructured.io, OSS | 20+ formati, "chunking" per RAG, connectore a tanti storage | JSON elementi + Markdown |
+| **MinerU** | Shanghai AI Lab, OSS | Pipeline industriale, VLM dedicato (MinerU2.5‑Pro) su vLLM[^vllm] | Markdown + JSON + immagini estratte |
+| **docling** | IBM, OSS | Layout‑aware, chunking[^chunking] per RAG[^rag], table + figure extraction | Markdown + JSON + DocTags |
+| **unstructured** | Unstructured.io, OSS | 20+ formati, "chunking" per RAG, connettore a tanti storage | JSON elementi + Markdown |
 | **LlamaParse** | LlamaIndex, commerciale | PDF complessi, parsing con LLM, integrato in LlamaIndex | Markdown + JSON |
 | **Azure Document Intelligence** | Microsoft, cloud | Prebuilt models (invoice, id, contract), alta qualità | JSON strutturato |
 | **Google Document AI** | Google, cloud | Specialized processors, integrazione Vertex | JSON strutturato |
@@ -343,14 +343,14 @@ Casi d'uso coperti (estratto, dettagli in [`markitdown/guida-markitdown.md`](../
 
 ### 8.3 MinerU in dettaglio
 
-Pipeline industriale open source con un VLM dedicato (MinerU2.5‑Pro) servito via vLLM con continuous batching. Punti di forza:
+Pipeline industriale open source con un VLM dedicato (MinerU2.5‑Pro) servito via vLLM con continuous batching[^contbatch]. Punti di forza:
 
 - estrae e **descrive le immagini** ("ritratto di una ragazza sorridente…");
 - riconosce **tabelle** e le restituisce come HTML `<table>`;
 - gestisce **formule** (LaTeX);
 - **molto veloce** sul manoscritto (21 s per 4 pagine vs 293 s di `markitdown-ocr` con `qwen3.6:35b`).
 
-Limiti: richiede Docker, cold start di 120 s per il VLM, più pesante di markitdown.
+Limiti: richiede Docker, cold start[^coldstart] di 120 s per il VLM, più pesante di markitdown.
 
 Confronto formale in [`markitdown/confronto-minerU/CONFRONTO-MINERU-vs-MARKITDOWN.md`](../markitdown/confronto-minerU/CONFRONTO-MINERU-vs-MARKITDOWN.md).
 
@@ -386,7 +386,7 @@ Per ogni formato comune, cosa funziona e con quale strategia.
 | `.mp3`, `.wav` | ❌ | — | — | (Gemini audio) | `whisper` → trascrizione |
 | `.mp4`, `.mkv` | ❌ | — | frame | (Gemini video) | `ffmpeg` → frame → VLM o whisper audio |
 | `.sqlite`, `.db` | ❌ | `sqlite3` CLI, `pandas.read_sql` | — | — | `sqlite3 .dump` o query SQL |
-| `.drawio`, `.xml` (diagrammi) | ⚠️ (XML grezzo) | `drawio_list_pages` + `drawio_get_page` (MCP) | — | render → VLM | MCP draw.io (`drawio-skill`) |
+| `.drawio`, `.xml` (diagrammi) | ⚠️ (XML grezzo) | `drawio_list_pages` + `drawio_get_page` (MCP[^mcp]) | — | render → VLM | MCP draw.io (`drawio-skill`) |
 
 ---
 
@@ -457,7 +457,7 @@ Quando l'agente riceve in input un file con un'estensione non testuale, questo �
 1. **Partire sempre dal tool più semplice che può funzionare.** Il `Read` nativo è gratuito e istantaneo; `markitdown` base è quasi istantaneo; solo se non basta si attiva l'OCR o il VLM (che costano secondi o minuti per pagina).
 2. **Distinguere PDF digitale da PDF scansionato.** Provare prima `markitdown` base: se restituisce < 100 byte su un PDF da MB, è quasi certamente una scansione → passare a `markitdown-ocr`.
 3. **Su manoscritti, dichiarare sempre il limite.** L'OCR su manoscritti è utile ma **non perfetto**: errori di grafia, parole inventate dove l'inchiostro è incerto. Per uso critico rileggere l'originale a fronte.
-4. **Privilegiare il locale quando possibile.** Su questo setup, OCR via `glm-ocr`/`qwen3.6:35b` su Ollama costa 0 € e non invia dati a cloud. Usare cloud (GPT‑4o, Gemini, Azure DI) solo per qualità massima o volumi sostenibili solo con infrastruttura industriale.
+4. **Privilegiare il locale quando possibile.** Su questo setup, OCR via `glm-ocr`/`qwen3.6:35b` su Ollama costa 0 € e non invia dati a cloud. Usare cloud (GPT‑5.6, Gemini 3, Azure DI) solo per qualità massima o volumi sostenibili solo con infrastruttura industriale.
 5. **Pensare all'output downstream.** Se l'obiettivo è alimentare un RAG, preferire pipeline **layout‑aware** (docling, unstructured) che producono chunk coerenti. Se l'obiettivo è leggere un singolo documento nella sessione, basta `markitdown` + Read.
 
 ---
@@ -488,7 +488,7 @@ Questo documento è la cornice teorica. Le guide operative sono nelle altre cart
 - **Tool nativi descritti**: il `Read` tool qui descritto è quello di **Claude Code / OpenCode**. Altri coding agent (Cursor, Aider, Cline, Continue) hanno tool simili ma con dettagli diversi (es. gestione PDF, immagini supportate). Verificare la documentazione del proprio runtime.
 - **Tool testati direttamente in questo repo**: `markitdown`, `markitdown-ocr` (con `glm-ocr`, `qwen3.5:9b`, `qwen3.6:35b`), `PaddleOCR` (PP‑OCRv6 + PP‑StructureV3), `MinerU` (nel confronto), `docling` (via book-to-skill). Tutti gli altri (`pandoc`, `Tesseract`, `python-docx`, `unstructured`, `LlamaParse`, Azure/Textract/Document AI) sono **conoscenza generale** non verificati direttamente in questo laboratorio.
 - **Prestazioni**: tutti i tempi citati (`glm-ocr` ~10 s/pagina, `qwen3.6:35b` ~55 s/pagina, ecc.) sono misurati sull'hardware di riferimento del repo (AMD Ryzen 7 8845HS, 62 GB RAM, NVIDIA RTX 4060 Laptop 8 GB VRAM, Ollama 0.32.4 con split CPU/GPU). Su altro hardware i tempi cambiano ma le **proporzioni** reggono.
-- **Quality dell'OCR su manoscritti**: come esplicitato in [`markitdown/guida-markitdown.md`](../markitdown/guida-markitdown.md) §6.10, la trascrizione è buona ma **non perfetta**. Per uso critico (legale, medico, accademico formale) rileggere sempre l'originale a fronte.
+- **Qualità dell'OCR su manoscritti**: come esplicitato in [`markitdown/guida-markitdown.md`](../markitdown/guida-markitdown.md) §6.10, la trascrizione è buona ma **non perfetta**. Per uso critico (legale, medico, accademico formale) rileggere sempre l'originale a fronte.
 - **Non determinismo**: sia i VLM che alcuni OCR engine producono output leggermente diversi tra esecuzioni. Per output stabili, fissare il seed dove possibile e/o fare mediana di più run.
 - **Evoluzione del panorama**: i modelli vision migliorano rapidamente. Le indicazioni qui (es. "glm-ocr vince su stampa") sono aggiornate ad agosto 2026 ma potrebbero cambiare con nuove release.
 
@@ -545,8 +545,74 @@ Questo documento è la cornice teorica. Le guide operative sono nelle altre cart
 
 ### Modelli vision citati
 
-- [GPT‑4o](https://platform.openai.com/docs/models/gpt-4o) · [Gemini](https://ai.google.dev/gemini-api) · [Claude vision](https://www.anthropic.com/claude)
-- [GLM‑4V (Z.ai)](https://z.ai/) · [Qwen‑VL](https://github.com/QwenLM/Qwen-VL) · [Llama 3.2 Vision](https://llama.com/)
+- [GPT‑5.6](https://platform.openai.com/docs/models) · [Gemini](https://ai.google.dev/gemini-api) · [Claude (Anthropic)](https://www.anthropic.com/claude)
+- [GLM‑5.1 (Z.ai)](https://z.ai/) · [Qwen 3.5/3.6](https://github.com/QwenLM/Qwen-VL) · [Llama 4](https://llama.com/)
+
+---
+
+<a name="note-termini"></a>
+
+## Note ai termini tecnici
+
+Le note che seguono spiegano, in forma discorsiva e per chi non ha familiarità con l'architettura di LLM e agenti AI, gli acronimi e i termini tecnici usati nel testo. Sono richiamate nel corpo del documento tramite marker numerati e integrano il glossario (sez. 14) con spiegazioni più estese.
+
+[^llm]: Large Language Model: modello di intelligenza artificiale addestrato su enormi quantità di testo per prevedere il token successivo. GPT, Claude, Gemini, Llama, GLM e DeepSeek sono tutti LLM.
+
+[^token]: Unità simbolica (sotto‑parola) prodotta dal tokenizer e consumata dall'LLM come fosse una "parola" del suo vocabolario interno. È l'atomo di tutto ciò che il modello elabora.
+
+[^utf8]: UTF‑8 è la codifica universale del testo: ogni lettera, accento o simbolo viene trasformato in una sequenza standardizzata di byte, leggibile su qualsiasi sistema.
+
+[^tokenizer]: Programma che spezza il testo in *token*. Le frasi non arrivano al modello come parole intere, ma come sequenze di questi frammenti.
+
+[^container]: Formato "contenitore": un file che al suo interno raccoglie più oggetti (testo, immagini, stili, metadati) secondo una struttura definita. I formati Office ed EPUB sono contenitori ZIP.
+
+[^multimodale]: Modello che accetta input di natura diversa — testo, immagini, audio, video — invece di limitarsi al solo testo.
+
+[^ooxml]: Office Open XML: lo standard (ECMA‑376) che descrive i file `.docx`, `.xlsx`, `.pptx`. Sono archivi ZIP contenenti più file XML con il contenuto, gli stili, le immagini e le relazioni tra gli elementi.
+
+[^run]: In OOXML, un *run* (`<w:r>`) è una sequenza di caratteri con la stessa formattazione all'interno di un paragrafo. Una singola parola può essere spezzata in più run se ha formattazioni diverse (es. grassetto parziale), e questo complica l'estrazione del testo.
+
+[^parser]: Programma che legge un formato strutturato (XML, PDF, OOXML, HTML) ed estrae il suo contenuto in forma utilizzabile, seguendo le regole sintattiche del formato.
+
+[^vlm]: Vision Language Model: LLM multimodale addestrato a "vedere" immagini oltre che a leggere testo. GPT‑5.6, Gemini 3, Claude 5 vision, Qwen 3.5/3.6 e Llama 4 sono VLM.
+
+[^ocr]: Optical Character Recognition: riconoscimento ottico dei caratteri. Insieme di tecniche (classiche o basate su AI) per estrarre testo da immagini o scansioni.
+
+[^runtime]: L'ambiente software che fa da tramite tra l'utente, il filesystem e il modello. Claude Code, OpenCode, Cursor sono runtime diversi che espongono tool simili (`Read`, `Write`) con dettagli propri.
+
+[^textlayer]: Livello di testo "selezionabile" incorporato in un PDF digitale (es. esportato da Word). Nei PDF scansionati è assente: la pagina è solo un'immagine e serve l'OCR.
+
+[^bbox]: Bounding box: rettangolo minimo che delimita una regione di interesse in un'immagine o in una pagina (una parola, una riga, una figura). Si esprime con coordinate (x, y, larghezza, altezza).
+
+[^cli]: Command‑Line Interface: programma che si usa da terminale testuale, digitando comandi, senza interfaccia grafica.
+
+[^oss]: Open Source Software: software distribuito con licenza che ne rende pubblico il codice sorgente, permettendo uso, studio e modifica.
+
+[^gpu]: Graphics Processing Unit: processore originariamente progettato per la grafica, oggi usato per accelerare i calcoli delle reti neurali. Molto più veloce della CPU per l'inferenza dei modelli.
+
+[^layoutaware]: Letteralmente "sensibile al layout": strumento che ricostruisce la struttura logica del documento (titoli, colonne, paragrafi, tabelle, figure) invece di estrarne solo il testo in ordine di lettura.
+
+[^mathml]: Mathematical Markup Language: formato XML per rappresentare formule matematiche, usato in HTML, EPUB e OOXML.
+
+[^latex]: LaTeX (si pronuncia "latek"): sistema di composizione tipografica molto diffuso in ambito scientifico, è lo standard de facto per scrivere paper e tesi con formule matematiche.
+
+[^api]: Application Programming Interface: insieme di definizioni che permette a un programma di chiamare un altro (es. la propria applicazione che chiama il server di OpenAI per ottenere una risposta dal modello).
+
+[^cjk]: CJK è la sigla che indica collettivamente le lingue cinese, giapponese e coreana, che condividono sistemi di scrittura con migliaia di caratteri e pongono sfide specifiche a modelli e OCR.
+
+[^openweights]: "Open weights" indica un modello i cui parametri (i "pesi" della rete) sono pubblicati liberamente e spesso scaricabili per uso locale. Diverso da "open source" in senso stretto, perché il codice di addestramento e i dati possono non essere pubblicati.
+
+[^vllm]: vLLM è un server di inferenza ottimizzato per LLM e VLM: gestisce la memoria della GPU in modo efficiente e serve più richieste contemporaneamente, riducendo fortemente tempi e costi.
+
+[^chunking]: Suddivisione di un documento lungo in pezzi (chunk) coerenti e di dimensione adatta a un LLM. È il passo preliminare per alimentare un sistema RAG.
+
+[^rag]: Retrieval‑Augmented Generation: tecnica in cui, prima di rispondere, si recuperano da un archivio i pezzi di documento più pertinenti alla domanda e li si inseriscono nel prompt del modello. Permette all'LLM di "consultare" una knowledge base.
+
+[^contbatch]: Continuous batching: tecnica con cui un server di inferenza raggruppa dinamicamente richieste diverse che arrivano nel tempo, ottimizzando l'uso della GPU e riducendo le attese.
+
+[^coldstart]: Tempo di caricamento di un modello (o di un processo come LibreOffice) in memoria prima che sia pronto a rispondere alla prima richiesta. Può andare da pochi secondi a qualche minuto.
+
+[^mcp]: Model Context Protocol: standard aperto che permette a un agente AI di invocare strumenti esterni (server MCP) come se fossero funzioni del proprio runtime. Permette di estendere le capacità di un agente senza modificare il modello.
 
 ---
 

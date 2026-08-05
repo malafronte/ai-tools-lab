@@ -1,0 +1,32 @@
+{
+  "per_page_seconds": [
+    4.56,
+    3.27,
+    3.37,
+    2.76
+  ],
+  "total_seconds": 13.96,
+  "init_seconds": 11.03,
+  "regions_per_page": [
+    5,
+    7,
+    6,
+    10
+  ],
+  "labels_per_page": [
+    {
+      "text": 4,
+      "paragraph_title": 1
+    },
+    {
+      "text": 6,
+      "paragraph_title": 1
+    },
+    {
+      "text": 6
+    },
+    {
+      "text": 10
+    }
+  ]
+}

@@ -125,11 +125,15 @@ Knowledge graph per codebase: analisi statica → grafo navigabile con god nodes
 
 ### notebooklm-py — API Python + skill per Google NotebookLM
 
-Accesso programmatico completo a NotebookLM (Gemini Notebook): notebook, sorgenti, chat con citazioni, ricerca web/Drive e generazione di artefatti (podcast, video, slide deck, infografiche, quiz, flashcards, report, mind map) — incluse funzioni assenti nella web UI. Skill installata globalmente per Claude Code e OpenCode.
+[notebooklm-py](https://github.com/teng-lin/notebooklm-py) (teng-lin, MIT) è una **API Python non ufficiale + CLI + skill agente** per NotebookLM (Gemini Notebook): accesso programmatico completo al servizio — notebook, sorgenti (URL, YouTube, file, Drive, testo), chat con citazioni, ricerca web/Drive e generazione di artefatti (podcast, video, slide deck, infografiche, quiz, flashcards, report, mind map) — incluse capacità che la web UI non espone (export di quiz/flashcard in JSON/Markdown/HTML, mind map come JSON gerarchico, slide deck modificabili in PPTX, download batch, salvataggio dei dialoghi come note, condivisione programmatica).
+
+**Stato attuale (agosto 2026):** CLI installata globalmente (`uv tool`), skill installata per Claude Code, Agent Skills e OpenCode; **login completato con account Google** e flusso di elenco verificato dal vivo (19 notebook). La guida documenta in dettaglio i **workflow tipici e i casi d'uso** (§6): analisi di documenti con fonti miste, audio overview, slide deck, video, mappa mentale, report, flashcard, quiz, infografica, tabelle dati e chat verso un notebook specifico, con parametri verificati sui flag reali della CLI 0.8.0.
+
+**Nota sui limiti (memoria per agenti):** NotebookLM è un deposito tematico interrogabile con citazioni (zero token nel contesto, persistenza sul cloud), **non un "second brain"** per l'agente: il recupero passa da un modello generativo (non deterministico), la chat ha uno stato, esistono rate limit e i dati vivono nel cloud. Per la memoria vera dell'agente questo repo raccomanda **gbrain** (coding interattivo, memoria on-demand) e **llm_wiki** (KB didattica) — vedi le sezioni rispettive e la §6.16 della guida.
 
 | Documento | Scopo |
 | --- | --- |
-| [`notebooklm-py/guida-notebooklm.md`](notebooklm-py/guida-notebooklm.md) | Guida: CLI globale (uv tool), skill per agenti, autenticazione, sperimentazione |
+| [`notebooklm-py/guida-notebooklm.md`](notebooklm-py/guida-notebooklm.md) | Guida: installazione globale, autenticazione, uso con agenti, **workflow tipici e casi d'uso**, limiti |
 | [`notebooklm-py/scripts/`](notebooklm-py/scripts/) | Script di sperimentazione (ricerca deep → sintesi con citazioni) |
 
 ### gstack & agent skills — framework e skill per agenti
@@ -144,6 +148,18 @@ Suite di skill client-side (browse, scrape, QA, design review, ship, retro) a co
 | --- | --- |
 | [`ai-tools/confronto-gstack-agent-skills-gsd.md`](ai-tools/confronto-gstack-agent-skills-gsd.md) | Confronto gstack / agent-skills / GSD |
 | [`gstack/guida-gstack.md`](gstack/guida-gstack.md) | Guida a gstack (browse/scrape client-side) |
+
+### ai-tools — confronti trasversali (framework/skill e conversione documenti)
+
+Due analisi comparative che attraversano le aree del repo, con raccomandazioni per profili reali:
+
+- **Framework e skill per agenti** (`confronto-gstack-agent-skills-gsd.md`): confronto di **gstack** (installato), **agent-skills** (Addy Osmani), **GSD Core** (open-gsd), **Superpowers** (obra) e **Matt Pocock's skills**, più le **AI coding rules di Karpathy** come livello di principi da aggiungere al CLAUDE.md a prescindere dal framework; valutati su 7 criteri (didattica delle best-practice, efficacia operativa, verificabilità del risultato, enforcement, semplicità d'adozione, allineamento metodologico, costo in token) per il caso d'uso dei progetti capstone scolastici. Verdetto: tutti e cinque possono coesistere globalmente, a condizione di non attivare due "router di metodologia" contemporaneamente.
+- **Strumenti di conversione documenti** (`confronto-strumenti-conversione-documenti.md`): benchmark trasversale di **MinerU, markitdown, PaddleOCR e GLM-OCR** sugli stessi 4 documenti di prova (scansione, PDF digitale, DOCX con immagini, manoscritto italiano) su quattro dimensioni — qualità del risultato, velocità, richieste hardware, complessità del setup — con raccomandazioni per tre utenti tipo (ricercatore AI/ML, sviluppatore software, insegnante). È il punto di partenza consigliato per orientarsi tra le guide di `markitdown/` e `ocr-tools/`.
+
+| Documento | Scopo |
+| --- | --- |
+| [`ai-tools/confronto-gstack-agent-skills-gsd.md`](ai-tools/confronto-gstack-agent-skills-gsd.md) | Confronto gstack / agent-skills / GSD Core / Superpowers / Matt Pocock + regole di Karpathy, con 7 criteri e verdetto di co-installazione |
+| [`ai-tools/confronto-strumenti-conversione-documenti.md`](ai-tools/confronto-strumenti-conversione-documenti.md) | Benchmark trasversale MinerU / markitdown / PaddleOCR / GLM-OCR sui 4 documenti di prova, con raccomandazioni per 3 utenti tipo |
 
 ### book-to-skill — libri come skill interrogabili
 
@@ -218,14 +234,23 @@ Tool Microsoft (CLI + libreria Python, pipx) che converte PDF, DOCX, PPTX, XLSX,
 | [`markitdown/confronto-minerU/CONFRONTO-MINERU-vs-MARKITDOWN.md`](markitdown/confronto-minerU/CONFRONTO-MINERU-vs-MARKITDOWN.md) | Benchmark markitdown vs MinerU sui PDF didattici |
 | [`markitdown/scripts/markitdown-ocr.py`](markitdown/scripts/markitdown-ocr.py) | Wrapper OCR: batch di file con report dei risultati |
 
-### ai-io — come leggono e scrivono i documenti gli agenti AI
+### ai-io — il ponte tra LLM e mondo esterno (5 documenti orizzontali)
 
-Due documenti **orizzontali** (cornice teorica) sui due lati del ponte tra LLM e filesystem. **Input**: perché un LLM non "legge" nativamente un PDF o un `.docx`, cosa fanno davvero i tool nativi (il `Read` di Claude Code / OpenCode: testo + immagini + PDF), e quali strategie esistono per i formati binari in lettura — **parser strutturali**, **OCR engine** (Tesseract, PaddleOCR, GLM‑OCR), **VLM / LLM vision**, e **pipeline ibride** (markitdown, MinerU, docling, unstructured). **Output** (il duale): come fa un LLM, che produce solo token di testo, a generare un `.docx`, `.xlsx`, `.pptx`, `.pdf` o `.epub`; cosa può scrivere direttamente il tool `Write`, e le cinque strategie di output (scrittura diretta, librerie native, conversione da Markdown via pandoc, template + fill, Office engine LibreOffice). Entrambi i documenti includono tabelle riassuntive per formato e per strumento, l'albero di decisione dell'agente, limiti e trasparenza metodologica, glossario, riferimenti e cross‑reference alle guide operative nelle altre cartelle.
+Cinque documenti **orizzontali** (cornice teorica) che coprono i due lati del ponte tra LLM e filesystem/mondo esterno — testo, documenti, immagini, web e generazione multimediale — con tabelle riassuntive per formato e per strumento, alberi di decisione per l'agente, limiti noti e trasparenza metodologica, glossario, riferimenti e cross-reference alle guide operative nelle altre cartelle:
+
+- **Input documentale** (`come-leggono...`): perché un LLM non "legge" nativamente un PDF o un `.docx`, cosa fanno davvero i tool nativi (il `Read` di Claude Code / OpenCode: testo + immagini + PDF), e le strategie per i formati binari in lettura — **parser strutturali**, **OCR engine** (Tesseract, PaddleOCR, GLM‑OCR), **VLM / LLM vision**, **pipeline ibride** (markitdown, MinerU, docling, unstructured).
+- **Output documentale** (`come-scrivono...`, il duale): come un LLM che produce solo token di testo genera `.docx`, `.xlsx`, `.pptx`, `.pdf` o `.epub`; cosa può scrivere direttamente il `Write`, e le **cinque strategie di output** (scrittura diretta, librerie native, conversione da Markdown via pandoc, template + fill, Office engine LibreOffice).
+- **Input visivo** (`come-vedono...`): come un VLM "vede" un PNG, cosa fa davvero il `Read` con un'immagine, i limiti fisici della visione multimodale (token budget, patch) e le **strategie per portare il contenuto visivo nel contesto** — immagine diretta, screenshot, rendering di pagina (PDF/HTML/drawio → immagine), estrazione frame da video, tiling/crop/mosaico, OCR di fallback — con pre-processing (risoluzione, DPI, peso) e confronto VLM vs OCR engine.
+- **Web retrieval** (`come-recuperano...`): perché `WebFetch` e `curl` sono tool di *HTTP fetch* e non di *information retrieval*; i cinque limiti del "fai da te" lato client; la tassonomia fetch/crawl/search/retrieval; i servizi specializzati **Firecrawl, Exa, Tavily, Context7** (e altri: Brave, SerpApi, SearXNG, Jina, Bing); confronto tecnico webfetch vs curl vs servizi; integrazione **MCP**; caching e costi. È la cornice teorica dei benchmark di `wigolo/`.
+- **Output multimediale** (`come-generano...`): come un agente genera immagini e video da un prompt testuale; il confronto **transformer autoregressivi vs diffusion** (Stable Diffusion, Flux, DALL‑E, Sora, Veo); l'architettura text-to-image (CLIP/T5, VAE, U-Net vs DiT, scheduler); le tecniche di controllo (img2img, inpainting, ControlNet, IP‑Adapter); i tool cloud e locali (**Ollama + ComfyUI/Diffusers**) e come un agente invoca un modello generativo, con albero di decisione.
 
 | Documento | Scopo |
 | --- | --- |
-| [`ai-io/come-leggono-i-documenti-gli-agenti.md`](ai-io/come-leggono-i-documenti-gli-agenti.md) | Cornice teorica dell'**input**: come un agente AI legge PDF, Office e formati non testuali; tassonomia delle strategie e albero di decisione |
-| [`ai-io/come-scrivono-i-documenti-gli-agenti.md`](ai-io/come-scrivono-i-documenti-gli-agenti.md) | Cornice teorica dell'**output** (duale): come un agente AI genera Markdown, Office, PDF ed e-book; cinque strategie e albero di decisione |
+| [`ai-io/come-leggono-i-documenti-gli-agenti.md`](ai-io/come-leggono-i-documenti-gli-agenti.md) | Cornice teorica dell'**input documentale**: come un agente AI legge PDF, Office e formati non testuali; tassonomia delle strategie e albero di decisione |
+| [`ai-io/come-scrivono-i-documenti-gli-agenti.md`](ai-io/come-scrivono-i-documenti-gli-agenti.md) | Cornice teorica dell'**output documentale** (duale): come un agente AI genera Markdown, Office, PDF ed e-book; cinque strategie e albero di decisione |
+| [`ai-io/come-vedono-le-immagini-gli-agenti.md`](ai-io/come-vedono-le-immagini-gli-agenti.md) | Cornice teorica dell'**input visivo**: come un VLM "vede" le immagini, limiti della visione multimodale, strategie di pre-processing e albero di decisione |
+| [`ai-io/come-recuperano-informazioni-web-gli-agenti.md`](ai-io/come-recuperano-informazioni-web-gli-agenti.md) | Cornice teorica del **web retrieval**: fetch vs information retrieval, limiti del "fai da te", servizi specializzati, MCP, costi; cornice dei benchmark di wigolo |
+| [`ai-io/come-generano-immagini-e-video-gli-agenti.md`](ai-io/come-generano-immagini-e-video-gli-agenti.md) | Cornice teorica dell'**output multimediale**: autoregressivo vs diffusion, architettura text-to-image/video, tool cloud e locali, albero di decisione |
 
 ### ocr-tools/paddle-ocr — benchmark OCR locale (PaddleOCR vs MinerU)
 
@@ -309,8 +334,8 @@ Percorso consigliato per orientarsi:
 │   ├── drawio/                   # Skill drawio-skill + MCP + esempi
 │   └── excalimate/               # Pipeline animazione + video narrato
 ├── markitdown/                   # Guida + confronto MinerU + wrapper OCR
-├── notebooklm-py/                # Guida + sperimentazione API/skill NotebookLM
-├── ai-io/                        # Cornice teorica: come leggono i documenti gli agenti AI
+├── notebooklm-py/                # Guida (workflow e casi d'uso) + sperimentazione API/skill NotebookLM
+├── ai-io/                        # Cornice teorica: input/output documenti, input visivo, web retrieval, generazione multimediale
 ├── ocr-tools/
 │   ├── paddle-ocr/               # Benchmark PaddleOCR (OCR + PP-StructureV3 + Ollama)
 │   └── glm-ocr/                  # Benchmark GLM-OCR (modello 1,1B via Ollama)
@@ -370,6 +395,18 @@ Installazione project-local di [`book-to-skill`](https://github.com/virgiliojr94
 
 [`wigolo/`](wigolo/README.md) documenta il primo test indipendente di [wigolo](https://github.com/KnockOutEZ/wigolo) su questo setup: installazione (con il bug di `npx` su Windows per le dipendenze `onnxruntime-*`, risolto con install locale), funzionamento di **10/10 tool**, verifica della trasparenza dell'output (`evidence_score` decomponibile, `source_span`, fallimenti etichettati), costo $0 e cache persistente confermati, limite anti-bot misurato (`blocked_by_challenge` su g2.com). Il **benchmark su 5 query** contro curl+parsing, WebFetch (markitdown), Jina Reader, Firecrawl, Tavily ed Exa conferma la parità funzionale a $0, con le eccezioni dichiarate: **Exa** migliore sulla freschezza delle notizie (unico a trovare la release corrente), **Context7** migliore sulla documentazione di librerie (benchmark dedicato "coding docs", ~4× più veloce). Completa la cartella la **guida all'uso in Claude Code e OpenCode**: configurazione MCP (con shim `%USERPROFILE%` su Windows), casi d'uso e blocco di istruzioni per AGENTS.md/CLAUDE.md. La sezione 18 del documento ai-io è stata aggiornata con gli esiti del test.
 
+### 12. notebooklm-py: login, workflow e casi d'uso (agosto 2026)
+
+[`notebooklm-py/`](notebooklm-py/guida-notebooklm.md) passa da installazione a uso reale: completato il **login con account Google** (`notebooklm auth check --test` ok, elenco di 19 notebook verificato dal vivo), verificata la CLI 0.8.0 sui flag reali e aggiunta alla guida la sezione **Workflow tipici e casi d'uso** (§6): modello a notebook (dove finiscono i documenti, contesto attivo e persistenza tra sessioni), prerequisiti comuni, fonti miste, e il dettaglio parametro-per-parametro di audio overview, slide deck, video, mappa mentale, report, flashcard, quiz, infografica, tabelle dati, chat verso un notebook specifico e gestione (elenco e cancellazione di notebook, fonti e artefatti). Documentato anche il limite: NotebookLM **non è un "second brain"** per l'agente (recupero non deterministico, chat stateful, dati nel cloud) — per la memoria vera il repo rimanda a **gbrain** e **llm_wiki** (§6.16 della guida).
+
+### 13. ai-io: input visivo, web retrieval e generazione multimediale (agosto 2026)
+
+[`ai-io/`](ai-io/come-vedono-le-immagini-gli-agenti.md) si estende da 2 a **5 documenti orizzontali**. [`come-vedono-le-immagini-gli-agenti.md`](ai-io/come-vedono-le-immagini-gli-agenti.md) copre l'**input visivo**: cosa fa davvero il tool `Read` con un PNG, i limiti fisici della visione VLM (token budget, patch), le strategie per portare il contenuto visivo nel contesto (immagine diretta, screenshot, rendering di pagina, estrazione frame da video, tiling/crop/mosaico, OCR di fallback) e il pre-processing (risoluzione, DPI, peso). [`come-recuperano-informazioni-web-gli-agenti.md`](ai-io/come-recuperano-informazioni-web-gli-agenti.md) è la cornice teorica del **web retrieval**: perché webfetch e curl sono HTTP fetch e non information retrieval, i cinque limiti del "fai da te" lato client, i servizi specializzati (Firecrawl, Exa, Tavily, Context7 e altri), l'integrazione MCP e i costi — è la cornice dei benchmark di `wigolo/`. [`come-generano-immagini-e-video-gli-agenti.md`](ai-io/come-generano-immagini-e-video-gli-agenti.md) copre l'**output multimediale**: autoregressivo vs diffusion (Stable Diffusion, Flux, DALL‑E, Sora, Veo), architettura text-to-image (CLIP/T5, VAE, U‑Net vs DiT, scheduler), tecniche di controllo (img2img, inpainting, ControlNet, IP‑Adapter), tool cloud e locali (Ollama + ComfyUI/Diffusers) e come un agente invoca un modello generativo.
+
+### 14. ai-tools: confronti trasversali (agosto 2026)
+
+[`ai-tools/`](ai-tools/confronto-gstack-agent-skills-gsd.md) documenta le due analisi comparative trasversali del repo: il **confronto dei framework e skill per agenti** (gstack, agent-skills, GSD Core, Superpowers, Matt Pocock's skills + regole di Karpathy) valutato su 7 criteri per il caso d'uso dei capstone scolastici, con il verdetto di co-installazione (un solo "router di metodologia" attivo); e il **benchmark dei 4 strumenti di conversione documenti** (MinerU, markitdown, PaddleOCR, GLM-OCR) sugli stessi 4 documenti di prova su quattro dimensioni (qualità, velocità, hardware, setup), con raccomandazioni per tre utenti tipo — punto di partenza per `markitdown/` e `ocr-tools/`.
+
 </details>
 
 ## Come Leggere
@@ -382,7 +419,7 @@ Percorso consigliato:
 4. [`gbrain/guida-gbrain.md`](gbrain/guida-gbrain.md) — gbrain in produzione.
 5. [`gbrain/guida-gbrain-postgres-e-dreamcycle.md`](gbrain/guida-gbrain-postgres-e-dreamcycle.md) — backend Postgres + dream cycle.
 6. [`graphify/graphify-guida.md`](graphify/graphify-guida.md) — knowledge graph builder.
-7. [`ai-tools/`](ai-tools/) — framework e skill per agenti.
+7. [`ai-tools/`](ai-tools/) — framework e skill per agenti + benchmark degli strumenti di conversione documenti.
 8. [`book-to-skill/guida-book-to-skill.md`](book-to-skill/guida-book-to-skill.md) — convertire libri in skill per agenti.
 9. [`llm_wiki/README.md`](llm_wiki/README.md) — wiki desktop auto-costruito per la KB didattica.
 10. [`ai-diagrams/confronto_excalidraw_vs_drawio.md`](ai-diagrams/confronto_excalidraw_vs_drawio.md) — diagrammi con agenti AI (Excalidraw / draw.io / Excalimate).
@@ -391,13 +428,16 @@ Percorso consigliato:
 13. [`ocr-tools/glm-ocr/README.md`](ocr-tools/glm-ocr/README.md) — benchmark OCR locale (GLM-OCR 1,1B via Ollama, vs MinerU).
 14. [`ai-tools/confronto-strumenti-conversione-documenti.md`](ai-tools/confronto-strumenti-conversione-documenti.md) — **analisi comparativa dei 4 strumenti di conversione** (MinerU, markitdown, PaddleOCR, GLM-OCR): qualità, velocità, hardware, setup + raccomandazioni per 3 utenti tipo.
 15. [`notebooklm-py/guida-notebooklm.md`](notebooklm-py/guida-notebooklm.md) — API/skill per NotebookLM (Gemini Notebook).
-16. [`ai-io/come-leggono-i-documenti-gli-agenti.md`](ai-io/come-leggono-i-documenti-gli-agenti.md) — cornice teorica dell'**input**: come un agente legge PDF, Office e formati non testuali.
-17. [`ai-io/come-scrivono-i-documenti-gli-agenti.md`](ai-io/come-scrivono-i-documenti-gli-agenti.md) — cornice teorica dell'**output** (duale): come un agente genera Markdown, Office, PDF ed e-book.
-18. [`wigolo/README.md`](wigolo/README.md) — test e benchmark di wigolo (web intelligence local-first a $0) con guida all'uso in Claude Code/OpenCode.
+16. [`ai-io/come-leggono-i-documenti-gli-agenti.md`](ai-io/come-leggono-i-documenti-gli-agenti.md) — cornice teorica dell'**input documentale**: come un agente legge PDF, Office e formati non testuali.
+17. [`ai-io/come-scrivono-i-documenti-gli-agenti.md`](ai-io/come-scrivono-i-documenti-gli-agenti.md) — cornice teorica dell'**output documentale** (duale): come un agente genera Markdown, Office, PDF ed e-book.
+18. [`ai-io/come-vedono-le-immagini-gli-agenti.md`](ai-io/come-vedono-le-immagini-gli-agenti.md) — cornice teorica dell'**input visivo**: come un VLM vede le immagini e come portarne il contenuto nel contesto.
+19. [`ai-io/come-recuperano-informazioni-web-gli-agenti.md`](ai-io/come-recuperano-informazioni-web-gli-agenti.md) — cornice teorica del **web retrieval**: fetch vs information retrieval, servizi specializzati, MCP, costi.
+20. [`ai-io/come-generano-immagini-e-video-gli-agenti.md`](ai-io/come-generano-immagini-e-video-gli-agenti.md) — cornice teorica dell'**output multimediale**: autoregressivo vs diffusion, come l'agente invoca i modelli generativi.
+21. [`wigolo/README.md`](wigolo/README.md) — test e benchmark di wigolo (web intelligence local-first a $0) con guida all'uso in Claude Code/OpenCode.
 
 ## Limiti Noti
 
-- **gbrain, graphify, book-to-skill, llm_wiki, ai-diagrams (Excalidraw/draw.io/Excalimate), markitdown, ocr-tools/paddle-ocr, ocr-tools/glm-ocr e wigolo sono testati personalmente nel mio ambiente** — con ricette eseguite, artefatti reali (esempi, render, test) e comandi verificati su questa macchina. Gli altri tool di memoria del confronto (mem0, Graphiti, supermemory, Cognee, Letta, hindsight, claude-obsidian, TencentDB, OB1) sono invece analizzati sulla base della documentazione pubblica; le raccomandazioni si basano su feature dichiarate e benchmark pubblicati, non su test diretti. Per wigolo: benchmark su 5 query in una giornata da IP domestico — indicativo, non statistico; parità vs Tavily/Exa verificata solo sul piano `/search` free tier.
+- **gbrain, graphify, book-to-skill, llm_wiki, ai-diagrams (Excalidraw/draw.io/Excalimate), markitdown, ocr-tools/paddle-ocr, ocr-tools/glm-ocr, notebooklm-py (login, elenco e flusso chat) e wigolo sono testati personalmente nel mio ambiente** — con ricette eseguite, artefatti reali (esempi, render, test) e comandi verificati su questa macchina. Gli altri tool di memoria del confronto (mem0, Graphiti, supermemory, Cognee, Letta, hindsight, claude-obsidian, TencentDB, OB1) sono invece analizzati sulla base della documentazione pubblica; le raccomandazioni si basano su feature dichiarate e benchmark pubblicati, non su test diretti. Per wigolo: benchmark su 5 query in una giornata da IP domestico — indicativo, non statistico; parità vs Tavily/Exa verificata solo sul piano `/search` free tier.
 - **Benchmark non confrontabili direttamente** tra tool diversi (LongMemEval vs LongMemEval**S** vs BEAM vs token-reduction di TencentDB). Sono indicativi, non definitivi. La sezione 9 del confronto esplicita fonti e tipo di validazione.
 - **Setup specifico Windows 11** con Opencode Go + Zai. Per use case, OS o provider diversi le raccomandazioni potrebbero cambiare.
 - Le guide privilegiano fonti primarie ma alcuni dettagli operativi (etichette esatte di campo, path di config) sono dedotti da ispezione del codice sorgente e marcati come *"non documentati"* dove è il caso.
