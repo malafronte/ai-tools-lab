@@ -163,20 +163,36 @@ progetto), dentro `mcp`:
 
 **Nota per Windows** (documentata in [`installazione.md`](installazione.md)): il
 percorso `npx -y wigolo` può fallire nella risoluzione delle dipendenze native nel
-contesto `npx`. La configurazione robusta punta all'installazione locale:
+contesto `npx`. La configurazione robusta punta all'installazione locale, senza
+path assoluti hardcoded nella config: si crea uno **shim nel PATH** che usa la
+variabile `%USERPROFILE%` per trovare la home dell'utente. In
+`%USERPROFILE%\.local\bin\wigolo-mcp.cmd` (cartella già nel PATH di default su
+questa macchina):
+
+```cmd
+@echo off
+node "%USERPROFILE%\source\repos\ai-tools-lab\wigolo\node-test\node_modules\wigolo\dist\index.js" %*
+```
+
+Poi la config MCP non contiene alcun percorso: basta il nome dello shim.
 
 ```json
 {
   "mcpServers": {
     "wigolo": {
       "type": "stdio",
-      "command": "node",
-      "args": ["C:\\percorso\\a\\node-test\\node_modules\\wigolo\\dist\\index.js", "mcp"],
+      "command": "wigolo-mcp",
+      "args": ["mcp"],
       "env": {}
     }
   }
 }
 ```
+
+I runtime MCP (Claude Code e OpenCode) eseguono i command con spawn diretto, senza
+shell: le variabili d'ambiente (`%USERPROFILE%`, `~`) **non vengono espanse dentro
+la config** — vanno usate dentro lo shim, non nel JSON. Se il repository viene
+spostato, si aggiorna solo il percorso dentro lo shim.
 
 Dopo la configurazione, riavviare la sessione dell'agente: i tool appariranno con il
 prefisso `wigolo_*` (es. `wigolo_search`, `wigolo_fetch`, `wigolo_extract`).
