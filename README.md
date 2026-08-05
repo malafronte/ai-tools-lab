@@ -14,6 +14,7 @@ Laboratorio personale di confronto, guide operative e ricette su strumenti per a
 [![ai-diagrams](https://img.shields.io/badge/ai--diagrams-Excalidraw%20%7C%20draw.io%20%7C%20Excalimate-7C3AED)](ai-diagrams/confronto_excalidraw_vs_drawio.md)
 [![markitdown](https://img.shields.io/badge/markitdown-docs%20%E2%86%92%20Markdown-16A34A)](markitdown/guida-markitdown.md)
 [![paddle-ocr](https://img.shields.io/badge/paddle--ocr-OCR%20benchmark%20%7C%20MinerU-E11D48)](ocr-tools/paddle-ocr/README.md)
+[![glm-ocr](https://img.shields.io/badge/glm--ocr-OCR%201%2C1B%20%7C%20Ollama-DB2777)](ocr-tools/glm-ocr/README.md)
 [![ai-io](https://img.shields.io/badge/ai--io-docs%20I%2FO%20agenti-0EA5E9)](ai-io/come-leggono-i-documenti-gli-agenti.md)
 [![Platform](https://img.shields.io/badge/Windows-Claude%20Code%20%7C%20OpenCode-111827?logo=windows&logoColor=white)](#stack-di-riferimento)
 [![License](https://img.shields.io/badge/license-MIT-16A34A)](LICENSE)
@@ -196,6 +197,16 @@ Completa il quadro il [confronto Excalidraw vs draw.io](ai-diagrams/confronto_ex
 | [`ai-diagrams/drawio/README.md`](ai-diagrams/drawio/README.md) | Skill drawio-skill + MCP ufficiale, prerequisiti Windows, esempi |
 | [`ai-diagrams/excalimate/README.md`](ai-diagrams/excalimate/README.md) | Pipeline animazione + video narrato, skill, workflow passo-passo |
 
+> 🔭 **Punto di partenza — analisi comparativa dei 4 strumenti di conversione.**
+> Prima di scendere nelle guide per singolo strumento, la sintesi trasversale è in
+> [`ai-tools/confronto-strumenti-conversione-documenti.md`](ai-tools/confronto-strumenti-conversione-documenti.md):
+> confronto di **MinerU, markitdown, PaddleOCR e GLM-OCR** sugli stessi 4 documenti
+> di prova (scansione, PDF digitale, DOCX con immagini, manoscritto italiano) su
+> quattro dimensioni — qualità del risultato, velocità, richieste hardware e
+> complessità del setup — con raccomandazioni per tre utenti tipo (ricercatore
+> AI/ML, sviluppatore software, utente medio). È il punto di partenza consigliato
+> per orientarsi tra le guide OCR / conversione che seguono.
+
 ### markitdown — documenti → Markdown per LLM
 
 Tool Microsoft (CLI + libreria Python, pipx) che converte PDF, DOCX, PPTX, XLSX, EPUB, HTML, immagini e audio in **markdown pulito** per LLM e pipeline di indicizzazione. Documentato con installazione su Windows (pipx + plugin `markitdown-ocr` + **LLM vision locale via Ollama**), wrapper OCR per batch, comandi testati su 4 documenti reali (incluso un manoscritto in italiano) e il **benchmark confronto vs MinerU**.
@@ -224,6 +235,16 @@ Laboratorio su [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (v3.7, GPU
 | [`ocr-tools/paddle-ocr/README.md`](ocr-tools/paddle-ocr/README.md) | Setup (venv uv + GPU), installazione, comandi di replica del benchmark |
 | [`ocr-tools/paddle-ocr/output/batch-2026-08-04/REPORT-elaborazione.md`](ocr-tools/paddle-ocr/output/batch-2026-08-04/REPORT-elaborazione.md) | Report di elaborazione batch: tempi, qualità per documento, metodi |
 | [`ocr-tools/paddle-ocr/confronto-minerU/CONFRONTO-MINERU-vs-PADDLEOCR.md`](ocr-tools/paddle-ocr/confronto-minerU/CONFRONTO-MINERU-vs-PADDLEOCR.md) | Benchmark PaddleOCR vs MinerU sui 4 documenti condivisi |
+
+### ocr-tools/glm-ocr — benchmark OCR locale (GLM-OCR vs MinerU)
+
+Laboratorio su [GLM-OCR](https://github.com/zai-org/GLM-OCR) (zai-org, modello OCR multimodale da 1,1B parametri, 94,62 su OmniDocBench V1.5) servito da **Ollama** sugli stessi 4 documenti di markitdown/MinerU/PaddleOCR. Setup minimale (`ollama pull glm-ocr:latest`, 2,2 GB), qualità di testo eccellente sullo stampato (zero refusi sui nomi propri, zero allucinazioni sulle figure), con analisi del **loop di ripetizione** deterministico su immagini senza testo sufficiente e post-processing del manoscritto con `qwen3.6:35b` via Ollama (**con visione**).
+
+| Documento | Scopo |
+| --- | --- |
+| [`ocr-tools/glm-ocr/README.md`](ocr-tools/glm-ocr/README.md) | Setup (Ollama + venv uv), installazione, comandi di replica del benchmark |
+| [`ocr-tools/glm-ocr/output/batch-2026-08-04/REPORT-elaborazione.md`](ocr-tools/glm-ocr/output/batch-2026-08-04/REPORT-elaborazione.md) | Report di elaborazione batch: tempi, qualità per documento, analisi loop immagini |
+| [`ocr-tools/glm-ocr/confronto-minerU/CONFRONTO-MINERU-vs-GLMOCR.md`](ocr-tools/glm-ocr/confronto-minerU/CONFRONTO-MINERU-vs-GLMOCR.md) | Benchmark GLM-OCR vs MinerU sui 4 documenti condivisi |
 
 ## Stack di Riferimento
 
@@ -258,7 +279,7 @@ Percorso consigliato per orientarsi:
 │   └── gbrain-scripts/           # Script dream + docker-compose
 ├── graphify/
 │   └── graphify-guida.md         # Guida a graphify
-├── ai-tools/                    # Confronto e guide su framework/skill
+├── ai-tools/                    # Confronto framework/skill + analisi comparativa strumenti di conversione
 ├── gstack/                      # Guida a gstack (browse/scrape client-side)
 ├── book-to-skill/
 │   ├── guida-book-to-skill.md    # Guida principale book-to-skill
@@ -276,7 +297,8 @@ Percorso consigliato per orientarsi:
 ├── notebooklm-py/                # Guida + sperimentazione API/skill NotebookLM
 ├── ai-io/                        # Cornice teorica: come leggono i documenti gli agenti AI
 ├── ocr-tools/
-│   └── paddle-ocr/               # Benchmark PaddleOCR (OCR + PP-StructureV3 + Ollama)
+│   ├── paddle-ocr/               # Benchmark PaddleOCR (OCR + PP-StructureV3 + Ollama)
+│   └── glm-ocr/                  # Benchmark GLM-OCR (modello 1,1B via Ollama)
 ├── .gitignore                    # Ignora graphify-out/, secrets, settings.local
 ├── .claudeignore                 # File esclusi dalla prompt cache di Claude Code
 ├── LICENSE
@@ -346,9 +368,11 @@ Percorso consigliato:
 10. [`ai-diagrams/confronto_excalidraw_vs_drawio.md`](ai-diagrams/confronto_excalidraw_vs_drawio.md) — diagrammi con agenti AI (Excalidraw / draw.io / Excalimate).
 11. [`markitdown/guida-markitdown.md`](markitdown/guida-markitdown.md) — documenti → markdown con OCR locale.
 12. [`ocr-tools/paddle-ocr/README.md`](ocr-tools/paddle-ocr/README.md) — benchmark OCR locale (PaddleOCR + Ollama, vs MinerU).
-13. [`notebooklm-py/guida-notebooklm.md`](notebooklm-py/guida-notebooklm.md) — API/skill per NotebookLM (Gemini Notebook).
-14. [`ai-io/come-leggono-i-documenti-gli-agenti.md`](ai-io/come-leggono-i-documenti-gli-agenti.md) — cornice teorica dell'**input**: come un agente legge PDF, Office e formati non testuali.
-15. [`ai-io/come-scrivono-i-documenti-gli-agenti.md`](ai-io/come-scrivono-i-documenti-gli-agenti.md) — cornice teorica dell'**output** (duale): come un agente genera Markdown, Office, PDF ed e-book.
+13. [`ocr-tools/glm-ocr/README.md`](ocr-tools/glm-ocr/README.md) — benchmark OCR locale (GLM-OCR 1,1B via Ollama, vs MinerU).
+14. [`ai-tools/confronto-strumenti-conversione-documenti.md`](ai-tools/confronto-strumenti-conversione-documenti.md) — **analisi comparativa dei 4 strumenti di conversione** (MinerU, markitdown, PaddleOCR, GLM-OCR): qualità, velocità, hardware, setup + raccomandazioni per 3 utenti tipo.
+15. [`notebooklm-py/guida-notebooklm.md`](notebooklm-py/guida-notebooklm.md) — API/skill per NotebookLM (Gemini Notebook).
+16. [`ai-io/come-leggono-i-documenti-gli-agenti.md`](ai-io/come-leggono-i-documenti-gli-agenti.md) — cornice teorica dell'**input**: come un agente legge PDF, Office e formati non testuali.
+17. [`ai-io/come-scrivono-i-documenti-gli-agenti.md`](ai-io/come-scrivono-i-documenti-gli-agenti.md) — cornice teorica dell'**output** (duale): come un agente genera Markdown, Office, PDF ed e-book.
 
 ## Limiti Noti
 
