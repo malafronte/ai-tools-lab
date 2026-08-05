@@ -1,0 +1,126 @@
+### Create a Word document with python-docx
+
+Source: https://python-docx.readthedocs.io/en/latest/index.html
+
+Demonstrates basic document construction including headings, paragraph formatting, list styles, image insertion, and table generation.
+
+```python
+from docx import Document
+from docx.shared import Inches
+
+document = Document()
+
+document.add_heading('Document Title', 0)
+
+p = document.add_paragraph('A plain paragraph having some ')
+p.add_run('bold').bold = True
+p.add_run(' and some ')
+p.add_run('italic.').italic = True
+
+document.add_heading('Heading, level 1', level=1)
+document.add_paragraph('Intense quote', style='Intense Quote')
+
+document.add_paragraph(
+    'first item in unordered list', style='List Bullet'
+)
+document.add_paragraph(
+    'first item in ordered list', style='List Number'
+)
+
+document.add_picture('monty-truth.png', width=Inches(1.25))
+
+records = (
+    (3, '101', 'Spam'),
+    (7, '422', 'Eggs'),
+    (4, '631', 'Spam, spam, eggs, and spam')
+)
+
+table = document.add_table(rows=1, cols=3)
+hdr_cells = table.rows[0].cells
+hdr_cells[0].text = 'Qty'
+hdr_cells[1].text = 'Id'
+hdr_cells[2].text = 'Desc'
+for qty, id, desc in records:
+    row_cells = table.add_row().cells
+    row_cells[0].text = str(qty)
+    row_cells[1].text = id
+    row_cells[2].text = desc
+
+document.add_page_break()
+
+document.save('demo.docx')
+```
+
+--------------------------------
+
+### Add a table to a Document in Python
+
+Source: https://python-docx.readthedocs.io/en/latest/_modules/docx/document.html
+
+Creates a table with the specified number of rows and columns. The table can be assigned a specific style or default to the document's standard table style.
+
+```python
+[docs]    def add_table(self, rows: int, cols: int, style: str | _TableStyle | None = None):
+        """Add a table having row and column counts of `rows` and `cols` respectively.
+
+        `style` may be a table style object or a table style name. If `style` is |None|,
+        the table inherits the default table style of the document.
+        """
+        table = self._body.add_table(rows, cols, self._block_width)
+        table.style = style
+        return table
+```
+
+--------------------------------
+
+### Create a table and access cells
+
+Source: https://python-docx.readthedocs.io/en/latest/user/quickstart.html
+
+Initialize a table with specific dimensions and access cells using zero-based row and column indices.
+
+```python
+table = document.add_table(rows=2, cols=2)
+```
+
+```python
+cell = table.cell(0, 1)
+```
+
+```python
+cell.text = 'parrot, possibly dead'
+```
+
+--------------------------------
+
+### Access and modify table rows
+
+Source: https://python-docx.readthedocs.io/en/latest/user/quickstart.html
+
+Access specific rows via the .rows property and modify cell text within those rows using indexed access.
+
+```python
+row = table.rows[1]
+row.cells[0].text = 'Foo bar to you.'
+row.cells[1].text = 'And a hearty foo bar to you too sir!'
+```
+
+--------------------------------
+
+### Merge Table Cells
+
+Source: https://python-docx.readthedocs.io/en/latest/_modules/docx/table.html
+
+Creates a merged cell by spanning a rectangular region defined by two diagonal corners.
+
+```python
+[docs]    def merge(self, other_cell: _Cell):
+        """Return a merged cell created by spanning the rectangular region having this
+        cell and `other_cell` as diagonal corners.
+
+        Raises |InvalidSpanError| if the cells do not define a rectangular region.
+        """
+        tc, tc_2 = self._tc, other_cell._tc
+        merged_tc = tc.merge(tc_2)
+        return _Cell(merged_tc, self._parent)
+```

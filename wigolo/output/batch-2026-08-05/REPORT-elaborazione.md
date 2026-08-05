@@ -265,7 +265,33 @@ wigolo vince su trasparenza, cache e costo. Output: `query-Q*-search/firecrawl-s
   `curl-bing-serp.html` (captcha), `curl-ddg-serp.html` (anomaly), `curl-mojeek-serp.html`
   (challenge), `curl-marginalia-serp.html` + `curl-marginalia-parsed-titles.txt`)
 - `output/batch-2026-08-05/raw/34-firecrawl-init.txt` (installazione skill Firecrawl)
-- `confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md` (analisi dettagliata, incl. §3bis servizi pagati)
+- `confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md` (analisi dettagliata, incl. §3bis servizi pagati e §6 Context7)
+
+---
+
+## C4-bis — Benchmark dedicato "coding docs" vs Context7 (categoria diversa)
+
+Context7 (MCP `@upstash/context7-mcp` v3.2.5, API REST con chiave fornita dall'utente,
+mai persistita) non è un motore di ricerca: è un servizio di **docs live per librerie**.
+Le 5 query Q1–Q5 non sono nel suo dominio, quindi è stato eseguito un benchmark dedicato
+su 5 domande di documentazione (Flask routing, sqlite-vec, FastAPI Depends, python-docx,
+Playwright Python): wigolo (search+fetch) vs Context7 (resolve+docs).
+
+| Metrica | wigolo | Context7 |
+|---|---|---|
+| Tempo per domanda | 14,4–17,1 s | **3,6–4,1 s** |
+| Fonti ufficiali nei top | 3/5 (D1/D4 → GeeksforGeeks) | **5/5** |
+| Formato | markdown pagina intera | **chunk LLM-ready** (firma+parametri+esempi) |
+| Freschezza esplicita | no (fetch live sì) | **`lastUpdateDate`** (D1: 2026-08-01) |
+| Costo | $0 | $0 |
+
+**Verdetto**: per domande di API/libreria Context7 vince (4× più veloce, fonti ufficiali,
+output già pronto per l'LLM) — coerente con la regola "Per coding, Context7 prima di
+WebFetch" del documento teorico, ora misurata su questo setup. wigolo resta superiore per
+ricerca web generale e per l'ecosistema fetch/crawl/extract/cache. Sono **complementari**:
+in un agente, `query-docs` per le librerie + wigolo per il resto.
+Report dedicato: `context7-docs-benchmark/REPORT-context7.md`; output per domanda in
+`context7-docs-benchmark/query-D*-search/`; script `scripts/batch-context7.ps1`.
 
 ---
 

@@ -1,0 +1,60 @@
+{
+  "url": "https://www.geeksforgeeks.org/python/working-with-tables-python-docx-module/",
+  "title": "Working with Tables - Python .docx Module",
+  "markdown": "Working with Word documents manually can be time-consuming, especially when you need to generate or edit multiple files. The python-docx module makes this easier by allowing Python to create and modify.docx files programmatically.\n\nIt gives full access to document elements such as headings, paragraphs, and tables. Using this module, you can build new tables from scratch, style them, or open an existing Word file and update the tables inside it.\n\n## Installation\n\nInstall the module using pip:\n\n> pip install python-docx\n\n## Creating a New Table\n\nYou can create tables in a Word document using the python-docx module. A table is started using the below method, where you specify how many rows and columns the table should have:\n\n> doc.add\\_table(rows=None, cols=None)\n\n****Example:**** This example shows how to create a Word document, add a table, insert header cells, and fill the table with data.\n\nPython\n\n```\nimport docx\n\n# Create a new Word document\ndoc = docx.Document()\n\n# Add a title\ndoc.add_heading('GeeksForGeeks', 0)\n\n# Table data\ndata = (\n    (1, 'Geek 1'),\n    (2, 'Geek 2'),\n    (3, 'Geek 3')\n)\n\n# Create a table with 1 header row and 2 columns\ntable = doc.add_table(rows=1, cols=2)\n\n# Header row\nheader = table.rows[0].cells\nheader[0].text = 'ID'\nheader[1].text = 'Name'\n\n# Add remaining rows\nfor id, name in data:\n    row = table.add_row().cells\n    row[0].text = str(id)      # convert numbers to string\n    row[1].text = name\n\n# Save file\ndoc.save('gfg.docx')\n```\n\n****Output****\n\n![CreatingTable](https://media.geeksforgeeks.org/wp-content/uploads/20251204162634253047/CreatingTable.png)\n\nCreating New Table\n\n## Styling a Table\n\nAfter creating a table, you can apply built-in Word table styles using the style attribute. This allows you to change the appearance of borders, shading, and formatting with a single line of code.\n\n> table.style = \"Style Name\"\n\n****Example:**** This example shows only the part of the code that changes when applying a style to the already-created table.\n\nPython\n\n```\n# Apply table style\ntable.style = 'Colorful List'\n\n# Save the document\ndoc.save('gfg_styled.docx')\n```\n\n****Output****\n\n![Styledtable](https://media.geeksforgeeks.org/wp-content/uploads/20251204163428138936/Styledtable.png)\n\nStyling the Table\n\n## Editing an Existing Table\n\nYou can open any existing.docx file and modify the tables inside it. The python-docx module allows you to update cell values, add new rows, or loop through all cells in a table.\n\n### 1\\. Modify Specific Cells\n\nTo edit an existing cell, use:\n\n> table.cell(row\\_index, col\\_index).text = \"value\"\n\n****Example:**** This example shows only the part of the code where cells are modified.\n\nPython\n\n```\ndoc = docx.Document(\"gfg.docx\")\ntable = doc.tables[0]\n\n# Edit specific cells\ntable.cell(1, 0).text = \"101\"\ntable.cell(1, 1).text = \"Updated Name\"\n\ndoc.save(\"gfg_updated.docx\")\n```\n\n****Output****\n\n![modifySpecificCells](https://media.geeksforgeeks.org/wp-content/uploads/20251204164222528073/modifySpecificCells.png)\n\nModifying Specific Cells\n\n### 2\\. Add a New Row to a Table\n\nTo insert a new row into the table, use:\n\n> row = table.add\\_row().cells\n\n****Example:**** Below is only the code that handles adding the new table row.\n\nPython\n\n```\ndoc = docx.Document(\"gfg.docx\")\ntable = doc.tables[0]\n\nrow = table.add_row().cells\nrow[0].text = \"4\"\nrow[1].text = \"New Geek\"\n\ndoc.save(\"gfg_updated.docx\")\n```\n\n****Output****\n\n![addingNewRow](https://media.geeksforgeeks.org/wp-content/uploads/20251204164542066297/addingNewRow.png)\n\nAdding New row\n\n### 3\\. Loop Through All Cells in a Table\n\nYou can access every cell using nested loops like below:\n\n> for row in table.rows:  \n> for cell in row.cells:  \n> print(cell.text)\n\n****Example:**** This example shows how to print the text from each cell in the table.\n\nPython\n\n```\ndoc = docx.Document(\"gfg.docx\")\ntable = doc.tables[0]\n\nfor row in table.rows:\n    for cell in row.cells:\n        print(cell.text)\n```\n\n****Output****\n\n![LoopingthruRows](https://media.geeksforgeeks.org/wp-content/uploads/20251204164837681710/LoopingthruRows.png)\n\nLooping through all Cells\n\n## Note on Deleting Rows\n\nThe python-docx module does not support deleting a table row directly. However, you can clear the contents of a row to make it effectively empty.\n\nYou can clear a row using this syntax:\n\n> for cell in table.rows\\[row\\_index\\].cells:  \n> cell.text = \"\"\n\n****Example:**** This code clears all the cells in the 3rd row of an existing table.\n\nPython\n\n```\ndoc = docx.Document(\"gfg.docx\")\ntable = doc.tables[0]\n\nfor cell in table.rows[2].cells:  # Clears the 3rd row\n    cell.text = \"\"\n\ndoc.save(\"gfg_updated.docx\")\n```\n\n****Output****\n\n![DeletingRows](https://media.geeksforgeeks.org/wp-content/uploads/20251204165148209243/DeletingRows.png)\n\nDeleting rows in a table",
+  "metadata": {
+    "title": "Working with Tables - Python .docx Module - GeeksforGeeks",
+    "description": "Your All-in-One Learning Portal: GeeksforGeeks is a comprehensive educational platform that empowers learners across domains-spanning computer science and programming, school education, upskilling, commerce, software tools, competitive exams, and more.",
+    "date": "2021-01-01 12:20:43",
+    "keywords": [
+      "python-docx",
+      "Word document automation",
+      "create .docx files",
+      "modify Word documents",
+      "add tables in Word",
+      "table styling in Word",
+      "editing existing tables",
+      "loop through table cells",
+      "clear table row contents",
+      "install python-docx",
+      "programmatic document generation",
+      "update cell values in tables",
+      "insert new rows in tables",
+      "apply table styles in Word"
+    ],
+    "og_image": "https://media.geeksforgeeks.org/wp-content/cdn-uploads/gfg_200x200-min.png",
+    "og_type": "article",
+    "canonical_url": "https://www.geeksforgeeks.org/python/working-with-tables-python-docx-module/",
+    "author": "GeeksforGeeks",
+    "language": "en"
+  },
+  "links": [],
+  "images": [
+    "https://media.geeksforgeeks.org/wp-content/uploads/20251204162634253047/CreatingTable.png",
+    "https://media.geeksforgeeks.org/wp-content/uploads/20251204163428138936/Styledtable.png",
+    "https://media.geeksforgeeks.org/wp-content/uploads/20251204164222528073/modifySpecificCells.png",
+    "https://media.geeksforgeeks.org/wp-content/uploads/20251204164542066297/addingNewRow.png",
+    "https://media.geeksforgeeks.org/wp-content/uploads/20251204164837681710/LoopingthruRows.png",
+    "https://media.geeksforgeeks.org/wp-content/uploads/20251204165148209243/DeletingRows.png"
+  ],
+  "cached": true,
+  "cached_at": "2026-08-05 20:09:03",
+  "fetch_method": "cache",
+  "content_hash": "5226f563b41f90606279b195e0fb7a15bdd70d3f894ee9112e474da6e94a949d",
+  "http_status": 200,
+  "evidence": [
+    {
+      "title": "Working with Tables - Python .docx Module",
+      "url": "https://www.geeksforgeeks.org/python/working-with-tables-python-docx-module/",
+      "section_heading": "Editing an Existing Table",
+      "excerpt": "You can open any existing.docx file and modify the tables inside it. The python-docx module allows you to update cell values, add new rows, or loop through all cells in a table.",
+      "score": 7.409465789794922,
+      "citation_id": "837128dc61ff",
+      "source_span": {
+        "start": 2293,
+        "end": 2470
+      }
+    }
+  ],
+  "response_time_ms": 485
+}

@@ -1,0 +1,565 @@
+{
+  "results": [
+    {
+      "title": "Dependencies - FastAPI",
+      "url": "https://fastapi.tiangolo.com/tutorial/dependencies/",
+      "snippet": "FastAPI Learn Tutorial - User Guide Dependencies Dependencies FastAPI has a very powerful but intuitive Dependency Injection system. It is designed to be very simple to use, and to make it very easy for any developer to integrate other components with FastAPI. What is \"Dependency Injection\" \"Dependency Injection\" means, in programming, that there is a way for your code (in this case, your path ...",
+      "relevance_score": 0.9946834006332453,
+      "evidence_score": {
+        "final": 0.9946834006332453,
+        "components": {
+          "base_rrf": 0.11147540983606558,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.75,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.1333333333333333,
+          "cross_encoder": 0.9787336025329815
+        },
+        "explanation": "base=0.111, domain=1.00, lex=0.75, engines=1, xenc=0.98"
+      }
+    },
+    {
+      "title": "How to Implement Dependency Injection in FastAPI",
+      "url": "https://www.freecodecamp.org/news/how-to-implement-dependency-injection-in-fastapi",
+      "snippet": "Dependency injection (DI) is how FastAPI delivers these dependencies to specific parts of your application: you declare them using Depends () and FastAPI automatically executes them when the associated route receives a request. Think of it as requesting the tools your application needs.",
+      "relevance_score": 0.8807863176168204,
+      "evidence_score": {
+        "final": 0.8807863176168204,
+        "components": {
+          "base_rrf": 0.05076923076923077,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.2666666666666666,
+          "cross_encoder": 0.9992831931795658
+        },
+        "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1, xenc=1.00"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true
+    },
+    {
+      "title": "FastAPI Dependency Injection — How and Why to Use It",
+      "url": "https://thecodeforge.io/python/fastapi-dependency-injection/",
+      "snippet": "Master FastAPI's dependency injection system with Depends(). Learn how to implement reusable authentication, database session management with yield, and sub-dependency graphs.",
+      "relevance_score": 0.8709980385580891,
+      "evidence_score": {
+        "final": 0.8709980385580891,
+        "components": {
+          "base_rrf": 0.05044776119402985,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.2666666666666666,
+          "cross_encoder": 0.9643231154614056
+        },
+        "explanation": "base=0.050, domain=1.00, lex=1.00, engines=1, xenc=0.96"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true
+    },
+    {
+      "title": "Dependency Injection in FastAPI - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/dependency-injection-in-fastapi/",
+      "snippet": "In FastAPI, the Depends function is employed to manage dependency injection, serving as a common parameter for other functions. This allows for organized handling of dependencies within FastAPI, facilitating the management and injection of required components across different parts of the application.",
+      "relevance_score": 0.8650595206009155,
+      "evidence_score": {
+        "final": 0.8650595206009155,
+        "components": {
+          "base_rrf": 0.05129032258064516,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.1333333333333333,
+          "cross_encoder": 1
+        },
+        "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1, xenc=1.00"
+      }
+    },
+    {
+      "title": "FastAPI - Dependencies - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/fastapi-dependencies/",
+      "snippet": "In this article, we will explore FastAPI - Dependencies. FastAPI is a state-of-the-art, high-performance web framework for creating Python-based APIs. It is built on the principles of dependency injection and type hinting, which facilitate the creation of clean, maintainable, and scalable code. This article delves deeper into topics such as Dependency Injection, Dependency Provider, Dependency ...",
+      "relevance_score": 0.8095902057220783,
+      "evidence_score": {
+        "final": 0.8095902057220783,
+        "components": {
+          "base_rrf": 0.05,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.75,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.1333333333333333,
+          "cross_encoder": 0.8661210281879076
+        },
+        "explanation": "base=0.050, domain=1.00, lex=0.75, engines=1, xenc=0.87"
+      }
+    },
+    {
+      "title": "FastAPI Dependency Injection: The Complete Guide from Basics to ...",
+      "url": "https://hrekov.com/blog/fastapi-dependency-injection-vs-depends",
+      "snippet": "A comprehensive guide to FastAPI's Dependency Injection system. Learn the difference between DI and Depends, teardown lifecycles, class-based dependencies, singletons, path decorators, and testing with overrides.",
+      "relevance_score": 0.7291646319773131,
+      "evidence_score": {
+        "final": 0.7291646319773131,
+        "components": {
+          "base_rrf": 0.010606060606060605,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.2666666666666666,
+          "cross_encoder": 0.9166585279092523
+        },
+        "explanation": "base=0.011, domain=1.00, lex=1.00, engines=1, xenc=0.92"
+      }
+    },
+    {
+      "title": "GitHub - lexsysko/FastAPI_Depends: FastAPI Dependency Injection: 21 ...",
+      "url": "https://github.com/lexsysko/FastAPI_Depends",
+      "snippet": "FastAPI Dependency Injection: 21 Examples Using Depends () with AI Answers Why ? Once I wanted to understand how Depends works in FastAPI more thoroughly to understand what's under the hood. I started communicating with the AI. The answer was a question, and I got hooked.",
+      "relevance_score": 0.7285329968788511,
+      "evidence_score": {
+        "final": 0.7285329968788511,
+        "components": {
+          "base_rrf": 0.0109375,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.2666666666666666,
+          "cross_encoder": 0.9098089092150939
+        },
+        "explanation": "base=0.011, domain=1.00, lex=1.00, engines=1, xenc=0.91"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true
+    },
+    {
+      "title": "Dependencies - Depends () and Security () - FastAPI",
+      "url": "https://fastapi.tiangolo.com/reference/dependencies/",
+      "snippet": "FastAPI Reference Dependencies - Depends () and Security () Depends () Dependencies are handled mainly with the special function Depends () that takes a callable. Here is the reference for it and its parameters. You can import it directly from fastapi:",
+      "relevance_score": 0.7268501769959852,
+      "evidence_score": {
+        "final": 0.7268501769959852,
+        "components": {
+          "base_rrf": 0.03611111111111111,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.5,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.7668519067016711
+        },
+        "explanation": "base=0.036, domain=1.00, lex=0.50, engines=1, xenc=0.77"
+      },
+      "content_truncated": true
+    },
+    {
+      "title": "FastAPI - FastAPI",
+      "url": "https://fastapi.tiangolo.com/",
+      "snippet": "FastAPI is a modern, fast (high-performance), web framework for building APIs with Python based on standard Python type hints. The key features are: Fast: Very high performance, on par with NodeJS …",
+      "relevance_score": 0.0708341720750844,
+      "evidence_score": {
+        "final": 0.0708341720750844,
+        "components": {
+          "base_rrf": 0.03647540983606558,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.25,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.18692452890327727
+        },
+        "explanation": "base=0.036, domain=1.00, lex=0.25, engines=1, xenc=0.19"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true
+    }
+  ],
+  "query": "FastAPI dependency injection with Depends",
+  "engines_used": [
+    "bing",
+    "duckduckgo"
+  ],
+  "total_time_ms": 5001,
+  "response_time_ms": 5001,
+  "search_time_ms": 1820,
+  "fetch_time_ms": 3178,
+  "query_understanding": {
+    "intent": "general",
+    "entities": [
+      "FastAPI",
+      "Depends"
+    ],
+    "date_hint": null,
+    "language": "en",
+    "is_brand_collision_prone": false,
+    "rewrites": [],
+    "compound_terms": []
+  },
+  "queries_executed": [
+    "FastAPI dependency injection with Depends"
+  ],
+  "engine_telemetry": [
+    {
+      "name": "bing",
+      "latency_ms": 585,
+      "result_count": 10,
+      "outcome": "ok",
+      "dedup_kept": 2
+    },
+    {
+      "name": "duckduckgo",
+      "latency_ms": 1229,
+      "result_count": 10,
+      "outcome": "ok",
+      "dedup_kept": 8
+    },
+    {
+      "name": "wikipedia",
+      "latency_ms": 672,
+      "result_count": 0,
+      "outcome": "ok",
+      "dedup_kept": 0
+    },
+    {
+      "name": "marginalia",
+      "latency_ms": 763,
+      "result_count": 0,
+      "outcome": "error",
+      "dedup_kept": 0,
+      "error": "Marginalia returned 429"
+    }
+  ],
+  "engine_warnings": [
+    {
+      "engine": "marginalia",
+      "code": "http_429",
+      "message": "Marginalia returned 429"
+    }
+  ],
+  "engine_pool": {
+    "healthy": 2,
+    "total": 4,
+    "degraded": true
+  },
+  "evidence": [
+    {
+      "title": "How to Implement Dependency Injection in FastAPI",
+      "url": "https://www.freecodecamp.org/news/how-to-implement-dependency-injection-in-fastapi",
+      "section_heading": null,
+      "excerpt": "Dependency injection (DI) is how FastAPI delivers these dependencies to specific parts of your application: you declare them using Depends () and FastAPI automatically executes them when the associated route receives a request. Think of it as requesting the tools your application needs.",
+      "score": 8.703296661376953,
+      "citation_id": "6f6803f2c95c",
+      "source_span": {
+        "start": 0,
+        "end": 287
+      }
+    },
+    {
+      "title": "FastAPI Dependency Injection — How and Why to Use It",
+      "url": "https://thecodeforge.io/python/fastapi-dependency-injection/",
+      "section_heading": null,
+      "excerpt": "Master FastAPI's dependency injection system with Depends(). Learn how to implement reusable authentication, database session management with yield, and sub-dependency graphs.",
+      "score": 8.628740310668945,
+      "citation_id": "b6911df3deb3",
+      "source_span": {
+        "start": 0,
+        "end": 175
+      }
+    },
+    {
+      "title": "Dependency Injection in FastAPI - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/dependency-injection-in-fastapi/",
+      "section_heading": "Conclusion",
+      "excerpt": "In conclusion, Dependency Injection in FastAPI is a powerful mechanism that enhances code modularity and maintainability. By efficiently managing and injecting dependencies, FastAPI allows developers to create more organized, scalable, and testable applications. Understanding and leveraging Dependency Injection can significantly contribute to the development of robust and efficient web APIs.",
+      "score": 8.198446273803711,
+      "citation_id": "65f40c7a7d6e",
+      "source_span": {
+        "start": 8079,
+        "end": 8473
+      }
+    },
+    {
+      "title": "FastAPI - Dependencies - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/fastapi-dependencies/",
+      "section_heading": null,
+      "excerpt": "FastAPI's dependency injection approach stands out as one of its pivotal features. Dependencies refer to the components that a class or function requires for its operation. When a function or class is invoked, FastAPI automatically supplies the dependencies as declared in the code.",
+      "score": 8.136109352111816,
+      "citation_id": "00b6431f13e0",
+      "source_span": {
+        "start": 693,
+        "end": 975
+      }
+    },
+    {
+      "title": "Dependency Injection in FastAPI - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/dependency-injection-in-fastapi/",
+      "section_heading": "Depends Function in FastAPI",
+      "excerpt": "In FastAPI, the `Depends` function is employed to manage dependency injection, serving as a common parameter for other functions. This allows for organized handling of dependencies within FastAPI, facilitating the management and injection of required components across different parts of the application.",
+      "score": 7.544602394104004,
+      "citation_id": "6d8cdcac6aab",
+      "source_span": {
+        "start": 2471,
+        "end": 2775
+      }
+    },
+    {
+      "title": "Dependencies - FastAPI",
+      "url": "https://fastapi.tiangolo.com/tutorial/dependencies/",
+      "section_heading": "Simple usage[¶](https://fastapi.tiangolo.com/tutorial/dependencies/#simple-usage \"Permanent link\")",
+      "excerpt": "With the Dependency Injection system, you can also tell **FastAPI** that your _path operation function_ also \"depends\" on something else that should be executed before your _path operation function_, and **FastAPI** will take care of executing it and \"injecting\" the results.",
+      "score": 7.137995719909668,
+      "citation_id": "36c3b8c76ff2",
+      "source_span": {
+        "start": 10563,
+        "end": 10838
+      }
+    },
+    {
+      "title": "Dependency Injection in FastAPI - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/dependency-injection-in-fastapi/",
+      "section_heading": "What is Dependency Injection in FastAPI?",
+      "excerpt": "Dependency Injection (DI) is a technique employed in programming to enhance code reusability and facilitate the decoupling of a class from its dependencies. In the context of [FastAPI](https://www.geeksforgeeks.org/python/fastapi-introduction/), dependency injection plays a pivotal role in optimizing the flexibility, testability, and overall architecture of applications.",
+      "score": 6.972332000732422,
+      "citation_id": "0bdba71539c6",
+      "source_span": {
+        "start": 437,
+        "end": 810
+      }
+    },
+    {
+      "title": "GitHub - lexsysko/FastAPI_Depends: FastAPI Dependency Injection: 21 ...",
+      "url": "https://github.com/lexsysko/FastAPI_Depends",
+      "section_heading": null,
+      "excerpt": "FastAPI Dependency Injection: 21 Examples Using Depends () with AI Answers Why ? Once I wanted to understand how Depends works in FastAPI more thoroughly to understand what's under the hood. I started communicating with the AI. The answer was a question, and I got hooked.",
+      "score": 6.772390365600586,
+      "citation_id": "83ad72e19fef",
+      "source_span": {
+        "start": 0,
+        "end": 272
+      }
+    },
+    {
+      "title": "FastAPI Dependency Injection: The Complete Guide from Basics to ...",
+      "url": "https://hrekov.com/blog/fastapi-dependency-injection-vs-depends",
+      "section_heading": "Dependency Injection vs. Depends[​](https://hrekov.com/blog/fastapi-dependency-injection-vs-depends#dependency-injection-vs-depends \"Direct link to Dependency Injection vs. Depends\")",
+      "excerpt": "*   **Dependency Injection (DI):** The fundamental **design pattern** or **system** FastAPI uses. It is an architectural concept where components (dependencies) are \"injected\" into route functions rather than being created inside them. This achieves Inversion of Control (IoC), decoupling your business logic from environment setup.\n*   **`Depends(...)`:** The **special helper function** provided by FastAPI. It acts as a syntax marker or signal that explicitly tells the framework's DI system _whic",
+      "score": 6.240669250488281,
+      "citation_id": "eb3ec448ef08",
+      "source_span": {
+        "start": 806,
+        "end": 1306
+      }
+    },
+    {
+      "title": "FastAPI - Dependencies - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/fastapi-dependencies/",
+      "section_heading": null,
+      "excerpt": "In this article, we will explore FastAPI - Dependencies. FastAPI is a state-of-the-art, high-performance web framework for creating [Python](https://www.geeksforgeeks.org/python/python-programming-language-tutorial/) -based APIs. It is built on the principles of dependency injection and type hinting, which facilitate the creation of clean, maintainable, and scalable code. This article delves deeper into topics such as Dependency Injection, Dependency Provider, Dependency Scope, and the use of de",
+      "score": 5.872859954833984,
+      "citation_id": "64ad92b5b68a",
+      "source_span": {
+        "start": 0,
+        "end": 500
+      }
+    },
+    {
+      "title": "FastAPI Dependency Injection: The Complete Guide from Basics to ...",
+      "url": "https://hrekov.com/blog/fastapi-dependency-injection-vs-depends",
+      "section_heading": null,
+      "excerpt": "Whether you are a beginner looking to understand the `Depends` syntax or an expert building complex authorization layers and mockable tests, this guide covers everything you need to master FastAPI's dependency injection system.",
+      "score": 5.832640171051025,
+      "citation_id": "6853e39b5c07",
+      "source_span": {
+        "start": 243,
+        "end": 470
+      }
+    },
+    {
+      "title": "Dependency Injection in FastAPI - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/dependency-injection-in-fastapi/",
+      "section_heading": "Advantages of Dependency Injection",
+      "excerpt": "1.  ****Testability:****\n    *   Dependency injection simplifies the testing process by enabling the substitution of real implementations with mock or fake objects. This capability ensures that unit tests focus solely on the component being examined, without involving its dependencies. Consequently, tests become more reliable and maintainable.\n2.  ****Reusability:****\n    *   FastAPI empowers users to reuse components seamlessly across different sections of an application or even in entirely dis",
+      "score": 5.7978997230529785,
+      "citation_id": "13387a94093e",
+      "source_span": {
+        "start": 915,
+        "end": 1415
+      }
+    },
+    {
+      "title": "FastAPI - Dependencies - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/fastapi-dependencies/",
+      "section_heading": "Dependency Injection",
+      "excerpt": "****Dependency Injection:**** Dependency Injection is a design pattern that allows code to be isolated from its dependencies. This means that code doesn't need to know how to create or manage its dependencies; it just needs to know how to use them. DI is achieved by injecting dependencies into the code at runtime. While this can be done manually, using a DI framework like FastAPI greatly simplifies the process.",
+      "score": 5.697556495666504,
+      "citation_id": "65c0eaf5bc23",
+      "source_span": {
+        "start": 1002,
+        "end": 1416
+      }
+    },
+    {
+      "title": "FastAPI Dependency Injection: The Complete Guide from Basics to ...",
+      "url": "https://hrekov.com/blog/fastapi-dependency-injection-vs-depends",
+      "section_heading": null,
+      "excerpt": "Dependency Injection (DI) is one of the core architectural design choices that makes FastAPI so powerful. It handles cross-cutting concerns-such as database connections, security, authentication, and request parsing-with minimal boilerplate.",
+      "score": 4.960546493530273,
+      "citation_id": "6f61e2f66f1f",
+      "source_span": {
+        "start": 0,
+        "end": 241
+      }
+    },
+    {
+      "title": "Dependency Injection in FastAPI - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/dependency-injection-in-fastapi/",
+      "section_heading": null,
+      "excerpt": "This article explores Dependency Injection (DI) in FastAPI, a modern [Python](https://www.geeksforgeeks.org/python/python-programming-language-tutorial/) web framework for building APIs. FastAPI's versatility is evident when there's a need to reuse code or override specific sections. Dependency injection in FastAPI facilitates these tasks seamlessly, and we'll delve into its intricacies.",
+      "score": 4.594849586486816,
+      "citation_id": "b1cc72680af1",
+      "source_span": {
+        "start": 0,
+        "end": 390
+      }
+    },
+    {
+      "title": "FastAPI - Dependencies - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/fastapi-dependencies/",
+      "section_heading": "Product of Two Numbers",
+      "excerpt": "1.  ****FastAPI Application Setup:**** The code begins by importing the `Depends` and **`**FastAPI**`** classes from the ****FastAPI**** framework and creating an instance of the **`**FastAPI**`** class, named `app`. This `app` instance serves as the foundation for building a web application using FastAPI. It will handle incoming HTTP requests and route them to the appropriate functions for processing.\n2.  ****Dependency Injection for Calculating the Product:**** The code defines a Python functi",
+      "score": 4.560901165008545,
+      "citation_id": "8517620c9618",
+      "source_span": {
+        "start": 7613,
+        "end": 8113
+      }
+    },
+    {
+      "title": "Dependencies - FastAPI",
+      "url": "https://fastapi.tiangolo.com/tutorial/dependencies/",
+      "section_heading": "What is \"Dependency Injection\"[¶](https://fastapi.tiangolo.com/tutorial/dependencies/#what-is-dependency-injection \"Permanent link\")",
+      "excerpt": "And then, that system (in this case **FastAPI**) will take care of doing whatever is needed to provide your code with those needed dependencies (\"inject\" the dependencies).",
+      "score": 4.482773303985596,
+      "citation_id": "5a8d3df6141b",
+      "source_span": {
+        "start": 653,
+        "end": 825
+      }
+    },
+    {
+      "title": "Dependency Injection in FastAPI - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/dependency-injection-in-fastapi/",
+      "section_heading": "Overriding Dependencies in FastAPI for Testing",
+      "excerpt": "In FastAPI, overriding dependencies for testing involves substituting or modifying dependencies to simulate different scenarios during testing. This allows for controlled testing environments, ensuring that specific dependencies can be manipulated for accurate and comprehensive testing of FastAPI applications.",
+      "score": 3.9415783882141113,
+      "citation_id": "d1ef264a2480",
+      "source_span": {
+        "start": 6255,
+        "end": 6566
+      }
+    },
+    {
+      "title": "FastAPI - Dependencies - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/fastapi-dependencies/",
+      "section_heading": "Built-in dependencies in FastAPI",
+      "excerpt": "FastAPI provides a set of built-in dependencies that are readily available for use. These built-in dependencies cover common scenarios such as handling HTTP requests, security, and data validation. They simplify the process of incorporating essential functionality into your API routes. Examples of built-in dependencies include `Request`, `Query`, and `Path`, which allow you to extract information from incoming HTTP requests.",
+      "score": 3.4179837703704834,
+      "citation_id": "7e04a1054661",
+      "source_span": {
+        "start": 4377,
+        "end": 4805
+      }
+    },
+    {
+      "title": "Dependency Injection in FastAPI - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/dependency-injection-in-fastapi/",
+      "section_heading": "Methods of Dependency Injection in FastAPI",
+      "excerpt": "*   Using the Depends Function in FastAPI\n*   Handling Sub-Dependencies in FastAPI\n*   Overriding Dependencies in FastAPI for Testing",
+      "score": 3.3464677333831787,
+      "citation_id": "2f35fa806817",
+      "source_span": {
+        "start": 2303,
+        "end": 2436
+      }
+    }
+  ],
+  "citations": [
+    {
+      "index": 1,
+      "url": "https://fastapi.tiangolo.com/tutorial/dependencies/",
+      "title": "Dependencies - FastAPI",
+      "snippet": "FastAPI Learn Tutorial - User Guide Dependencies Dependencies FastAPI has a very powerful but intuitive Dependency Injection system. It is designed to be very simple to use, and to make it very easy for any developer to integrate other components with FastAPI. What is \"Dependency Injection\" \"Dependency Injection\" means, in programming, that there is a way for your code (in this case, your path ...",
+      "citation_id": "36c3b8c76ff2"
+    },
+    {
+      "index": 2,
+      "url": "https://www.freecodecamp.org/news/how-to-implement-dependency-injection-in-fastapi",
+      "title": "How to Implement Dependency Injection in FastAPI",
+      "snippet": "Dependency injection (DI) is how FastAPI delivers these dependencies to specific parts of your application: you declare them using Depends () and FastAPI automatically executes them when the associated route receives a request. Think of it as requesting the tools your application needs.",
+      "citation_id": "6f6803f2c95c"
+    },
+    {
+      "index": 3,
+      "url": "https://thecodeforge.io/python/fastapi-dependency-injection/",
+      "title": "FastAPI Dependency Injection — How and Why to Use It",
+      "snippet": "Master FastAPI's dependency injection system with Depends(). Learn how to implement reusable authentication, database session management with yield, and sub-dependency graphs.",
+      "citation_id": "b6911df3deb3"
+    },
+    {
+      "index": 4,
+      "url": "https://www.geeksforgeeks.org/python/dependency-injection-in-fastapi/",
+      "title": "Dependency Injection in FastAPI - GeeksforGeeks",
+      "snippet": "In FastAPI, the Depends function is employed to manage dependency injection, serving as a common parameter for other functions. This allows for organized handling of dependencies within FastAPI, facilitating the management and injection of required components across different parts of the application.",
+      "citation_id": "65f40c7a7d6e"
+    },
+    {
+      "index": 5,
+      "url": "https://www.geeksforgeeks.org/python/fastapi-dependencies/",
+      "title": "FastAPI - Dependencies - GeeksforGeeks",
+      "snippet": "In this article, we will explore FastAPI - Dependencies. FastAPI is a state-of-the-art, high-performance web framework for creating Python-based APIs. It is built on the principles of dependency injection and type hinting, which facilitate the creation of clean, maintainable, and scalable code. This article delves deeper into topics such as Dependency Injection, Dependency Provider, Dependency ...",
+      "citation_id": "00b6431f13e0"
+    },
+    {
+      "index": 6,
+      "url": "https://hrekov.com/blog/fastapi-dependency-injection-vs-depends",
+      "title": "FastAPI Dependency Injection: The Complete Guide from Basics to ...",
+      "snippet": "A comprehensive guide to FastAPI's Dependency Injection system. Learn the difference between DI and Depends, teardown lifecycles, class-based dependencies, singletons, path decorators, and testing with overrides.",
+      "citation_id": "eb3ec448ef08"
+    },
+    {
+      "index": 7,
+      "url": "https://github.com/lexsysko/FastAPI_Depends",
+      "title": "GitHub - lexsysko/FastAPI_Depends: FastAPI Dependency Injection: 21 ...",
+      "snippet": "FastAPI Dependency Injection: 21 Examples Using Depends () with AI Answers Why ? Once I wanted to understand how Depends works in FastAPI more thoroughly to understand what's under the hood. I started communicating with the AI. The answer was a question, and I got hooked.",
+      "citation_id": "83ad72e19fef"
+    },
+    {
+      "index": 8,
+      "url": "https://fastapi.tiangolo.com/reference/dependencies/",
+      "title": "Dependencies - Depends () and Security () - FastAPI",
+      "snippet": "FastAPI Reference Dependencies - Depends () and Security () Depends () Dependencies are handled mainly with the special function Depends () that takes a callable. Here is the reference for it and its parameters. You can import it directly from fastapi:"
+    },
+    {
+      "index": 9,
+      "url": "https://fastapi.tiangolo.com/",
+      "title": "FastAPI - FastAPI",
+      "snippet": "FastAPI is a modern, fast (high-performance), web framework for building APIs with Python based on standard Python type hints. The key features are: Fast: Very high performance, on par with NodeJS …"
+    }
+  ]
+}

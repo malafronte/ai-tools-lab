@@ -1,0 +1,135 @@
+### Generate test assertions with Playwright
+
+Source: https://github.com/microsoft/playwright/blob/main/docs/src/release-notes-python.md
+
+Example of a test script utilizing locator assertions for visibility, value, and text content.
+
+```python
+from playwright.sync_api import Page, expect
+
+def test_example(page: Page) -> None:
+    page.goto("https://playwright.dev/")
+    page.get_by_role("link", name="Get started").click()
+    expect(page.get_by_label("Breadcrumbs").get_by_role("list")).to_contain_text("Installation")
+    expect(page.get_by_label("Search")).to_be_visible()
+    page.get_by_label("Search").click()
+    page.get_by_placeholder("Search docs").fill("locator")
+    expect(page.get_by_placeholder("Search docs")).to_have_value("locator");
+```
+
+--------------------------------
+
+### Locate and Click Element in Python (Two Steps)
+
+Source: https://github.com/microsoft/playwright/blob/main/docs/src/writing-tests-python.md
+
+Demonstrates creating a locator for an element using its role and name, then performing a click action. Playwright ensures the element is actionable before clicking.
+
+```python
+# Create a locator.
+get_started = page.get_by_role("link", name="Get started")
+
+# Click it.
+get_started.click()
+```
+
+--------------------------------
+
+### Asserting Element Text with toHaveText
+
+Source: https://github.com/microsoft/playwright/blob/main/docs/src/api/class-playwrightassertions.md
+
+Use `expect` with a locator to assert that an element eventually contains specific text. Playwright retries the assertion until the condition is met or a timeout occurs.
+
+```javascript
+import { test, expect } from '@playwright/test';
+
+test('status becomes submitted', async ({ page }) => {
+  // ...
+  await page.locator('#submit-button').click();
+  await expect(page.locator('.status')).toHaveText('Submitted');
+});
+```
+
+```python
+from playwright.async_api import Page, expect
+
+async def test_status_becomes_submitted(page: Page) -> None:
+    # ..
+    await page.locator("#submit-button").click()
+    await expect(page.locator(".status")).to_have_text("Submitted")
+```
+
+```python
+from playwright.sync_api import Page, expect
+
+def test_status_becomes_submitted(page: Page) -> None:
+    # ..
+    page.locator("#submit-button").click()
+    expect(page.locator(".status")).to_have_text("Submitted")
+```
+
+```java
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
+public class TestExample {
+  // ...
+  @Test
+  void statusBecomesSubmitted() {
+    // ...
+    page.locator("#submit-button").click();
+    assertThat(page.locator(".status")).hasText("Submitted");
+  }
+}
+```
+
+```csharp
+using Microsoft.Playwright;
+using Microsoft.Playwright.MSTest;
+
+namespace PlaywrightTests;
+
+[TestClass]
+public class ExampleTests : PageTest
+{
+    [TestMethod]
+    public async Task StatusBecomesSubmitted()
+    {
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Submit" }).ClickAsync();
+        await Expect(Page.Locator(".status")).ToHaveTextAsync("Submitted");
+    }
+}
+```
+
+--------------------------------
+
+### Basic Playwright WebView2 Test in Python
+
+Source: https://github.com/microsoft/playwright/blob/main/docs/src/webview2.md
+
+This Python snippet shows a simple Playwright test for WebView2, demonstrating navigation to a URL and asserting the visibility of an element.
+
+```python
+from playwright.sync_api import Page, expect
+
+
+def test_webview2(page: Page):
+    page.goto("https://playwright.dev")
+    get_started = page.get_by_text("Get Started")
+    expect(get_started).to_be_visible()
+```
+
+--------------------------------
+
+### Assert Page Title with Regular Expression in Python
+
+Source: https://github.com/microsoft/playwright/blob/main/docs/src/writing-tests-python.md
+
+Uses Playwright's expect assertion to wait until the page's title matches a given regular expression, making tests resilient to timing issues.
+
+```python
+import re
+from playwright.sync_api import expect
+
+expect(page).to_have_title(re.compile("Playwright"))
+```

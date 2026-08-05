@@ -31,7 +31,7 @@ e costo $0/query. Concorrente dichiarato di Firecrawl + Tavily + Exa combinati.
 |---|---|
 | [`installazione.md`](installazione.md) | Log di installazione commentati (init → warmup → doctor), workaround npx, ingombro disco |
 | [`output/batch-2026-08-05/REPORT-elaborazione.md`](output/batch-2026-08-05/REPORT-elaborazione.md) | Report completo C1–C7: test, risultati, evidenze, sorprese, conclusione |
-| [`confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md`](confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md) | A/B su 5 query: wigolo vs curl+parsing vs WebFetch-equivalente (markitdown) vs Jina Reader **vs Firecrawl, Tavily ed Exa** (sessioni aggiuntive) |
+| [`confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md`](confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md) | A/B su 5 query: wigolo vs curl+parsing vs WebFetch-equivalente (markitdown) vs Jina Reader **vs Firecrawl, Tavily ed Exa** (+ §6 benchmark dedicato vs Context7) |
 | `output/batch-2026-08-05/query-Q*-search/` | Output di ogni tool per le 5 query di confronto |
 | `output/batch-2026-08-05/raw/` | Log grezzi (init, warmup, doctor, 10 tool, research/agent, C7) |
 | `scripts/batch-tools.ps1` | Script riproducibile del batch dei 10 tool |
@@ -64,6 +64,8 @@ testa a testa con Firecrawl, Tavily ed Exa (sessioni aggiuntive) confermano la p
 funzionale su search: i servizi cloud vincono su velocità (Tavily 1,1–1,6 s), scraping/anti-bot
 (Firecrawl) e **freshness (Exa, unico a trovare la point release corrente)**; wigolo vince
 su trasparenza, cache persistente e costo $0. Per query notizia: usare Exa, non wigolo.
+Per domande di **docs di librerie**: usare **Context7** (benchmark dedicato: 4× più veloce,
+fonti ufficiali, output LLM-ready) — wigolo resta per il web generale.
 
 ## Stato rispetto al documento teorico
 

@@ -1,0 +1,88 @@
+### Registering basic routes and variable parts in Flask
+
+Source: https://github.com/pallets/flask/blob/main/docs/api.md
+
+Use the @app.route decorator to map URLs to view functions. Variable parts are passed as keyword arguments and can include converters like int.
+
+```python
+@app.route('/')
+def index():
+    pass
+
+@app.route('/<username>')
+def show_user(username):
+    pass
+
+@app.route('/post/<int:post_id>')
+def show_post(post_id):
+    pass
+```
+
+--------------------------------
+
+### Define Flask Routes with Variable Rules and Converters
+
+Source: https://github.com/pallets/flask/blob/main/docs/quickstart.md
+
+This snippet demonstrates how to define routes with variable parts in Flask, including using type converters like `int` and `path` to specify argument types for dynamic URL segments.
+
+```python
+from markupsafe import escape
+
+@app.route('/user/<username>')
+def show_user_profile(username):
+    # show the user profile for that user
+    return f'User {escape(username)}'
+
+@app.route('/post/<int:post_id>')
+def show_post(post_id):
+    # show the post with the given id, the id is an integer
+    return f'Post {post_id}'
+
+@app.route('/path/<path:subpath>')
+def show_subpath(subpath):
+    # show the subpath after /path/
+    return f'Subpath {escape(subpath)}'
+```
+
+--------------------------------
+
+### Standard Decorator-Based Routing
+
+Source: https://github.com/pallets/flask/blob/main/docs/patterns/lazyloading.md
+
+The default Flask routing approach where decorators are used directly on view functions.
+
+```python
+from flask import Flask
+app = Flask(__name__)
+
+@app.route('/')
+def index():
+    pass
+
+@app.route('/user/<username>')
+def user(username):
+    pass
+```
+
+--------------------------------
+
+### Defining routes with default values in Flask
+
+Source: https://github.com/pallets/flask/blob/main/docs/api.md
+
+Provide default values for route variables using the defaults parameter. This allows multiple rules to point to the same view function.
+
+```python
+@app.route('/users/', defaults={'page': 1})
+@app.route('/users/page/<int:page>')
+def show_users(page):
+    pass
+```
+
+### URL Route Registrations
+
+Source: https://github.com/pallets/flask/blob/main/docs/api.md
+
+Variable parts in a URL route are specified using angular brackets, such as `<username>`. By default, these parts accept any string that does not contain a slash. These variables are automatically passed to the associated view function as keyword arguments.

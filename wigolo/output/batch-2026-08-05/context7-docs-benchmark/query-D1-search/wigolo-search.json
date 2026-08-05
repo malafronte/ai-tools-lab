@@ -1,0 +1,570 @@
+{
+  "results": [
+    {
+      "title": "Flask App Routing - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/flask-app-routing/",
+      "snippet": "Flask App Routing is the process of mapping URLs to specific functions in a web application. When a user enters a URL in the browser, Flask checks the defined routes and executes the corresponding function to generate a response. This is done using the @app.route () decorator, which binds a URL path to a function.",
+      "relevance_score": 0.8900447720907247,
+      "evidence_score": {
+        "final": 0.8900447720907247,
+        "components": {
+          "base_rrf": 0.02129032258064516,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.6,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.9632010946621765
+        },
+        "explanation": "base=0.021, domain=1.00, lex=0.60, engines=1, xenc=0.96"
+      }
+    },
+    {
+      "title": "Python Flask App Routing",
+      "url": "https://pythongeeks.org/python-flask-app-routing/",
+      "snippet": "Learn about Flask app routing, defining routes, capturing URL parameters, generating URLs, handling errors, and implementing middleware.",
+      "relevance_score": 0.8460736463321508,
+      "evidence_score": {
+        "final": 0.8460736463321508,
+        "components": {
+          "base_rrf": 0.02111111111111111,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.6,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.7992228511822042
+        },
+        "explanation": "base=0.021, domain=1.00, lex=0.60, engines=1, xenc=0.80"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true
+    },
+    {
+      "title": "Flask Routing Explained - URLs, Decorators & Dynamic Routes (2026)",
+      "url": "https://pccodelitehub.wordpress.com/2026/01/23/flask-routing-explained-urls-decorators-dynamic-routes-2026/",
+      "snippet": "What Is Routing in Flask? In Flask, routing means: Connecting a URL (web address) to a Python function. When a user opens a URL in the browser, Flask: Receives the request Matches the URL with a route Executes the related function Returns a response Example: URL: / Function: home () Response: Webpage or text",
+      "relevance_score": 0.7596611939432616,
+      "freshness_signal": {
+        "published_date": "2026-01-23",
+        "inferred": true,
+        "confidence": "inferred-url"
+      },
+      "evidence_score": {
+        "final": 0.7596611939432616,
+        "components": {
+          "base_rrf": 0.010606060606060605,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.8,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.08,
+          "cross_encoder": 1
+        },
+        "explanation": "base=0.011, domain=1.00, lex=0.80, engines=1, xenc=1.00"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true
+    },
+    {
+      "title": "Flask URL Routing Basics | Routes & Decorators | blimto",
+      "url": "https://blimto.com/learn/flask/flask-url-routing-basics",
+      "snippet": "Learn Flask URL routing basics. Map URLs to functions with decorators, create static and dynamic routes, and use URL converters for type validation.",
+      "relevance_score": 0.7380479278023417,
+      "evidence_score": {
+        "final": 0.7380479278023417,
+        "components": {
+          "base_rrf": 0.0109375,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.8,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.9521917112093672
+        },
+        "explanation": "base=0.011, domain=1.00, lex=0.80, engines=1, xenc=0.95"
+      }
+    },
+    {
+      "title": "Welcome to Flask — Flask Documentation (3.1.x)",
+      "url": "https://flask.palletsprojects.com/",
+      "snippet": "¶ Welcome to Flask’s documentation. Flask is a lightweight WSGI web application framework. It is designed to make getting started …",
+      "relevance_score": 0.30182379044944674,
+      "evidence_score": {
+        "final": 0.30182379044944674,
+        "components": {
+          "base_rrf": 0.03647540983606558,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.2,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.20729516179778704
+        },
+        "explanation": "base=0.036, domain=1.00, lex=0.20, engines=1, xenc=0.21"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true
+    },
+    {
+      "title": "Installation — Flask Documentation (3.1.x)",
+      "url": "https://flask.palletsprojects.com/en/stable/installation/",
+      "snippet": "Installation ¶ Python Version ¶ We recommend using the latest version of Python. Flask supports Python 3.9 and newer. …",
+      "relevance_score": 0.24546195844855692,
+      "evidence_score": {
+        "final": 0.24546195844855692,
+        "components": {
+          "base_rrf": 0.03611111111111111,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.2,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0
+        },
+        "explanation": "base=0.036, domain=1.00, lex=0.20, engines=1, xenc=0.00"
+      }
+    },
+    {
+      "title": "Flask · PyPI",
+      "url": "https://pypi.org/project/Flask/",
+      "snippet": "Feb 18, 2026 · Flask Flask is a lightweight WSGI web application framework. It is designed to make getting started quick and easy, …",
+      "relevance_score": 0.1142076243166791,
+      "published_date": "2026-02-17T23:00:00.000Z",
+      "freshness_signal": {
+        "published_date": "2026-02-17T23:00:00.000Z",
+        "inferred": false,
+        "confidence": "extracted"
+      },
+      "evidence_score": {
+        "final": 0.1142076243166791,
+        "components": {
+          "base_rrf": 0.02129032258064516,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.2,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.2134684123294004
+        },
+        "explanation": "base=0.021, domain=1.00, lex=0.20, engines=1, xenc=0.21"
+      }
+    },
+    {
+      "title": "Flask Tutorial - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/flask-tutorial/",
+      "snippet": "Jun 30, 2026 · Flask is a lightweight web framework used to build web applications and APIs. It follows a minimal design and …",
+      "relevance_score": 0.10473426431084842,
+      "published_date": "2026-06-29T22:00:00.000Z",
+      "freshness_signal": {
+        "published_date": "2026-06-29T22:00:00.000Z",
+        "inferred": false,
+        "confidence": "extracted"
+      },
+      "evidence_score": {
+        "final": 0.10473426431084842,
+        "components": {
+          "base_rrf": 0.020937499999999998,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.2,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.19315530867925848
+        },
+        "explanation": "base=0.021, domain=1.00, lex=0.20, engines=1, xenc=0.19"
+      }
+    },
+    {
+      "title": "Welcome to Flask — Flask Documentation (2.3.x)",
+      "url": "https://flaskx.readthedocs.io/en/latest/",
+      "snippet": "¶ Welcome to Flask’s documentation. Get started with Installation and then get an overview with the Quickstart. There is also a more …",
+      "relevance_score": 0.0906758135503844,
+      "evidence_score": {
+        "final": 0.0906758135503844,
+        "components": {
+          "base_rrf": 0.020294117647058824,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.2,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.1689797660826142
+        },
+        "explanation": "base=0.020, domain=1.00, lex=0.20, engines=1, xenc=0.17"
+      },
+      "content_truncated": true
+    },
+    {
+      "title": "Flask (web framework) - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Flask_(web_framework)",
+      "snippet": "Flask is a micro web framework written in Python. It is classified as a microframework because it does not require particular tools or …",
+      "relevance_score": 0.09049056223116748,
+      "evidence_score": {
+        "final": 0.09049056223116748,
+        "components": {
+          "base_rrf": 0.020606060606060607,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.2,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.15269536180200757
+        },
+        "explanation": "base=0.021, domain=1.00, lex=0.20, engines=1, xenc=0.15"
+      },
+      "content_truncated": true
+    }
+  ],
+  "query": "Flask routing with URL decorators and URL variables",
+  "engines_used": [
+    "bing",
+    "duckduckgo"
+  ],
+  "total_time_ms": 5801,
+  "response_time_ms": 5801,
+  "search_time_ms": 2007,
+  "fetch_time_ms": 3790,
+  "query_understanding": {
+    "intent": "general",
+    "entities": [
+      "Flask",
+      "URL"
+    ],
+    "date_hint": null,
+    "language": "en",
+    "is_brand_collision_prone": false,
+    "rewrites": [],
+    "compound_terms": []
+  },
+  "queries_executed": [
+    "Flask routing with URL decorators and URL variables"
+  ],
+  "engine_telemetry": [
+    {
+      "name": "bing",
+      "latency_ms": 542,
+      "result_count": 10,
+      "outcome": "ok",
+      "dedup_kept": 6
+    },
+    {
+      "name": "duckduckgo",
+      "latency_ms": 1247,
+      "result_count": 10,
+      "outcome": "ok",
+      "dedup_kept": 4
+    },
+    {
+      "name": "wikipedia",
+      "latency_ms": 605,
+      "result_count": 0,
+      "outcome": "ok",
+      "dedup_kept": 0
+    },
+    {
+      "name": "marginalia",
+      "latency_ms": 810,
+      "result_count": 0,
+      "outcome": "error",
+      "dedup_kept": 0,
+      "error": "Marginalia returned 429"
+    }
+  ],
+  "engine_warnings": [
+    {
+      "engine": "marginalia",
+      "code": "http_429",
+      "message": "Marginalia returned 429"
+    }
+  ],
+  "engine_pool": {
+    "healthy": 2,
+    "total": 4,
+    "degraded": true
+  },
+  "evidence": [
+    {
+      "title": "Flask App Routing - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/flask-app-routing/",
+      "section_heading": null,
+      "excerpt": "Flask App Routing is the process of mapping URLs to specific functions in a web application. When a user enters a URL in the browser, Flask checks the defined routes and executes the corresponding function to generate a response. This is done using the @app.route() decorator, which binds a URL path to a function.",
+      "score": 6.611057281494141,
+      "citation_id": "11c227b78cd7",
+      "source_span": {
+        "start": 0,
+        "end": 314
+      }
+    },
+    {
+      "title": "Flask Routing Explained - URLs, Decorators & Dynamic Routes (2026)",
+      "url": "https://pccodelitehub.wordpress.com/2026/01/23/flask-routing-explained-urls-decorators-dynamic-routes-2026/",
+      "section_heading": null,
+      "excerpt": "What Is Routing in Flask? In Flask, routing means: Connecting a URL (web address) to a Python function. When a user opens a URL in the browser, Flask: Receives the request Matches the URL with a route Executes the related function Returns a response Example: URL: / Function: home () Response: Webpage or text",
+      "score": 4.787249565124512,
+      "citation_id": "6f23237423b7",
+      "source_span": {
+        "start": 0,
+        "end": 309
+      }
+    },
+    {
+      "title": "Python Flask App Routing",
+      "url": "https://pythongeeks.org/python-flask-app-routing/",
+      "section_heading": null,
+      "excerpt": "Learn about Flask app routing, defining routes, capturing URL parameters, generating URLs, handling errors, and implementing middleware.",
+      "score": 3.8487133979797363,
+      "citation_id": "4070811a0d0b",
+      "source_span": {
+        "start": 0,
+        "end": 136
+      }
+    },
+    {
+      "title": "Flask URL Routing Basics | Routes & Decorators | blimto",
+      "url": "https://blimto.com/learn/flask/flask-url-routing-basics",
+      "section_heading": "You Did It! 🎉",
+      "excerpt": "1.  ✅ **Routes map URLs to functions** - like addresses to mailboxes\n2.  ✅ **Decorators label functions** - `@app.route()` sticks the address on\n3.  ✅ **Static routes are fixed** - always the same URL\n4.  ✅ **Dynamic routes capture variables** - `<name>` grabs values\n5.  ✅ **Converters validate types** - `int:`, `float:`, `path:`",
+      "score": 1.345302939414978,
+      "citation_id": "be4ebf42af04",
+      "source_span": {
+        "start": 8256,
+        "end": 8587
+      }
+    },
+    {
+      "title": "Flask Tutorial - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/flask-tutorial/",
+      "section_heading": null,
+      "excerpt": "Flask is a lightweight web framework used to build web applications and APIs. It follows a minimal design and provides core features like routing, request handling and template rendering while allowing developers to add extensions as needed. It is widely used for building small to medium web applications due to its simplicity and flexibility.",
+      "score": 1.044885516166687,
+      "citation_id": "8f09f2cab6f1",
+      "source_span": {
+        "start": 0,
+        "end": 344
+      }
+    },
+    {
+      "title": "Flask URL Routing Basics | Routes & Decorators | blimto",
+      "url": "https://blimto.com/learn/flask/flask-url-routing-basics",
+      "section_heading": "The Big Picture: What is URL Routing?",
+      "excerpt": "Imagine your website is a **giant post office**. Every day, thousands of letters (requests) arrive. Each letter has an address written on it (the URL). The postal workers (Flask’s routing system) need to look at each address and deliver the letter to the right mailbox (your Python function).",
+      "score": -0.09793499112129211,
+      "citation_id": "09f089c899e2",
+      "source_span": {
+        "start": 100,
+        "end": 392
+      }
+    },
+    {
+      "title": "Flask Tutorial - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/flask-tutorial/",
+      "section_heading": "Quick Start",
+      "excerpt": "Covers creating and running a basic Flask app, understanding routes, HTTP methods, variables, redirects and basic configurations.",
+      "score": -0.4586193561553955,
+      "citation_id": "ad0603323d71",
+      "source_span": {
+        "start": 1338,
+        "end": 1467
+      }
+    },
+    {
+      "title": "Flask URL Routing Basics | Routes & Decorators | blimto",
+      "url": "https://blimto.com/learn/flask/flask-url-routing-basics",
+      "section_heading": "How It Works",
+      "excerpt": "*   `/hello` is the **address** (URL path)\n*   `say_hello()` is the **mailbox** (function)\n*   When someone visits `/hello`, Flask runs `say_hello()`",
+      "score": -0.7840089201927185,
+      "citation_id": "379c7994bb9a",
+      "source_span": {
+        "start": 1049,
+        "end": 1198
+      }
+    },
+    {
+      "title": "Flask URL Routing Basics | Routes & Decorators | blimto",
+      "url": "https://blimto.com/learn/flask/flask-url-routing-basics",
+      "section_heading": "The Story",
+      "excerpt": "A **decorator** is like a **name tag** you stick on a function. It tells Flask: _“Hey! This function belongs to THIS address!”_",
+      "score": -1.4373185634613037,
+      "citation_id": "3c30c71ff27d",
+      "source_span": {
+        "start": 1652,
+        "end": 1779
+      }
+    },
+    {
+      "title": "Flask App Routing - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/flask-app-routing/",
+      "section_heading": "Dynamic URLs",
+      "excerpt": "We can also build dynamic URLs by using variables in the URL. To add variables to URLs, use the <variable\\_name> syntax in the route. The function then receives the <variable\\_name> as keyword argument.",
+      "score": -2.0195226669311523,
+      "citation_id": "d658639bfc6c",
+      "source_span": {
+        "start": 1064,
+        "end": 1266
+      }
+    },
+    {
+      "title": "Flask URL Routing Basics | Routes & Decorators | blimto",
+      "url": "https://blimto.com/learn/flask/flask-url-routing-basics",
+      "section_heading": "The Story",
+      "excerpt": "A dynamic route is like a form letter with a blank space: _“Hello, \\_\\_\\_\\_!”_ Flask fills in the blank.",
+      "score": -2.401005744934082,
+      "citation_id": "c770aec53747",
+      "source_span": {
+        "start": 3406,
+        "end": 3510
+      }
+    },
+    {
+      "title": "Welcome to Flask — Flask Documentation (3.1.x)",
+      "url": "https://flask.palletsprojects.com/",
+      "section_heading": null,
+      "excerpt": "¶ Welcome to Flask’s documentation. Flask is a lightweight WSGI web application framework. It is designed to make getting started …",
+      "score": -3.68412446975708,
+      "citation_id": "7810800f5035",
+      "source_span": {
+        "start": 0,
+        "end": 131
+      }
+    },
+    {
+      "title": "Flask Tutorial - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/flask-tutorial/",
+      "section_heading": "Rest APIs",
+      "excerpt": "Flask makes building REST APIs easy by handling requests like GET, POST, PUT and DELETE. With Flask-RESTful, one can send and receive JSON data, manage authentication and secure the API.",
+      "score": -3.6913185119628906,
+      "citation_id": "0fc21abfb943",
+      "source_span": {
+        "start": 6347,
+        "end": 6533
+      }
+    },
+    {
+      "title": "Flask Tutorial - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/flask-tutorial/",
+      "section_heading": "Database",
+      "excerpt": "Flask supports multiple databases for storing and managing data, including SQLite, PostgreSQL, MySQL, MongoDB and also allows using SQLAlchemy or executing raw SQL queries.",
+      "score": -3.7352001667022705,
+      "citation_id": "08e6a52b4dac",
+      "source_span": {
+        "start": 3869,
+        "end": 4041
+      }
+    },
+    {
+      "title": "Flask Tutorial - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/flask-tutorial/",
+      "section_heading": null,
+      "excerpt": "*   ****Microframework****: Lightweight framework with minimal dependencies, giving developers full control over application structure.\n*   ****Werkzeug & Jinja2****: Uses Werkzeug for request/response handling and Jinja2 for dynamic HTML templating.\n*   ****Routing****: Maps URLs to Python functions using simple decorators.\n*   ****Flexible Database Choice:**** No built-in ORM, allowing use of tools like SQLAlchemy or raw SQL.\n*   ****API Development:**** Well-suited for building RESTful APIs a",
+      "score": -3.7910995483398438,
+      "citation_id": "9a181c8db9dc",
+      "source_span": {
+        "start": 346,
+        "end": 846
+      }
+    },
+    {
+      "title": "Flask URL Routing Basics | Routes & Decorators | blimto",
+      "url": "https://blimto.com/learn/flask/flask-url-routing-basics",
+      "section_heading": "The Big Picture: What is URL Routing?",
+      "excerpt": "**That’s URL routing!** It’s the system that reads the address in the browser and decides which part of your code should handle it.",
+      "score": -3.899413824081421,
+      "citation_id": "c830464d822f",
+      "source_span": {
+        "start": 394,
+        "end": 525
+      }
+    },
+    {
+      "title": "Flask App Routing - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/python/flask-app-routing/",
+      "section_heading": "add\\_url\\_rule() function",
+      "excerpt": "****Example:**** In the below example, the show\\_user function is mapped to a URL using add\\_url\\_rule() instead of a decorator.",
+      "score": -4.223175525665283,
+      "citation_id": "a029aff371ab",
+      "source_span": {
+        "start": 3312,
+        "end": 3440
+      }
+    }
+  ],
+  "citations": [
+    {
+      "index": 1,
+      "url": "https://www.geeksforgeeks.org/python/flask-app-routing/",
+      "title": "Flask App Routing - GeeksforGeeks",
+      "snippet": "Flask App Routing is the process of mapping URLs to specific functions in a web application. When a user enters a URL in the browser, Flask checks the defined routes and executes the corresponding function to generate a response. This is done using the @app.route () decorator, which binds a URL path to a function.",
+      "citation_id": "11c227b78cd7"
+    },
+    {
+      "index": 2,
+      "url": "https://pythongeeks.org/python-flask-app-routing/",
+      "title": "Python Flask App Routing",
+      "snippet": "Learn about Flask app routing, defining routes, capturing URL parameters, generating URLs, handling errors, and implementing middleware.",
+      "citation_id": "4070811a0d0b"
+    },
+    {
+      "index": 3,
+      "url": "https://pccodelitehub.wordpress.com/2026/01/23/flask-routing-explained-urls-decorators-dynamic-routes-2026/",
+      "title": "Flask Routing Explained - URLs, Decorators & Dynamic Routes (2026)",
+      "snippet": "What Is Routing in Flask? In Flask, routing means: Connecting a URL (web address) to a Python function. When a user opens a URL in the browser, Flask: Receives the request Matches the URL with a route Executes the related function Returns a response Example: URL: / Function: home () Response: Webpage or text",
+      "citation_id": "6f23237423b7"
+    },
+    {
+      "index": 4,
+      "url": "https://blimto.com/learn/flask/flask-url-routing-basics",
+      "title": "Flask URL Routing Basics | Routes & Decorators | blimto",
+      "snippet": "Learn Flask URL routing basics. Map URLs to functions with decorators, create static and dynamic routes, and use URL converters for type validation.",
+      "citation_id": "be4ebf42af04"
+    },
+    {
+      "index": 5,
+      "url": "https://flask.palletsprojects.com/",
+      "title": "Welcome to Flask — Flask Documentation (3.1.x)",
+      "snippet": "¶ Welcome to Flask’s documentation. Flask is a lightweight WSGI web application framework. It is designed to make getting started …",
+      "citation_id": "7810800f5035"
+    },
+    {
+      "index": 6,
+      "url": "https://flask.palletsprojects.com/en/stable/installation/",
+      "title": "Installation — Flask Documentation (3.1.x)",
+      "snippet": "Installation ¶ Python Version ¶ We recommend using the latest version of Python. Flask supports Python 3.9 and newer. …"
+    },
+    {
+      "index": 7,
+      "url": "https://pypi.org/project/Flask/",
+      "title": "Flask · PyPI",
+      "snippet": "Feb 18, 2026 · Flask Flask is a lightweight WSGI web application framework. It is designed to make getting started quick and easy, …"
+    },
+    {
+      "index": 8,
+      "url": "https://www.geeksforgeeks.org/python/flask-tutorial/",
+      "title": "Flask Tutorial - GeeksforGeeks",
+      "snippet": "Jun 30, 2026 · Flask is a lightweight web framework used to build web applications and APIs. It follows a minimal design and …",
+      "citation_id": "8f09f2cab6f1"
+    },
+    {
+      "index": 9,
+      "url": "https://flaskx.readthedocs.io/en/latest/",
+      "title": "Welcome to Flask — Flask Documentation (2.3.x)",
+      "snippet": "¶ Welcome to Flask’s documentation. Get started with Installation and then get an overview with the Quickstart. There is also a more …"
+    },
+    {
+      "index": 10,
+      "url": "https://en.wikipedia.org/wiki/Flask_(web_framework)",
+      "title": "Flask (web framework) - Wikipedia",
+      "snippet": "Flask is a micro web framework written in Python. It is classified as a microframework because it does not require particular tools or …"
+    }
+  ]
+}

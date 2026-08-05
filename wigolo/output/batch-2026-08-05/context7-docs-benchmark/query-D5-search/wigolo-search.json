@@ -1,0 +1,422 @@
+{
+  "results": [
+    {
+      "title": "LocatorAssertions | Playwright Python",
+      "url": "https://playwright.dev/python/docs/api/class-locatorassertions",
+      "snippet": "The [LocatorAssertions] class provides assertion methods that can be used to make assertions about the [Locator] state in the tests.",
+      "relevance_score": 0.9719817246908835,
+      "evidence_score": {
+        "final": 0.9719817246908835,
+        "components": {
+          "base_rrf": 0.16147540983606556,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.75,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.1333333333333333,
+          "cross_encoder": 1
+        },
+        "explanation": "base=0.161, domain=1.00, lex=0.75, engines=1, xenc=1.00"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true
+    },
+    {
+      "title": "Locators | Playwright Python",
+      "url": "https://playwright.dev/python/docs/locators",
+      "snippet": "Locators Introduction Locator s are the central piece of Playwright's auto-waiting and retry-ability. In a nutshell, locators represent a way to find element (s) on the page at any moment. Quick Guide These are the recommended built-in locators. page.get_by_role () to locate by explicit and implicit accessibility attributes. page.get_by_text () to locate by text content. page.get_by_label ...",
+      "relevance_score": 0.9718408915898493,
+      "evidence_score": {
+        "final": 0.9718408915898493,
+        "components": {
+          "base_rrf": 0.16129032258064516,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.75,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.2666666666666666,
+          "cross_encoder": 0.8873635663593971
+        },
+        "explanation": "base=0.161, domain=1.00, lex=0.75, engines=1, xenc=0.89"
+      }
+    },
+    {
+      "title": "Playwright with Python: Complete Beginner Guide - QATechTools",
+      "url": "https://qatechtools.com/2026/06/02/playwright-with-python-complete-beginner-guide/",
+      "snippet": "Learn Playwright with Python step by step. This beginner guide covers setup, first test, locators, assertions, waits, and practical QA tips.",
+      "relevance_score": 0.7220175338285781,
+      "freshness_signal": {
+        "published_date": "2026-06-02",
+        "inferred": true,
+        "confidence": "inferred-url"
+      },
+      "evidence_score": {
+        "final": 0.7220175338285781,
+        "components": {
+          "base_rrf": 0.01111111111111111,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.1333333333333333,
+          "cross_encoder": 0.8875132324130282
+        },
+        "explanation": "base=0.011, domain=1.00, lex=1.00, engines=1, xenc=0.89"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true
+    },
+    {
+      "title": "playwright · PyPI",
+      "url": "https://pypi.org/project/playwright/",
+      "snippet": "5 days ago · Playwright is a Python library to automate Chromium, Firefox and WebKit browsers with a single API. Playwright …",
+      "relevance_score": 0.6479268426358427,
+      "published_date": "2026-07-31T20:09:19.829Z",
+      "freshness_signal": {
+        "published_date": "2026-07-31T20:09:19.829Z",
+        "inferred": false,
+        "confidence": "extracted"
+      },
+      "evidence_score": {
+        "final": 0.6479268426358427,
+        "components": {
+          "base_rrf": 0.020294117647058824,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.5,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.5753442529438649
+        },
+        "explanation": "base=0.020, domain=1.00, lex=0.50, engines=1, xenc=0.58"
+      }
+    },
+    {
+      "title": "Fast and reliable end-to-end testing for modern web apps | Playwright",
+      "url": "https://playwright.dev/",
+      "snippet": "Playwright enables reliable web automation for testing, scripting, and AI agents. One API to drive Chromium, Firefox, and WebKit — …",
+      "relevance_score": 0.09994758072297252,
+      "evidence_score": {
+        "final": 0.09994758072297252,
+        "components": {
+          "base_rrf": 0.048975409836065575,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.25,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.29086901671751264
+        },
+        "explanation": "base=0.049, domain=1.00, lex=0.25, engines=1, xenc=0.29"
+      }
+    },
+    {
+      "title": "Playwright (software) - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Playwright_(software)",
+      "snippet": "Playwright is primarily used for automating browser tasks, which can range from simple page navigation and content scraping to …",
+      "relevance_score": 0.08044627501359773,
+      "evidence_score": {
+        "final": 0.08044627501359773,
+        "components": {
+          "base_rrf": 0.020937499999999998,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.25,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.31826094888220013
+        },
+        "explanation": "base=0.021, domain=1.00, lex=0.25, engines=1, xenc=0.32"
+      }
+    },
+    {
+      "title": "Installation | Playwright",
+      "url": "https://playwright.dev/docs/intro",
+      "snippet": "Playwright supports Chromium, WebKit and Firefox on Windows, Linux and macOS, locally or in CI, headless or headed, with native …",
+      "relevance_score": 0.07293198922546036,
+      "evidence_score": {
+        "final": 0.07293198922546036,
+        "components": {
+          "base_rrf": 0.04879032258064516,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.25,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.18350241122682123
+        },
+        "explanation": "base=0.049, domain=1.00, lex=0.25, engines=1, xenc=0.18"
+      }
+    }
+  ],
+  "query": "Playwright Python locators and assertions",
+  "engines_used": [
+    "bing",
+    "duckduckgo"
+  ],
+  "total_time_ms": 4865,
+  "response_time_ms": 4865,
+  "search_time_ms": 1575,
+  "fetch_time_ms": 3288,
+  "query_understanding": {
+    "intent": "general",
+    "entities": [
+      "Playwright",
+      "Python"
+    ],
+    "date_hint": null,
+    "language": "en",
+    "is_brand_collision_prone": false,
+    "rewrites": [],
+    "compound_terms": []
+  },
+  "queries_executed": [
+    "Playwright Python locators and assertions"
+  ],
+  "engine_telemetry": [
+    {
+      "name": "bing",
+      "latency_ms": 539,
+      "result_count": 10,
+      "outcome": "ok",
+      "dedup_kept": 7
+    },
+    {
+      "name": "duckduckgo",
+      "latency_ms": 1074,
+      "result_count": 10,
+      "outcome": "ok",
+      "dedup_kept": 3
+    },
+    {
+      "name": "wikipedia",
+      "latency_ms": 629,
+      "result_count": 0,
+      "outcome": "ok",
+      "dedup_kept": 0
+    },
+    {
+      "name": "marginalia",
+      "latency_ms": 716,
+      "result_count": 0,
+      "outcome": "error",
+      "dedup_kept": 0,
+      "error": "Marginalia returned 429"
+    }
+  ],
+  "engine_warnings": [
+    {
+      "engine": "marginalia",
+      "code": "http_429",
+      "message": "Marginalia returned 429"
+    }
+  ],
+  "engine_pool": {
+    "healthy": 2,
+    "total": 4,
+    "degraded": true
+  },
+  "evidence": [
+    {
+      "title": "Playwright with Python: Complete Beginner Guide - QATechTools",
+      "url": "https://qatechtools.com/2026/06/02/playwright-with-python-complete-beginner-guide/",
+      "section_heading": null,
+      "excerpt": "Learn Playwright with Python step by step. This beginner guide covers setup, first test, locators, assertions, waits, and practical QA tips.",
+      "score": 6.409868240356445,
+      "citation_id": "97b952b04644",
+      "source_span": {
+        "start": 0,
+        "end": 140
+      }
+    },
+    {
+      "title": "Locators | Playwright Python",
+      "url": "https://playwright.dev/python/docs/locators",
+      "section_heading": "Introduction",
+      "excerpt": "[Locator](https://playwright.dev/python/docs/api/class-locator \"Locator\") s are the central piece of Playwright's auto-waiting and retry-ability. In a nutshell, locators represent a way to find element(s) on the page at any moment.",
+      "score": 5.674860000610352,
+      "citation_id": "7ab8590b8a88",
+      "source_span": {
+        "start": 17,
+        "end": 248
+      }
+    },
+    {
+      "title": "Fast and reliable end-to-end testing for modern web apps | Playwright",
+      "url": "https://playwright.dev/",
+      "section_heading": "Test generator",
+      "excerpt": "Record your actions in the browser and Playwright writes the test code. Generate assertions from the recording toolbar. Pick locators by clicking on elements.",
+      "score": 4.880622386932373,
+      "citation_id": "081fe8b074b8",
+      "source_span": {
+        "start": 2403,
+        "end": 2561
+      }
+    },
+    {
+      "title": "Locators | Playwright Python",
+      "url": "https://playwright.dev/python/docs/locators",
+      "section_heading": "Locating elements",
+      "excerpt": "Playwright comes with multiple built-in locators. To make tests resilient, we recommend prioritizing user-facing attributes and explicit contracts such as [page.get\\_by\\_role()](https://playwright.dev/python/docs/api/class-page#page-get-by-role).",
+      "score": 4.358020782470703,
+      "citation_id": "61dae84c6ebb",
+      "source_span": {
+        "start": 1598,
+        "end": 1844
+      }
+    },
+    {
+      "title": "Installation | Playwright",
+      "url": "https://playwright.dev/docs/intro",
+      "section_heading": "Introduction",
+      "excerpt": "Playwright Test is an end-to-end test framework for modern web apps. It bundles test runner, assertions, isolation, parallelization and rich tooling. Playwright supports Chromium, WebKit and Firefox on Windows, Linux and macOS, locally or in CI, headless or headed, with native mobile emulation for Chrome (Android) and Mobile Safari.",
+      "score": 3.744086265563965,
+      "citation_id": "cb212dff8092",
+      "source_span": {
+        "start": 17,
+        "end": 351
+      }
+    },
+    {
+      "title": "Locators | Playwright Python",
+      "url": "https://playwright.dev/python/docs/locators",
+      "section_heading": "Locate by role",
+      "excerpt": "The [page.get\\_by\\_role()](https://playwright.dev/python/docs/api/class-page#page-get-by-role) locator reflects how users and assistive technology perceive the page, for example whether some element is a button or a checkbox. When locating by role, you should usually pass the accessible name as well, so that the locator pinpoints the exact element.",
+      "score": 3.6757540702819824,
+      "citation_id": "e28e4ca21e74",
+      "source_span": {
+        "start": 3227,
+        "end": 3577
+      }
+    },
+    {
+      "title": "Playwright (software) - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Playwright_(software)",
+      "section_heading": null,
+      "excerpt": "**@playwright/test** is a test runner with Jest-like assertions[\\[8\\]](#cite_note-8) developed and maintained by the Playwright team that is built on top of the Playwright API. This test runner is tightly integrated with Playwright and is specifically designed for end-to-end testing.[\\[9\\]](#cite_note-9) It has capabilities like browser-specific tests, parallel test execution,[\\[10\\]](#cite_note-10) rich browser context options, snapshot testing, automatic retries and many more.",
+      "score": 3.11555814743042,
+      "citation_id": "ad11a756420a",
+      "source_span": {
+        "start": 2623,
+        "end": 3106
+      }
+    },
+    {
+      "title": "Fast and reliable end-to-end testing for modern web apps | Playwright",
+      "url": "https://playwright.dev/",
+      "section_heading": "Auto-wait and web-first assertions",
+      "excerpt": "Playwright waits for elements to be actionable before performing actions. Assertions automatically retry until conditions are met. No artificial timeouts, no flaky tests.",
+      "score": 2.2746500968933105,
+      "citation_id": "77341da85086",
+      "source_span": {
+        "start": 802,
+        "end": 972
+      }
+    },
+    {
+      "title": "Locators | Playwright Python",
+      "url": "https://playwright.dev/python/docs/locators",
+      "section_heading": "Locating elements",
+      "excerpt": "Use the [code generator](https://playwright.dev/python/docs/codegen) to generate a locator, and then edit it as you'd like.",
+      "score": 1.8556361198425293,
+      "citation_id": "b4b0c48f4d39",
+      "source_span": {
+        "start": 2100,
+        "end": 2223
+      }
+    },
+    {
+      "title": "LocatorAssertions | Playwright Python",
+      "url": "https://playwright.dev/python/docs/api/class-locatorassertions",
+      "section_heading": null,
+      "excerpt": "The [LocatorAssertions] class provides assertion methods that can be used to make assertions about the [Locator] state in the tests.",
+      "score": -0.45187586545944214,
+      "citation_id": "c6be60ffba07",
+      "source_span": {
+        "start": 0,
+        "end": 132
+      }
+    },
+    {
+      "title": "Playwright (software) - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Playwright_(software)",
+      "section_heading": null,
+      "excerpt": "Playwright is primarily used for automating browser tasks, which can range from simple page navigation and content scraping to more complex operations like automated form submissions, user interactions and more. For instance, a simple JavaScript code snippet using Playwright might look like:",
+      "score": -1.8568611145019531,
+      "citation_id": "eaca8fe27495",
+      "source_span": {
+        "start": 4403,
+        "end": 4695
+      }
+    },
+    {
+      "title": "Playwright (software) - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Playwright_(software)",
+      "section_heading": null,
+      "excerpt": "Playwright was announced by Microsoft in January 2020.[\\[11\\]](#cite_note-11) It was developed to address the need for a unified API for cross-browser testing and to overcome limitations in existing tools like [Puppeteer](https://en.wikipedia.org/wiki/Puppeteer_\\(software\\) \"Puppeteer (software)\"), [Cypress](https://en.wikipedia.org/wiki/Cypress_\\(software\\) \"Cypress (software)\") and [Selenium](https://en.wikipedia.org/wiki/Selenium_\\(software\\) \"Selenium (software)\"). A team of engineers, inclu",
+      "score": -3.02856707572937,
+      "citation_id": "d481a4f03c8c",
+      "source_span": {
+        "start": 3108,
+        "end": 3608
+      }
+    }
+  ],
+  "citations": [
+    {
+      "index": 1,
+      "url": "https://playwright.dev/python/docs/api/class-locatorassertions",
+      "title": "LocatorAssertions | Playwright Python",
+      "snippet": "The [LocatorAssertions] class provides assertion methods that can be used to make assertions about the [Locator] state in the tests.",
+      "citation_id": "c6be60ffba07"
+    },
+    {
+      "index": 2,
+      "url": "https://playwright.dev/python/docs/locators",
+      "title": "Locators | Playwright Python",
+      "snippet": "Locators Introduction Locator s are the central piece of Playwright's auto-waiting and retry-ability. In a nutshell, locators represent a way to find element (s) on the page at any moment. Quick Guide These are the recommended built-in locators. page.get_by_role () to locate by explicit and implicit accessibility attributes. page.get_by_text () to locate by text content. page.get_by_label ...",
+      "citation_id": "7ab8590b8a88"
+    },
+    {
+      "index": 3,
+      "url": "https://qatechtools.com/2026/06/02/playwright-with-python-complete-beginner-guide/",
+      "title": "Playwright with Python: Complete Beginner Guide - QATechTools",
+      "snippet": "Learn Playwright with Python step by step. This beginner guide covers setup, first test, locators, assertions, waits, and practical QA tips.",
+      "citation_id": "97b952b04644"
+    },
+    {
+      "index": 4,
+      "url": "https://pypi.org/project/playwright/",
+      "title": "playwright · PyPI",
+      "snippet": "5 days ago · Playwright is a Python library to automate Chromium, Firefox and WebKit browsers with a single API. Playwright …"
+    },
+    {
+      "index": 5,
+      "url": "https://playwright.dev/",
+      "title": "Fast and reliable end-to-end testing for modern web apps | Playwright",
+      "snippet": "Playwright enables reliable web automation for testing, scripting, and AI agents. One API to drive Chromium, Firefox, and WebKit — …",
+      "citation_id": "081fe8b074b8"
+    },
+    {
+      "index": 6,
+      "url": "https://en.wikipedia.org/wiki/Playwright_(software)",
+      "title": "Playwright (software) - Wikipedia",
+      "snippet": "Playwright is primarily used for automating browser tasks, which can range from simple page navigation and content scraping to …",
+      "citation_id": "ad11a756420a"
+    },
+    {
+      "index": 7,
+      "url": "https://playwright.dev/docs/intro",
+      "title": "Installation | Playwright",
+      "snippet": "Playwright supports Chromium, WebKit and Firefox on Windows, Linux and macOS, locally or in CI, headless or headed, with native …",
+      "citation_id": "cb212dff8092"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "url": "https://github.com/asg017/sqlite-vec",
+  "title": "GitHub - asg017/sqlite-vec",
+  "markdown": "# `sqlite-vec`\n\n[](https://github.com/asg017/sqlite-vec#sqlite-vec)\n\n[](https://discord.gg/Ve7WeCJFXk)\n\nAn extremely small, \"fast enough\" vector search SQLite extension that runs anywhere! A successor to [`sqlite-vss`](https://github.com/asg017/sqlite-vss)\n\nImportant\n\n_`sqlite-vec` is a pre-v1, so expect breaking changes!_\n\n*   Store and query float, int8, and binary vectors in `vec0` virtual tables\n*   Written in pure C, no dependencies, runs anywhere SQLite runs (Linux/MacOS/Windows, in the browser with WASM, Raspberry Pis, etc.)\n*   Store non-vector data in metadata, auxiliary, or partition key columns\n\n  [](https://hacks.mozilla.org/2024/06/sponsoring-sqlite-vec-to-enable-more-powerful-local-ai-applications/)\n\n_`sqlite-vec` is a [Mozilla Builders project](https://hacks.mozilla.org/2024/06/sponsoring-sqlite-vec-to-enable-more-powerful-local-ai-applications/), with additional sponsorship from [ Fly.io](https://fly.io/) , [ Turso](https://tur.so/sqlite-vec), [ SQLite Cloud](https://sqlitecloud.io/), and [ Shinkai](https://shinkai.com/). See [the Sponsors section](https://github.com/asg017/sqlite-vec#sponsors) for more details._\n\n## Installing\n\n[](https://github.com/asg017/sqlite-vec#installing)\n\nSee [Installing `sqlite-vec`](https://alexgarcia.xyz/sqlite-vec/installation.html) for more details.\n\n| Language | Install | More Info |  |\n| --- | --- | --- | --- |\n| Python | pip install sqlite-vec | sqlite-vec with Python |  |\n| Node.js | npm install sqlite-vec | sqlite-vec with Node.js |  |\n| Ruby | gem install sqlite-vec | sqlite-vec with Ruby |  |\n| Go | go get -u github.com/asg017/sqlite-vec/bindings/go | sqlite-vec with Go |  |\n| Rust | cargo add sqlite-vec | sqlite-vec with Rust |  |\n| Datasette | datasette install datasette-sqlite-vec | sqlite-vec with Datasette |  |\n| rqlite | rqlited -extensions-path=sqlite-vec.tar.gz | sqlite-vec with rqlite |  |\n| sqlite-utils | sqlite-utils install sqlite-utils-sqlite-vec | sqlite-vec with sqlite-utils |  |\n| Github Release |  |  |  |\n\n## Sample usage\n\n[](https://github.com/asg017/sqlite-vec#sample-usage)\n\n```\n.load ./vec0\n\ncreate virtual table vec_examples using vec0(\n  sample_embedding float[8]\n);\n\n-- vectors can be provided as JSON or in a compact binary format\ninsert into vec_examples(rowid, sample_embedding)\n  values\n    (1, '[-0.200, 0.250, 0.341, -0.211, 0.645, 0.935, -0.316, -0.924]'),\n    (2, '[0.443, -0.501, 0.355, -0.771, 0.707, -0.708, -0.185, 0.362]'),\n    (3, '[0.716, -0.927, 0.134, 0.052, -0.669, 0.793, -0.634, -0.162]'),\n    (4, '[-0.710, 0.330, 0.656, 0.041, -0.990, 0.726, 0.385, -0.958]');\n\n-- KNN style query\nselect\n  rowid,\n  distance\nfrom vec_examples\nwhere sample_embedding match '[0.890, 0.544, 0.825, 0.961, 0.358, 0.0196, 0.521, 0.175]'\norder by distance\nlimit 2;\n/*\n┌───────┬──────────────────┐\n│ rowid │     distance     │\n├───────┼──────────────────┤\n│ 2     │ 2.38687372207642 │\n│ 1     │ 2.38978505134583 │\n└───────┴──────────────────┘\n*/\n```\n\n## Sponsors\n\n[](https://github.com/asg017/sqlite-vec#sponsors)\n\nDevelopment of `sqlite-vec` is supported by multiple generous sponsors! Mozilla is the main sponsor through the new Builders project.\n\n  [](https://hacks.mozilla.org/2024/06/sponsoring-sqlite-vec-to-enable-more-powerful-local-ai-applications/)\n\n`sqlite-vec` is also sponsored by the following companies:\n\n   [](https://fly.io/)[   ](https://tur.so/sqlite-vec)[   ](https://sqlitecloud.io/)[  ](https://shinkai.com)\n\nAs well as multiple individual supporters on [Github sponsors](https://github.com/sponsors/asg017/)!\n\nIf your company interested in sponsoring `sqlite-vec` development, send me an email to get more info: [https://alexgarcia.xyz](https://alexgarcia.xyz)\n\n## See Also\n\n[](https://github.com/asg017/sqlite-vec#see-also)\n\n*   [**`sqlite-ecosystem`**](https://github.com/asg017/sqlite-ecosystem), Maybe more 3rd party SQLite extensions I've developed\n*   [**`sqlite-rembed`**](https://github.com/asg017/sqlite-rembed), Generate text embeddings from remote APIs like OpenAI/Nomic/Ollama, meant for testing and SQL scripts\n*   [**`sqlite-lembed`**](https://github.com/asg017/sqlite-lembed), Generate text embeddings locally from embedding models in the `.gguf` format",
+  "metadata": {
+    "title": "GitHub - asg017/sqlite-vec: A vector search SQLite extension that runs anywhere! · GitHub",
+    "description": "A vector search SQLite extension that runs anywhere! - asg017/sqlite-vec",
+    "og_image": "https://opengraph.githubassets.com/29207ae57d0b90425b9065443d3f4952b1b283308d4e78e075567dfe84616309/asg017/sqlite-vec",
+    "og_type": "object"
+  },
+  "links": [
+    "https://github.com/asg017/sqlite-vec#sqlite-vec",
+    "https://discord.gg/Ve7WeCJFXk",
+    "https://github.com/asg017/sqlite-vss",
+    "https://hacks.mozilla.org/2024/06/sponsoring-sqlite-vec-to-enable-more-powerful-local-ai-applications/",
+    "https://fly.io/",
+    "https://tur.so/sqlite-vec",
+    "https://sqlitecloud.io/",
+    "https://shinkai.com/",
+    "https://github.com/asg017/sqlite-vec#sponsors",
+    "https://github.com/asg017/sqlite-vec#installing",
+    "https://alexgarcia.xyz/sqlite-vec/installation.html",
+    "https://github.com/asg017/sqlite-vec#sample-usage",
+    "https://shinkai.com",
+    "https://github.com/sponsors/asg017/",
+    "https://alexgarcia.xyz",
+    "https://github.com/asg017/sqlite-vec#see-also",
+    "https://github.com/asg017/sqlite-ecosystem",
+    "https://github.com/asg017/sqlite-rembed",
+    "https://github.com/asg017/sqlite-lembed"
+  ],
+  "images": [],
+  "cached": true,
+  "cached_at": "2026-08-05 20:08:26",
+  "fetch_method": "cache",
+  "content_hash": "0a3c36f3a0a955ecf3cea7f7d8212b008a4649ec0c2ef10bfe0cb862c6fab102",
+  "http_status": 200,
+  "evidence": [
+    {
+      "title": "GitHub - asg017/sqlite-vec",
+      "url": "https://github.com/asg017/sqlite-vec",
+      "section_heading": "`sqlite-vec`",
+      "excerpt": "[](https://github.com/asg017/sqlite-vec#sqlite-vec)",
+      "score": 7.371421813964844,
+      "citation_id": "4029f4396017",
+      "source_span": {
+        "start": 16,
+        "end": 67
+      }
+    }
+  ],
+  "response_time_ms": 812
+}

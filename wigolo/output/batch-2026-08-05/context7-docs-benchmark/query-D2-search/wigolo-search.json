@@ -1,0 +1,711 @@
+{
+  "results": [
+    {
+      "title": "GitHub - asg017/sqlite-vec: A vector search SQLite extension that runs ...",
+      "url": "https://github.com/asg017/sqlite-vec",
+      "snippet": "Store and query float, int8, and binary vectors in vec0 virtual tables Written in pure C, no dependencies, runs anywhere SQLite runs (Linux/MacOS/Windows, in the browser with WASM, Raspberry Pis, etc.) Store non-vector data in metadata, auxiliary, or partition key columns sqlite-vec is a Mozilla Builders project, with additional sponsorship from Fly.io , Turso, SQLite Cloud, and Shinkai. See ...",
+      "relevance_score": 0.9876107802565662,
+      "evidence_score": {
+        "final": 0.9876107802565662,
+        "components": {
+          "base_rrf": 0.011475409836065573,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.8571428571428571,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.6,
+          "cross_encoder": 0.9504431210262649
+        },
+        "explanation": "base=0.011, domain=1.00, lex=0.86, engines=1, xenc=0.95"
+      }
+    },
+    {
+      "title": "How sqlite-vec Works for Storing and Querying Vector Embeddings",
+      "url": "https://medium.com/@stephenc211/how-sqlite-vec-works-for-storing-and-querying-vector-embeddings-165adeeeceea",
+      "snippet": "The core of vector search is KNN — finding the k closest vectors to a query vector. sqlite-vec provides this via virtual tables (vec0_vtab), which support SQL queries like:",
+      "relevance_score": 0.9731508866725116,
+      "evidence_score": {
+        "final": 0.9731508866725116,
+        "components": {
+          "base_rrf": 0.0109375,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.8571428571428571,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.6,
+          "cross_encoder": 0.9347405599460533
+        },
+        "explanation": "base=0.011, domain=1.00, lex=0.86, engines=1, xenc=0.93"
+      }
+    },
+    {
+      "title": "vec0 Virtual Table | asg017/sqlite-vec | DeepWiki",
+      "url": "https://deepwiki.com/asg017/sqlite-vec/3.2-vec0-virtual-table",
+      "snippet": "The vec0 virtual table is the core component of the sqlite-vec extension that enables vector similarity search in SQLite databases. It provides a familiar SQL interface for creating, storing, and querying vector embeddings alongside regular data. This page documents the vec0 virtual table's functionality, syntax, and internal architecture.",
+      "relevance_score": 0.9667620684411734,
+      "evidence_score": {
+        "final": 0.9667620684411734,
+        "components": {
+          "base_rrf": 0.01129032258064516,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.7142857142857143,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.6,
+          "cross_encoder": 0.9631861872182658
+        },
+        "explanation": "base=0.011, domain=1.00, lex=0.71, engines=1, xenc=0.96"
+      }
+    },
+    {
+      "title": "SQLite Virtual Table Integration | viant/sqlite-vec | DeepWiki",
+      "url": "https://deepwiki.com/viant/sqlite-vec/3-sqlite-virtual-table-integration",
+      "snippet": "This document describes how sqlite-vec exposes vector search capabilities through SQLite's virtual table interface. The vec package implements the vtab.Module interface to provide SQL-accessible vector similarity search using the MATCH operator.",
+      "relevance_score": 0.9666612603191487,
+      "evidence_score": {
+        "final": 0.9666612603191487,
+        "components": {
+          "base_rrf": 0.01111111111111111,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.7142857142857143,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.6,
+          "cross_encoder": 0.9623835207272737
+        },
+        "explanation": "base=0.011, domain=1.00, lex=0.71, engines=1, xenc=0.96"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true
+    },
+    {
+      "title": "What Is sqlite-vec? Vector Search in SQLite | AI/TLDR",
+      "url": "https://ai-tldr.dev/learn/embeddings-vector-databases/vector-database-guides/sqlite-vec-explained/",
+      "snippet": "sqlite-vec is a small, dependency-free SQLite extension that adds vector storage and similarity search to an ordinary SQLite database file. You create a special vec0 virtual table, insert embeddings into it, and query the nearest vectors with plain SQL — no separate server required.",
+      "relevance_score": 0.778893951946976,
+      "evidence_score": {
+        "final": 0.778893951946976,
+        "components": {
+          "base_rrf": 0.05044776119402985,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.7142857142857143,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.6,
+          "cross_encoder": 1
+        },
+        "explanation": "base=0.050, domain=1.00, lex=0.71, engines=1, xenc=1.00"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true
+    },
+    {
+      "title": "GitHub - asg017/sqlite-vec: A vector search SQLite extension that runs ...",
+      "url": "https://github.com/asg017/sqlite-vec?from_theconsensus=1",
+      "snippet": "Store and query float, int8, and binary vectors in vec0 virtual tables Written in pure C, no dependencies, runs anywhere SQLite runs (Linux/MacOS/Windows, in the browser with WASM, Raspberry Pis, etc.) Store non-vector data in metadata, auxiliary, or partition key columns",
+      "relevance_score": 0.7554247852092904,
+      "evidence_score": {
+        "final": 0.7554247852092904,
+        "components": {
+          "base_rrf": 0.010769230769230769,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.8571428571428571,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.6,
+          "cross_encoder": 0.9346605695400978
+        },
+        "explanation": "base=0.011, domain=1.00, lex=0.86, engines=1, xenc=0.93"
+      }
+    },
+    {
+      "title": "GitHub - mensong/sqlite-vector-search: A vector search SQLite extension ...",
+      "url": "https://github.com/mensong/sqlite-vector-search",
+      "snippet": "Store and query float, int8, and binary vectors in vec0 virtual tables Written in pure C, no dependencies, runs anywhere SQLite runs (Linux/MacOS/Windows, in the browser with WASM, Raspberry Pis, etc.) Pre-filter vectors with rowid IN (...) subqueries sqlite-vec is a Mozilla Builders project, with additional sponsorship from Fly.io , Turso, and SQLite Cloud. See the Sponsors section for more ...",
+      "relevance_score": 0.7472020154250085,
+      "evidence_score": {
+        "final": 0.7472020154250085,
+        "components": {
+          "base_rrf": 0.010144927536231883,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.8571428571428571,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.6,
+          "cross_encoder": 0.9537328165504714
+        },
+        "explanation": "base=0.010, domain=1.00, lex=0.86, engines=1, xenc=0.95"
+      }
+    },
+    {
+      "title": "vec0 Virtual Table | sqlite-vec",
+      "url": "https://alexgarcia.xyz/sqlite-vec/features/vec0.html",
+      "snippet": "sqlite-vec will recognize the user_id = 123 constraint and pre-filter vectors during a KNN search. Vectors with the same partition key values are collocated together, so this is a fast operation. Another example: say you're performing vector search on a large dataset of news headlines of the past 100 years.",
+      "relevance_score": 0.7467499876039894,
+      "evidence_score": {
+        "final": 0.7467499876039894,
+        "components": {
+          "base_rrf": 0.010769230769230769,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.7142857142857143,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.6,
+          "cross_encoder": 0.963960328602029
+        },
+        "explanation": "base=0.011, domain=1.00, lex=0.71, engines=1, xenc=0.96"
+      }
+    },
+    {
+      "title": "sqlite-vec",
+      "url": "https://alexgarcia.xyz/sqlite-vec/",
+      "snippet": "A vector search SQLite extension that runs anywhere! Runs everywhere On laptops, servers, mobile devices, browsers with WASM, Raspberry Pis, and more!",
+      "relevance_score": 0.6948663381534159,
+      "evidence_score": {
+        "final": 0.6948663381534159,
+        "components": {
+          "base_rrf": 0.010606060606060605,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.5714285714285714,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.6,
+          "cross_encoder": 0.7564257307997353
+        },
+        "explanation": "base=0.011, domain=1.00, lex=0.57, engines=1, xenc=0.76"
+      }
+    },
+    {
+      "title": "How sqlite-vec Works for Storing and Querying Vector Embeddings",
+      "url": "https://dev.to/stephenc222/how-sqlite-vec-works-for-storing-and-querying-vector-embeddings-2g9b",
+      "snippet": "Learn how `sqlite-vec` turns SQLite into a fast, embedded vector search engine. With support for float32, int8, and bit vectors, optimized distance metrics, and native SQL integration, it's ideal for offline AI, semantic search, and lightweight ML apps. This post walks through how it works and why it's surprisingly powerful.",
+      "relevance_score": 0.6929653429855891,
+      "evidence_score": {
+        "final": 0.6929653429855891,
+        "components": {
+          "base_rrf": 0.010294117647058823,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.5714285714285714,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.6,
+          "cross_encoder": 0.7718613719423563
+        },
+        "explanation": "base=0.010, domain=1.00, lex=0.57, engines=1, xenc=0.77"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true
+    },
+    {
+      "title": "API Reference | sqlite-vec",
+      "url": "https://alexgarcia.xyz/sqlite-vec/api-reference.html",
+      "snippet": "API Reference A complete reference to all the SQL scalar functions, table functions, and virtual tables inside sqlite-vec.",
+      "relevance_score": 0.6884365242018518,
+      "evidence_score": {
+        "final": 0.6884365242018518,
+        "components": {
+          "base_rrf": 0.01044776119402985,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.5714285714285714,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.6,
+          "cross_encoder": 0.742393239681703
+        },
+        "explanation": "base=0.010, domain=1.00, lex=0.57, engines=1, xenc=0.74"
+      },
+      "content_truncated": true
+    },
+    {
+      "title": "SQLite Home Page",
+      "url": "https://sqlite.org/index.html",
+      "snippet": "Jul 24, 2026 · SQLite is a C-language library that implements a small, fast, self-contained, high-reliability, full-featured, SQL database engine. SQLite is the most used database engine in the world.",
+      "relevance_score": 0.2837709838041139,
+      "published_date": "2026-07-23T22:00:00.000Z",
+      "freshness_signal": {
+        "published_date": "2026-07-23T22:00:00.000Z",
+        "inferred": false,
+        "confidence": "extracted"
+      },
+      "evidence_score": {
+        "final": 0.2837709838041139,
+        "components": {
+          "base_rrf": 0.048975409836065575,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.14285714285714285,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 0.5,
+          "cross_encoder": 0.2929083520733279
+        },
+        "explanation": "base=0.049, domain=1.00, lex=0.14, engines=1, xenc=0.29"
+      },
+      "content_truncated": true
+    },
+    {
+      "title": "Vec1: Vec1 User Manual - sqlite.org",
+      "url": "https://sqlite.org/vec1/doc/trunk/doc/vec1intro.md",
+      "snippet": "The virtual table can then be populated using the usual SQL commands (e.g. INSERT, UPDATE, DELETE). The \"vector\" column of each row should be populated with a vector, in Vec1's native blob format.",
+      "relevance_score": 0.2458826414051568,
+      "evidence_score": {
+        "final": 0.2458826414051568,
+        "components": {
+          "base_rrf": 0.0475,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.42857142857142855,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 0.5,
+          "cross_encoder": 0.8964919943235637
+        },
+        "explanation": "base=0.048, domain=1.00, lex=0.43, engines=1, xenc=0.90"
+      },
+      "fetch_failed": "timeout",
+      "content_from_snippet": true
+    },
+    {
+      "title": "SQLite Download Page",
+      "url": "https://sqlite.org/download.html",
+      "snippet": "See the How To Compile SQLite page for additional information on how to use the raw SQLite source code. Note that a recent version of Tcl is required in order to build from the repository sources.",
+      "relevance_score": 0.20460559670578338,
+      "evidence_score": {
+        "final": 0.20460559670578338,
+        "components": {
+          "base_rrf": 0.048611111111111105,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.14285714285714285,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 0.5,
+          "cross_encoder": 0
+        },
+        "explanation": "base=0.049, domain=1.00, lex=0.14, engines=1, xenc=0.00"
+      },
+      "content_truncated": true
+    }
+  ],
+  "query": "sqlite-vec vector search virtual tables usage",
+  "engines_used": [
+    "bing",
+    "duckduckgo"
+  ],
+  "total_time_ms": 5045,
+  "response_time_ms": 5045,
+  "search_time_ms": 1841,
+  "fetch_time_ms": 3201,
+  "query_understanding": {
+    "intent": "general",
+    "entities": [],
+    "date_hint": null,
+    "language": "en",
+    "is_brand_collision_prone": false,
+    "rewrites": [
+      "\"sqlite-vec\" vector search virtual tables usage"
+    ],
+    "compound_terms": [
+      "sqlite-vec"
+    ]
+  },
+  "queries_executed": [
+    "sqlite-vec vector search virtual tables usage",
+    "\"sqlite-vec\" vector search virtual tables usage"
+  ],
+  "engine_telemetry": [
+    {
+      "name": "bing",
+      "latency_ms": 1034,
+      "result_count": 20,
+      "outcome": "ok",
+      "dedup_kept": 4
+    },
+    {
+      "name": "duckduckgo",
+      "latency_ms": 2336,
+      "result_count": 18,
+      "outcome": "ok",
+      "dedup_kept": 17
+    },
+    {
+      "name": "wikipedia",
+      "latency_ms": 1134,
+      "result_count": 0,
+      "outcome": "ok",
+      "dedup_kept": 0
+    },
+    {
+      "name": "marginalia",
+      "latency_ms": 625,
+      "result_count": 0,
+      "outcome": "error",
+      "dedup_kept": 0,
+      "error": "Marginalia returned 429",
+      "reason": "breaker_open",
+      "cooldown_remaining_ms": 1996
+    }
+  ],
+  "engine_warnings": [
+    {
+      "engine": "marginalia",
+      "code": "http_429",
+      "message": "Marginalia returned 429"
+    }
+  ],
+  "engine_pool": {
+    "healthy": 2,
+    "total": 4,
+    "degraded": true
+  },
+  "evidence": [
+    {
+      "title": "SQLite Virtual Table Integration | viant/sqlite-vec | DeepWiki",
+      "url": "https://deepwiki.com/viant/sqlite-vec/3-sqlite-virtual-table-integration",
+      "section_heading": null,
+      "excerpt": "This document describes how sqlite-vec exposes vector search capabilities through SQLite's virtual table interface. The vec package implements the vtab.Module interface to provide SQL-accessible vector similarity search using the MATCH operator.",
+      "score": 6.955384254455566,
+      "citation_id": "d1e2e88019d8",
+      "source_span": {
+        "start": 0,
+        "end": 245
+      }
+    },
+    {
+      "title": "What Is sqlite-vec? Vector Search in SQLite | AI/TLDR",
+      "url": "https://ai-tldr.dev/learn/embeddings-vector-databases/vector-database-guides/sqlite-vec-explained/",
+      "section_heading": null,
+      "excerpt": "sqlite-vec is a small, dependency-free SQLite extension that adds vector storage and similarity search to an ordinary SQLite database file. You create a special vec0 virtual table, insert embeddings into it, and query the nearest vectors with plain SQL — no separate server required.",
+      "score": 6.783029556274414,
+      "citation_id": "82576273e060",
+      "source_span": {
+        "start": 0,
+        "end": 283
+      }
+    },
+    {
+      "title": "How sqlite-vec Works for Storing and Querying Vector Embeddings",
+      "url": "https://medium.com/@stephenc211/how-sqlite-vec-works-for-storing-and-querying-vector-embeddings-165adeeeceea",
+      "section_heading": "3\\. K-Nearest Neighbor Search (KNN)",
+      "excerpt": "The core of vector search is KNN — finding the `k` closest vectors to a query vector. `sqlite-vec` provides this via virtual tables (`vec0_vtab`), which support SQL queries like:",
+      "score": 6.106255054473877,
+      "citation_id": "449064294dd3",
+      "source_span": {
+        "start": 4580,
+        "end": 4758
+      }
+    },
+    {
+      "title": "How sqlite-vec Works for Storing and Querying Vector Embeddings",
+      "url": "https://medium.com/@stephenc211/how-sqlite-vec-works-for-storing-and-querying-vector-embeddings-165adeeeceea",
+      "section_heading": "Virtual Table Engine (`vec0_vtab`)",
+      "excerpt": "All vector storage is handled via a custom SQLite virtual table module called `vec0_vtab`. This acts like a dynamic table interface that manages vector columns, metadata, partitions, and even auxiliary fields. It controls everything from row layout to how queries are planned and executed. When you write `SELECT ... FROM vec0(...)`, you're using this engine.",
+      "score": 5.530205249786377,
+      "citation_id": "a40f46010067",
+      "source_span": {
+        "start": 7878,
+        "end": 8237
+      }
+    },
+    {
+      "title": "vec0 Virtual Table | asg017/sqlite-vec | DeepWiki",
+      "url": "https://deepwiki.com/asg017/sqlite-vec/3.2-vec0-virtual-table",
+      "section_heading": "vec0 Virtual Table",
+      "excerpt": "The virtual table is the core component of the extension that enables vector similarity search in SQLite databases. It provides a familiar SQL interface for creating, storing, and querying vector embeddings alongside regular data. This page documents the virtual table's functionality, syntax, and internal architecture.",
+      "score": 5.145793914794922,
+      "citation_id": "8e2a7e006491",
+      "source_span": {
+        "start": 4034,
+        "end": 4354
+      }
+    },
+    {
+      "title": "How sqlite-vec Works for Storing and Querying Vector Embeddings",
+      "url": "https://medium.com/@stephenc211/how-sqlite-vec-works-for-storing-and-querying-vector-embeddings-165adeeeceea",
+      "section_heading": "Final Thoughts",
+      "excerpt": "With `sqlite-vec`, vector search becomes a SQL-native feature. You can run ANN-style queries, compute distances, manipulate vectors, and serialize them — all using familiar SQL. It's fast, flexible, and portable.",
+      "score": 5.091863632202148,
+      "citation_id": "bf82ba2ab23e",
+      "source_span": {
+        "start": 10379,
+        "end": 10591
+      }
+    },
+    {
+      "title": "GitHub - mensong/sqlite-vector-search: A vector search SQLite extension ...",
+      "url": "https://github.com/mensong/sqlite-vector-search",
+      "section_heading": "`sqlite-vec`",
+      "excerpt": "*   Store and query float, int8, and binary vectors in `vec0` virtual tables\n*   Written in pure C, no dependencies, runs anywhere SQLite runs (Linux/MacOS/Windows, in the browser with WASM, Raspberry Pis, etc.)\n*   Pre-filter vectors with `rowid IN (...)` subqueries",
+      "score": 4.363531589508057,
+      "citation_id": "4682f048eefd",
+      "source_span": {
+        "start": 337,
+        "end": 604
+      }
+    },
+    {
+      "title": "How sqlite-vec Works for Storing and Querying Vector Embeddings",
+      "url": "https://medium.com/@stephenc211/how-sqlite-vec-works-for-storing-and-querying-vector-embeddings-165adeeeceea",
+      "section_heading": "Core Feature: Vector Search",
+      "excerpt": "At its heart, `sqlite-vec` enables fast vector similarity search directly in SQLite. This is accomplished through three main pieces:",
+      "score": 4.3359503746032715,
+      "citation_id": "a4dae2b7a05f",
+      "source_span": {
+        "start": 2483,
+        "end": 2615
+      }
+    },
+    {
+      "title": "GitHub - asg017/sqlite-vec: A vector search SQLite extension that runs ...",
+      "url": "https://github.com/asg017/sqlite-vec",
+      "section_heading": "`sqlite-vec`",
+      "excerpt": "*   Store and query float, int8, and binary vectors in `vec0` virtual tables\n*   Written in pure C, no dependencies, runs anywhere SQLite runs (Linux/MacOS/Windows, in the browser with WASM, Raspberry Pis, etc.)\n*   Store non-vector data in metadata, auxiliary, or partition key columns",
+      "score": 4.145918846130371,
+      "citation_id": "79a217718631",
+      "source_span": {
+        "start": 326,
+        "end": 612
+      }
+    },
+    {
+      "title": "GitHub - asg017/sqlite-vec: A vector search SQLite extension that runs ...",
+      "url": "https://github.com/asg017/sqlite-vec?from_theconsensus=1",
+      "section_heading": "`sqlite-vec`",
+      "excerpt": "*   Store and query float, int8, and binary vectors in `vec0` virtual tables\n*   Written in pure C, no dependencies, runs anywhere SQLite runs (Linux/MacOS/Windows, in the browser with WASM, Raspberry Pis, etc.)\n*   Store non-vector data in metadata, auxiliary, or partition key columns",
+      "score": 4.145918846130371,
+      "citation_id": "fd246578a4ad",
+      "source_span": {
+        "start": 346,
+        "end": 632
+      }
+    },
+    {
+      "title": "Vec1: Vec1 User Manual - sqlite.org",
+      "url": "https://sqlite.org/vec1/doc/trunk/doc/vec1intro.md",
+      "section_heading": null,
+      "excerpt": "The virtual table can then be populated using the usual SQL commands (e.g. INSERT, UPDATE, DELETE). The \"vector\" column of each row should be populated with a vector, in Vec1's native blob format.",
+      "score": 4.125959396362305,
+      "citation_id": "3f5d6f3e9e81",
+      "source_span": {
+        "start": 0,
+        "end": 196
+      }
+    },
+    {
+      "title": "How sqlite-vec Works for Storing and Querying Vector Embeddings",
+      "url": "https://dev.to/stephenc222/how-sqlite-vec-works-for-storing-and-querying-vector-embeddings-2g9b",
+      "section_heading": null,
+      "excerpt": "Learn how `sqlite-vec` turns SQLite into a fast, embedded vector search engine. With support for float32, int8, and bit vectors, optimized distance metrics, and native SQL integration, it's ideal for offline AI, semantic search, and lightweight ML apps. This post walks through how it works and why it's surprisingly powerful.",
+      "score": 3.737781524658203,
+      "citation_id": "9e35fde9c9ae",
+      "source_span": {
+        "start": 0,
+        "end": 326
+      }
+    },
+    {
+      "title": "How sqlite-vec Works for Storing and Querying Vector Embeddings",
+      "url": "https://medium.com/@stephenc211/how-sqlite-vec-works-for-storing-and-querying-vector-embeddings-165adeeeceea",
+      "section_heading": "2\\. Distance Metrics",
+      "excerpt": "The magic of vector search lies in distance calculations. `sqlite-vec` provides fast, SIMD-accelerated implementations of key metrics:",
+      "score": 3.6515491008758545,
+      "citation_id": "e21c4f948ecd",
+      "source_span": {
+        "start": 3596,
+        "end": 3730
+      }
+    },
+    {
+      "title": "How sqlite-vec Works for Storing and Querying Vector Embeddings",
+      "url": "https://medium.com/@stephenc211/how-sqlite-vec-works-for-storing-and-querying-vector-embeddings-165adeeeceea",
+      "section_heading": null,
+      "excerpt": "Enter `[sqlite-vec](https://github.com/asg017/sqlite-vec)`: a powerful SQLite extension that lets you store, manipulate, and query vector data — right inside SQLite. It brings K-Nearest Neighbor (KNN) search, multiple distance metrics, and SIMD-accelerated performance into a portable, dependency-free package.",
+      "score": 3.593207359313965,
+      "citation_id": "4f4212e516b0",
+      "source_span": {
+        "start": 617,
+        "end": 927
+      }
+    },
+    {
+      "title": "vec0 Virtual Table | sqlite-vec",
+      "url": "https://alexgarcia.xyz/sqlite-vec/features/vec0.html",
+      "section_heading": "Partition Key Columns",
+      "excerpt": "`sqlite-vec` will recognize the `user_id = 123` constraint and pre-filter vectors during a KNN search. Vectors with the same partition key values are collocated together, so this is a fast operation.",
+      "score": 3.4682562351226807,
+      "citation_id": "6530be4cf747",
+      "source_span": {
+        "start": 4700,
+        "end": 4899
+      }
+    },
+    {
+      "title": "How sqlite-vec Works for Storing and Querying Vector Embeddings",
+      "url": "https://medium.com/@stephenc211/how-sqlite-vec-works-for-storing-and-querying-vector-embeddings-165adeeeceea",
+      "section_heading": "Transaction Handling and Consistency",
+      "excerpt": "The entire system is designed to respect SQLite’s transactional semantics. Vector inserts, updates, and deletes are atomic and journaled properly. Virtual table methods hook into SQLite’s transaction lifecycle (`xBegin`, `xSync`, `xRollback`, `xCommit`), ensuring consistency across both vector chunks and metadata.",
+      "score": 3.275381088256836,
+      "citation_id": "0dc127bba61c",
+      "source_span": {
+        "start": 9451,
+        "end": 9766
+      }
+    },
+    {
+      "title": "How sqlite-vec Works for Storing and Querying Vector Embeddings",
+      "url": "https://medium.com/@stephenc211/how-sqlite-vec-works-for-storing-and-querying-vector-embeddings-165adeeeceea",
+      "section_heading": "What is `sqlite-vec`?",
+      "excerpt": "`sqlite-vec` extends SQLite with native vector support. It introduces a new vector data type and adds a suite of functions for working with vectors. Think of it as embedding a minimal vector database engine directly into your local `.db` file.",
+      "score": 3.115511894226074,
+      "citation_id": "ae2d1ce6a710",
+      "source_span": {
+        "start": 1430,
+        "end": 1673
+      }
+    },
+    {
+      "title": "How sqlite-vec Works for Storing and Querying Vector Embeddings",
+      "url": "https://medium.com/@stephenc211/how-sqlite-vec-works-for-storing-and-querying-vector-embeddings-165adeeeceea",
+      "section_heading": null,
+      "excerpt": "In this post, I’ll explore how `sqlite-vec` enables efficient vector search, its supported formats and distance functions, and how it can be integrated into AI or semantic search pipelines without leaving the SQLite ecosystem.",
+      "score": 3.065093517303467,
+      "citation_id": "60c85a977117",
+      "source_span": {
+        "start": 929,
+        "end": 1155
+      }
+    },
+    {
+      "title": "API Reference | sqlite-vec",
+      "url": "https://alexgarcia.xyz/sqlite-vec/api-reference.html",
+      "section_heading": null,
+      "excerpt": "A complete reference to all the SQL scalar functions, table functions, and virtual tables inside `sqlite-vec`.",
+      "score": 3.0542426109313965,
+      "citation_id": "bf47029427bc",
+      "source_span": {
+        "start": 0,
+        "end": 110
+      }
+    },
+    {
+      "title": "How sqlite-vec Works for Storing and Querying Vector Embeddings",
+      "url": "https://medium.com/@stephenc211/how-sqlite-vec-works-for-storing-and-querying-vector-embeddings-165adeeeceea",
+      "section_heading": null,
+      "excerpt": "👉 New to `sqlite-vec`? Check out [this step-by-step tutorial](https://stephencollins.tech/posts/how-to-use-sqlite-vec-to-store-and-query-vector-embeddings) where I walk through how to store real embeddings and run semantic search using Node.js.",
+      "score": 2.8545713424682617,
+      "citation_id": "1b3d37f94551",
+      "source_span": {
+        "start": 1157,
+        "end": 1402
+      }
+    }
+  ],
+  "citations": [
+    {
+      "index": 1,
+      "url": "https://github.com/asg017/sqlite-vec",
+      "title": "GitHub - asg017/sqlite-vec: A vector search SQLite extension that runs ...",
+      "snippet": "Store and query float, int8, and binary vectors in vec0 virtual tables Written in pure C, no dependencies, runs anywhere SQLite runs (Linux/MacOS/Windows, in the browser with WASM, Raspberry Pis, etc.) Store non-vector data in metadata, auxiliary, or partition key columns sqlite-vec is a Mozilla Builders project, with additional sponsorship from Fly.io , Turso, SQLite Cloud, and Shinkai. See ...",
+      "citation_id": "79a217718631"
+    },
+    {
+      "index": 2,
+      "url": "https://medium.com/@stephenc211/how-sqlite-vec-works-for-storing-and-querying-vector-embeddings-165adeeeceea",
+      "title": "How sqlite-vec Works for Storing and Querying Vector Embeddings",
+      "snippet": "The core of vector search is KNN — finding the k closest vectors to a query vector. sqlite-vec provides this via virtual tables (vec0_vtab), which support SQL queries like:",
+      "citation_id": "449064294dd3"
+    },
+    {
+      "index": 3,
+      "url": "https://deepwiki.com/asg017/sqlite-vec/3.2-vec0-virtual-table",
+      "title": "vec0 Virtual Table | asg017/sqlite-vec | DeepWiki",
+      "snippet": "The vec0 virtual table is the core component of the sqlite-vec extension that enables vector similarity search in SQLite databases. It provides a familiar SQL interface for creating, storing, and querying vector embeddings alongside regular data. This page documents the vec0 virtual table's functionality, syntax, and internal architecture.",
+      "citation_id": "8e2a7e006491"
+    },
+    {
+      "index": 4,
+      "url": "https://deepwiki.com/viant/sqlite-vec/3-sqlite-virtual-table-integration",
+      "title": "SQLite Virtual Table Integration | viant/sqlite-vec | DeepWiki",
+      "snippet": "This document describes how sqlite-vec exposes vector search capabilities through SQLite's virtual table interface. The vec package implements the vtab.Module interface to provide SQL-accessible vector similarity search using the MATCH operator.",
+      "citation_id": "d1e2e88019d8"
+    },
+    {
+      "index": 5,
+      "url": "https://ai-tldr.dev/learn/embeddings-vector-databases/vector-database-guides/sqlite-vec-explained/",
+      "title": "What Is sqlite-vec? Vector Search in SQLite | AI/TLDR",
+      "snippet": "sqlite-vec is a small, dependency-free SQLite extension that adds vector storage and similarity search to an ordinary SQLite database file. You create a special vec0 virtual table, insert embeddings into it, and query the nearest vectors with plain SQL — no separate server required.",
+      "citation_id": "82576273e060"
+    },
+    {
+      "index": 6,
+      "url": "https://github.com/asg017/sqlite-vec?from_theconsensus=1",
+      "title": "GitHub - asg017/sqlite-vec: A vector search SQLite extension that runs ...",
+      "snippet": "Store and query float, int8, and binary vectors in vec0 virtual tables Written in pure C, no dependencies, runs anywhere SQLite runs (Linux/MacOS/Windows, in the browser with WASM, Raspberry Pis, etc.) Store non-vector data in metadata, auxiliary, or partition key columns",
+      "citation_id": "fd246578a4ad"
+    },
+    {
+      "index": 7,
+      "url": "https://github.com/mensong/sqlite-vector-search",
+      "title": "GitHub - mensong/sqlite-vector-search: A vector search SQLite extension ...",
+      "snippet": "Store and query float, int8, and binary vectors in vec0 virtual tables Written in pure C, no dependencies, runs anywhere SQLite runs (Linux/MacOS/Windows, in the browser with WASM, Raspberry Pis, etc.) Pre-filter vectors with rowid IN (...) subqueries sqlite-vec is a Mozilla Builders project, with additional sponsorship from Fly.io , Turso, and SQLite Cloud. See the Sponsors section for more ...",
+      "citation_id": "4682f048eefd"
+    },
+    {
+      "index": 8,
+      "url": "https://alexgarcia.xyz/sqlite-vec/features/vec0.html",
+      "title": "vec0 Virtual Table | sqlite-vec",
+      "snippet": "sqlite-vec will recognize the user_id = 123 constraint and pre-filter vectors during a KNN search. Vectors with the same partition key values are collocated together, so this is a fast operation. Another example: say you're performing vector search on a large dataset of news headlines of the past 100 years.",
+      "citation_id": "6530be4cf747"
+    },
+    {
+      "index": 9,
+      "url": "https://alexgarcia.xyz/sqlite-vec/",
+      "title": "sqlite-vec",
+      "snippet": "A vector search SQLite extension that runs anywhere! Runs everywhere On laptops, servers, mobile devices, browsers with WASM, Raspberry Pis, and more!"
+    },
+    {
+      "index": 10,
+      "url": "https://dev.to/stephenc222/how-sqlite-vec-works-for-storing-and-querying-vector-embeddings-2g9b",
+      "title": "How sqlite-vec Works for Storing and Querying Vector Embeddings",
+      "snippet": "Learn how `sqlite-vec` turns SQLite into a fast, embedded vector search engine. With support for float32, int8, and bit vectors, optimized distance metrics, and native SQL integration, it's ideal for offline AI, semantic search, and lightweight ML apps. This post walks through how it works and why it's surprisingly powerful.",
+      "citation_id": "9e35fde9c9ae"
+    },
+    {
+      "index": 11,
+      "url": "https://alexgarcia.xyz/sqlite-vec/api-reference.html",
+      "title": "API Reference | sqlite-vec",
+      "snippet": "API Reference A complete reference to all the SQL scalar functions, table functions, and virtual tables inside sqlite-vec.",
+      "citation_id": "bf47029427bc"
+    },
+    {
+      "index": 12,
+      "url": "https://sqlite.org/index.html",
+      "title": "SQLite Home Page",
+      "snippet": "Jul 24, 2026 · SQLite is a C-language library that implements a small, fast, self-contained, high-reliability, full-featured, SQL database engine. SQLite is the most used database engine in the world."
+    },
+    {
+      "index": 13,
+      "url": "https://sqlite.org/vec1/doc/trunk/doc/vec1intro.md",
+      "title": "Vec1: Vec1 User Manual - sqlite.org",
+      "snippet": "The virtual table can then be populated using the usual SQL commands (e.g. INSERT, UPDATE, DELETE). The \"vector\" column of each row should be populated with a vector, in Vec1's native blob format.",
+      "citation_id": "3f5d6f3e9e81"
+    },
+    {
+      "index": 14,
+      "url": "https://sqlite.org/download.html",
+      "title": "SQLite Download Page",
+      "snippet": "See the How To Compile SQLite page for additional information on how to use the raw SQLite source code. Note that a recent version of Tcl is required in order to build from the repository sources."
+    }
+  ]
+}

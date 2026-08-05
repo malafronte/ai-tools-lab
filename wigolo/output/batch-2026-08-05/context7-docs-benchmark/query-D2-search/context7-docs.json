@@ -1,0 +1,130 @@
+### SQLite Vector Search Operations
+
+Source: https://github.com/asg017/sqlite-vec/blob/main/site/index.md
+
+Demonstrates how to create a virtual table for storing vectors, insert vector embeddings, and perform k-nearest neighbor (KNN) searches using SQL. This functionality is core to the sqlite-vec extension.
+
+```sqlite
+-- store 768-dimensional vectors in a vec0 virtual table
+create virtual table vec_movies using vec0(
+  synopsis_embedding float[768]
+);
+
+-- insert vectors into the table, as JSON or compact BLOBs
+insert into vec_movies(rowid, synopsis_embedding)
+  select
+    rowid,
+    embed(synopsis) as synopsis_embedding
+  from movies;
+
+-- KNN search!
+select
+  rowid,
+  distance
+from vec_movies
+where synopsis_embedding match embed('scary futuristic movies')
+order by distance
+limit 20;
+```
+
+--------------------------------
+
+### CREATE vec0 Virtual Table
+
+Source: https://github.com/asg017/sqlite-vec/blob/main/site/features/knn.md
+
+Defines a virtual table for storing vector embeddings to enable fast KNN queries.
+
+```APIDOC
+## CREATE VIRTUAL TABLE vec0
+
+### Description
+Creates a specialized virtual table to store and index vector embeddings for high-performance similarity searching.
+
+### Method
+SQL DDL
+
+### Endpoint
+N/A (Database Table Creation)
+
+### Parameters
+#### Request Body
+- **table_name** (string) - Required - The name of the virtual table.
+- **columns** (definition) - Required - Column definitions including primary key and vector dimension (e.g., float[768]).
+
+### Request Example
+```sql
+create virtual table vec_documents using vec0(
+  document_id integer primary key,
+  contents_embedding float[768]
+);
+```
+```
+
+--------------------------------
+
+### Define Partition Key Columns in sqlite-vec
+
+Source: https://github.com/asg017/sqlite-vec/blob/main/site/features/vec0.md
+
+Demonstrates how to create a virtual table with partition keys to shard vector data based on specific identifiers like user IDs or dates. This allows for faster KNN searches by pre-filtering vectors during query execution.
+
+```sql
+create virtual table vec_documents using vec0(
+  document_id integer primary key,
+  user_id integer partition key,
+  contents_embedding float[1024]
+);
+
+create virtual table vec_articles using vec0(
+  article_id integer primary key,
+  published_date text partition key,
+  headline_embedding float[1024]
+);
+```
+
+--------------------------------
+
+### Implement Binary Quantization in vec0 Virtual Tables
+
+Source: https://github.com/asg017/sqlite-vec/blob/main/site/guides/binary-quant.md
+
+Shows how to create a virtual table with bit-quantized columns, insert quantized data, and perform similarity searches.
+
+```sqlite
+create virtual table vec_movies using vec0(
+  synopsis_embedding bit[768]
+);
+
+insert into vec_movies(rowid, synopsis_embedding)
+ VALUES (:id, vec_quantize_binary(:vector));
+
+select
+  rowid,
+  distance
+from vec_movies
+where synopsis_embedding match vec_quantize_binary(:query)
+order by distance
+limit 20;
+```
+
+--------------------------------
+
+### Perform KNN Vector Search in SQLite-Vec
+
+Source: https://github.com/asg017/sqlite-vec/blob/main/examples/nbc-headlines/3_search.ipynb
+
+This snippet demonstrates how to perform a k-nearest neighbors (KNN) vector search on the 'vec_articles' virtual table. It uses a SQL query with a Python parameter to specify the search query. The query joins with the 'articles' table to retrieve article details and calculates the L2 distance between the query vector and the headline embeddings. The results are ordered by distance, showing the closest matches.
+
+```sql
+.param set query planned parenthood
+
+select
+  article_id,
+  articles.headline,
+  distance
+from vec_articles
+left join articles on articles.rowid = vec_articles.article_id
+where headline_embedding match lembed(:query)
+  and k = 10;
+```

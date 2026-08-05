@@ -149,3 +149,28 @@ statistico; i motori pubblici sono soggetti a rate-limit e blocchi variabili nel
 free tier autenticato via OAuth e non verifica telemetria lato Firecrawl; Tavily ed Exa
 sono testati solo su `/search` con chiavi fornite dall'utente, mai persistite nel repo
 (nei file compare solo il prefisso del tipo di chiave).
+
+## 6. Benchmark dedicato "coding docs" — Context7 (categoria diversa)
+
+Context7 non è un motore di ricerca web: è un servizio di **documentazione live per
+librerie** (`resolve-library-id` + `query-docs`, MCP `@upstash/context7-mcp` v3.2.5,
+free tier). Le 5 query Q1–Q5 non sono nel suo dominio (Q2–Q5 restituirebbero vuoto),
+quindi è stato eseguito un **benchmark dedicato** con 5 domande di docs di librerie
+(Flask routing, sqlite-vec, FastAPI Depends, python-docx tables, Playwright Python):
+wigolo (search+fetch) vs Context7 (resolve+docs), stesso protocollo e stessa giornata.
+
+| Metrica | wigolo (search+fetch) | Context7 (resolve+docs) |
+|---|---|---|
+| Tempo per domanda | 14,4–17,1 s | **3,6–4,1 s** (~4× più veloce) |
+| Fonte top result | ⚠️ 2/5 non ufficiale (GeeksforGeeks su D1/D4) | ✅ sempre fonti ufficiali |
+| Formato output | markdown pagina intera | ✅ chunk LLM-ready: firma + parametri + esempi + URL |
+| Freschezza | fetch live; search può promuovere pagine vecchie | ✅ `lastUpdateDate` esplicito (D1: 2026-08-01) |
+| Costo | $0 | $0 |
+| Copertura | web intero | solo librerie/framework noti |
+
+**Verdetto**: complementari, non sostituti. Per domande di API/libreria **Context7 vince**
+(velocità, fonti ufficiali, formato LLM-ready, freschezza esplicita) — coerente con la
+regola "Per coding, Context7 prima di WebFetch" del documento teorico, ora misurata.
+wigolo resta superiore per ricerca web generale, notizie, concetti, man page, e per
+l'ecosistema fetch/crawl/extract/cache. Dettagli ed evidenze:
+`output/batch-2026-08-05/context7-docs-benchmark/REPORT-context7.md`.
