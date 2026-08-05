@@ -1,0 +1,50 @@
+{
+  "query": "latest stable version of Flask framework",
+  "follow_up_questions": null,
+  "answer": null,
+  "images": [],
+  "results": [
+    {
+      "url": "https://en.wikipedia.org/wiki/Flask_(web_framework)",
+      "title": "Flask (web framework) - Wikipedia",
+      "content": "| Flask |\n\n| Developer | Armin Ronacher |\n| Release | 1 April 2010; 16 years ago (2010-04-01) |\n| Stable release | 3.1.3 Edit this on Wikidata / 19 February 2026; 5 months ago (19 February 2026) |\n|  |\n| Written in | Python \"Python (programming language)\") |\n| Type | Web framework |\n| License | BSD 3-clause license |\n| Website | palletsprojects.com/p/flask/ |\n| Repository \"Repository (version control)\") | github.com/pallets/flask |\n\n \n\n|  |",
+      "score": 0.8446273,
+      "raw_content": null,
+      "id": "3457df-00"
+    },
+    {
+      "url": "https://flask.palletsprojects.com/en/stable/changes",
+      "title": "Changes — Flask Documentation (3.1.x)",
+      "content": "`FLASK_SKIP_DOTENV`\n`1`\n\n## Version 1.0¶\n\nReleased 2018-04-26\n\nPython 2.6 and 3.3 are no longer supported.\n\nBump minimum dependency versions to the latest stable versions:\nWerkzeug >= 0.14, Jinja >= 2.10, itsdangerous >= 0.24, Click >= 5.1.\n#2586\n\nSkip `app.run` when a Flask application is run from the command\nline. This avoids some behavior that was confusing to debug.\n\n`app.run` [...] ## Version 3.0.0¶\n\nReleased 2023-09-30\n\nRemove previously deprecated code. #5223\n\nDeprecate the `__version__` attribute. Use feature detection, or\n`importlib.metadata.version(\"flask\")`, instead. #5230\n\n`__version__`\n`importlib.metadata.version(\"flask\")`\n\nRestructure the code such that the Flask (app) and Blueprint\nclasses have Sans-IO bases. #5127\n\nAllow self as an argument to url\\_for. #5264\n\nRequire Werkzeug >= 3.0.0.\n\n## Version 2.3.3¶\n\nReleased 2023-08-21\n\nPython 3.12 compatibility. [...] `from flask import Markup`\n\n## Version 2.3.0¶\n\nReleased 2023-04-25\n\nDrop support for Python 3.7. #5072\n\nUpdate minimum requirements to the latest versions: Werkzeug>=2.3.0, Jinja2>3.1.2,\nitsdangerous>=2.1.2, click>=8.1.3.\n\nRemove previously deprecated code. #4995\n\nThe `push` and `pop` methods of the deprecated `_app_ctx_stack` and\n`_request_ctx_stack` objects are removed. `top` still exists to give\nextensions more time to update, but it will be removed.",
+      "score": 0.68723184,
+      "raw_content": null,
+      "id": "d0ccc7-01"
+    },
+    {
+      "url": "https://github.com/pallets/flask",
+      "title": "GitHub - pallets/flask: The Python micro framework for building web applications. · GitHub",
+      "content": "Contributing\n\n### Security policy\n\nSecurity policy\n\n### Uh oh!\n\nThere was an error while loading. Please reload this page.\n\nCustom properties\n\n### Stars\n\n72k stars\n\n### Watchers\n\n2.1k watching\n\n### Forks\n\n16.9k forks\n\nReport repository\n\n## Releases 38\n\n3.1.3  Latest\n\nFeb 19, 2026\n\n+ 37 releases\n\n## Sponsor this project\n\n### Uh oh!\n\nThere was an error while loading. Please reload this page.\n\n \n tidelift   tidelift.com/funding/github/pypi/Flask\n thanks_dev   thanks.dev/u/gh/pallets",
+      "score": 0.61057013,
+      "raw_content": null,
+      "id": "2d44f3-02"
+    },
+    {
+      "url": "https://github.com/pallets/flask/releases",
+      "title": "Releases · pallets/flask · GitHub",
+      "content": "Verified\n\nLearn about vigilant mode.\n\nThis is the Flask 3.1.1 fix release, which fixes bugs but does not otherwise change behavior and should not result in breaking changes compared to the latest feature release.\n\nPyPI:   \n Changes:   \n Milestone [...] 3.0.0\n\n`735a470`\n\nThis is a feature release, which includes new features, removes previously deprecated code, and adds new deprecations. The 3.0.x branch is now the supported fix branch, the 2.3.x branch will become a tag marking the end of support for that branch. We encourage everyone to upgrade, and to use a tool such as pip-tools to pin all dependencies and control upgrades. Test with warnings treated as errors to be able to adapt to deprecation warnings early.\n\n Changes: \n Milestone: [...] ### Uh oh!\n\nThere was an error while loading. Please reload this page.\n\npallets   /  flask  Public\n\n ### Uh oh!\n\n  There was an error while loading. Please reload this page.\n Notifications  You must be signed in to change notification settings\n Fork 16.9k\n Star  72k\n\n# Releases: pallets/flask\n\nReleases · pallets/flask\n\n## Release list\n\nPrevious Next\n\n 3.1.3\n 3.1.2\n 3.1.1\n 3.1.0\n 3.0.3\n 3.0.2\n 3.0.1\n 3.0.0\n 2.3.3\n 2.2.5\n\n  \n\nPrevious Next\n\n## 3.1.3\n\n3.1.3  Latest\n\nLatest",
+      "score": 0.59061456,
+      "raw_content": null,
+      "id": "046b7a-03"
+    },
+    {
+      "url": "https://flask.palletsprojects.com",
+      "title": "Welcome to Flask — Flask Documentation (3.1.x)",
+      "content": "+ Version 0.6\n  + Version 0.5.2\n  + Version 0.5.1\n  + Version 0.5\n  + Version 0.4\n  + Version 0.3.1\n  + Version 0.3\n  + Version 0.2\n  + Version 0.1 [...] + Version 1.1.4\n  + Version 1.1.3\n  + Version 1.1.2\n  + Version 1.1.1\n  + Version 1.1.0\n  + Version 1.0.4\n  + Version 1.0.3\n  + Version 1.0.2\n  + Version 1.0.1\n  + Version 1.0\n  + Version 0.12.5\n  + Version 0.12.4\n  + Version 0.12.3\n  + Version 0.12.2\n  + Version 0.12.1\n  + Version 0.12\n  + Version 0.11.1\n  + Version 0.11\n  + Version 0.10.1\n  + Version 0.10\n  + Version 0.9\n  + Version 0.8.1\n  + Version 0.8\n  + Version 0.7.2\n  + Version 0.7.1\n  + Version 0.7\n  + Version 0.6.1\n  + Version 0.6 [...] Changes\n  + Version 3.1.3\n  + Version 3.1.2\n  + Version 3.1.1\n  + Version 3.1.0\n  + Version 3.0.3\n  + Version 3.0.2\n  + Version 3.0.1\n  + Version 3.0.0\n  + Version 2.3.3\n  + Version 2.3.2\n  + Version 2.3.1\n  + Version 2.3.0\n  + Version 2.2.5\n  + Version 2.2.4\n  + Version 2.2.3\n  + Version 2.2.2\n  + Version 2.2.1\n  + Version 2.2.0\n  + Version 2.1.3\n  + Version 2.1.2\n  + Version 2.1.1\n  + Version 2.1.0\n  + Version 2.0.3\n  + Version 2.0.2\n  + Version 2.0.1\n  + Version 2.0.0\n  + Version 1.1.4",
+      "score": 0.5492786,
+      "raw_content": null,
+      "id": "057a09-04"
+    }
+  ],
+  "response_time": 0.74,
+  "request_id": "be719f35-9383-486d-823e-9318b5f7a288"
+}

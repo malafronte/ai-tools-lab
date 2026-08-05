@@ -1,0 +1,50 @@
+{
+  "query": "BGE-small-en-v1.5 embedding model dimension",
+  "follow_up_questions": null,
+  "answer": null,
+  "images": [],
+  "results": [
+    {
+      "url": "/goto?url=CAESfgHuR6pN55v4XzP4mxMQToYC1Mk1F8TTXA1aYVQBs0ep5r9cGAk1EmiXGoOCmXG52FeG7RnVn80dKonjBNnxfIOS-H57nxKjjl0ekSOPqZm28wCHd2cqU0rurBcoIbmaoNym5mAR7FQjCLUUDP1eusfz863hNbrdInsVn8U9EQ%3D%3D",
+      "title": "bge-small-en-v1.5 (BAAI)",
+      "content": "BAAI general embedding (Small) model that transforms any given text into a 384-dimensional vector. Output Dimensions 384 Batch Yes Unit Pricing",
+      "score": 0.86928266,
+      "raw_content": null,
+      "id": "c95414-00"
+    },
+    {
+      "url": "/goto?url=CAESZQHuR6pNZUjLhyca23qURpnYwM3luKVKlnEdawC7grLzdq6IYbgVGDewKElWgeIzh6T27P7EzrEF0e2eum9Tfwv414Fq1VOYxEn1PO_MM1dGE1FoTQc0RqJkKO_1-XPE6BSbWN5a",
+      "title": "The guide to bge-base-en-v1.5 | BAAI - Zilliz",
+      "content": "Introduction to bge-base-en-v1.5. bge-base-en-v1.5 is a BAAI general embedding (BGE) model that transforms any given English text into a compact vector.Read more",
+      "score": 0.6493346,
+      "raw_content": null,
+      "id": "5c1c01-01"
+    },
+    {
+      "url": "/goto?url=CAESZQHuR6pN7JuHMS7bVARJjiCsdpub233ZaRaRVFaJuK-D-XZ0EtoSVI2SL5dMkMKKRcNMNDPFOR4fhZCNJ4cb_xjmWknFAhHpL50xZB_Bd3YvcGUPUDiU9i0P4BlazHCgDkqPAr8e",
+      "title": "BAAI/bge-small-en-v1.5",
+      "content": "A model that supports more languages, longer texts, and other retrieval methods, you can try using bge-m3.Read more",
+      "score": 0.58948064,
+      "raw_content": null,
+      "id": "8965c1-02"
+    },
+    {
+      "url": "/goto?url=CAESYgHuR6pNU4v5Xz_fNGkJuEKKDcHU-39x4Bip-amcjrbjDCh6MGmpW6EM-612QE2FeyNxbDlZub5BYk2S73w7xMb49wJ6D0cHn4cdKcQz_e2fOzZmJ6Ichd9L3in1bo-YlZ-j",
+      "title": "BGE v1 & v1.5 — BGE documentation",
+      "content": "5 models were released in Sep 2023. They are still the most popular embedding models that balanced well between embedding quality and model sizes. Model.Read more",
+      "score": 0.5492786,
+      "raw_content": null,
+      "id": "df60ad-03"
+    },
+    {
+      "url": "/goto?url=CAESmgEB7keqTWrh5ahrdHuHe47y7g4S0zd7DGKpEZxPTUzejYGmwPUMd0ZeGlPN-grWGK_sp8y50pN_nFXdwORngH5K0wjK5s2RASJ6RNmZ4iY0w8Ed3yjGeLdkAXQq_Ec_IKFVv9Ny_DZv2B8PiEc1mC8YIKFtiaSqOcIw5T4_9O6wFQtO2ChNqQS994S1sKJoFv4CIsk2hoQ1SXSU",
+      "title": "Finding embedding dimentions of the HuggingFace model",
+      "content": "I try to figure out how to use faiss Vectore Store with LlamaIndex. Instruction says, that I must indicate vector dimensions in advance. Here is the",
+      "score": 0.1026912,
+      "raw_content": null,
+      "id": "22765f-04"
+    }
+  ],
+  "response_time": 0.64,
+  "request_id": "b38fe457-2499-48e1-85c1-64f375445b73"
+}

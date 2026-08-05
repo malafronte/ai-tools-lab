@@ -1,0 +1,89 @@
+BAAI/bge-small-en-v1.5
+  URL: https://huggingface.co/BAAI/bge-small-en-v1.5
+  Release base-scale and small-scale models, best performance among the models of the same size. Model Name Dimension Sequence Length e5-large-v2 1024 512 62.25 ...
+
+BGE v1 & v1.5 — BGE documentation
+  URL: https://bge-model.com/bge/bge_v1_v1.5.html
+  # BGE v1 & v1.5 [#](https://bge-model.com/bge/bge_v1_v1.5.html#bge-v1-v1-5)
+## Usage [#](https://bge-model.com/bge/bge_v1_v1.5.html#usage)
+```
+from FlagEmbedding import FlagModel
+
+model = FlagModel('BAAI/bge-base-en-v1.5')
+
+sentences = ["Hello world", "I am inevitable"]
+embeddings = model.encode(sentences)
+```
+
+The guide to bge-base-en-v1.5 | BAAI - Zilliz
+  URL: https://zilliz.com/ai-models/bge-base-en-v1.5
+  Introduction to bge-base-en-v1.5. bge-base-en-v1.5 is a BAAI general embedding (BGE) model that transforms any given English text into a compact vector.
+
+bge-small-en-v1.5 (BAAI)
+  URL: https://developers.cloudflare.com/workers-ai/models/bge-small-en-v1.5/
+  # bge-small-en-v1.5
+BAAI general embedding (Small) model that transforms any given text into a 384-dimensional vector
+
+## Usage
+```
+
+export interface Env {
+  AI: Ai;
+}
+
+export default {
+  async fetch(request, env): Promise<Response> {
+
+    // Can be a string or array of strings]
+    const stories = [\
+      "This is a story about an orange cloud",\
+      "This is a story about a llama",\
+      "This is a story about a hugging emoji",\
+    ];
+
+    const embeddings = await env.AI.run(
+      "@cf/baai/bge-small-en-v1.5",
+      {
+        text: stories,
+      }
+    );
+
+    return Response.json(embeddings);
+  },
+} satisfies ExportedHandler<Env>;
+```
+
+```
+
+import os
+import requests
+
+ACCOUNT_ID = "your-account-id"
+AUTH_TOKEN = os.environ.get("CLOUDFLARE_AUTH_TOKEN")
+
+stories = [\
+  'This is a story about an orange cloud',\
+  'This is a story about a llama',\
+  'This is a story about a hugging emoji'\
+]
+
+response = requests.post(
+  f"https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/run/@cf/baai/bge-small-en-v1.5",
+  headers={"Authorization": f"Bearer {AUTH_TOKEN}"},
+  json={"text": stories}
+)
+
+print(response.json())
+```
+
+```
+
+curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run/@cf/baai/bge-small-en-v1.5  \
+  -X POST  \
+  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN"  \
+  -d '{ "text": ["This is a story about an orange cloud", "This is a story about a llama", "This is a story about a hugging emoji"] }'
+```
+
+Finding embedding dimentions of the HuggingFace model
+  URL: https://stackoverflow.com/questions/77903080/finding-embedding-dimentions-of-the-huggingface-model
+  I try to figure out how to use faiss Vectore Store with LlamaIndex. Instruction says, that I must indicate vector dimensions in advance. Here is the ...

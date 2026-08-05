@@ -16,7 +16,7 @@
 | C1 | Installabilità su Windows 11 + Node ≥ 20 (`npx wigolo init` + `doctor` healthy) | **PARZIALMENTE VALIDATA** |
 | C2 | Funzionamento dei 10 tool (< 60 s per query, output conforme al README) | **VALIDATA** (2 eccezioni di tempo su operazioni multi-step) |
 | C3 | Trasparenza dell'output (`evidence_score` decomponibile, `source_span`, fallimenti etichettati) | **VALIDATA** (struttura reale diversa dal sample del README) |
-| C4 | Parità dichiarata vs Tavily/Exa/WebSearch su 5 query | **PARZIALMENTE VALIDATA** (vs free baselines; vs Tavily/Exa **INCONCLUSA**, niente API key) |
+| C4 | Parità dichiarata vs Tavily/Exa/WebSearch su 5 query | **PARZIALMENTE VALIDATA** (parità vs **Firecrawl e Tavily confermata** testa a testa; vs **Exa INCONCLUSA**, nessuna API key) |
 | C5 | Costo effettivo $0/query, nessuna credenziale per le funzioni core | **VALIDATA** |
 | C6 | Cache persistente: seconda query identica istantanea, `cache stats` con hit | **VALIDATA** |
 | C7 | Limiti dichiarati: siti protetti etichettati, non silenzio | **VALIDATA** |
@@ -159,37 +159,80 @@ Tutti i marker dichiarati esistono, ma **la forma reale differisce dal sample de
 
 Confronto: **wigolo search** vs **curl + parsing manuale** (baseline minima) vs
 **markitdown** (equivalente WebFetch nativo di questo runtime: HTTP GET + HTML→markdown)
-vs **Jina Reader** (`r.jina.ai/URL`, free). **Tavily/Exa non disponibili** (nessuna API key
-nell'ambiente) → confronto diretto dichiarato **INCONCLUSO**, come da regole del test.
+vs **Jina Reader** (`r.jina.ai/URL`, free) vs **Firecrawl** (skill ufficiale installata
+via `npx -y firecrawl-cli@latest init --all --browser`, CLI v1.19.29, autenticato via
+OAuth su team free "Personal"; 33 skill installate per claude-code/opencode) vs
+**Tavily** (API REST `api.tavily.com/search`, `search_depth=basic`, chiave `tvly-dev-*`
+fornita dall'utente, mai persistita nel repo).
+**Exa non disponibile** (nessuna API key nell'ambiente) → confronto diretto
+dichiarato **INCONCLUSO**, come da regole del test.
 
 ### Risultati — ricerca
 
-| Query | wigolo search | curl + parsing (SERP raw) |
-|---|---|---|
-| Q1 | ✅ top result: changelog ufficiale Flask (risposta: **3.1.3**, cross-validata da 3 fonti + infobox Wikipedia) | ❌ Bing → **CAPTCHA**; DDG html → anomaly page; Mojeek → challenge |
-| Q2 | ⚠️ top result: release notes **18.1** (nov 2025) — **la 18.4 è corrente**; 18.3 presente solo in posizione 6 | ❌ stessa wall |
-| Q3 | ✅ top result: rustfaq.org (pertinente) | ❌ stessa wall |
-| Q4 | ✅ top result: `pipe(2)` man page (esatto) | ⚠️ Marginalia: ✅ mankier/dashdash (esatti) |
-| Q5 | ✅ top result: HF `BAAI/bge-small-en`, pagina con **384** confermato | ⚠️ Marginalia: ✅ solo risultati topicali, nessuno con la risposta |
+| Query | wigolo search | curl + parsing (SERP raw) | Firecrawl search | Tavily search |
+|---|---|---|---|---|
+| Q1 | ✅ top result: changelog ufficiale Flask (risposta: **3.1.3**, cross-validata da 3 fonti + infobox Wikipedia) | ❌ Bing → **CAPTCHA**; DDG html → anomaly page; Mojeek → challenge | ✅ PyPI + docs 3.1.x (3.1.3 nel contenuto) | ✅ Wikipedia + docs 3.1.x + GitHub releases |
+| Q2 | ⚠️ top result: release notes **18.1** (nov 2025) — **la 18.4 è corrente**; 18.3 presente solo in posizione 6 | ❌ stessa wall | ⚠️ top result: release notes **18.0** (sett 2025) | ⚠️ top result: "PostgreSQL 18 Released!" (sett 2025); nessuna point release nei top 5 |
+| Q3 | ✅ top result: rustfaq.org (pertinente) | ❌ stessa wall | ✅ medium + dagster (ottimi) | ✅ CodeSignal + node.js streams + zendesk (molto pertinenti) |
+| Q4 | ✅ top result: `pipe(2)` man page (esatto) | ⚠️ Marginalia: ✅ mankier/dashdash (esatti) | ✅ man7.org (canonica) | ✅ **`linux.die.net/man/2/pipe2`** (il più preciso) |
+| Q5 | ✅ top result: HF `BAAI/bge-small-en`, pagina con **384** confermato | ⚠️ Marginalia: ✅ solo risultati topicali, nessuno con la risposta | ✅ HF + Cloudflare docs ("384-dimensional") | ✅ HF `bge-small-en-v1.5` + "Finding embedding dimensions" |
 
 **Finding forte**: la baseline "curl + parsing manuale" **non riesce a cercare affatto** su
 Bing/DDG/Mojeek da questo IP (domestico!): captcha/anomaly/challenge su 3 motori su 4.
 Marginalia risponde ma ha un indice di nicchia (0 risultati per Q1–Q3). È la dimostrazione
 pratica del problema che wigolo risolve (adapter con fingerprint browser + fusion).
 
+**Finding freshness**: su Q2 **tutti e tre i tool di ricerca** (wigolo 18.1, Firecrawl 18.0,
+Tavily major 18) mancano la point release corrente (18.4): il freshness gap è un limite
+condiviso della classe, non un difetto specifico di wigolo.
+
 ### Risultati — fetch dello stesso URL (top result wigolo)
 
-| Query | wigolo fetch | markitdown (≈WebFetch) | Jina Reader |
-|---|---|---|---|
-| Q1 | ✅ 6,6 s · 57 KB | ✅ 4,6 s · 84 KB | ✅ 2,0 s · 85 KB |
-| Q2 | ✅ 5,5 s | ✅ 4,4 s · 17 KB | ✅ 4,6 s · 15 KB |
-| Q3 | ✅ 6,7 s | ✅ 7,5 s · 13 KB | ✅ 10,3 s · 13 KB |
-| Q4 | ✅ 9,7 s · 7 KB (manpage completa) | ❌ **exit 1, 0 byte** (manpage.me) | ✅ 18,9 s · 10 KB |
-| Q5 | ✅ 6,3 s · 24 KB | ✅ 4,5 s · 35 KB | ✅ 5,7 s · 30 KB |
+| Query | wigolo fetch | markitdown (≈WebFetch) | Jina Reader | Firecrawl scrape |
+|---|---|---|---|---|
+| Q1 | ✅ 6,6 s · 57 KB | ✅ 4,6 s · 84 KB | ✅ 2,0 s · 85 KB | ✅ 2,6 s · 92 KB |
+| Q2 | ✅ 5,5 s | ✅ 4,4 s · 17 KB | ✅ 4,6 s · 15 KB | ✅ 2,4 s · 18 KB |
+| Q3 | ✅ 6,7 s | ✅ 7,5 s · 13 KB | ✅ 10,3 s · 13 KB | ✅ 4,6 s · 14 KB |
+| Q4 | ✅ 9,7 s · 7 KB (manpage completa) | ❌ **exit 1, 0 byte** (manpage.me) | ✅ 18,9 s · 10 KB | ✅ 2,7 s · 13 KB |
+| Q5 | ✅ 6,3 s · 24 KB | ✅ 4,5 s · 35 KB | ✅ 5,7 s · 30 KB | ✅ 3,0 s · 39 KB |
 
-Sui fetch, wigolo è l'unico a superare il **100% dei casi** (markitdown fallisce su Q4);
-Jina è competitivo e spesso più veloce; nessuno dei tre restituisce contenuto migliore
-degli altri in modo sistematico (il contenuto pulito dei tre è comparabile).
+Sui fetch, wigolo e Firecrawl superano il **100% dei casi** (markitdown fallisce su Q4);
+Firecrawl è il più veloce in ogni caso (2,4–4,6 s, cloud) e produce i markdown più ricchi;
+Jina è competitivo ma lento su Q4; il contenuto pulito dei quattro è comparabile.
+
+### Sessione aggiuntiva — servizi pagati testa a testa (stesso giorno)
+
+**Firecrawl**: `npx -y firecrawl-cli@latest init --all --browser` (78,4 s) → autenticazione
+OAuth via browser (nessuna API key manuale), CLI v1.19.29 installato globalmente, **33
+skill installate** per claude-code/codex/opencode/ecc. (verificate in
+`~/.config/opencode/skills/firecrawl-*`). Log: `raw/34-firecrawl-init.txt`.
+
+**Tavily**: nessuna skill installata (esiste `tavily@claude-plugins-official` a catalogo, non
+installata); nessun CLI ufficiale standalone → usata l'**API REST** (`POST api.tavily.com/search`,
+`search_depth=basic`, `max_results=5`) con chiave `tvly-dev-*` fornita dall'utente e **mai
+persistita nei file del repo** (solo nei comandi della sessione).
+
+| Metrica | wigolo | Firecrawl | Tavily |
+|---|---|---|---|
+| Search (5 query, cold) | 9,9–16,6 s | 2,0–3,5 s | **1,1–1,6 s** |
+| Fetch/scrape (5 URL) | 5,5–9,7 s | **2,4–4,6 s** | n/a (free tier: solo search) |
+| Search 5/5 | ✅ | ✅ | ✅ |
+| Scrape 5/5 | ✅ | ✅ | n/a |
+| Q1 risposta (3.1.3) | ✅ | ✅ | ✅ |
+| Q2 freschezza | ⚠️ 18.1 (corrente: 18.4) | ⚠️ 18.0 (peggiore) | ⚠️ major 18 (nessuna point release) |
+| Q4 fonte | manpage.me | man7.org (canonica) | **linux.die.net/man/2/pipe2** (il più preciso) |
+| Q5 risposta (dim 384) | ✅ | ✅ (esplicito "384-dimensional") | ✅ |
+| Trasparenza | ✅ score/telemetria/source_span | ❌ markdown + "Scrape ID" | ❌ score semplice + URL |
+| Cache | ✅ locale | ❌ | ❌ |
+| Costo | $0 | metered (free tier) | metered (free tier) |
+
+**Verdetto servizi pagati**: parità funzionale confermata su search per entrambi (primo
+confronto diretto con servizi a pagamento di questo test). Firecrawl vince su velocità e
+maturità anti-bot, Tavily è il più veloce e il più preciso su Q4; wigolo vince su
+trasparenza, cache e costo. Il freshness gap sulle notizie è comune a **tutti e tre**
+(Firecrawl peggio su Q2). Output: `query-Q*-search/firecrawl-search.txt`,
+`firecrawl-scrape.md`, `tavily-search.json`. Analisi completa:
+`confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md` (§3bis).
 
 ### Risultato per query (qualità dell'informazione)
 
@@ -198,19 +241,24 @@ degli altri in modo sistematico (il contenuto pulito dei tre è comparabile).
   release notes **18.1** (nov 2025, `published_date` assente) a punteggio 0,94, mentre la
   point release corrente è la **18.4**; la notizia più fresca (PostgreSQL 19 Beta 2, 16/07/2026)
   è presente solo nel contenuto della pagina, non nei risultati. Il verticale `news` è
-  degradato/assente in 2 run su 3 (fallback su `general`).
+  degradato/assente in 2 run su 3 (fallback su `general`). Il gap è condiviso: Firecrawl
+  (top = **18.0**, sett 2025) e Tavily (top = annuncio major 18) mancano la 18.4 anch'essi.
 - **Q3 (concettuale)**: ✅ buona corrispondenza (backpressure async → Rust FAQ + articlei di system design).
-- **Q4 (keyword esatta)**: ✅ ottima (3 man page di `pipe(2)` nei primi 3 risultati).
+- **Q4 (keyword esatta)**: ✅ ottima (3 man page di `pipe(2)` nei primi 3 risultati);
+  Firecrawl punta a **man7.org** (canonica), Tavily a **`linux.die.net/man/2/pipe2`** (la più precisa).
 - **Q5 (niche)**: ✅ la risposta cercata (dim 384) è verificabile nella pagina top; il punteggio
-  però è relativamente basso (0,76) e i risultati 2-3 (aimodels.fyi/sourceforge) sono speculativi.
+  però è relativamente basso (0,76) e i risultati 2-3 (aimodels.fyi/sourceforge) sono speculativi;
+  Firecrawl la dà esplicita ("384-dimensional vector", docs Cloudflare), Tavily punta alla HF v1.5.
 
 ### Evidenza
 
 - `output/batch-2026-08-05/query-Q1-search/` … `query-Q5-search/` (per ogni query:
   `wigolo-search.json`, `wigolo-fetch.json`, `webfetch-markitdown.md`, `jina-reader.md`,
-  `curl-bing-serp.html` (captcha), `curl-ddg-serp.html` (anomaly), `curl-mojeek-serp.html`
-  (challenge), `curl-marginalia-serp.html` + `curl-marginalia-parsed-titles.txt`)
-- `confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md` (analisi dettagliata)
+  `firecrawl-search.txt`, `firecrawl-scrape.md`, `tavily-search.json`, `curl-bing-serp.html`
+  (captcha), `curl-ddg-serp.html` (anomaly), `curl-mojeek-serp.html` (challenge),
+  `curl-marginalia-serp.html` + `curl-marginalia-parsed-titles.txt`)
+- `output/batch-2026-08-05/raw/34-firecrawl-init.txt` (installazione skill Firecrawl)
+- `confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md` (analisi dettagliata, incl. §3bis servizi pagati)
 
 ---
 
@@ -329,6 +377,15 @@ cachati con markdown completo e `fetched_at`. La cache è persistente su disco
 6. **Trasparenza di livello alto**: `fetch_failed`, `content_from_snippet`, `engine_pool.degraded`,
    `rejected_sources`, `cached_at`, "Summary (heuristic)" — raro vedere questo livello di onestà
    nei concorrenti commerciali.
+7. **Sessione servizi pagati**: la skill di Firecrawl risultava installata solo "a catalogo" (mai
+   scaricata) e senza chiave; l'init del CLI (`firecrawl-cli init --all --browser`) ha risolto
+   con **auth OAuth via browser** (nessuna chiave manuale) e ha installato **33 skill** in
+   claude-code/opencode ecc. Tavily non ha skill installate né CLI ufficiale: API REST a curl
+   con chiave fornita dall'utente (mai persistita). Il benchmark aggiuntivo ha confermato la
+   parità funzionale di wigolo con **entrambi**, ma ha anche mostrato che il **freshness gap
+   sulle notizie non è un difetto solo di wigolo**: Firecrawl ha promosso la release notes
+   **18.0** e Tavily l'annuncio della major 18 (entrambi più vecchi del 18.1 di wigolo). Un
+   servizio pagato non è quindi automaticamente più "fresco" sui motori aggregati.
 
 ## Conclusione — usabile in questo setup?
 
@@ -352,6 +409,8 @@ cachati con markdown completo e `fetched_at`. La cache è persistente su disco
 
 Le voci della sezione 18 sono ora parzialmente validabili su questo setup: il "benchmark
 interno dell'autore su una singola query" è stato replicato (con strumenti diversi) su 5
-query, con esito di parità **vs baseline gratuite** (curl/markitdown/Jina) ma senza conferma
-diretta vs Tavily/Exa (mancano le chiavi). Il limite "IP datacenter penalizzato" resta
+query, con esito di parità **vs baseline gratuite** (curl/markitdown/Jina) e **vs Firecrawl
+e Tavily** (5/5 search, stesso protocollo — prime verifiche dirette con servizi a pagamento
+di questo test), ma senza conferma diretta vs Exa (manca la chiave). Il limite
+"IP datacenter penalizzato" resta
 plausibile ma non verificato da IP domestico. Vedi l'aggiornamento della sezione 18.

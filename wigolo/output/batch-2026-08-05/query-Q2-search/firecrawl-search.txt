@@ -1,0 +1,211 @@
+PostgreSQL 18.0 Release Notes
+  URL: https://www.postgresql.org/docs/release/18.0/
+  # Release Notes
+## E.5. Release 18 [#](https://www.postgresql.org/docs/18/#RELEASE-18)
+### E.5.4. Acknowledgments [#](https://www.postgresql.org/docs/18/#RELEASE-18-ACKNOWLEDGEMENTS)
+|  |
+|-|
+| Abhishek Chanda |
+| Aidar Imamov |
+| Alastair Turner |
+| Alena Rybakina |
+| Alexander Korotkov |
+| Alexander Kozhemyakin |
+| Alexander Kuzmenkov |
+| Alexander Pyhalov |
+| Alexandra Wang |
+| Alexey Dvoichenkov |
+| Álvaro Herrera |
+| Álvaro Mongil |
+| Andreas Karlsson |
+| Andreas Scherbaum |
+| Andreas Ulbrich |
+| Andrey Rachitskiy |
+| Anthonin Bonnefoy |
+| Anthony Leung |
+| Anton Voloshin |
+| Antonin Houska |
+| Antti Lampinen |
+| Ashutosh Bapat |
+| Aya Iwata |
+| Bastien Roucariès |
+| Boyu Yang |
+| Cameron Vogt |
+| Cédric Villemain |
+| Cees van Zeeland |
+| Chao Li |
+| Chengxi Sun |
+| Chiranmoy Bhattacharya |
+| Christian Charukiewicz |
+| Clemens Ruck |
+| Corey Huinker |
+| Daniel Vérité |
+| Daniele Varrazzo |
+| Daria Shanina |
+| Dave Page |
+| David G. Johnston |
+| Dimitrios Apostolou |
+| Dmitrii Bondar |
+| Dmitry Dolgov |
+| Dmitry Koval |
+| Dmitry Kovalenko |
+| Dominique Devienne |
+| Dorjpalam Batbaatar |
+| Dwayne Towell |
+| Emanuel Ionescu |
+| Emanuele Musella |
+| Erica Zhang |
+| Erki Eessaar |
+| Etsuro Fujita |
+| Fire Emerald |
+| Florents Tselai |
+| Francesco Degrassi |
+| Frédéric Yhuel |
+| Fredrik Widlert |
+| Geoff Winkless |
+| Greg Stark |
+| Guillaume Lelarge |
+| Gunnar Morling |
+| Hajime Matsunaga |
+| Hannu Krosing |
+| Hari Krishna Sunder |
+| Hayato Kuroda |
+| Ibrar Ahmed |
+| Ilia Evdokimov |
+| Ilya Gladyshev |
+| Isaac Morland |
+| Israel Barth Rubio |
+| Jaime Casanova |
+| Jakub Wartak |
+| Jelte Fennema-Nio |
+| Jianghua Yang |
+| Jingtang Zhang |
+| Jingzhou Fu |
+| Jorge Solórzano |
+| José Villanova |
+| Kaido Vaikla |
+| Kashif Zeeshan |
+| Koen De Groote |
+| Koki Nakamura |
+| Kouhei Sutou |
+| Kuntal Ghosh |
+| Kyotaro Horiguchi |
+| Lakshmi Narayana Velayudam |
+| Lele Gaifax |
+| Li Yong |
+| Lilian Ontowhee |
+| Luca Vallisa |
+| Maciek Sakrejda |
+| Magnus Hagander |
+| Mahendrakar Srinivasarao |
+| Maiquel Grassi |
+| Maksim Melnikov |
+| Marat Buharov |
+| Marcos Pegoraro |
+| Matheus Alcantara |
+| Matthew Kim |
+| Matthew Sterrett |
+| Matthias van de Meent |
+| Matthieu Denais |
+| Maurizio Boriani |
+| Melih Mutlu |
+| Mert Alev |
+| Michaël Paquier |
+| Mikaël Gourlaouen |
+| Mikhail Gribkov |
+| Muralikrishna Bandaru |
+| Mutaamba Maasha |
+| Nat Makarevitch |
+| Nathan Bossart |
+| Nazir Bilal Yavuz |
+| Niccolò Fei |
+| Nicolas Maus |
+| Noah Misch |
+| Noboru Saito |
+| Ole Peder Brandtzæg |
+| Oleg Tselebrovskiy |
+| Olleg Samoylov |
+| Ondrej Navratil |
+| Pavel Borisov |
+| Pavel Luzanov |
+| Pavel Stehule |
+| Peter Mittere |
+| Phil Eaton |
+| Philipp Salvisberg |
+| Polina Bungina |
+| Rafia Sabih |
+| Raghuveer Devulapalli |
+| Rama Malladi |
+| Ran Benita |
+| Renan Alves Fonseca |
+| Roman Zharkov |
+| Ronan Dunklau |
+| Rui Zhao |
+| Rushabh Lathia |
+| Ryohei Takahashi |
+| Sagar Dilip Shedge |
+| Salvatore Dipietro |
+| Samuel Thibault |
+| Satyanarayana Narlapuram |
+| Senglee Choi |
+| Sergei Kornilov |
+| Sergey Dudoladov |
+| Sergey Soloviev |
+| Shaik Mohammad Mujeeb |
+| Shenhao Wang |
+| Shihao Zhong |
+| Shinya Kato |
+| Shlok Kyal |
+| Shveta Malik |
+| Smolkin Grigory |
+| Sofia Kopikova |
+| Srinath Reddy |
+| Suraj Kharage |
+| Tatsuo Ishii |
+| Tofig Aliev |
+| Tom Lane |
+| Tomas Vondra |
+| Triveni N |
+| Victor Yegorov |
+| Vinícius Abrahão |
+| Virender Singla |
+| Vitaly Davydov |
+| Vladlen Popolitov |
+| Vladyslav Nebozhyn |
+| Walid Ibrahim |
+| Webbo Han |
+| Wenhui Qiu |
+| Yang Lei |
+| Yaroslav Saburov |
+| Yaroslav Syrytsia |
+| Yasuo Honda |
+| Yogesh Sharma |
+| Yonghao Lee |
+| Yugo Nagata |
+| Yuta Katsuragi |
+| Yuto Sasaki |
+| Yuya Watari |
+| Zane Duffield |
+| Zhijie Hou |
+| Zsolt Parragi |
+
+What's New in PostgreSQL 18: A DBA's Perspective
+  URL: https://www.bytebase.com/blog/what-is-new-in-postgres-18/
+  # What's New in PostgreSQL 18: A DBA's Perspective
+## [Release Timeline#](https://www.bytebase.com/blog/what-is-new-in-postgres-18/#release-timeline)
+- **PostgreSQL 18 Beta 1**: May 8, 2025
+- **PostgreSQL 18 Beta 2**: July 17, 2025
+- **PostgreSQL 18 Beta 3**: August 14, 2025
+- **PostgreSQL 18 RC 1**: September 4, 2025
+
+PostgreSQL 18 New Features: What's New and Why It Matters
+  URL: https://neon.com/postgresql/18-new-features
+  PostgreSQL 18 introduces many new features including asynchronous I/O. PostgreSQL 18 was officially released on September 25, 2025, marking one ...
+
+Postgres 18 Features: Async I/O, UUIDv7, OAuth and More
+  URL: https://xata.io/blog/going-down-the-rabbit-hole-of-postgres-18-features
+  Last week, Postgres 18 has been marked as stable. The highlights are fundamental features like the Async IO infrastructure and the Oauth 2.0 ...
+
+PostgreSQL 18: A Comprehensive Guide to New Features for DBAs and ...
+  URL: https://medium.com/towardsdev/postgresql-18-a-comprehensive-guide-to-new-features-for-dbas-and-developers-b355e48023bf
+  PostgreSQL 18, released on September 25, 2025, represents one of the most significant updates in recent PostgreSQL history.

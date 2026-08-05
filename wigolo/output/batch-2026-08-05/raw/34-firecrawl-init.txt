@@ -1,0 +1,55 @@
+
+  [38;5;208m­ƒöÑ [1mfirecrawl[0m [2minit[0m
+
+[1m[1/3][0m Authenticating with Firecrawl...
+
+Opening browser for authentication...
+If the browser doesn't open, visit: https://firecrawl.dev/cli-auth?code_challenge=5QppdHbIfYI3iFkcGs2L9jfZHrBEpgyEihZuHoy5kxw&t=eyJjbGlfdmVyc2lvbiI6IjEuMTkuMjkiLCJvc19wbGF0Zm9ybSI6IndpbjMyIiwibm9kZV92ZXJzaW9uIjoidjI0LjE2LjAiLCJkZXRlY3RlZF9hZ2VudHMiOiJ2c2NvZGUsY2xhdWRlLWNvZGUsb3BlbmNvZGUsY29kZXgsY29udGludWUsY2xpbmUsZ2VtaW5pLWNsaSxhbnRpZ3Jhdml0eSJ9#session_id=8fae402d78e8355a004a4be4c4489183eb20c7e2796c86015a081f986370db6b
+
+
+Waiting for browser authentication    
+Waiting for browser authentication.   
+Waiting for browser authentication..  
+Waiting for browser authentication... 
+Waiting for browser authentication    
+Waiting for browser authentication.   
+Waiting for browser authentication..  
+Waiting for browser authentication... 
+Waiting for browser authentication    
+Waiting for browser authentication.   
+Waiting for browser authentication..  
+Waiting for browser authentication... 
+Waiting for browser authentication    
+Waiting for browser authentication.   
+Waiting for browser authentication..  
+Waiting for browser authentication... 
+Waiting for browser authentication    
+                                                  
+[32mÔ£ô[0m Authenticated (Team: Personal)
+
+[1m[2/3][0m Installing firecrawl-cli globally...
+added 55 packages in 4s
+[32mÔ£ô[0m CLI installed globally
+
+[1m[3/3][0m Installing firecrawl skills for AI coding agents...
+  [32mÔ£ô[0m core firecrawl skills [2m(10)[0m [2mÔåÆ claude-code, codex, continue, gemini-cli, github-copilot, opencode[0m
+  [32mÔ£ô[0m skills to build with firecrawl [2m(7)[0m [2mÔåÆ claude-code, codex, continue, gemini-cli, github-copilot, opencode[0m
+  [32mÔ£ô[0m firecrawl workflow skills [2m(16)[0m [2mÔåÆ claude-code, codex, continue, gemini-cli, github-copilot, opencode[0m
+
+  [32mÔ£ô[0m Installed [1m33 skills[0m [2macross your AI coding agents[0m
+
+  [2mConnect & interact with the web [0m[2m(direct or in your AI agent):[0m
+    [2mÔåÆ[0m [1mScrape[0m    "Scrape the pricing page of stripe.com"    [2mfirecrawl scrape https://stripe.com/pricing[0m
+    [2mÔåÆ[0m [1mSearch[0m    "Search for the latest stories in AI"      [2mfirecrawl search "latest stories in AI"[0m
+    [2mÔåÆ[0m [1mInteract[0m  "Go to amazon.com, search keyboards, filter by Prime"  [2mfirecrawl interact "search keyboards, filter by Prime"[0m
+
+  [2mÔåÆ[0m [2mAdd MCP:     [0m [1mfirecrawl setup mcp[0m
+  [2mÔåÆ[0m [2mDefault web:[0m [1mfirecrawl setup defaults[0m
+  [2mÔåÆ[0m [2mMake default:[0m [1mfirecrawl make default[0m
+  [2mÔåÆ[0m [2mAll commands:[0m [1mfirecrawl --help[0m
+
+  [2mBuilding with firecrawl? Just describe what you want to build or integrate.[0m
+  [2mExample:[0m [1m"I want to use firecrawl to build an onboarding flow for my insurance company"[0m
+
+
+=== FIRECRAWL INIT DURATION: 78.4080168 s ===

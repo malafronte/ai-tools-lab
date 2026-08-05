@@ -1,0 +1,276 @@
+pipe(2) - Linux manual page
+  URL: https://man7.org/linux/man-pages/man2/pipe.2.html
+  # pipe(2) — Linux manual page
+|  |  |
+|-|-|
+|  |  |
+
+```
+pipe(2)                    System Calls Manual                    pipe(2)
+```
+
+## NAME         [top](https://man7.org/linux/man-pages/man2/pipe.2.html#top_of_page)
+```
+       pipe, pipe2 - create pipe
+```
+
+## DESCRIPTION         [top](https://man7.org/linux/man-pages/man2/pipe.2.html#top_of_page)
+```
+       pipe() creates a pipe, a unidirectional data channel that can be
+       used for interprocess communication.  The array pipefd is used to
+       return two file descriptors referring to the ends of the pipe.
+       pipefd[0] refers to the read end of the pipe.  pipefd[1] refers to
+       the write end of the pipe.  Data written to the write end of the
+       pipe is buffered by the kernel until it is read from the read end
+       of the pipe.  For further details, see pipe(7).
+
+       If flags is 0, then pipe2() is the same as pipe().  The following
+       values can be bitwise ORed in flags to obtain different behavior:
+
+       O_CLOEXEC
+              Set the close-on-exec (FD_CLOEXEC) flag on the two new file
+              descriptors.  See the description of the same flag in
+              open(2) for reasons why this may be useful.
+
+       O_DIRECT (since Linux 3.4)
+              Create a pipe that performs I/O in "packet" mode.  Each
+              write(2) to the pipe is dealt with as a separate packet,
+              and read(2)s from the pipe will read one packet at a time.
+              Note the following points:
+
+              •  Writes of greater than PIPE_BUF bytes (see pipe(7)) will
+                 be split into multiple packets.  The constant PIPE_BUF
+                 is defined in <limits.h>.
+
+              •  If a read(2) specifies a buffer size that is smaller
+                 than the next packet, then the requested number of bytes
+                 are read, and the excess bytes in the packet are
+                 discarded.  Specifying a buffer size of PIPE_BUF will be
+                 sufficient to read the largest possible packets (see the
+                 previous point).
+
+              •  Zero-length packets are not supported.  (A read(2) that
+                 specifies a buffer size of zero is a no-op, and returns
+                 0.)
+
+              Older kernels that do not support this flag will indicate
+              this via an EINVAL error.
+
+              Since Linux 4.5, it is possible to change the O_DIRECT
+              setting of a pipe file descriptor using fcntl(2).
+
+       O_NONBLOCK
+              Set the O_NONBLOCK file status flag on the open file
+              descriptions referred to by the new file descriptors.
+              Using this flag saves extra calls to fcntl(2) to achieve
+              the same result.
+
+       O_NOTIFICATION_PIPE
+              Since Linux 5.8, general notification mechanism is built on
+              the top of the pipe where kernel splices notification
+              messages into pipes opened by user space.  The owner of the
+              pipe has to tell the kernel which sources of events to
+              watch and filters can also be applied to select which
+              subevents should be placed into the pipe.
+```
+
+## RETURN VALUE         [top](https://man7.org/linux/man-pages/man2/pipe.2.html#top_of_page)
+```
+       On success, zero is returned.  On error, -1 is returned, errno is
+       set to indicate the error, and pipefd is left unchanged.
+
+       On Linux (and other systems), pipe() does not modify pipefd on
+       failure.  A requirement standardizing this behavior was added in
+       POSIX.1-2008 TC2.  The Linux-specific pipe2() system call likewise
+       does not modify pipefd on failure.
+```
+
+## ERRORS         [top](https://man7.org/linux/man-pages/man2/pipe.2.html#top_of_page)
+```
+       EFAULT pipefd is not valid.
+
+       EINVAL (pipe2()) Invalid value in flags.
+
+       EMFILE The per-process limit on the number of open file
+              descriptors has been reached.
+
+       ENFILE The system-wide limit on the total number of open files has
+              been reached.
+
+       ENFILE The user hard limit on memory that can be allocated for
+              pipes has been reached and the caller is not privileged;
+              see pipe(7).
+
+       ENOPKG (pipe2()) O_NOTIFICATION_PIPE was passed in flags and
+              support for notifications (CONFIG_WATCH_QUEUE) is not
+              compiled into the kernel.
+```
+
+## STANDARDS         [top](https://man7.org/linux/man-pages/man2/pipe.2.html#top_of_page)
+```
+       POSIX.1-2024.
+```
+
+## HISTORY         [top](https://man7.org/linux/man-pages/man2/pipe.2.html#top_of_page)
+```
+       pipe() POSIX.1-2001.
+
+       pipe2()
+              POSIX.1-2024.  Linux 2.6.27, glibc 2.9.
+```
+
+## COLOPHON         [top](https://man7.org/linux/man-pages/man2/pipe.2.html#top_of_page)
+```
+       This page is part of the man-pages (Linux kernel and C library
+       user-space interface documentation) project.  Information about
+       the project can be found at
+       ⟨https://www.kernel.org/doc/man-pages/⟩.  If you have a bug report
+       for this manual page, see
+       ⟨https://git.kernel.org/pub/scm/docs/man-pages/man-pages.git/tree/CONTRIBUTING⟩.
+       This page was obtained from the tarball man-pages-6.18.tar.gz
+       fetched from
+       ⟨https://mirrors.edge.kernel.org/pub/linux/docs/man-pages/⟩ on
+       2026-05-24.  If you discover any rendering problems in this HTML
+       version of the page, or you believe there is a better or more up-
+       to-date source for the page, or you have corrections or
+       improvements to the information in this COLOPHON (which is not
+       part of the original manual page), send a mail to
+       man-pages@man7.org
+
+Linux man-pages 6.18            2026-02-08                        pipe(2)
+```
+
+pipe2(2): create pipe - Linux man page
+  URL: https://linux.die.net/man/2/pipe2
+  # pipe2(2) - Linux man page
+## Name
+pipe, pipe2 - create pipe
+
+## Synopsis
+```
+#include <unistd.h>
+int pipe(int pipefd[2]);
+#define _GNU_SOURCE             /* See feature_test_macros(7) */#include
+<fcntl.h>              /* Obtain O_* constant definitions */#include <unistd.h>
+int pipe2(int pipefd[2], int flags);
+```
+
+## Description
+communication. Data written to the write end of the pipe is buffered by the kernel until it is read from the read end of the pipe.
+
+behavior:
+
+the same result. why this may be useful.
+
+## Errors
+**EINVAL**( **pipe2**()) Invalid value in _flags_.
+
+## Versions
+**pipe2**() was added to Linux in version 2.6.27; glibc support is available starting with version 2.9.
+
+## Conforming to
+**pipe2**() is Linux-specific.
+
+## Example
+```
+#include <sys/wait.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <string.h>
+int
+main(int argc, char *argv[])
+{
+    int pipefd[2];
+    pid_t cpid;
+    char buf;
+    if (argc != 2) {
+    fprintf(stderr, "Usage: %s <string>\n", argv[0]);
+    exit(EXIT_FAILURE);
+    }
+    if (pipe(pipefd) == -1) {
+        perror("pipe");
+        exit(EXIT_FAILURE);
+    }
+    cpid = fork();
+    if (cpid == -1) {
+        perror("fork");
+        exit(EXIT_FAILURE);
+    }
+    if (cpid == 0) {    /* Child reads from pipe */
+        close(pipefd[1]);          /* Close unused write end */
+        while (read(pipefd[0], &buf, 1) > 0)
+            write(STDOUT_FILENO, &buf, 1);
+        write(STDOUT_FILENO, "\n", 1);
+        close(pipefd[0]);
+        _exit(EXIT_SUCCESS);
+    } else {            /* Parent writes argv[1] to pipe */
+        close(pipefd[0]);          /* Close unused read end */
+        write(pipefd[1], argv[1], strlen(argv[1]));
+        close(pipefd[1]);          /* Reader will see EOF */
+        wait(NULL);                /* Wait for child */
+        exit(EXIT_SUCCESS);
+    }
+}
+```
+
+pipe(7) - Linux manual page
+  URL: https://man7.org/linux/man-pages/man7/pipe.7.html
+  # pipe(7) — Linux manual page
+|  |  |
+|-|-|
+|  |  |
+
+```
+pipe(7)              Miscellaneous Information Manual             pipe(7)
+```
+
+## NAME         [top](https://man7.org/linux/man-pages/man7/pipe.7.html#top_of_page)
+```
+       pipe - overview of pipes and FIFOs
+```
+
+## SEE ALSO         [top](https://man7.org/linux/man-pages/man7/pipe.7.html#top_of_page)
+```
+       mkfifo(1), dup(2), fcntl(2), open(2), pipe(2), poll(2), select(2),
+       socketpair(2), splice(2), stat(2), tee(2), vmsplice(2), mkfifo(3),
+       epoll(7), fifo(7)
+```
+
+## COLOPHON         [top](https://man7.org/linux/man-pages/man7/pipe.7.html#top_of_page)
+```
+       This page is part of the man-pages (Linux kernel and C library
+       user-space interface documentation) project.  Information about
+       the project can be found at
+       ⟨https://www.kernel.org/doc/man-pages/⟩.  If you have a bug report
+       for this manual page, see
+       ⟨https://git.kernel.org/pub/scm/docs/man-pages/man-pages.git/tree/CONTRIBUTING⟩.
+       This page was obtained from the tarball man-pages-6.18.tar.gz
+       fetched from
+       ⟨https://mirrors.edge.kernel.org/pub/linux/docs/man-pages/⟩ on
+       2026-05-24.  If you discover any rendering problems in this HTML
+       version of the page, or you believe there is a better or more up-
+       to-date source for the page, or you have corrections or
+       improvements to the information in this COLOPHON (which is not
+       part of the original manual page), send a mail to
+       man-pages@man7.org
+
+Linux man-pages 6.18            2026-02-08                        pipe(7)
+```
+
+man page pipe section 2
+  URL: https://www.manpagez.com/man/2/pipe/
+  The pipe() function creates a pipe (an object that allows unidirectional data flow) and allocates a pair of file descriptors. The first descrip- tor connects to ...
+
+pipe(2) - Linux manual page - man7.org read(2)
+  URL: https://fenix.tecnico.ulisboa.pt/downloadFile/1126518382302526/Lab%205.pdf
+  # Communication between threads
+| pipe(2)-Linux manual page-man7.org |
+|-|
+| read(2)-Linux manual page-man7.org |
+| write(2)-Linux manual page-man7.org |
+| The Linux Programming Interface-Sections44.144.2 |
+
+| main() |  |
+|-|-|
+| read( pipefd[0],&b,sizeof(b)); |  |

@@ -1,0 +1,125 @@
+Back pressure explained — the resisted flow of data through software
+  URL: https://medium.com/@jayphelps/backpressure-explained-the-flow-of-data-through-software-2350b3e77ce7
+  how you handle back pressure can pretty much be summed up with three possible options: Control the producer (slow down/speed up is decided by ...
+
+What Is Backpressure
+  URL: https://dagster.io/glossary/data-backpressure
+  ## An example of backpressure in data pipelines using Python
+```python
+import queue
+import threading
+import time
+import random
+
+class Producer(threading.Thread):
+    def __init__(self, buffer):
+        super().__init__()
+        self.buffer = buffer
+
+    def run(self):
+        while True:
+            item = random.randint(1, 100)
+            print(f"Producing {item}")
+
+            # If the buffer is full, wait before producing more
+            while self.buffer.full():
+                print("Buffer full, waiting...")
+                time.sleep(1)
+
+            self.buffer.put(item)
+            time.sleep(random.random())  # Sleep for a random time
+
+class Consumer(threading.Thread):
+    def __init__(self, buffer):
+        super().__init__()
+        self.buffer = buffer
+
+    def run(self):
+        while True:
+            # If the buffer is empty, wait
+            while self.buffer.empty():
+                print("Buffer empty, waiting for items...")
+                time.sleep(1)
+
+            item = self.buffer.get()
+            print(f"Consuming {item}")
+            time.sleep(1 + random.random())  # Sleep for a slightly longer random time to simulate backpressure
+
+if __name__ == "__main__":
+    buffer = queue.Queue(maxsize=5)  # Limited size buffer to store data items
+
+    producer = Producer(buffer)
+    consumer = Consumer(buffer)
+
+    producer.start()
+    consumer.start()
+
+    producer.join()
+    consumer.join()
+```
+
+```plaintext
+Producing 82
+Buffer full, waiting...
+Consuming 24
+Producing 97
+Buffer full, waiting...
+Consuming 99
+Producing 100
+```
+
+Async Pipeline Backpressure
+  URL: https://codesignal.com/learn/courses/capstone-a-mini-etl-with-validation/lessons/async-pipeline-backpressure
+  This lesson guides you through building an asynchronous ETL pipeline in Python using producers, consumers, and a bounded queue to manage backpressure.
+
+Backpressuring in Streams | Node.js Learn
+  URL: https://nodejs.org/learn/modules/backpressuring-in-streams
+  # [Backpressuring in Streams](https://nodejs.org/learn/modules/backpressuring-in-streams#backpressuring-in-streams)
+## [Lifecycle of `.pipe()`](https://nodejs.org/learn/modules/backpressuring-in-streams#lifecycle-of-pipe)
+```
+                                                     +===================+
+                         x-->  Piping functions   +-->   src.pipe(dest)  |
+                         x     are set up during     |===================|
+                         x     the .pipe method.     |  Event callbacks  |
+  +===============+      x                           |-------------------|
+|   Your Data   |      x     They exist outside    | .on('close', cb)  |
+  +=======+=======+      x     the data flow, but    | .on('data', cb)   |
+|              x     importantly attach    | .on('drain', cb)  |
+|              x     events, and their     | .on('unpipe', cb) |
++---------v---------+    x     respective callbacks. | .on('error', cb)  |
+|  Readable Stream  +----+                           | .on('finish', cb) |
++-^-------^-------^-+    |                           | .on('end', cb)    |
+  ^       |       ^      |                           +-------------------+
+|       |       |      |
+|       ^       |      |
+  ^       ^       ^      |    +-------------------+         +=================+
+  ^       |       ^      +---->  Writable Stream  +--------->  .write(chunk)  |
+|       |       |           +-------------------+         +=======+=========+
+|       |       |                                                 |
+|       ^       |                              +------------------v---------+
+  ^       |       +-> if (!chunk)                |    Is this chunk too big?  |
+  ^       |       |     emit .end();             |    Is the queue busy?      |
+|       |       +-> else                       +-------+----------------+---+
+|       ^       |     emit .write();                   |                |
+|       ^       ^                                   +--v---+        +---v---+
+|       |       ^-----------------------------------<  No  |        |  Yes  |
+  ^       |                                           +------+        +---v---+
+  ^       |                                                               |
+|       ^               emit .pause();          +=================+     |
+|       ^---------------^-----------------------+  return false;  <-----+---+
+|                                               +=================+         |
+|                                                                           |
+  ^            when queue is empty     +============+                         |
+  ^------------^-----------------------<  Buffering |                         |
+|                       |============|                         |
+               +> emit .drain();       |  ^Buffer^  |                         |
+               +> emit .resume();      +------------+                         |
+|  ^Buffer^  |                         |
+                                       +------------+   add chunk to queue    |
+|            <---^---------------------<
+                                       +============+
+```
+
+Event Pipelines (Part 1): Backpressure and Buffering
+  URL: https://zendesk.engineering/event-pipelines-part-1-backpressure-and-buffering-1bba0ed3451e
+  Backpressure is a protocol to ensure that new work is only accepted when there is capacity to handle it. In the simplest case, this might be ...

@@ -1,0 +1,50 @@
+{
+  "query": "PostgreSQL 18 latest point release news",
+  "follow_up_questions": null,
+  "answer": null,
+  "images": [],
+  "results": [
+    {
+      "url": "https://www.postgresql.org/about/news/postgresql-18-released-3142",
+      "title": "PostgreSQL 18 Released!",
+      "content": "Posted on 2025-09-25 by PostgreSQL Global Development Group\n\n PostgreSQL Project\n\nThe PostgreSQL Global Development Group today announced the release of PostgreSQL 18, the latest version of the world's most advanced open source database. Translations of this press release are available in the PostgreSQL 18 press kit. [...] PostgreSQL 18 makes text processing easier and faster with several new enhancements. This release adds the `PG_UNICODE_FAST` collation, which provides full Unicode semantics for case transformations while helping to accelerate many comparisons. This includes the `upper` and `lower` string comparison functions and the new `casefold` function for case-insensitive comparisons. Additionally, PostgreSQL 18 now supports making `LIKE` comparisons over text that uses a nondeterministic collation, [...] PostgreSQL 18 adds more details to `EXPLAIN`, which provides information about query plan execution, and as of this release now automatically shows how many buffers (the fundamental unit of data storage) are accessed when executing `EXPLAIN ANALYZE`. Additionally, `EXPLAIN ANALYZE` now shows how many index lookups occur during an index scan, and `EXPLAIN ANALYZE VERBOSE` includes CPU, WAL, and average read statistics. PostgreSQL 18 includes more info in `pg_stat_all_tables` on time spent on",
+      "score": 0.8482825,
+      "raw_content": null,
+      "id": "2789e7-00"
+    },
+    {
+      "url": "https://pgpedia.info/postgresql-versions/postgresql-18.html",
+      "title": "PostgreSQL 18",
+      "content": "# PostgreSQL 18\n\n`PostgreSQL 18` is the latest PostgreSQL major version, released in September 2025.\n\n Release notes\n Released: 2025-09-25\n Current minor version: 18.4 (2026-05-14)\n EOL: 2030-11 (estimated)\n Documentation: PostgreSQL 18 (Index)\n GIT branch: REL\\_18\\_STABLE\n\n### Minor version releases\n\n 18.4 (2026-05-14; release notes; announcement)\n 18.3 (2026-02-26; release notes; announcement)\n 18.2 (2026-02-12; release notes; announcement)\n 18.1 (2025-11-13; release notes; announcement) [...] `18rc1` (`REL_18_RC1`) - commit 62006223 (2025-09-01); announcement (2025-09-04): PostgreSQL 18 RC 1 Released!\n `18beta3` (`REL_18_BETA3`) - commit ab844ce3 (2025-08-11); announcement (2025-08-14): PostgreSQL 17.6, 16.10, 15.14, 14.19, 13.22, and 18 Beta 3 Released!\n `18beta2` (`REL_18_BETA2`) - commit 8bd92fc5 (2025-07-14); announcement (2025-07-17): PostgreSQL 18 Beta 2 Released! [...] `18beta1` (`REL_18_BETA1`) - commit caa76b91 (2025-05-05); announcement (2025-05-08): PostgreSQL 18 Beta 1 Released!",
+      "score": 0.8430832,
+      "raw_content": null,
+      "id": "b90f9c-01"
+    },
+    {
+      "url": "https://www.bytebase.com/blog/what-is-new-in-postgres-18",
+      "title": "What's New in PostgreSQL 18: A DBA's Perspective",
+      "content": "## Release Timeline#\n\n PostgreSQL 18 Beta 1: May 8, 2025\n PostgreSQL 18 Beta 2: July 17, 2025\n PostgreSQL 18 Beta 3: August 14, 2025\n PostgreSQL 18 RC 1: September 4, 2025\n PostgreSQL 18 Official Release: September 25, 2025\n\n## Asynchronous I/O# [...] 13.4k\n\nSelf-hostCloud\n\nSelf-host\n\nSelf-hostCloud\n\nCloud\n\n# What's New in PostgreSQL 18: A DBA's Perspective\n\nTianzhou · Apr 30, 2026\n\nPostgreSQL 18 ships on September 25, 2025. The release moves on async I/O, UUIDv7, and a set of long-requested operational fixes — adding `NOT NULL` without a full table scan, virtual generated columns, `RETURNING` with `old`/`new` aliases, and a faster `pg_upgrade` path. This post walks each feature and what it changes for the people running these databases. [...] The 18 release also lands several incompatibilities. Time zone abbreviation handling, MD5 password deprecation, `VACUUM`/`ANALYZE` inheritance behavior, and `COPY FROM` end-of-file handling all changed. Each is small in isolation; together they are where existing automation tends to break.",
+      "score": 0.8266142,
+      "raw_content": null,
+      "id": "9db634-02"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/release/18.0",
+      "title": "PostgreSQL 18.0 Release Notes",
+      "content": "E.5.1. OverviewE.5.2. Migration to Version 18E.5.3. ChangesE.5.4. Acknowledgments\n\nRelease date:2025-09-25\n\n### E.5.1.Overview #\n\nPostgreSQL 18 contains many new features and enhancements, including:\n\n   An asynchronous I/O (AIO) subsystem that can improve performance of sequential scans, bitmap heap scans, vacuums, and other operations.\n\n   pg_upgrade now retains optimizer statistics.\n\n   Support for \"skip scan\" lookups that allow using multicolumn B-tree indexes in more cases.",
+      "score": 0.8005209,
+      "raw_content": null,
+      "id": "d0b82d-03"
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=rlyIa7-ow-4",
+      "title": "Why Everyone’s Talking About PostgreSQL 18",
+      "content": "just got a lot easier. The explain keyword now shows buffer usage by default with richer stats that help you understand query performance much faster. And security also got a big refresh. Postgres 18 finally introduces OAuth 2 authentication support, making it easier to integrate with modern identity providers. The old MD5 password method is now deprecated, moving everyone towards SCRAM or external auth. For those of you running larger systems, Postgres 18 makes replication more reliable and [...] ### Description\n76731 views\nPosted: 2 Oct 2025\nPostgreSQL 18 is finally here, bringing faster queries, smarter indexes, smoother upgrades, and modern authentication. In this video, we break down the biggest new features - from 3× faster reads with async I/O to skip scans, virtual generated columns, and better replication. If you’re a developer or run Postgres in production, this release is packed with upgrades you don’t want to miss.\n\n🔗 Relevant Links\nPostgres 18 Released: [...] making large-scale replication faster and more transparent. On the maintenance side, new clusters now enable page checksums by default, which helps detect silent corruption in database files and improves data safety without extra setup. Vacuuming has also been tuned to be more aggressive in freezing old tuples, reducing the chance of transaction ID wraparound issues that can bring a database to a halt if left unchecked. All these changes add up to a better experience for developers. Your",
+      "score": 0.77364457,
+      "raw_content": null,
+      "id": "434046-04"
+    }
+  ],
+  "response_time": 0.89,
+  "request_id": "85882d5d-5b2c-4cfa-9144-1a34e0ea91e3"
+}
