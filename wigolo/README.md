@@ -1,41 +1,246 @@
-# wigolo — test diretto su questo setup
+# wigolo — test diretto, benchmark e guida all'uso negli agenti
 
-> Test indipendente e documentato di [wigolo](https://github.com/KnockOutEZ/wigolo)
-> (v0.2.1, public beta, AGPL-3.0) eseguito il **5 agosto 2026** su Windows 11
-> (AMD Ryzen 7 8845HS, 62 GB RAM, RTX 4060 Laptop 8 GB VRAM, Node 24.16.0).
-> Inquadramento teorico: [`ai-io/come-recuperano-informazioni-web-gli-agenti.md`](../ai-io/come-recuperano-informazioni-web-gli-agenti.md)
-> (sez. 11, 12, 13, 16, 18).
+## Introduzione: cos'è wigolo
 
-## Cos'è wigolo (in sintesi)
+[wigolo](https://github.com/KnockOutEZ/wigolo) è un **MCP server + REST API + SDK**
+(TypeScript e Python) che dà a un agente AI "una superficie unica per tutto ciò che è
+web": **ricerca, fetch, crawl, estrazione strutturata, cache persistente, ricerca di
+simili, research e loop di raccolta autonomi** — dieci tool in un unico processo locale.
 
-MCP server + REST + SDK (TypeScript/Python) local-first che espone 10 tool
-(`search`, `fetch`, `crawl`, `extract`, `cache`, `find_similar`, `research`, `agent`,
-`diff`, `watch`) con **nessuna API key per le funzioni core**, ~1,5 GB di modelli locali
-e costo $0/query. Concorrente dichiarato di Firecrawl + Tavily + Exa combinati.
+Il modello è **local-first**: le funzioni core (search, fetch, crawl, extract, cache,
+find_similar) non richiedono **nessuna API key**, nessun dato esce dalla macchina
+(tutto vive in `~/.wigolo/`), e il costo è **$0 per query**. Le parti "costose" che i
+servizi cloud fatturano — ranking, embeddings, browser headless — girano sull'hardware
+dell'utente: il download iniziale è di circa **1,5 GB** (misurati ~1,4 GB: 222 MB di
+modelli e cache in `~/.wigolo/` più ~1,17 GB di browser engine nella cache condivisa di
+Playwright). Il progetto è **AGPL-3.0**, in **public beta** (v0.2.1 al momento del test)
+e si dichiara concorrente di **Firecrawl + Tavily + Exa combinati**.
 
-## Claim verificate (esiti sintetici)
+### Cosa offre (i 10 tool)
 
-| # | Claim | Esito | Dettaglio |
-|---|-------|-------|-----------|
-| C1 | Installabile su Windows 11 + Node ≥ 20 | **PARZIALMENTE VALIDATA** | `npx wigolo init` fallisce su reranker/embeddings (`onnxruntime-*` mancanti nel contesto npx); install locale + `warmup --all` + `doctor` OK |
-| C2 | 10 tool funzionanti, < 60 s/query | **VALIDATA** | Tutti i tool rispondono con JSON strutturato; `search` ≤ 16,6 s; eccezioni: crawl 5 pagine 67,8 s e research 65–68 s (operazioni multi-step) |
-| C3 | Output trasparente (`evidence_score`, `source_span`, fallimenti etichettati) | **VALIDATA** | Tutti i marker presenti, ma struttura reale ≠ sample README (`components{}`; `source_span` in `evidence[]`) |
-| C4 | Parità vs Tavily/Exa/WebSearch | **VALIDATA** | Su 5 query: wigolo ≥ baseline gratuite (curl/markitdown/Jina) e **parità confermata testa a testa vs Firecrawl, Tavily ed Exa** (5/5 search per tutti e quattro; i servizi più veloci — Tavily 1,1–1,6 s —, wigolo più trasparente e $0); **Exa è l'unico senza freshness gap** sulle notizie (trova la 18.4 corrente, gli altri no) |
-| C5 | $0/query, nessuna credenziale | **VALIDATA** | Core interamente keyless; LLM opzionale via Ollama locale (gratis); telemetria opt-in off |
-| C6 | Cache persistente | **VALIDATA** | Seconda query identica: 16,6 s → 4,2 s (`cached: true`); `cache stats` con 27 URL |
-| C7 | Limiti dichiarati (anti-bot) | **VALIDATA** | g2.com: 403 → escalation browser → errore etichettato `blocked_by_challenge`, mai silenzio |
-
-## Documenti
-
-| File | Contenuto |
+| Tool | Funzione |
 |---|---|
-| [`installazione.md`](installazione.md) | Log di installazione commentati (init → warmup → doctor), workaround npx, ingombro disco |
-| [`output/batch-2026-08-05/REPORT-elaborazione.md`](output/batch-2026-08-05/REPORT-elaborazione.md) | Report completo C1–C7: test, risultati, evidenze, sorprese, conclusione |
-| [`confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md`](confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md) | A/B su 5 query: wigolo vs curl+parsing vs WebFetch-equivalente (markitdown) vs Jina Reader **vs Firecrawl, Tavily ed Exa** (+ §6 benchmark dedicato vs Context7) |
+| `search` | Ricerca multi-motore (18 adapter diretti) con rank fusion, reranker ML locale e punteggio per risultato decomponibile (`evidence_score`) |
+| `fetch` | Lettura di un URL con escalation automatica da HTTP a browser headless su anti-bot/SPA; markdown pulito, PDF, sezioni, screenshot |
+| `crawl` | Crawl multi-pagina (BFS, DFS, sitemap, map-only) con rate limit per dominio e rispetto di `robots.txt` |
+| `extract` | Dati strutturati da una pagina: tabelle, metadata, JSON-LD, named schema (Article, Recipe, Product…) o JSON Schema custom |
+| `cache` | Query su tutto ciò che è già stato visto: ricerca keyword (FTS) o ibrida semantica, statistiche, pulizia, rilevamento modifiche |
+| `find_similar` | Pagine simili a un URL o a un concetto, via fusione keyword + semantica + web live |
+| `research` | Scomposizione di una domanda → sotto-query in parallelo → fetch fonti → sintesi citata (LLM opzionale) |
+| `agent` | Loop autonomo plan → search → fetch → extract → synthesize, con budget di tempo e schema di output opzionale |
+| `diff` | Confronto di una pagina con la sua copia in cache (o di due testi inline) |
+| `watch` | Monitoraggio programmato di una pagina con notifica a webhook quando cambia |
+
+Ogni tool è disponibile anche da terminale (`wigolo search "..." --json`), via REST
+(`wigolo serve` su `127.0.0.1:3333`), e attraverso gli SDK (pacchetto npm `wigolo-sdk`,
+pacchetto PyPI `wigolo`) e i wrapper per framework (LangChain, CrewAI, LlamaIndex,
+Vercel AI SDK).
+
+### Inquadramento teorico
+
+Il documento orizzontale
+[`ai-io/come-recuperano-informazioni-web-gli-agenti.md`](../ai-io/come-recuperano-informazioni-web-gli-agenti.md)
+(sez. 11, 12, 13, 16, 18) colloca wigolo nel mercato dei servizi di retrieval per agenti
+(Firecrawl, Exa, Tavily, Context7, Jina) e ne dichiarava, prima di questo lavoro, le
+asserzioni di parità come **non validate da test indipendente**. Questo repository
+contiene quel test.
+
+---
+
+## Documentazione del test in questo repo
+
+| Documento | Contenuto |
+|---|---|
+| [`installazione.md`](installazione.md) | Log di installazione commentati (`init` → `warmup` → `doctor`), workaround per Windows, ingombro su disco |
+| [`output/batch-2026-08-05/REPORT-elaborazione.md`](output/batch-2026-08-05/REPORT-elaborazione.md) | Report completo delle claim C1–C7: test eseguiti, risultati, evidenze, sorprese, conclusione |
+| [`confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md`](confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md) | Benchmark A/B su 5 query contro curl+parsing, WebFetch-equivalente (markitdown), Jina Reader, Firecrawl, Tavily ed Exa, più il benchmark dedicato vs Context7 |
+| [`output/batch-2026-08-05/context7-docs-benchmark/REPORT-context7.md`](output/batch-2026-08-05/context7-docs-benchmark/REPORT-context7.md) | Benchmark dedicato "coding docs": wigolo vs Context7 su 5 domande di documentazione di librerie |
 | `output/batch-2026-08-05/query-Q*-search/` | Output di ogni tool per le 5 query di confronto |
-| `output/batch-2026-08-05/raw/` | Log grezzi (init, warmup, doctor, 10 tool, research/agent, C7) |
-| `scripts/batch-tools.ps1` | Script riproducibile del batch dei 10 tool |
-| `node-test/` | Installazione locale (`npm install wigolo`) usata per i test — vedere sotto |
+| `output/batch-2026-08-05/raw/` | Log grezzi (installazione, 10 tool, research/agent, C7) |
+| `scripts/batch-tools.ps1` · `scripts/batch-context7.ps1` | Script riproducibili dei batch |
+| `node-test/` | Installazione locale (`npm install wigolo`) usata per i test |
+
+---
+
+## Verdetto onesto: wigolo mantiene le promesse?
+
+**Sì, in generale: a costo zero wigolo pareggia con gli strumenti a pagamento sul caso
+d'uso che gli è proprio — il retrieval web generico per agenti.** Il benchmark
+indipendente su 5 query (tecnica, notizia, concettuale, keyword esatta, niche) ha dato
+**5/5 risultati usabili** sia a wigolo sia a Firecrawl, Tavily ed Exa, con la stessa
+qualità di informazione sulle risposte verificabili (versione stabile di Flask, man page
+di `pipe(2)`, dimensione degli embeddings BGE). wigolo è l'unico dei quattro a farlo
+**senza chiavi, con cache persistente e con telemetria completa** (motori, punteggi
+decomponibili, provenienza byte-pinned dei passaggi). La trasparenza dell'output è
+superiore a quella di tutti i concorrenti testati: nessuno di loro espone qualcosa di
+paragonabile a `evidence_score` e `source_span`.
+
+**Con le eccezioni che vanno dichiarate, perché il pareggio non è assoluto:**
+
+- **Freschezza delle notizie — Exa è migliore.** Su una query notizia (punto release
+  corrente di PostgreSQL 18), wigolo, Firecrawl e Tavily hanno tutti promosso contenuti
+  datati (rispettivamente 18.1, 18.0 e l'annuncio della major 18) mentre **Exa è stato
+  l'unico a trovare la release corrente (18.4) con la data di pubblicazione**. Per query
+  news-critical, il riferimento misurato è Exa, non wigolo.
+- **Documentazione di librerie — Context7 è su un altro livello.** Sul benchmark dedicato
+  "coding docs" (Flask routing, sqlite-vec, FastAPI, python-docx, Playwright), Context7
+  è risultato ~4× più veloce (3,6–4,1 s contro 14,4–17,1 s), con fonti sempre ufficiali
+  (wigolo 2 volte su 5 è finito su GeeksforGeeks) e output già strutturato per l'LLM
+  (firma API, parametri, esempi). Per domande di libreria, Context7 vince.
+- **Velocità — i servizi cloud sono più rapidi.** Search di wigolo a freddo: 9,9–16,6 s
+  contro 1,1–1,6 s di Tavily, 1,4–3,8 s di Exa, 2,0–3,5 s di Firecrawl. Con la cache
+  warm di wigolo (ri-query istantanea) il divario si riduce molto, ma sulla prima
+  chiamata il cloud è più veloce.
+- **Anti-bot — solo base.** Un IP domestico pulito passa su molti siti (Fox News,
+  LinkedIn pubblico), ma le challenge aggressive non si risolvono (g2.com → errore
+  etichettato `blocked_by_challenge`). Un IP datacenter è penalizzato, come dichiarato
+  dal progetto. Firecrawl, con la sua infrastruttura, è più robusto.
+- **Installazione su Windows — da sistemare.** Il percorso ufficiale `npx wigolo init`
+  fallisce su reranker/embeddings (dipendenze `onnxruntime-*` mancanti nel contesto
+  `npx`); l'installazione locale (`npm install wigolo` + `wigolo warmup --all`) risolve
+  tutto e `doctor` riporta Overall OK. Da segnalare agli autori.
+
+**In sintesi**: wigolo è uno strumento valido e affidabile per il retrieval web generico
+a costo zero, con una trasparenza che i concorrenti non hanno; non è la scelta giusta per
+notizie fresche (Exa), né per documentazione di librerie (Context7), né per siti dietro
+challenge aggressive (Firecrawl). Per tutto il resto — ricerca tecnica e concettuale,
+fetch di pagine note, estrazione strutturata, crawl, cache — pareggia con i servizi a
+pagamento spendendo $0.
+
+### Esiti delle claim C1–C7
+
+| # | Claim | Esito |
+|---|-------|-------|
+| C1 | Installabilità su Windows 11 + Node ≥ 20 (`npx wigolo init` + `doctor` healthy) | **PARZIALMENTE VALIDATA** — `npx init` fallisce su reranker/embeddings (dipendenze `onnxruntime-*` mancanti nel contesto npx); install locale + `warmup --all` + `doctor` OK |
+| C2 | Funzionamento dei 10 tool (< 60 s per query, output conforme al README) | **VALIDATA** — tutti i tool rispondono con JSON strutturato; `search` ≤ 16,6 s; crawl di 5 pagine (67,8 s) e `research` (65–68 s) superano i 60 s perché operazioni multi-step |
+| C3 | Trasparenza dell'output (`evidence_score` decomponibile, `source_span`, fallimenti etichettati) | **VALIDATA** — tutti i marker presenti, ma struttura reale diversa dal sample del README (`components{}`, `source_span` in `evidence[]`) |
+| C4 | Parità dichiarata vs Tavily/Exa/WebSearch su 5 query | **VALIDATA** — parità 5/5 vs Firecrawl, Tavily ed Exa; **Exa migliore su freshness**, Context7 migliore su docs di librerie (benchmark dedicato) |
+| C5 | Costo effettivo $0/query, nessuna credenziale per le funzioni core | **VALIDATA** — core interamente keyless; LLM opzionale via Ollama locale (gratis); timeout fisso di 60 s sulla sintesi di `research` |
+| C6 | Cache persistente: seconda query identica istantanea, `cache stats` con hit | **VALIDATA** — 16,6 s → 4,2 s con `cached: true`; 27 URL / 6,13 MB in cache a fine batch |
+| C7 | Limiti dichiarati: siti protetti etichettati, non silenzio | **VALIDATA** — g2.com: 403 → escalation browser → errore etichettato; mai challenge spacciata per contenuto |
+
+---
+
+## Usare wigolo in Claude Code e OpenCode
+
+wigolo è pensato per essere il **tool web di default dell'agente** nei casi d'uso di
+retrieval: l'obiettivo è che l'agente chiami `wigolo_search` / `wigolo_fetch` e non
+ripieghi su `curl` o `WebFetch`, che nel benchmark sono risultati strutturalmente
+inadeguati (i motori di ricerca bloccano le richieste scriptate; il fetch semplice non
+gestisce SPA, anti-bot, estrazione e cache).
+
+### Configurazione MCP
+
+**Claude Code** — nel file `~/.claude.json`, dentro `mcpServers`:
+
+```json
+{
+  "mcpServers": {
+    "wigolo": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "wigolo", "mcp"],
+      "env": {}
+    }
+  }
+}
+```
+
+**OpenCode** — nel file `~/.config/opencode/opencode.json` (o `opencode.json` del
+progetto), dentro `mcp`:
+
+```json
+{
+  "mcp": {
+    "wigolo": {
+      "type": "local",
+      "command": ["npx", "-y", "wigolo", "mcp"],
+      "enabled": true
+    }
+  }
+}
+```
+
+**Nota per Windows** (documentata in [`installazione.md`](installazione.md)): il
+percorso `npx -y wigolo` può fallire nella risoluzione delle dipendenze native nel
+contesto `npx`. La configurazione robusta punta all'installazione locale:
+
+```json
+{
+  "mcpServers": {
+    "wigolo": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["C:\\percorso\\a\\node-test\\node_modules\\wigolo\\dist\\index.js", "mcp"],
+      "env": {}
+    }
+  }
+}
+```
+
+Dopo la configurazione, riavviare la sessione dell'agente: i tool appariranno con il
+prefisso `wigolo_*` (es. `wigolo_search`, `wigolo_fetch`, `wigolo_extract`).
+
+### Casi d'uso: quando l'agente deve usare wigolo
+
+**Usare wigolo (e non curl/WebFetch) quando:**
+
+1. **Serve cercare senza conoscere l'URL** — `wigolo_search` (18 motori + rank fusion).
+   È il caso in cui curl/WebFetch non possono fare nulla e i motori bloccano le
+   richieste scriptate.
+2. **Serve leggere una pagina nota** — `wigolo_fetch`: markdown pulito, rendering JS
+   automatico per le SPA, gestione PDF e sezioni, escalation al browser su anti-bot.
+3. **Serve estrarre dati strutturati** — `wigolo_extract`: tabelle, JSON-LD, named
+   schema, JSON Schema custom.
+4. **Serve un sito intero o molte pagine** — `wigolo_crawl`.
+5. **La stessa domanda torna più volte** — `wigolo_cache`: la seconda query è
+   istantanea e funziona anche offline.
+6. **Servono pagine correlate** — `wigolo_find_similar`.
+7. **Serve una risposta sintetizzata con citazioni** — `wigolo_research` o
+   `wigolo_agent` (con `WIGOLO_LLM_PROVIDER=ollama` per la sintesi locale gratuita).
+
+**Non usare wigolo quando:**
+
+- La domanda riguarda la **documentazione di una libreria** → usare Context7
+  (`query-docs`): più veloce, fonti ufficiali, output già pronto per l'LLM.
+- Serve **freschezza di notizie** (eventi recenti, release correnti) → usare Exa
+  (`search` con highlights): è l'unico dei quattro testati a trovare la release
+  corrente.
+- La pagina è **dietro login o challenge aggressive** → la challenge viene etichettata
+  (`blocked_by_challenge`) ma non risolta; servono sessione autenticata o proxy.
+
+### Istruzioni per AGENTS.md / CLAUDE.md
+
+Blocco pronto da incollare (in `AGENTS.md` per OpenCode, in `CLAUDE.md` per Claude Code):
+
+```markdown
+## Recupero di informazioni dal web
+
+Per qualsiasi esigenza web, usare i tool MCP di wigolo (prefisso `wigolo_*`),
+non `curl` e non `WebFetch`: i motori di ricerca bloccano le richieste scriptate
+e il fetch semplice non gestisce SPA, anti-bot, estrazione e cache.
+
+1. `wigolo_search` — trovare URL pertinenti a una query (non conosco l'URL).
+2. `wigolo_fetch` — leggere una pagina nota (markdown pulito, JS rendering
+   automatico, PDF, sezioni).
+3. `wigolo_extract` — dati strutturati (tabelle, JSON-LD, schema JSON) da una
+   pagina nota.
+4. `wigolo_crawl` — molte pagine di un sito.
+5. `wigolo_cache` — ri-query della stessa domanda (istantanea, offline).
+6. `wigolo_research` / `wigolo_agent` — domande composite con sintesi citata.
+7. `wigolo_diff` / `wigolo_watch` — cosa è cambiato su una pagina.
+
+Eccezioni (strumenti dedicati, non wigolo):
+- Documentazione di una libreria/framework → Context7 (`query-docs`).
+- Notizie recenti / release correnti → Exa (`exa_search`, freshness superiore).
+
+Note sull'output di wigolo: ogni risultato ha `evidence_score` (punteggio
+decomponibile) e `source_span` (posizione byte-pinned dell'estratto); i fallimenti
+sono etichettati (es. `blocked_by_challenge`): riportare l'etichetta, non
+riprovare in loop.
+```
+
+---
 
 ## Setup riproducibile
 
@@ -54,21 +259,14 @@ $env:WIGOLO_LLM_MODEL     = "qwen3.5:4b"
 node node_modules\wigolo\dist\index.js search "query" --json
 ```
 
-## Verdetto in una riga
-
-Usabile in produzione per casi **non news-critical**: ricerca/fetch/crawl/extract/cache
-keyless di qualità buona e trasparenza esemplare, a patto di installare via `npm install`
-locale e di non affidarsi a wigolo per freschezza di notizie o per siti dietro challenge
-aggressive (li supera solo con IP domestici puliti, e comunque non sempre). I confronti
-testa a testa con Firecrawl, Tavily ed Exa (sessioni aggiuntive) confermano la parità
-funzionale su search: i servizi cloud vincono su velocità (Tavily 1,1–1,6 s), scraping/anti-bot
-(Firecrawl) e **freshness (Exa, unico a trovare la point release corrente)**; wigolo vince
-su trasparenza, cache persistente e costo $0. Per query notizia: usare Exa, non wigolo.
-Per domande di **docs di librerie**: usare **Context7** (benchmark dedicato: 4× più veloce,
-fonti ufficiali, output LLM-ready) — wigolo resta per il web generale.
+---
 
 ## Stato rispetto al documento teorico
 
-La sezione 18 di `ai-io/come-recuperano-informazioni-web-gli-agenti.md` dichiarava le
-asserzioni di parità "non validate da test indipendente": questo batch le trasforma in
-esiti misurabili (tabella sopra). Il documento teorico è stato aggiornato di conseguenza.
+La sezione 18 di
+[`ai-io/come-recuperano-informazioni-web-gli-agenti.md`](../ai-io/come-recuperano-informazioni-web-gli-agenti.md)
+dichiarava le asserzioni di parità "non validate da test indipendente": questo batch
+le ha trasformate in esiti misurabili (tabella C1–C7 sopra) e il documento teorico è
+stato aggiornato di conseguenza (sez. 11, 16 e 18). In una riga: **wigolo mantiene le
+promesse sul retrieval web generico a $0; per notizie fresche usare Exa, per
+documentazione di librerie usare Context7.**
