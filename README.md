@@ -15,6 +15,7 @@ Laboratorio personale di confronto, guide operative e ricette su strumenti per a
 [![markitdown](https://img.shields.io/badge/markitdown-docs%20%E2%86%92%20Markdown-16A34A)](markitdown/guida-markitdown.md)
 [![paddle-ocr](https://img.shields.io/badge/paddle--ocr-OCR%20benchmark%20%7C%20MinerU-E11D48)](ocr-tools/paddle-ocr/README.md)
 [![glm-ocr](https://img.shields.io/badge/glm--ocr-OCR%201%2C1B%20%7C%20Ollama-DB2777)](ocr-tools/glm-ocr/README.md)
+[![wigolo](https://img.shields.io/badge/wigolo-web%20intelligence%20%7C%20test-8B5CF6)](wigolo/README.md)
 [![ai-io](https://img.shields.io/badge/ai--io-docs%20I%2FO%20agenti-0EA5E9)](ai-io/come-leggono-i-documenti-gli-agenti.md)
 [![Platform](https://img.shields.io/badge/Windows-Claude%20Code%20%7C%20OpenCode-111827?logo=windows&logoColor=white)](#stack-di-riferimento)
 [![License](https://img.shields.io/badge/license-MIT-16A34A)](LICENSE)
@@ -34,7 +35,7 @@ Laboratorio personale di confronto, guide operative e ricette su strumenti per a
 
 ## Panoramica
 
-Questo repository non è un'applicazione. È un **laboratorio documentale** per orientarsi tra gli strumenti per agenti AI — **memoria/knowledge**, **knowledge graph**, **agent skills e framework**, più due aree operative (**documenti → markdown**, **diagrammi e video con agenti AI**) — con confronti allo stesso livello di dettaglio, guide operative passo-passo su Windows e **ricette** concrete (script PowerShell, schema pack, sync via Minions, export Obsidian) per mettere in produzione i tool scelti.
+Questo repository non è un'applicazione. È un **laboratorio documentale** per orientarsi tra gli strumenti per agenti AI — **memoria/knowledge**, **knowledge graph**, **agent skills e framework**, più tre aree operative (**documenti → markdown**, **diagrammi e video con agenti AI**, **web retrieval per agenti** — wigolo e i servizi a pagamento concorrenti) — con confronti allo stesso livello di dettaglio, guide operative passo-passo su Windows e **ricette** concrete (script PowerShell, schema pack, sync via Minions, export Obsidian) per mettere in produzione i tool scelti.
 
 Il filo conduttore è quadruplice:
 
@@ -246,6 +247,20 @@ Laboratorio su [GLM-OCR](https://github.com/zai-org/GLM-OCR) (zai-org, modello O
 | [`ocr-tools/glm-ocr/output/batch-2026-08-04/REPORT-elaborazione.md`](ocr-tools/glm-ocr/output/batch-2026-08-04/REPORT-elaborazione.md) | Report di elaborazione batch: tempi, qualità per documento, analisi loop immagini |
 | [`ocr-tools/glm-ocr/confronto-minerU/CONFRONTO-MINERU-vs-GLMOCR.md`](ocr-tools/glm-ocr/confronto-minerU/CONFRONTO-MINERU-vs-GLMOCR.md) | Benchmark GLM-OCR vs MinerU sui 4 documenti condivisi |
 
+### wigolo — web intelligence local-first per agenti (test, benchmark e guida MCP)
+
+[wigolo](https://github.com/KnockOutEZ/wigolo) (AGPL-3.0, public beta) è un **MCP server + REST + SDK** (TypeScript/Python) local-first con **10 tool** — `search` (18 motori + rank fusion + reranker locale), `fetch` (escalation automatica a browser headless), `crawl`, `extract` (schema JSON + JSON-LD), `cache` ibrida, `find_similar`, `research`/`agent` con sintesi citata, `diff`/`watch` — a **$0 per query, senza API key** per le funzioni core (~1,5 GB di modelli e browser locali). La cartella contiene il **test indipendente** su questo setup (Windows 11, Node 24.16): installazione, funzionamento dei 10 tool, trasparenza dell'output, e il **benchmark testa a testa su 5 query** contro curl+parsing, WebFetch-equivalente (markitdown), Jina Reader, **Firecrawl, Tavily ed Exa**, più un benchmark dedicato per la documentazione di librerie vs **Context7**.
+
+**Verdetto in sintesi**: wigolo **mantiene le promesse** — a costo zero pareggia con i servizi a pagamento sul retrieval web generico (5/5 query usabili, come Firecrawl/Tavily/Exa), con trasparenza superiore (`evidence_score` decomponibile, `source_span` byte-pinned, fallimenti etichettati) e cache persistente. Le eccezioni misurate: **Exa** è migliore sulla freschezza delle notizie (unico a trovare la release corrente), **Context7** è su un altro livello per la documentazione di librerie (~4× più veloce, fonti ufficiali), l'install via `npx` è da sistemare su Windows. La cartella include anche la **guida all'uso in Claude Code e OpenCode** (configurazione MCP, casi d'uso e istruzioni pronte per AGENTS.md/CLAUDE.md).
+
+| Documento | Scopo |
+| --- | --- |
+| [`wigolo/README.md`](wigolo/README.md) | Introduzione, verdetto onesto, guida MCP per Claude Code/OpenCode e istruzioni per AGENTS.md/CLAUDE.md |
+| [`wigolo/installazione.md`](wigolo/installazione.md) | Log di installazione commentati (`init` → `warmup` → `doctor`), workaround Windows, ingombro disco |
+| [`wigolo/output/batch-2026-08-05/REPORT-elaborazione.md`](wigolo/output/batch-2026-08-05/REPORT-elaborazione.md) | Report completo delle claim C1–C7 con evidenze |
+| [`wigolo/confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md`](wigolo/confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md) | Benchmark A/B su 5 query: wigolo vs curl, WebFetch, Jina, Firecrawl, Tavily, Exa |
+| [`wigolo/output/batch-2026-08-05/context7-docs-benchmark/REPORT-context7.md`](wigolo/output/batch-2026-08-05/context7-docs-benchmark/REPORT-context7.md) | Benchmark dedicato "coding docs": wigolo vs Context7 su 5 domande di librerie |
+
 ## Stack di Riferimento
 
 Setup di riferimento per tutte le guide operative:
@@ -299,6 +314,7 @@ Percorso consigliato per orientarsi:
 ├── ocr-tools/
 │   ├── paddle-ocr/               # Benchmark PaddleOCR (OCR + PP-StructureV3 + Ollama)
 │   └── glm-ocr/                  # Benchmark GLM-OCR (modello 1,1B via Ollama)
+├── wigolo/                       # Test/benchmark wigolo (web intelligence local-first) + guida MCP
 ├── .gitignore                    # Ignora graphify-out/, secrets, settings.local
 ├── .claudeignore                 # File esclusi dalla prompt cache di Claude Code
 ├── LICENSE
@@ -350,6 +366,10 @@ Installazione project-local di [`book-to-skill`](https://github.com/virgiliojr94
 
 [`ai-io/`](ai-io/come-leggono-i-documenti-gli-agenti.md) contiene due documenti orizzontali che danno cornice alle guide operative su markitdown, PaddleOCR, book-to-skill e ai-diagrams. [`come-leggono-i-documenti-gli-agenti.md`](ai-io/come-leggono-i-documenti-gli-agenti.md) affronta l'**input**: perché un LLM non "legge" nativamente PDF/Office, cosa fanno i tool nativi (`Read`: testo + immagini + PDF), e la tassonomia delle quattro strategie per i formati binari (parser strutturali, OCR engine, VLM, pipeline ibride). [`come-scrivono-i-documenti-gli-agenti.md`](ai-io/come-scrivono-i-documenti-gli-agenti.md) è il duale sull'**output**: come un LLM che produce solo token genera `.docx`/`.xlsx`/`.pptx`/`.pdf`/`.epub`, cosa scrive direttamente il `Write`, e le cinque strategie (scrittura diretta, librerie native, conversione via pandoc, template + fill, Office engine LibreOffice). Tabelle riassuntive per formato e per strumento, alberi di decisione, limiti e trasparenza metodologica, glossario e riferimenti.
 
+### 11. wigolo: test indipendente e benchmark web retrieval (agosto 2026)
+
+[`wigolo/`](wigolo/README.md) documenta il primo test indipendente di [wigolo](https://github.com/KnockOutEZ/wigolo) su questo setup: installazione (con il bug di `npx` su Windows per le dipendenze `onnxruntime-*`, risolto con install locale), funzionamento di **10/10 tool**, verifica della trasparenza dell'output (`evidence_score` decomponibile, `source_span`, fallimenti etichettati), costo $0 e cache persistente confermati, limite anti-bot misurato (`blocked_by_challenge` su g2.com). Il **benchmark su 5 query** contro curl+parsing, WebFetch (markitdown), Jina Reader, Firecrawl, Tavily ed Exa conferma la parità funzionale a $0, con le eccezioni dichiarate: **Exa** migliore sulla freschezza delle notizie (unico a trovare la release corrente), **Context7** migliore sulla documentazione di librerie (benchmark dedicato "coding docs", ~4× più veloce). Completa la cartella la **guida all'uso in Claude Code e OpenCode**: configurazione MCP (con shim `%USERPROFILE%` su Windows), casi d'uso e blocco di istruzioni per AGENTS.md/CLAUDE.md. La sezione 18 del documento ai-io è stata aggiornata con gli esiti del test.
+
 </details>
 
 ## Come Leggere
@@ -373,10 +393,11 @@ Percorso consigliato:
 15. [`notebooklm-py/guida-notebooklm.md`](notebooklm-py/guida-notebooklm.md) — API/skill per NotebookLM (Gemini Notebook).
 16. [`ai-io/come-leggono-i-documenti-gli-agenti.md`](ai-io/come-leggono-i-documenti-gli-agenti.md) — cornice teorica dell'**input**: come un agente legge PDF, Office e formati non testuali.
 17. [`ai-io/come-scrivono-i-documenti-gli-agenti.md`](ai-io/come-scrivono-i-documenti-gli-agenti.md) — cornice teorica dell'**output** (duale): come un agente genera Markdown, Office, PDF ed e-book.
+18. [`wigolo/README.md`](wigolo/README.md) — test e benchmark di wigolo (web intelligence local-first a $0) con guida all'uso in Claude Code/OpenCode.
 
 ## Limiti Noti
 
-- **gbrain, graphify, book-to-skill, llm_wiki, ai-diagrams (Excalidraw/draw.io/Excalimate), markitdown e ocr-tools/paddle-ocr sono testati personalmente nel mio ambiente** — con ricette eseguite, artefatti reali (esempi, render, test) e comandi verificati su questa macchina. Gli altri tool di memoria del confronto (mem0, Graphiti, supermemory, Cognee, Letta, hindsight, claude-obsidian, TencentDB, OB1) sono invece analizzati sulla base della documentazione pubblica; le raccomandazioni si basano su feature dichiarate e benchmark pubblicati, non su test diretti.
+- **gbrain, graphify, book-to-skill, llm_wiki, ai-diagrams (Excalidraw/draw.io/Excalimate), markitdown, ocr-tools/paddle-ocr, ocr-tools/glm-ocr e wigolo sono testati personalmente nel mio ambiente** — con ricette eseguite, artefatti reali (esempi, render, test) e comandi verificati su questa macchina. Gli altri tool di memoria del confronto (mem0, Graphiti, supermemory, Cognee, Letta, hindsight, claude-obsidian, TencentDB, OB1) sono invece analizzati sulla base della documentazione pubblica; le raccomandazioni si basano su feature dichiarate e benchmark pubblicati, non su test diretti. Per wigolo: benchmark su 5 query in una giornata da IP domestico — indicativo, non statistico; parità vs Tavily/Exa verificata solo sul piano `/search` free tier.
 - **Benchmark non confrontabili direttamente** tra tool diversi (LongMemEval vs LongMemEval**S** vs BEAM vs token-reduction di TencentDB). Sono indicativi, non definitivi. La sezione 9 del confronto esplicita fonti e tipo di validazione.
 - **Setup specifico Windows 11** con Opencode Go + Zai. Per use case, OS o provider diversi le raccomandazioni potrebbero cambiare.
 - Le guide privilegiano fonti primarie ma alcuni dettagli operativi (etichette esatte di campo, path di config) sono dedotti da ispezione del codice sorgente e marcati come *"non documentati"* dove è il caso.
@@ -407,6 +428,10 @@ Percorso consigliato:
 - [excalidraw-diagram-skill (coleam00)](https://github.com/coleam00/excalidraw-diagram-skill) · [excalidraw-mcp (ufficiale)](https://github.com/excalidraw/excalidraw-mcp) · [mcp_excalidraw (yctimlin)](https://github.com/yctimlin/mcp_excalidraw)
 - [drawio-skill (Agents365-ai)](https://github.com/Agents365-ai/drawio-skill) · [drawio-mcp (jgraph)](https://github.com/jgraph/drawio-mcp)
 - [Excalimate](https://github.com/excalimate/excalimate) · [draw.io desktop](https://github.com/jgraph/drawio-desktop/releases)
+
+### Web retrieval per agenti
+- [wigolo (KnockOutEZ)](https://github.com/KnockOutEZ/wigolo) — test diretto in [`wigolo/`](wigolo/README.md)
+- [Firecrawl](https://firecrawl.dev) · [Tavily](https://tavily.com) · [Exa](https://exa.ai) · [Context7](https://context7.com) · [Jina Reader](https://jina.ai/reader/)
 
 ### Fonti: coding agent vs agente autonomo
 - [Lost in the Middle (Liu et al. 2023, arXiv)](https://arxiv.org/abs/2307.03172) — degradazione nei contesti lunghi
