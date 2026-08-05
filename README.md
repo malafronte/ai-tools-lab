@@ -6,12 +6,15 @@ Laboratorio personale di confronto, guide operative e ricette su strumenti per a
 
 [![Memory tools](https://img.shields.io/badge/memory--tools-11%20confrontati-2563EB)](memory-tools/)
 [![gbrain](https://img.shields.io/badge/gbrain-ricette%20%7C%20Postgres%20%7C%20dream-512BD4)](gbrain/)
-[![graphify](https://img.shields.io/badge/graphify-KG%20builder-7C3AED)](misc-tools/graphify-guida.md)
-[![Framework](https://img.shields.io/badge/frameworks-skills%20%7C%20gstack-0F766E)](ai-frameworks-and-skills/)
+[![graphify](https://img.shields.io/badge/graphify-KG%20builder-7C3AED)](graphify/graphify-guida.md)
+[![notebooklm](https://img.shields.io/badge/notebooklm-API%20%7C%20skill-4285F4)](notebooklm-py/guida-notebooklm.md)
+[![Framework](https://img.shields.io/badge/frameworks-skills%20%7C%20gstack-0F766E)](ai-tools/)
 [![book-to-skill](https://img.shields.io/badge/book--to--skill-libri%20%E2%86%92%20skill-DC2626)](book-to-skill/guida-book-to-skill.md)
 [![llm_wiki](https://img.shields.io/badge/llm__wiki-desktop%20wiki%20builder-3B82F6)](llm_wiki/README.md)
-[![ai-diagrams](https://img.shields.io/badge/ai--diagrams-Excalidraw%20%7C%20draw.io%20%7C%20Excalimate-7C3AED)](ai_diagrams/confronto_excalidraw_vs_drawio.md)
+[![ai-diagrams](https://img.shields.io/badge/ai--diagrams-Excalidraw%20%7C%20draw.io%20%7C%20Excalimate-7C3AED)](ai-diagrams/confronto_excalidraw_vs_drawio.md)
 [![markitdown](https://img.shields.io/badge/markitdown-docs%20%E2%86%92%20Markdown-16A34A)](markitdown/guida-markitdown.md)
+[![paddle-ocr](https://img.shields.io/badge/paddle--ocr-OCR%20benchmark%20%7C%20MinerU-E11D48)](ocr-tools/paddle-ocr/README.md)
+[![ai-io](https://img.shields.io/badge/ai--io-docs%20I%2FO%20agenti-0EA5E9)](ai-io/come-leggono-i-documenti-gli-agenti.md)
 [![Platform](https://img.shields.io/badge/Windows-Claude%20Code%20%7C%20OpenCode-111827?logo=windows&logoColor=white)](#stack-di-riferimento)
 [![License](https://img.shields.io/badge/license-MIT-16A34A)](LICENSE)
 
@@ -116,7 +119,16 @@ Knowledge graph per codebase: analisi statica → grafo navigabile con god nodes
 
 | Documento | Scopo |
 | --- | --- |
-| [`misc-tools/graphify-guida.md`](misc-tools/graphify-guida.md) | Guida a graphify (knowledge graph builder) |
+| [`graphify/graphify-guida.md`](graphify/graphify-guida.md) | Guida a graphify (knowledge graph builder) |
+
+### notebooklm-py — API Python + skill per Google NotebookLM
+
+Accesso programmatico completo a NotebookLM (Gemini Notebook): notebook, sorgenti, chat con citazioni, ricerca web/Drive e generazione di artefatti (podcast, video, slide deck, infografiche, quiz, flashcards, report, mind map) — incluse funzioni assenti nella web UI. Skill installata globalmente per Claude Code e OpenCode.
+
+| Documento | Scopo |
+| --- | --- |
+| [`notebooklm-py/guida-notebooklm.md`](notebooklm-py/guida-notebooklm.md) | Guida: CLI globale (uv tool), skill per agenti, autenticazione, sperimentazione |
+| [`notebooklm-py/scripts/`](notebooklm-py/scripts/) | Script di sperimentazione (ricerca deep → sintesi con citazioni) |
 
 ### gstack & agent skills — framework e skill per agenti
 
@@ -128,8 +140,8 @@ Suite di skill client-side (browse, scrape, QA, design review, ship, retro) a co
 
 | Documento | Scopo |
 | --- | --- |
-| [`ai-frameworks-and-skills/confronto-gstack-agent-skills-gsd.md`](ai-frameworks-and-skills/confronto-gstack-agent-skills-gsd.md) | Confronto gstack / agent-skills / GSD |
-| [`ai-frameworks-and-skills/guida-gstack.md`](ai-frameworks-and-skills/guida-gstack.md) | Guida a gstack (browse/scrape client-side) |
+| [`ai-tools/confronto-gstack-agent-skills-gsd.md`](ai-tools/confronto-gstack-agent-skills-gsd.md) | Confronto gstack / agent-skills / GSD |
+| [`gstack/guida-gstack.md`](gstack/guida-gstack.md) | Guida a gstack (browse/scrape client-side) |
 
 ### book-to-skill — libri come skill interrogabili
 
@@ -167,7 +179,7 @@ App desktop (nash_su) che realizza il **pattern LLM Wiki di Karpathy**: un LLM c
 | [`llm_wiki/docs/modalita-ricerca-chat.md`](llm_wiki/docs/modalita-ricerca-chat.md) | Analisi del backend Rust: modalità di retrieval (standard/smart/faithful) e livelli di qualità |
 | [`llm_wiki/extension/web_clipper/`](llm_wiki/extension/web_clipper/) | Estensione Chrome: Readability.js + Turndown.js → markdown → auto-ingest |
 
-### ai_diagrams — diagrammi con agenti AI
+### ai-diagrams — diagrammi con agenti AI
 
 Tre stack per generare diagrammi con l'AI, con guide, skill installate e risultati reali (file + render):
 
@@ -175,14 +187,14 @@ Tre stack per generare diagrammi con l'AI, con guide, skill installate e risulta
 - **draw.io** (`drawio/`) — guida a `drawio-skill` (Agents365-ai: 11 preset, 10k+ shape, import da codice/IaC/SQL, export **nativo PowerPoint**) e al MCP ufficiale `@drawio/mcp` (funziona in OpenCode), con 4 esempi reali (ciclo dell'acqua, piramide trofica, architettura 3-tier, pipeline CI/CD) e le note tecniche sugli export.
 - **Excalimate** (`excalimate/`) — pipeline **diagramma → animazione → video narrato**: skill `excalimate-animate-excalidraw` (animazioni mute con camera) e `excalimate-narrated-video` (TTS locale VoiceBox + mux FFmpeg), progetti d'esempio e test. I media generati (wav/mp4) sono esclusi da git.
 
-Completa il quadro il [confronto Excalidraw vs draw.io](ai_diagrams/confronto_excalidraw_vs_drawio.md): complementari, con il vincitore netto draw.io per l'export PowerPoint.
+Completa il quadro il [confronto Excalidraw vs draw.io](ai-diagrams/confronto_excalidraw_vs_drawio.md): complementari, con il vincitore netto draw.io per l'export PowerPoint.
 
 | Documento | Scopo |
 | --- | --- |
-| [`ai_diagrams/confronto_excalidraw_vs_drawio.md`](ai_diagrams/confronto_excalidraw_vs_drawio.md) | Quando usare Excalidraw o draw.io (con focus export PowerPoint) |
-| [`ai_diagrams/excalidraw/README.md`](ai_diagrams/excalidraw/README.md) | Skill themata, guide MCP, import/export, test (4 temi, ciclo dell'acqua, librerie) |
-| [`ai_diagrams/drawio/README.md`](ai_diagrams/drawio/README.md) | Skill drawio-skill + MCP ufficiale, prerequisiti Windows, esempi |
-| [`ai_diagrams/excalimate/README.md`](ai_diagrams/excalimate/README.md) | Pipeline animazione + video narrato, skill, workflow passo-passo |
+| [`ai-diagrams/confronto_excalidraw_vs_drawio.md`](ai-diagrams/confronto_excalidraw_vs_drawio.md) | Quando usare Excalidraw o draw.io (con focus export PowerPoint) |
+| [`ai-diagrams/excalidraw/README.md`](ai-diagrams/excalidraw/README.md) | Skill themata, guide MCP, import/export, test (4 temi, ciclo dell'acqua, librerie) |
+| [`ai-diagrams/drawio/README.md`](ai-diagrams/drawio/README.md) | Skill drawio-skill + MCP ufficiale, prerequisiti Windows, esempi |
+| [`ai-diagrams/excalimate/README.md`](ai-diagrams/excalimate/README.md) | Pipeline animazione + video narrato, skill, workflow passo-passo |
 
 ### markitdown — documenti → Markdown per LLM
 
@@ -193,6 +205,25 @@ Tool Microsoft (CLI + libreria Python, pipx) che converte PDF, DOCX, PPTX, XLSX,
 | [`markitdown/guida-markitdown.md`](markitdown/guida-markitdown.md) | Guida completa: installazione pipx, plugin OCR con Ollama, casi d'uso, risultati e metriche |
 | [`markitdown/confronto-minerU/CONFRONTO-MINERU-vs-MARKITDOWN.md`](markitdown/confronto-minerU/CONFRONTO-MINERU-vs-MARKITDOWN.md) | Benchmark markitdown vs MinerU sui PDF didattici |
 | [`markitdown/scripts/markitdown-ocr.py`](markitdown/scripts/markitdown-ocr.py) | Wrapper OCR: batch di file con report dei risultati |
+
+### ai-io — come leggono e scrivono i documenti gli agenti AI
+
+Due documenti **orizzontali** (cornice teorica) sui due lati del ponte tra LLM e filesystem. **Input**: perché un LLM non "legge" nativamente un PDF o un `.docx`, cosa fanno davvero i tool nativi (il `Read` di Claude Code / OpenCode: testo + immagini + PDF), e quali strategie esistono per i formati binari in lettura — **parser strutturali**, **OCR engine** (Tesseract, PaddleOCR, GLM‑OCR), **VLM / LLM vision**, e **pipeline ibride** (markitdown, MinerU, docling, unstructured). **Output** (il duale): come fa un LLM, che produce solo token di testo, a generare un `.docx`, `.xlsx`, `.pptx`, `.pdf` o `.epub`; cosa può scrivere direttamente il tool `Write`, e le cinque strategie di output (scrittura diretta, librerie native, conversione da Markdown via pandoc, template + fill, Office engine LibreOffice). Entrambi i documenti includono tabelle riassuntive per formato e per strumento, l'albero di decisione dell'agente, limiti e trasparenza metodologica, glossario, riferimenti e cross‑reference alle guide operative nelle altre cartelle.
+
+| Documento | Scopo |
+| --- | --- |
+| [`ai-io/come-leggono-i-documenti-gli-agenti.md`](ai-io/come-leggono-i-documenti-gli-agenti.md) | Cornice teorica dell'**input**: come un agente AI legge PDF, Office e formati non testuali; tassonomia delle strategie e albero di decisione |
+| [`ai-io/come-scrivono-i-documenti-gli-agenti.md`](ai-io/come-scrivono-i-documenti-gli-agenti.md) | Cornice teorica dell'**output** (duale): come un agente AI genera Markdown, Office, PDF ed e-book; cinque strategie e albero di decisione |
+
+### ocr-tools/paddle-ocr — benchmark OCR locale (PaddleOCR vs MinerU)
+
+Laboratorio su [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (v3.7, GPU: venv uv + PaddlePaddle 3.3.1 CUDA 12.6): OCR standard PP-OCRv6 (~1 s/pagina), pipeline PP-StructureV3 (layout, tabelle, formule, **grafici→tabelle**), `doc2md` per Office con **OCR integrato delle immagini** e post-processing del manoscritto con `qwen3.6:35b` via Ollama (**con visione**). Benchmark sugli stessi 4 documenti di markitdown/MinerU: report di elaborazione e confronto formale **vs MinerU**.
+
+| Documento | Scopo |
+| --- | --- |
+| [`ocr-tools/paddle-ocr/README.md`](ocr-tools/paddle-ocr/README.md) | Setup (venv uv + GPU), installazione, comandi di replica del benchmark |
+| [`ocr-tools/paddle-ocr/output/batch-2026-08-04/REPORT-elaborazione.md`](ocr-tools/paddle-ocr/output/batch-2026-08-04/REPORT-elaborazione.md) | Report di elaborazione batch: tempi, qualità per documento, metodi |
+| [`ocr-tools/paddle-ocr/confronto-minerU/CONFRONTO-MINERU-vs-PADDLEOCR.md`](ocr-tools/paddle-ocr/confronto-minerU/CONFRONTO-MINERU-vs-PADDLEOCR.md) | Benchmark PaddleOCR vs MinerU sui 4 documenti condivisi |
 
 ## Stack di Riferimento
 
@@ -225,9 +256,10 @@ Percorso consigliato per orientarsi:
 │   ├── guida-gbrain-postgres-e-dreamcycle.md
 │   ├── g-brain-recipes/          # Ricette PowerShell + README per ricetta
 │   └── gbrain-scripts/           # Script dream + docker-compose
-├── misc-tools/
+├── graphify/
 │   └── graphify-guida.md         # Guida a graphify
-├── ai-frameworks-and-skills/    # Confronto e guide su framework/skill
+├── ai-tools/                    # Confronto e guide su framework/skill
+├── gstack/                      # Guida a gstack (browse/scrape client-side)
 ├── book-to-skill/
 │   ├── guida-book-to-skill.md    # Guida principale book-to-skill
 │   ├── esempi-utilizzo-python-crash-course.md
@@ -235,12 +267,16 @@ Percorso consigliato per orientarsi:
 │   ├── classi-python-metafora-studenti.md
 │   └── input/                    # PDF sorgente per la conversione
 ├── llm_wiki/                     # Guida llm_wiki + docs tecnici + web clipper
-├── ai_diagrams/
+├── ai-diagrams/
 │   ├── confronto_excalidraw_vs_drawio.md
 │   ├── excalidraw/               # Skill temata + guide MCP + test
 │   ├── drawio/                   # Skill drawio-skill + MCP + esempi
 │   └── excalimate/               # Pipeline animazione + video narrato
 ├── markitdown/                   # Guida + confronto MinerU + wrapper OCR
+├── notebooklm-py/                # Guida + sperimentazione API/skill NotebookLM
+├── ai-io/                        # Cornice teorica: come leggono i documenti gli agenti AI
+├── ocr-tools/
+│   └── paddle-ocr/               # Benchmark PaddleOCR (OCR + PP-StructureV3 + Ollama)
 ├── .gitignore                    # Ignora graphify-out/, secrets, settings.local
 ├── .claudeignore                 # File esclusi dalla prompt cache di Claude Code
 ├── LICENSE
@@ -276,13 +312,21 @@ Installazione project-local di [`book-to-skill`](https://github.com/virgiliojr94
 
 [`llm_wiki/`](llm_wiki/README.md) documenta l'app desktop di nash_su che implementa il pattern di Karpathy: guida completa in italiano, i due documenti tecnici (pipeline ingest e ricerca, modalità di ricerca/chat del backend Rust) e l'estensione Chrome Web Clipper (Readability.js + Turndown.js) per catturare pagine web in markdown pulito con auto-ingest via API locale.
 
-### 7. ai_diagrams: skill e MCP per diagrammi (luglio 2026)
+### 7. ai-diagrams: skill e MCP per diagrammi (luglio 2026)
 
-[`ai_diagrams/`](ai_diagrams/confronto_excalidraw_vs_drawio.md) copre tre stack: la **skill Excalidraw temata** (fork di coleam00 con 4 temi WCAG e patch Windows, test sui 4 temi + caso didattico + fusione librerie), le guide dei due **MCP server** Excalidraw, lo stack **draw.io** (skill Agents365-ai + MCP ufficiale, con 4 esempi esportati) e la pipeline **Excalimate** (animazioni con camera e video narrati con TTS locale). Chiusa dal confronto formale Excalidraw vs draw.io con verdetto sull'export PowerPoint.
+[`ai-diagrams/`](ai-diagrams/confronto_excalidraw_vs_drawio.md) copre tre stack: la **skill Excalidraw temata** (fork di coleam00 con 4 temi WCAG e patch Windows, test sui 4 temi + caso didattico + fusione librerie), le guide dei due **MCP server** Excalidraw, lo stack **draw.io** (skill Agents365-ai + MCP ufficiale, con 4 esempi esportati) e la pipeline **Excalimate** (animazioni con camera e video narrati con TTS locale). Chiusa dal confronto formale Excalidraw vs draw.io con verdetto sull'export PowerPoint.
 
 ### 8. markitdown: documenti → markdown con OCR locale (luglio 2026)
 
 [`markitdown/`](markitdown/guida-markitdown.md) documenta il tool Microsoft: installazione con pipx (venv isolato), plugin `markitdown-ocr` con LLM vision **locale via Ollama** (niente cloud), wrapper OCR per batch (`scripts/markitdown-ocr.py`), risultati e metriche su 4 documenti di prova (scansione, PDF strutturato con tabelle, Word con immagini, manoscritto italiano) e il benchmark confronto **vs MinerU** in [`markitdown/confronto-minerU/`](markitdown/confronto-minerU/CONFRONTO-MINERU-vs-MARKITDOWN.md).
+
+### 9. ocr-tools/paddle-ocr: benchmark OCR locale vs MinerU (agosto 2026)
+
+[`ocr-tools/paddle-ocr/`](ocr-tools/paddle-ocr/README.md) documenta il benchmark su PaddleOCR 3.7 (GPU: venv uv + PaddlePaddle 3.3.1): PP-OCRv6 a ~1 s/pagina (7× più veloce di MinerU su scansioni e manoscritto), PP-StructureV3 (layout, tabelle, formule, grafici→tabelle con PP-Chart2Table), `doc2md` con OCR integrato delle 69 immagini del DOCX, e post-processing del manoscritto con `qwen3.6:35b` via Ollama **con visione** (parità di qualità con MinerU+post, più veloce: 187 s vs 253 s). Report di elaborazione in [`output/batch-2026-08-04/REPORT-elaborazione.md`](ocr-tools/paddle-ocr/output/batch-2026-08-04/REPORT-elaborazione.md) e confronto vs MinerU in [`confronto-minerU/CONFRONTO-MINERU-vs-PADDLEOCR.md`](ocr-tools/paddle-ocr/confronto-minerU/CONFRONTO-MINERU-vs-PADDLEOCR.md).
+
+### 10. ai-io: cornice teorica su lettura e scrittura dei documenti (agosto 2026)
+
+[`ai-io/`](ai-io/come-leggono-i-documenti-gli-agenti.md) contiene due documenti orizzontali che danno cornice alle guide operative su markitdown, PaddleOCR, book-to-skill e ai-diagrams. [`come-leggono-i-documenti-gli-agenti.md`](ai-io/come-leggono-i-documenti-gli-agenti.md) affronta l'**input**: perché un LLM non "legge" nativamente PDF/Office, cosa fanno i tool nativi (`Read`: testo + immagini + PDF), e la tassonomia delle quattro strategie per i formati binari (parser strutturali, OCR engine, VLM, pipeline ibride). [`come-scrivono-i-documenti-gli-agenti.md`](ai-io/come-scrivono-i-documenti-gli-agenti.md) è il duale sull'**output**: come un LLM che produce solo token genera `.docx`/`.xlsx`/`.pptx`/`.pdf`/`.epub`, cosa scrive direttamente il `Write`, e le cinque strategie (scrittura diretta, librerie native, conversione via pandoc, template + fill, Office engine LibreOffice). Tabelle riassuntive per formato e per strumento, alberi di decisione, limiti e trasparenza metodologica, glossario e riferimenti.
 
 </details>
 
@@ -295,16 +339,20 @@ Percorso consigliato:
 3. [`memory-tools/guida-integrazione-memory-tools.md`](memory-tools/guida-integrazione-memory-tools.md) — installazione, plugin, costi.
 4. [`gbrain/guida-gbrain.md`](gbrain/guida-gbrain.md) — gbrain in produzione.
 5. [`gbrain/guida-gbrain-postgres-e-dreamcycle.md`](gbrain/guida-gbrain-postgres-e-dreamcycle.md) — backend Postgres + dream cycle.
-6. [`misc-tools/graphify-guida.md`](misc-tools/graphify-guida.md) — knowledge graph builder.
-7. [`ai-frameworks-and-skills/`](ai-frameworks-and-skills/) — framework e skill per agenti.
+6. [`graphify/graphify-guida.md`](graphify/graphify-guida.md) — knowledge graph builder.
+7. [`ai-tools/`](ai-tools/) — framework e skill per agenti.
 8. [`book-to-skill/guida-book-to-skill.md`](book-to-skill/guida-book-to-skill.md) — convertire libri in skill per agenti.
 9. [`llm_wiki/README.md`](llm_wiki/README.md) — wiki desktop auto-costruito per la KB didattica.
-10. [`ai_diagrams/confronto_excalidraw_vs_drawio.md`](ai_diagrams/confronto_excalidraw_vs_drawio.md) — diagrammi con agenti AI (Excalidraw / draw.io / Excalimate).
+10. [`ai-diagrams/confronto_excalidraw_vs_drawio.md`](ai-diagrams/confronto_excalidraw_vs_drawio.md) — diagrammi con agenti AI (Excalidraw / draw.io / Excalimate).
 11. [`markitdown/guida-markitdown.md`](markitdown/guida-markitdown.md) — documenti → markdown con OCR locale.
+12. [`ocr-tools/paddle-ocr/README.md`](ocr-tools/paddle-ocr/README.md) — benchmark OCR locale (PaddleOCR + Ollama, vs MinerU).
+13. [`notebooklm-py/guida-notebooklm.md`](notebooklm-py/guida-notebooklm.md) — API/skill per NotebookLM (Gemini Notebook).
+14. [`ai-io/come-leggono-i-documenti-gli-agenti.md`](ai-io/come-leggono-i-documenti-gli-agenti.md) — cornice teorica dell'**input**: come un agente legge PDF, Office e formati non testuali.
+15. [`ai-io/come-scrivono-i-documenti-gli-agenti.md`](ai-io/come-scrivono-i-documenti-gli-agenti.md) — cornice teorica dell'**output** (duale): come un agente genera Markdown, Office, PDF ed e-book.
 
 ## Limiti Noti
 
-- **gbrain, graphify, book-to-skill, llm_wiki, ai_diagrams (Excalidraw/draw.io/Excalimate) e markitdown sono testati personalmente nel mio ambiente** — con ricette eseguite, artefatti reali (esempi, render, test) e comandi verificati su questa macchina. Gli altri tool di memoria del confronto (mem0, Graphiti, supermemory, Cognee, Letta, hindsight, claude-obsidian, TencentDB, OB1) sono invece analizzati sulla base della documentazione pubblica; le raccomandazioni si basano su feature dichiarate e benchmark pubblicati, non su test diretti.
+- **gbrain, graphify, book-to-skill, llm_wiki, ai-diagrams (Excalidraw/draw.io/Excalimate), markitdown e ocr-tools/paddle-ocr sono testati personalmente nel mio ambiente** — con ricette eseguite, artefatti reali (esempi, render, test) e comandi verificati su questa macchina. Gli altri tool di memoria del confronto (mem0, Graphiti, supermemory, Cognee, Letta, hindsight, claude-obsidian, TencentDB, OB1) sono invece analizzati sulla base della documentazione pubblica; le raccomandazioni si basano su feature dichiarate e benchmark pubblicati, non su test diretti.
 - **Benchmark non confrontabili direttamente** tra tool diversi (LongMemEval vs LongMemEval**S** vs BEAM vs token-reduction di TencentDB). Sono indicativi, non definitivi. La sezione 9 del confronto esplicita fonti e tipo di validazione.
 - **Setup specifico Windows 11** con Opencode Go + Zai. Per use case, OS o provider diversi le raccomandazioni potrebbero cambiare.
 - Le guide privilegiano fonti primarie ma alcuni dettagli operativi (etichette esatte di campo, path di config) sono dedotti da ispezione del codice sorgente e marcati come *"non documentati"* dove è il caso.

@@ -132,26 +132,27 @@ e decine di altre dipendenze (~2.5 GB installati).
 > riproducibile. Va sempre usato un virtual environment isolato.
 
 Per rispettare la policy di questo repository (ambiente isolato, riproducibile),
-è stato creato un `virtualenv` dedicato nella root del progetto:
+è stato creato un `virtualenv` dedicato nella cartella `book-to-skill/`:
 
 ```bash
-# 1. Creare il virtual environment (repo root)
-python -m venv .venv
+# 1. Creare il virtual environment (dentro book-to-skill/)
+python -m venv book-to-skill/.venv
 
 # 2. Installare docling dentro il venv
-.venv/Scripts/pip install docling
+book-to-skill/.venv/Scripts/pip install docling
 # Tempo: ~10 minuti (torch da solo pesa 122 MB)
 # Spazio occupato dal venv: ~2.5 GB
 ```
 
 > **Nota per Windows.** Su Windows il comando di attivazione è
-> `.venv\Scripts\activate` (CMD) o `.venv/Scripts/activate` (Git Bash).
+> `book-to-skill\.venv\Scripts\activate` (CMD) o
+> `book-to-skill/.venv/Scripts/activate` (Git Bash).
 > Le guide in questo repo usano la sintassi Git Bash (slash).
 
 Verifica pre-estrazione con il flag `--check` integrato di book-to-skill:
 
 ```bash
-.venv/Scripts/python .agents/skills/book-to-skill/scripts/extract.py --check
+book-to-skill/.venv/Scripts/python .agents/skills/book-to-skill/scripts/extract.py --check
 ```
 
 Output rilevante:
@@ -175,7 +176,7 @@ MOBI / AZW / AZW3
 ### 3.3 Estrazione
 
 ```bash
-.venv/Scripts/python .agents/skills/book-to-skill/scripts/extract.py \
+book-to-skill/.venv/Scripts/python .agents/skills/book-to-skill/scripts/extract.py \
   "book-to-skill/input/python-crash-course.pdf" \
   --mode technical --install-missing no
 ```
@@ -363,28 +364,30 @@ del repository (documentata in [`AGENTS.md`](../../.config/opencode/AGENTS.md)).
 ### 6.2 Setup
 
 ```bash
-# Creare il venv (repo root)
-python -m venv .venv
+# Creare il venv (dentro book-to-skill/)
+python -m venv book-to-skill/.venv
 
 # Installare docling
-.venv/Scripts/pip install docling
+book-to-skill/.venv/Scripts/pip install docling
 
 # Verificare
-.venv/Scripts/python .agents/skills/book-to-skill/scripts/extract.py --check
+book-to-skill/.venv/Scripts/python .agents/skills/book-to-skill/scripts/extract.py --check
 ```
 
-Il `.venv/` è già in `.gitignore` (tramite la regola `.env.*`? no, va
-verificato). Se non lo fosse, va aggiunto esplicitamente.
+Il `book-to-skill/.venv/` è già coperto dal pattern `.venv/` della root
+`.gitignore` (che corrisponde a qualsiasi directory `.venv` a ogni
+profondità — verificato con `git check-ignore`).
 
-> ⚠️ Su Windows, il venv usa `python.exe` e `pip.exe` dentro `.venv\Scripts\`.
-> Da Git Bash i comandi vanno eseguiti con `./.venv/Scripts/python` (slash
-> forward, senza estensione — Git Bash risolve l'estensione `.exe`).
+> ⚠️ Su Windows, il venv usa `python.exe` e `pip.exe` dentro
+> `book-to-skill\.venv\Scripts\`. Da Git Bash i comandi vanno eseguiti con
+> `./book-to-skill/.venv/Scripts/python` (slash forward, senza estensione —
+> Git Bash risolve l'estensione `.exe`).
 
 ### 6.3 Riferimenti nel progetto
 
 | Percorso | Contenuto |
 |---|---|
-| `.venv/` | Ambiente isolato con docling + dipendenze |
+| `book-to-skill/.venv/` | Ambiente isolato con docling + dipendenze |
 | `.agents/skills/book-to-skill/` | Skill book-to-skill (cross-agent) |
 | `.claude/skills/book-to-skill/` | Skill book-to-skill (Claude Code) |
 | `.agents/skills/python-crash-course/` | Skill generata (cross-agent) |
