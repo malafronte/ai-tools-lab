@@ -1,0 +1,68 @@
+{
+  "requestId": "d6de634131805d78fe54a432b607e8f3",
+  "resolvedSearchType": "",
+  "results": [
+    {
+      "id": "https://www.postgresql.org/about/news/postgresql-18-released-3142/",
+      "title": "PostgreSQL: PostgreSQL 18 Released!",
+      "url": "https://www.postgresql.org/about/news/postgresql-18-released-3142/",
+      "publishedDate": "2025-09-25T00:00:00Z",
+      "highlights": [
+        "PostgreSQL: PostgreSQL 18 Released!\n...\nPostgreSQL 1\n...\n# PostgreSQL 18 Released!\n...\nPosted on 2025-09-25 by PostgreSQL Global Development Group\n...\nThe PostgreSQL Global Development Group today announced the release of PostgreSQL 18, the latest version of the world's most advanced open source database. Translations of this press release are available in the PostgreSQL 18 press kit.\n...\nPostgreSQL 18 improves performance for workloads of all sizes through a new I/O subsystem that has demonstrated up to 3× performance improvements when reading from storage, and also increases the number of queries that can use indexes. This release makes major-version upgrades less disruptive, accelerating upgrade times and reducing the time required to reach expected performance after an upgrade completes. Developers also benefit from PostgreSQL 18 features, including virtual generated columns that compute values at query time, and the database-friendly`uuidv7()` function that provides better indexing and read performance for UUIDs. PostgreSQL 18 makes it easier to integrate with single-sign on (SSO) systems with support for OAuth 2.0 authentication."
+      ],
+      "image": "https://www.postgresql.org/media/img/about/press/elephant.png",
+      "favicon": "https://www.postgresql.org/favicon.ico"
+    },
+    {
+      "id": "https://www.postgresql.org/about/news/postgresql-183-179-1613-1517-and-1422-released-3246/",
+      "title": "PostgreSQL: PostgreSQL 18.3, 17.9, 16.13, 15.17, and 14.22 Released!",
+      "url": "https://www.postgresql.org/about/news/postgresql-183-179-1613-1517-and-1422-released-3246/",
+      "publishedDate": "2026-02-26T00:00:00Z",
+      "highlights": [
+        "PostgreSQL: PostgreSQL 18.3, 17.9, 16.13, 15.17, and 14.22 Released!\n...\nJuly 16, 2026: PostgreSQL 19 Beta 2 Released!\n...\n# PostgreSQL 18.3, 17.9, 16.13, 15.17, and 14.22 Released!\n...\nPosted on 2026-02-26 by PostgreSQL Global Development Group\n...\nThe PostgreSQL Global Development Group has released an update to all supported versions of PostgreSQL, including 18.3, 17.9, 16.13, 15.17, and 14.22. This is an out-of-cycle release that fixes several regressions reported after the last update release.\n...\nFor the full list of changes, please review the release notes.\n...\nAll PostgreSQL update releases are cumulative. As with other minor releases, users are not required to dump and reload their database or use pg_upgrade in order to apply this update release; you may simply shutdown PostgreSQL and update its binaries."
+      ],
+      "image": "https://www.postgresql.org/media/img/about/press/elephant.png",
+      "favicon": "https://www.postgresql.org/favicon.ico"
+    },
+    {
+      "id": "https://www.postgresql.org/about/news/postgresql-184-1710-1614-1518-and-1423-released-3297/",
+      "title": "PostgreSQL: PostgreSQL 18.4, 17.10, 16.14, 15.18, and 14.23 Released!",
+      "url": "https://www.postgresql.org/about/news/postgresql-184-1710-1614-1518-and-1423-released-3297/",
+      "publishedDate": "2026-05-14T00:00:00Z",
+      "highlights": [
+        "PostgreSQL: PostgreSQL 18.4, 17.10, 16.14, 15.18, and 14.23 Released!\n...\nJuly 16, 2026: PostgreSQL 19 Beta 2 Released!\n...\n# PostgreSQL 18.4, 17.10, 16.14, 15.18, and 14.23 Released!\n...\nPosted on 2026-05-14 by PostgreSQL Global Development Group\n...\nThe PostgreSQL Global Development Group has released an update to all supported versions of PostgreSQL, including 18.4, 17.10, 16.14, 15.18, and 14.23. This release fixes 11 security vulnerabilities and over 60 bugs reported over the last several months.\n...\n## Bug Fixes and Improvements\n...\nThis update fixes over 60 bugs that were reported in the last several months. The issues listed below affect PostgreSQL 18. Some of these issues may also affect other supported versions of PostgreSQL.\n...\nAll PostgreSQL update releases are cumulative. As with other minor releases, users are not required to dump and reload their database or use`pg_upgrade` in order to apply this update release; you may simply stop PostgreSQL and update its binaries."
+      ],
+      "image": "https://www.postgresql.org/media/img/about/press/elephant.png",
+      "favicon": "https://www.postgresql.org/favicon.ico"
+    },
+    {
+      "id": "https://www.postgresql.org/about/news/postgresql-182-178-1612-1516-and-1421-released-3235/",
+      "title": "PostgreSQL: PostgreSQL 18.2, 17.8, 16.12, 15.16, and 14.21 Released!",
+      "url": "https://www.postgresql.org/about/news/postgresql-182-178-1612-1516-and-1421-released-3235/",
+      "publishedDate": "2026-02-12T00:00:00Z",
+      "highlights": [
+        "PostgreSQL: PostgreSQL 18.2, 17.8, 16.12, 15.16, and 14.21 Released!\n...\nJuly 16, 2026: PostgreSQL 19 Beta 2 Released!\n...\n# PostgreSQL 18.2, 17.8, 16.12, 15.16, and 14.21 Released!\n...\nPosted on 2026-02-12 by PostgreSQL Global Development Group\n...\nThe PostgreSQL Global Development Group has released an update to all supported versions of PostgreSQL, including 18.2, 17.8, 16.12, 15.16, and 14.21. This release fixes 5 security vulnerabilities and over 65 bugs reported over the last several months.\n...\nThis update fixes over 65 bugs that were reported in the last several months. The issues listed below affect PostgreSQL 18. Some of these issues may also affect other supported versions of PostgreSQL.\n...\nAll PostgreSQL update releases are cumulative. As with other minor releases, users are not required to dump and reload their database or use`pg_upgrade` in order to apply this update release; you may simply shutdown PostgreSQL and update its binaries."
+      ],
+      "image": "https://www.postgresql.org/media/img/about/press/elephant.png",
+      "favicon": "https://www.postgresql.org/favicon.ico"
+    },
+    {
+      "id": "https://www.postgresql.org/docs/18/release-18-4.html",
+      "title": "PostgreSQL: Documentation: 18: E.1. Release 18.4",
+      "url": "https://www.postgresql.org/docs/18/release-18-4.html",
+      "publishedDate": "2026-05-14T00:00:00Z",
+      "highlights": [
+        "PostgreSQL: Documentation: 18: E.1. Release 18.4\n...\nJuly 16, 2026: PostgreSQL 19 Beta 2 Released!\n...\nDocumentation→ PostgreSQL 18\n...\nSupported Versions: Current(18)\n...\n| E.1. Release 18.4 | | | | |\n| --- | --- | --- | --- | --- |\n| Prev | Up | Appendix E. Release Notes | Home | Next |\n...\n## E.1. Release 18.4 #\n...\nRelease date: 2026-05-14\n...\nThis release contains a variety of fixes from 18.3. For information about new features in major release 18, see Section E.5.\n...\n### E.1.1. Migration to Version 18.4 #\n...\n### E.1.2. Changes #"
+      ],
+      "image": "https://www.postgresql.org/media/img/about/press/elephant.png",
+      "favicon": "https://www.postgresql.org/favicon.ico"
+    }
+  ],
+  "searchTime": 800.1,
+  "costDollars": {
+    "total": 0.007,
+    "search": {
+      "neural": 0.007
+    }
+  }
+}

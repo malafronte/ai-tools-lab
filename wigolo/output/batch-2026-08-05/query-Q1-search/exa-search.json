@@ -1,0 +1,62 @@
+{
+  "requestId": "8f51a111bdb97fde53311ac3aebe9a80",
+  "resolvedSearchType": "",
+  "results": [
+    {
+      "id": "https://flask.palletsprojects.com/en/stable/",
+      "title": "",
+      "url": "https://flask.palletsprojects.com/en/stable/",
+      "highlights": [
+        "* [Changes](https://flask.palletsprojects.com/en/stable/changes/)\n * [Version 3.1.3](https://flask.palletsprojects.com/en/stable/changes/#version-3-1-3)\n * [Version 3.1.2](https://flask.palletsprojects.com/en/stable/changes/#version-3-1-2)\n * [Version 3.1.1](https://flask.palletsprojects.com/en/stable/changes/#version-3-1-1)\n * [Version 3.1.0](https://flask.palletsprojects.com/en/stable/changes/#version-3-1-0)\n * [Version 3.0.3](https://flask.palletsprojects.com/en/stable/changes/#version-3-0-3)\n * [Version 3.0.2](https://flask.palletsprojects.com/en/stable/changes/#version-3-0-2)\n * [Version 3.0.1](https://flask.palletsprojects.com/en/stable/changes/#version-3-0-1)\n * [Version 3.0.0](https://flask.palletsprojects.com/en/stable/changes/#version-3-0-0)\n * [Version 2.3.3](https://flask.palletsprojects.com/en/stable/changes/#version-2-3-3)\n * [Version 2.3.2](https://flask.palletsprojects.com/en/stable/changes/#version-2-3-2)\n * [Version 2.3.1](https://flask.palletsprojects.com/en/stable/changes/#version-2-3-1)\n * [Version 2.3.0](https://flask.palletsprojects.com/en/stable/changes/#version-2-3-0)\n * [Version 2.2.5](https://flask.palletsprojects.com/en/stable/changes/#version-2-2-5)\n * [Version 2.2.4](https://flask.palletsprojects.com/en/stable/changes/#version-2-2-4)\n * [Version 2.2.3](https://flask.palletsprojects.com/en/stable/changes/#version-2-2-3)\n * [Version 2.2.2](https://flask.palletsprojects.com/en/stable/changes/#version-2-2-2)\n * [Version 2.2.1](https://flask.palletsprojects.com/en/stable/changes/#version-2-2-1)\n * [Version 2.2.0](https://flask.palletsprojects.com/en/stable/changes/#version-2-2-0)\n * [Version 2.1.3](https://flask.palletsprojects.com/en/stable/changes/#version-2-1-3)\n * [Version 2.1.2](https://flask.palletsprojects.com/en/stable/changes/#version-2-1-2)\n * [Version 2.1.1](https://flask.palletsprojects.com/en/stable/changes/#version-2-1-1)\n * [Version 2.1.0](https://flask.palletsprojects.com/en/stable/changes/#version-2-1-0)\n * [Version 2.0.3](https://flask.palletsprojects.com/en/stable/changes/#version-2-0-3)\n * [Version 2.0.2](https://flask.palletsprojects.com/en/stable/changes/#version-2-0-2)\n * [Version 2.0.1](https://flask.palletsprojects.com/en/stable/changes/#version-2-0-1)\n * [Version 2.0.0](https://flask.palletsprojects.com/en/stable/changes/#version-2-0-0)\n * [Version 1.1.4](https://flask.palletsprojects.com/en/stable/changes/#version-1-1-4)\n * [Version 1.1.3](https://flask.palletsprojects.com/en/stable/changes/#version-1-1-3)\n * [Version 1.1.2](https://flask.palletsprojects.com/en/stable/changes/#version-1-1-2)\n * [Version 1.1.1](https://\n...\n.palletsprojects.com/en/stable\n...\nchanges/#version-\n...\n-1-1)\n...\n* [Version 1.\n...\n](https://\n...\nen/stable/changes/#version-1-1-0)\n *\n...\nen/stable\n...\n-4)\n * [Version 1.0.3\n...\n.palletsprojects.com/en/stable/changes/#version-1-0-3)\n * [Version 1.0.2](https://\n...\n.com/en/stable/changes\n...\n-2)\n...\nVersion 1\n...\nsprojects.com/en/stable/changes/#version-\n...\n-1)\n * [Version\n...\n](https://flask\n...\npalletsprojects.com/en/stable/changes/#version-\n...\n-0)\n...\n[Version 0.12.5](https://\n...\n.palletsprojects.com/en/stable/changes/#version-\n...\n-5)\n * [Version 0.1\n...\n.4](https\n...\npalletsprojects.com/en/stable/changes/#version-0-1\n...\n-4)\n * [Version 0.1\n...\n.3](https://flask.palletsprojects.com/en/stable/changes/#version-\n...\n-3)\n...\n* [Version\n...\nsprojects.com\n...\nen/stable\n...\nchanges/#version-\n...\n-2)\n...\nflask.palletsprojects.com/en/stable/changes/#version-\n...\n-1)\n * [Version\n...\n](https://flask.palletsprojects.com/en/stable/changes/#version-\n...\n](https://flask.palletsprojects.com/en/stable/changes/#version-0-1\n...\n-1)\n...\n](https://flask.palletspro\n...\n.com/en/stable/changes/#version-\n...\n-11)\n...\nsprojects.com/en\n...\n-1)\n...\nsprojects.com/en/stable/changes/#version-\n...\n-10)\n * [\n...\n.palletsprojects.com/en\n...\nstable/changes/#version-\n...\nsprojects.com\n...\n/stable/changes/#version-\n...\n.palletsprojects.com\n...\n/stable/changes/#version-\n...\n-8)"
+      ]
+    },
+    {
+      "id": "https://pypi.org/project/Flask/",
+      "title": "Flask",
+      "url": "https://pypi.org/project/Flask/",
+      "highlights": [
+        "# Flask v3.1.3\n...\n## Version History\n...\n| Version | Uploaded | Type | Yanked |\n| --- | --- | --- | --- |\n| 0.1 | 2010-04-16T14:29:37.458396Z | sdist | no |\n| 0.10 | 2013-06-13T08:35:51.483512Z | sdist | no |\n| 0.10.1 | 2013-06-14T08:54:19.252169Z | sdist | no |\n| 0.11 | 2016-05-29T09:02:29.470315Z | sdist | no |\n| 0.11.1 | 2016-06-07T16:25:04.430636Z | sdist | no |\n| 0.12 | 2016-12-21T20:22:12.557092Z | sdist | no |\n| 0.12.1 | 2017-03-31T16:43:38.937461Z | sdist | no |\n| 0.12.2 | 2017-05-16T06:39:34.794990Z | sdist | no |\n| 0.12.3 | 2018-04-26T20:12:34.580941Z | sdist | no |\n| 0.12.4 | 2018-04-30T01:25:00.430363Z | sdist | no |\n| 0.12.5 | 2020-02-10T19:31:30.140398Z | sdist | no |\n| 0.2 | 2010-05-12T01:31:26.850453Z | sdist | no |\n| 0.3 | 2010-05-28T01:24:37.182936Z | sdist | no |\n| 0.3.1 | 2010-05-28T21:23:15.767688Z | sdist | no |\n| 0.4 | 2010-06-18T17:14:06.911868Z | sdist | no |\n| 0.5 | 2010-07-06T16:28:02.414425Z | sdist | no |\n| 0.5.1 | 2010-07-06T19:25:37.546865Z | sdist | no |\n| 0.5.2 | 2010-07-15T20:02:56.267146Z | sdist | no |\n| 0.6 | 2010-07-27T14:39:13.285427Z | sdist | no |\n| 0.6.1 | 2010-12-31T15:23:05.868761Z | sdist | no |"
+      ]
+    },
+    {
+      "id": "https://github.com/pallets/flask/tree/3.1.3",
+      "title": "GitHub - pallets/flask at 3.1.3 · GitHub",
+      "url": "https://github.com/pallets/flask/tree/3.1.3",
+      "publishedDate": "2010-04-06T00:00:00Z",
+      "author": "pallets",
+      "highlights": [
+        "GitHub - pallets/flask at 3.1.3 · GitHub\n...\n- Pricing\n- Notifications\n- Fork 16.8k\n\n \n\n 3.1.3\n...\nFlask is a lightweight WSGI web application framework. It is\n...\nto make getting started\n...\n, with the\n...\n. It began as\n...\nja, and has become one of the most popular Python web application\n...\n## Releases 3\n...\n3.1.3 Latest Feb 19, 2026"
+      ],
+      "image": "https://repository-images.githubusercontent.com/596892/21403b63-db85-4177-9553-ef6382a98bf1",
+      "favicon": "https://github.com/fluidicon.png"
+    },
+    {
+      "id": "https://github.com/pallets/flask/releases",
+      "title": "Releases · pallets/flask",
+      "url": "https://github.com/pallets/flask/releases",
+      "author": "pallets",
+      "highlights": [
+        "- 3.1.3\n- 3.1.2\n- 3.1.1\n- 3.1.0\n- 3.0.3\n- 3.0.2\n- 3.0.1\n- 3.0.0\n- 2.3.3\n- 2.2.5\n...\n3.1.3 security\n...\nshould not result\n...\nis the Flask\n...\n3.1.1 fix release, which fixes bugs but does not otherwise change behavior and should not\n...\nbreaking changes compared to the latest feature release.\n...\nThis is the Flask 3.1.0 feature release. A feature release may include new features, remove previously deprecated code, add new deprecations, or introduce potentially breaking changes. We encourage everyone to upgrade, and to use a tool such as pip-tools to pin all dependencies and control upgrades. Test with warnings treated as errors to be able to adapt to deprecation warnings early.\n...\nThis is a security fix release for the 2.2.x release branch. Note that 2.\n...\n.x is the currently supported release branch; please upgrade to\n...\nversion if possible."
+      ],
+      "image": "https://repository-images.githubusercontent.com/github-production-repository-image-32fea6/596892/21403b63-db85-4177-9553-ef6382a98bf1?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAVCODYLSA53PQK4ZA%2F20260729%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20260729T141647Z&X-Amz-Expires=300&X-Amz-Signature=5dacefa2ab2ea6972c165bcb4a09b25ea02a12d7b84fb5c81d349b830874b157&X-Amz-SignedHeaders=host&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoiaHR0cHM6Ly9yZXBvc2l0b3J5LWltYWdlcy5naXRodWJ1c2VyY29udGVudC5jb20vIiwia2V5Ijoia2V5MSIsImV4cCI6MTc4NTMzNDkwNywibmJmIjoxNzg1MzM0NjA3LCJwYXRoIjoicmVwb3NpdG9yeS1pbWFnZXMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIn0.lkYtasjzs9tm8R3tZ3AoDkweORnLm6HxoFB6EmyYhxw",
+      "favicon": "https://github.com/fluidicon.png"
+    },
+    {
+      "id": "https://flask.palletsprojects.com/en/latest/",
+      "title": "Welcome to Flask — Flask Documentation (3.2.x)",
+      "url": "https://flask.palletsprojects.com/en/latest/",
+      "highlights": [
+        "Welcome to Flask — Flask Documentation (3.2.x)\n...\nThis is the development version. The stable version is 3.1.3."
+      ],
+      "image": "https://flask.palletsprojects.com/en/latest/_images/flask-name.svg",
+      "favicon": "https://flask.palletsprojects.com/en/latest/_static/flask-icon.svg"
+    }
+  ],
+  "searchTime": 1530.2,
+  "costDollars": {
+    "total": 0.007,
+    "search": {
+      "neural": 0.007
+    }
+  }
+}

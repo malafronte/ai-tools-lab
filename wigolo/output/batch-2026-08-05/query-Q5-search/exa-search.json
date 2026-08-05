@@ -1,0 +1,59 @@
+{
+  "requestId": "344d0b58d7534c6660b373078642ac63",
+  "resolvedSearchType": "",
+  "results": [
+    {
+      "id": "https://huggingface.co/BAAI/bge-small-en-v1.5",
+      "title": "BAAI/bge-small-en-v1.5",
+      "url": "https://huggingface.co/BAAI/bge-small-en-v1.5",
+      "highlights": [
+        "| BAAI/bge-small-en-v1.5 | English | Inference Fine-tune | version 1.5 with more reasonable similarity distribution | `Represent this sentence for searching relevant passages: ` |\n...\n| Model Name | Dimension | Sequence Length | Average (56) | Retrieval (15) | Clustering (11) | Pair Classification (3) | Reranking (4) | STS (10) | Summarization (1) | Classification (12) |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| BAAI/bge-large-en-v1.5 | 1024 | 512 | 64.23 | 54.29 | 46.08 | 87.12 | 60.03 | 83.11 | 31.61 | 75.97 |\n| BAAI/bge-base-en-v1.5 | 768 | 512 | 63.55 | 53.25 | 45.77 | 86.55 | 58.86 | 82.4 | 31.07 | 75.53 |\n| BAAI/bge-small-en-v1.5 | 384 | 512 | 62.17 | 51.68 | 43.82 | 84.92 | 58.36 | 81.59 | 30.12 | 74.14 |\n| bge-large-en | 1024 | 512 | 63.98 | 53.9 | 46.98 | 85.8 | 59.48 | 81.56 | 32.06 | 76.21 |\n...\n| bge-base-en | 768 | 512 | 63.36 | 53.0 | 46.32 | 85.86 | 58.7 | 81.84 | 29.27 | 75.27 |\n...\n83.\n...\n31.6\n...\n| 73.3\n...\n512 | 62.\n...\n51.\n...\n| 1024 | 512 | 62.25 | 50.56 | 4\n...\n| 86.03\n...\n56.61\n...\n2.0\n...\n| 3\n...\n.19 | 75.24 |\n...\n| bge-small-en | 384 | 512 | 62.11 | 51.82 | 44.31 | 83.78 | 57.97 | 80.72 | 30.53 | 74.37 |\n...\n| Model | Embedding dimension | Avg | Retrieval | STS | PairClassification | Classification | Reranking | Clustering |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| BAAI/bge-large-zh-v1.5 | 1024 | 64.53 | 70.46 | 56.25 | 81.6 | 69.13 | 65.84 | 48.99 |\n| BAAI/bge-base-zh-v1.5 | 768 | 63.13 | 69.49 | 53.72 | 79.75 | 68.07 | 65.39 | 47.53 |\n| BAAI/bge-small-zh-v1.5 | 512 | 57.82 | 61.77 | 49.11 | 70.41 | 63.96 | 60.92 | 44.18 |\n| BAAI/bge-large-zh | 1024 | 64.20 | 71.53 | 54.98 | 78.94 | 68.32 | 65.11 | 48.39 |\n| bge-large-zh-noinstruct | 1024 | 63.53 | 70.55 | 53 | 76.77 | 68.58 | 64.91 | 50.01 |\n...\n| BAAI/bge-base-zh | 768 | 62.96 | 69.53 | 54.12 | 77.5 | 67.07 | 64.91 | 47.63 |\n...\n| multilingual-e5-large | 1024 | 58.79 | 63.66 | 48.44 | 69.89 | 67.34 | 56.00 | 48.23 |\n...\n| BAAI/bge-small-zh | 512 | 58.27 | 63.07 | 49.45 | 70.35 | 63.64 | 61.48 | 45.09 |\n...\nv1."
+      ],
+      "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/models/BAAI/bge-small-en-v1.5.png"
+    },
+    {
+      "id": "https://developers.cloudflare.com/workers-ai/models/bge-small-en-v1.5/",
+      "title": "bge-small-en-v1.5 (BAAI)",
+      "url": "https://developers.cloudflare.com/workers-ai/models/bge-small-en-v1.5/",
+      "highlights": [
+        "BAAI general embedding (Small) model that transforms any given text into a 384-dimensional vector\n...\n| Model Info | |\n| --- | --- |\n| More information | link ↗ |\n| Maximum Input Tokens | 512 |\n| Output Dimensions | 384 |\n| Batch | Yes |\n| Unit Pricing | $0.02 per M input tokens |"
+      ],
+      "image": "https://developers.cloudflare.com/og-docs.png",
+      "favicon": "https://developers.cloudflare.com/favicon.png"
+    },
+    {
+      "id": "https://huggingface.co/BAAI/bge-small-en",
+      "title": "BAAI/bge-small-en · Hugging Face",
+      "url": "https://huggingface.co/BAAI/bge-small-en",
+      "highlights": [
+        "| BAAI/bge-small-en-v1.5 | English | Inference Fine-tune | version 1.5 with more reasonable similarity distribution | `Represent this sentence for searching relevant passages: ` |\n...\n| Model Name | Dimension | Sequence Length | Average (56) | Retrieval (15) | Clustering (11) | Pair Classification (3) | Reranking (4) | STS (10) | Summarization (1) | Classification (12) |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| BAAI/bge-large-en-v1.5 | 1024 | 512 | 64.23 | 54.29 | 46.08 | 87.12 | 60.03 | 83.11 | 31.61 | 75.97 |\n...\n| BAAI/bge-base-en-v1.5 | 768 | 512 | 63.55 | 53.25 | 45.77 | 86.55 |\n...\n58.86 | 82.4 | 31.07 | 75.53 |\n| BAAI/bge-small-en-v1.5 | 384 | 512 | 62.17 | 51.68 | 43.82 | 84.92 | 58.36 | 81.59 | 30.12 | 74.14 |\n|\n...\n51\n...\n63.98 | 53.9 | 4\n...\n.98 | 85.8 | 59.48 | 81.56 | 32.06 | 76.21 |\n...\n| bge-small-en | 384 | 512 | 62.11 | 51.82 | 44.31 | 83.78 | 57.97 | 80.72 | 30.53 | 74.37 |\n...\n| Model | Embedding dimension | Avg | Retrieval | STS | PairClassification | Classification | Reranking | Clustering |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| BAAI/bge-large-zh-v1.5 | 1024 | 64.53 | 70.46 | 56.25 | 81.6 | 69.13 | 65.84 | 48.99 |\n| BAAI/bge-base-zh-v1.5 | 768 | 63.13 | 69.49 | 53.72 | 79.75 | 68.07 | 65.39 | 47.53 |\n| BAAI/bge-small-zh-v1.5 | 512 | 57.82 | 61.77 | 49.11 | 70.41 | 63.96 | 60.92 | 44.18 |\n| BAAI/bge-large-zh | 1024 | 64.20 | 71.53 | 54.98 | 78.94 | 68.32 | 65.11 | 48.39 |\n...\n| BAA\n...\nge-small-\n...\n| 512 | 5\n...\n.27 | 63.\n...\n7 | 4\n...\n| 70.35 | 63.64 | 61.48 | 4"
+      ],
+      "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/models/BAAI/bge-small-en.png"
+    },
+    {
+      "id": "https://inference.readthedocs.io/en/stable/models/builtin/embedding/bge-small-en-v1.5.html",
+      "title": "bge-small-en-v1.5 — Xinference",
+      "url": "https://inference.readthedocs.io/en/stable/models/builtin/embedding/bge-small-en-v1.5.html",
+      "highlights": [
+        "Skip to main content\n\nBack to top\n\nCtrl+K\n\n- System Settings\n- Light\n- Dark\n- GitHub\n- Telegram\n- Discord\n- Twitter\n\nCollapse Sidebar Expand Sidebar\n\n# bge-small-en-v1.5#\n\n- Model Name: bge-small-en-v1.5\n- Languages: en\n- Abilities: embed\n\n## Specifications#\n\n- Dimensions: 384\n- Max Tokens: 512\n- Model ID: BAAI/bge-small-en-v1.5\n- Model Hubs: Hugging Face, ModelScope\n\nExecute the following command to launch the model:\n\nxinference launch --model-name bge-small-en-v1.5 --model-type embedding\n\nOn this page\n\n Show Source"
+      ]
+    },
+    {
+      "id": "https://www.llmreference.com/model/bge-small-en-v1.5",
+      "title": "BGE Small EN v1.5 – 512 context, open source | LLM Reference",
+      "url": "https://www.llmreference.com/model/bge-small-en-v1.5",
+      "publishedDate": "2023-09-12T00:00:00Z",
+      "highlights": [
+        "Context512\n...\nSpecializationembedding\n...\nBGE Small EN v1.5 is BAAI's compact English embedding model for efficient semantic search and retrieval. It produces 384-dimensional embeddings and is suited to latency-sensitive retrieval pipelines, including Cloudflare Workers AI deployments.\n...\nBGE Small EN v1.5 is an open-source model in the BGE family. The structured metadata tracks a 512-token context window. This page tracks provider routes through Cloudflare Workers AI. No headline benchmark score is tracked for BGE Small EN v1.5 yet.\n...\nBGE Small EN v1.5 has a context window of 512 tokens."
+      ],
+      "image": "https://www.llmreference.com/brand-icon.svg?dpl=dpl_4LvkeHaPqEnTfao9oM6GQ8yFXz5x"
+    }
+  ],
+  "searchTime": 819.3,
+  "costDollars": {
+    "total": 0.007,
+    "search": {
+      "neural": 0.007
+    }
+  }
+}
