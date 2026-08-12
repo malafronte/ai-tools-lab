@@ -17,6 +17,8 @@ Laboratorio personale di confronto, guide operative e ricette su strumenti per a
 [![glm-ocr](https://img.shields.io/badge/glm--ocr-OCR%201%2C1B%20%7C%20Ollama-DB2777)](ocr-tools/glm-ocr/README.md)
 [![wigolo](https://img.shields.io/badge/wigolo-web%20intelligence%20%7C%20test-8B5CF6)](wigolo/README.md)
 [![mcp-gate](https://img.shields.io/badge/mcp--gate-gestione%20server%20MCP%20%7C%20gate-0D9488)](mcps/README.md)
+[![ai-presentations](https://img.shields.io/badge/ai--presentations-unPaper%20%7C%20frontend--slides%20%7C%20OfficeCLI-DB2777)](ai-office/ai-presentations/README.md)
+[![pandoc](https://img.shields.io/badge/pandoc-convertitore%20universale-4C566A)](pandoc/guida-pandoc-completa.md)
 [![ai-io](https://img.shields.io/badge/ai--io-docs%20I%2FO%20agenti-0EA5E9)](ai-io/come-leggono-i-documenti-gli-agenti.md)
 [![Platform](https://img.shields.io/badge/Windows-Claude%20Code%20%7C%20OpenCode-111827?logo=windows&logoColor=white)](#stack-di-riferimento)
 [![License](https://img.shields.io/badge/license-MIT-16A34A)](LICENSE)
@@ -36,7 +38,7 @@ Laboratorio personale di confronto, guide operative e ricette su strumenti per a
 
 ## Panoramica
 
-Questo repository non è un'applicazione. È un **laboratorio documentale** per orientarsi tra gli strumenti per agenti AI — **memoria/knowledge**, **knowledge graph**, **agent skills e framework**, più tre aree operative (**documenti → markdown**, **diagrammi e video con agenti AI**, **web retrieval per agenti** — wigolo e i servizi a pagamento concorrenti) — con confronti allo stesso livello di dettaglio, guide operative passo-passo su Windows e **ricette** concrete (script PowerShell, schema pack, sync via Minions, export Obsidian) per mettere in produzione i tool scelti.
+Questo repository non è un'applicazione. È un **laboratorio documentale** per orientarsi tra gli strumenti per agenti AI — **memoria/knowledge**, **knowledge graph**, **agent skills e framework**, più quattro aree operative (**documenti → markdown**, **diagrammi e video con agenti AI**, **web retrieval per agenti** — wigolo e i servizi a pagamento concorrenti — e **presentazioni AI** — da unPaper a OfficeCLI) — con confronti allo stesso livello di dettaglio, guide operative passo-passo su Windows e **ricette** concrete (script PowerShell, schema pack, sync via Minions, export Obsidian) per mettere in produzione i tool scelti.
 
 Il filo conduttore è quadruplice:
 
@@ -287,6 +289,86 @@ Laboratorio su [GLM-OCR](https://github.com/zai-org/GLM-OCR) (zai-org, modello O
 | [`wigolo/confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md`](wigolo/confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md) | Benchmark A/B su 5 query: wigolo vs curl, WebFetch, Jina, Firecrawl, Tavily, Exa |
 | [`wigolo/output/batch-2026-08-05/context7-docs-benchmark/REPORT-context7.md`](wigolo/output/batch-2026-08-05/context7-docs-benchmark/REPORT-context7.md) | Benchmark dedicato "coding docs": wigolo vs Context7 su 5 domande di librerie |
 
+### ai-office — presentazioni AI e strumenti documentali
+
+Laboratorio sulla **generazione di presentazioni (slide) con l'AI** (`ai-office/ai-presentations/`,
+con la panoramica comparativa nel [README](ai-office/ai-presentations/README.md)) e sul confronto
+degli **strumenti documentali per agenti** (`ai-office/office/`). La valutazione complessiva,
+supportata dagli esperimenti condotti nel repo, raccomanda **unPaper** come strumento migliore
+(qualità dei risultati e conversione in `.pptx` nativo molto veloce e diretta, grazie al formato
+HTML a spec), con **frontend-slides** come alternativa molto valida per presentazioni HTML
+(12 preset + 34 bold template, estrazione del brand da un sito web via `design-system`); le due
+skill possono essere usate in sinergia (HTML + PPTX). Seguono ChatGPT/Codex (sistema tutto
+compreso, iniezione di immagini, controllo di ogni dettaglio — ma tempi lunghi e fedeltà al
+template non sempre al 100%), OfficeCLI (ottimo per generare, leggere e modificare PPTX in modo
+programmatico; estetica inferiore), la skill `dom-to-pptx` (conversione generica HTML→PPTX
+funzionante ma lenta e token-intensive) e Marp (valutazione meno favorevole). UnPaper espone
+anche la funzione di **estrazione del layout/template da un deck PPTX o HTML** per riusarlo in
+nuove presentazioni (`unpaper import` / `templatize` → template aziendale validato
+`slides-brand.html`).
+
+| Documento | Scopo |
+| --- | --- |
+| [`ai-office/ai-presentations/README.md`](ai-office/ai-presentations/README.md) | Panoramica comparativa degli strumenti per presentazioni AI + flussi di lavoro consigliati |
+| [`ai-office/ai-presentations/unPaper/unPaper.md`](ai-office/ai-presentations/unPaper/unPaper.md) | unPaper: formato HTML a spec, skill `unpaper-deck`, CLI/MCP, pattern library, template aziendale |
+| [`ai-office/ai-presentations/html-slides/analisi-metodologia-html-slides.md`](ai-office/ai-presentations/html-slides/analisi-metodologia-html-slides.md) | Skill `frontend-slides`/`design-system`: metodologia, template, variazioni del laboratorio |
+| [`ai-office/ai-presentations/officecli-slides/guida-officecli-slides.md`](ai-office/ai-presentations/officecli-slides/guida-officecli-slides.md) | OfficeCLI: creazione/lettura/modifica di PPTX da riga di comando |
+| [`ai-office/ai-presentations/html-to-pptx/GUIDA_SKILL_DOM_TO_PPTX.md`](ai-office/ai-presentations/html-to-pptx/GUIDA_SKILL_DOM_TO_PPTX.md) | Skill `dom-to-pptx` modificata: conversione HTML generico → PPTX editabile |
+| [`ai-office/ai-presentations/marp-slides/guida-marp.md`](ai-office/ai-presentations/marp-slides/guida-marp.md) | Marp: Markdown → HTML/PDF/PPTX, limiti dell'export PowerPoint |
+| [`ai-office/ai-presentations/chatgpt-work/README.md`](ai-office/ai-presentations/chatgpt-work/README.md) | Esperimenti ChatGPT (gpt-work): replica template, deck MOOC con immagine generata |
+| [`ai-office/ai-presentations/codex-slides/README.md`](ai-office/ai-presentations/codex-slides/README.md) | Esperimenti Codex: rebuild di un deck da template con QA di fedeltà |
+| [`ai-office/office/strumenti-docx-xlsx-per-agenti-ai.md`](ai-office/office/strumenti-docx-xlsx-per-agenti-ai.md) | Confronto degli strumenti per documenti docx/xlsx per agenti AI |
+| [`ai-office/office/confronto-pandoc-markitdown-officecli.md`](ai-office/office/confronto-pandoc-markitdown-officecli.md) | Confronto operativo pandoc vs markitdown vs officecli |
+
+### mcps — gestione centralizzata dei server MCP (mcpctl)
+
+Meccanismo a livello utente per **disabilitare/riabilitare i server MCP in entrambi i tool**
+(opencode e Claude Code) mantenendo le configurazioni originali intatte, senza wrapper (la
+lezione appresa: un wrapper che esce subito genera `MCP error -32000`). Nasce dalla misurazione
+del peso reale: otto server MCP combinati iniettano **~55.900 token** nel contesto del modello,
+con un solo server attivo il consumo crolla a ~9.000 token. Claude Code non onora
+`disabledMcpServers` a scope user (issue #78314) e ha bug noti (#44026, #11370), quindi il modo
+affidabile è `claude mcp remove/add-json`; in opencode basta `enabled: false`. La cartella
+include anche l'introduzione a MCP, l'elenco dei server usati con repo e descrizione, il
+misuratore del peso in token (`mcp-tokens.ps1`) e il template di definizione server.
+
+| Documento | Scopo |
+| --- | --- |
+| [`mcps/README.md`](mcps/README.md) | mcpctl: gestione centralizzata dei server MCP (status/enable/disable/add) |
+| [`mcps/introduzione-mcp.md`](mcps/introduzione-mcp.md) | Cos'è un server MCP e come si configura in opencode e Claude Code |
+| [`mcps/server-installati.md`](mcps/server-installati.md) | I server usati nel laboratorio, con repo GitHub e descrizione |
+| [`mcps/CONTEXT-TOKENS.md`](mcps/CONTEXT-TOKENS.md) | Peso in token di ogni server nel contesto del modello |
+
+### pandoc — convertitore universale di documenti
+
+[Pandoc](https://pandoc.org/) è il convertitore universale di documenti scritto in Haskell
+(converte fra decine di formati in molte direzioni: Markdown → DOCX, DOCX → PDF, EPUB →
+Markdown, CSV → DOCX…). La guida del laboratorio è scritta in ottica agenti AI (opencode,
+Claude Code): installazione su Windows (pandoc 3.9 già installato), comandi, configurazione
+persistente (defaults file, reference-doc, filtri), integrazione in `AGENTS.md` e in una skill,
+tabelle di conversione e diagrammi. Si distingue da MarkItDown (unidirezionale, tutto →
+Markdown per LLM) e OfficeCLI (editing nativo OOXML in-place): pandoc non modifica file Office
+né estrae solo testo, **converte tra formati**.
+
+| Documento | Scopo |
+| --- | --- |
+| [`pandoc/guida-pandoc-completa.md`](pandoc/guida-pandoc-completa.md) | Guida completa a pandoc per agenti AI: installazione, comandi, defaults, filtri, skill |
+
+### voicebox — installazione/riparazione del backend CUDA su Windows
+
+Guida e script PowerShell per installare o riparare il **backend CUDA di Voicebox** (TTS
+locale usato dalla pipeline Excalimate di `ai-diagrams/`) quando il downloader interno
+dell'app non completa il download: il backend arriva come due archivi da GitHub Releases
+(~987 MB + ~1,97 GB) e il downloader usa `httpx` con timeout di 30 s e **nessun resume**,
+cancellando il file parziale in caso di errore — su connessioni instabili il runtime NVIDIA
+non arriva mai e il backend crasha all'import di PyTorch (`WinError 126`). Lo script scarica
+gli archivi manualmente con ripresa e li installa al posto giusto.
+
+| Documento | Scopo |
+| --- | --- |
+| [`voicebox/voicebox-cuda-install/README.md`](voicebox/voicebox-cuda-install/README.md) | Causa root del problema e procedura di installazione/riparazione |
+| [`voicebox/voicebox-cuda-install/Install-VoiceboxCudaBackend.ps1`](voicebox/voicebox-cuda-install/Install-VoiceboxCudaBackend.ps1) | Script di installazione manuale del backend CUDA |
+
 ## Stack di Riferimento
 
 Setup di riferimento per tutte le guide operative:
@@ -341,7 +423,12 @@ Percorso consigliato per orientarsi:
 │   ├── paddle-ocr/               # Benchmark PaddleOCR (OCR + PP-StructureV3 + Ollama)
 │   └── glm-ocr/                  # Benchmark GLM-OCR (modello 1,1B via Ollama)
 ├── wigolo/                       # Test/benchmark wigolo (web intelligence local-first) + guida MCP
-├── mcps/                          # Gestione centralizzata server MCP (gate) + guide
+├── mcps/                         # Gestione centralizzata server MCP (gate) + guide
+├── ai-office/
+│   ├── ai-presentations/         # Presentazioni AI: unPaper, frontend-slides, OfficeCLI, dom-to-pptx, Marp, ChatGPT/Codex
+│   └── office/                   # Strumenti documentali per agenti (confronto pandoc/markitdown/officecli)
+├── pandoc/                       # Guida completa a pandoc (convertitore universale) per agenti AI
+├── voicebox/                     # Installazione/riparazione backend CUDA di Voicebox (script PowerShell)
 ├── .claudeignore                 # File esclusi dalla prompt cache di Claude Code
 ├── LICENSE
 └── README.md
@@ -408,6 +495,22 @@ Installazione project-local di [`book-to-skill`](https://github.com/virgiliojr94
 
 [`ai-tools/`](ai-tools/confronto-gstack-agent-skills-gsd.md) documenta le due analisi comparative trasversali del repo: il **confronto dei framework e skill per agenti** (gstack, agent-skills, GSD Core, Superpowers, Matt Pocock's skills + regole di Karpathy) valutato su 7 criteri per il caso d'uso dei capstone scolastici, con il verdetto di co-installazione (un solo "router di metodologia" attivo); e il **benchmark dei 4 strumenti di conversione documenti** (MinerU, markitdown, PaddleOCR, GLM-OCR) sugli stessi 4 documenti di prova su quattro dimensioni (qualità, velocità, hardware, setup), con raccomandazioni per tre utenti tipo — punto di partenza per `markitdown/` e `ocr-tools/`.
 
+### 15. mcps: gestione centralizzata dei server MCP (agosto 2026)
+
+[`mcps/`](mcps/README.md) introduce **mcpctl**, il meccanismo a livello utente per disabilitare/riabilitare i server MCP in opencode e Claude Code senza wrapper. Nasce dalla misurazione del peso in token dei server (`CONTEXT-TOKENS.md`): otto server combinati iniettano ~55.900 token nel contesto. Documentati anche i bug di Claude Code sul `disabledMcpServers` a scope user (#78314, #44026, #11370) e la lezione imparata sull'errore `MCP error -32000` dei wrapper. Completa la cartella l'introduzione a MCP, l'elenco dei server installati e il template `servers\*.example.json`.
+
+### 16. ai-office: presentazioni AI (agosto 2026)
+
+[`ai-office/ai-presentations/`](ai-office/ai-presentations/README.md) è il laboratorio sulla **generazione di presentazioni con l'AI**: analisi e confronto di unPaper (+ skill `unpaper-deck` modificata con modalità guidata, verifica locale e template aziendale), la skill `frontend-slides`/`design-system` (con 34 bold template clonati in locale, export PDF con copia statica e export PPTX snapshot), ChatGPT (gpt-work) e Codex (replica di template e deck MOOC con immagine generata dall'AI), OfficeCLI (6 deck nativi da riferimento HTML o template PPTX), la skill `dom-to-pptx` modificata (wrapper `export.mjs` con normalizzazione OOXML) e Marp. Verdetto: **unPaper** come strumento migliore (conversione in PPTX nativo veloce e deterministica, estrazione di layout/template da deck esistenti), **frontend-slides** come alternativa molto valida per l'HTML, in sinergia tra loro; Marp valutato meno utile. Aggiunte anche le guide di `ai-office/office/` sugli strumenti documentali (docx/xlsx) per agenti.
+
+### 17. pandoc e voicebox: guida completa e backend CUDA (agosto 2026)
+
+[`pandoc/guida-pandoc-completa.md`](pandoc/guida-pandoc-completa.md) documenta il convertitore universale in ottica agenti AI (installazione, comandi, defaults file, filtri, skill) e [`voicebox/voicebox-cuda-install/`](voicebox/voicebox-cuda-install/README.md) fornisce la guida e lo script PowerShell per installare/riparare manualmente il backend CUDA di Voicebox quando il downloader interno fallisce (due archivi da ~3 GB, timeout 30 s senza resume, crash `WinError 126`).
+
+### 18. Allineamento del repository e alleggerimento della storia (agosto 2026)
+
+Committate le **skill modificate** per le presentazioni (frontend-slides, design-system, dom-to-pptx, marp-slides in `.claude/skills/` e `.opencode/skills/`), poi il repo è stato alleggerito con `git filter-repo`: rimossi dalla storia le cartelle temporanee `.tmp-*` (~12 MB di render di QA) e il clone locale di `beautiful-html-templates` (~34 MB, rigenerabile con `git clone`), con pack ridotto da ~201 a ~151,5 MiB, `reflog expire` + `gc` per eliminare gli oggetti orfani e force push. Le guide aggiornate dichiarano che questi artefatti non sono versionati e il `.gitignore` li esclude dalle prossime commit.
+
 </details>
 
 ## Come Leggere
@@ -435,10 +538,14 @@ Percorso consigliato:
 19. [`ai-io/come-recuperano-informazioni-web-gli-agenti.md`](ai-io/come-recuperano-informazioni-web-gli-agenti.md) — cornice teorica del **web retrieval**: fetch vs information retrieval, servizi specializzati, MCP, costi.
 20. [`ai-io/come-generano-immagini-e-video-gli-agenti.md`](ai-io/come-generano-immagini-e-video-gli-agenti.md) — cornice teorica dell'**output multimediale**: autoregressivo vs diffusion, come l'agente invoca i modelli generativi.
 21. [`wigolo/README.md`](wigolo/README.md) — test e benchmark di wigolo (web intelligence local-first a $0) con guida all'uso in Claude Code/OpenCode.
+22. [`mcps/README.md`](mcps/README.md) — mcpctl: gestione centralizzata dei server MCP in opencode e Claude Code (peso in token, enable/disable).
+23. [`ai-office/ai-presentations/README.md`](ai-office/ai-presentations/README.md) — panoramica comparativa degli strumenti per **presentazioni AI** (unPaper, frontend-slides, ChatGPT/Codex, OfficeCLI, dom-to-pptx, Marp) + flussi di lavoro consigliati.
+24. [`pandoc/guida-pandoc-completa.md`](pandoc/guida-pandoc-completa.md) — pandoc, il convertitore universale di documenti, in ottica agenti AI.
+25. [`voicebox/voicebox-cuda-install/README.md`](voicebox/voicebox-cuda-install/README.md) — installazione/riparazione del backend CUDA di Voicebox su Windows.
 
 ## Limiti Noti
 
-- **gbrain, graphify, book-to-skill, llm_wiki, ai-diagrams (Excalidraw/draw.io/Excalimate), markitdown, ocr-tools/paddle-ocr, ocr-tools/glm-ocr, notebooklm-py (login, elenco e flusso chat) e wigolo sono testati personalmente nel mio ambiente** — con ricette eseguite, artefatti reali (esempi, render, test) e comandi verificati su questa macchina. Gli altri tool di memoria del confronto (mem0, Graphiti, supermemory, Cognee, Letta, hindsight, claude-obsidian, TencentDB, OB1) sono invece analizzati sulla base della documentazione pubblica; le raccomandazioni si basano su feature dichiarate e benchmark pubblicati, non su test diretti. Per wigolo: benchmark su 5 query in una giornata da IP domestico — indicativo, non statistico; parità vs Tavily/Exa verificata solo sul piano `/search` free tier.
+- **gbrain, graphify, book-to-skill, llm_wiki, ai-diagrams (Excalidraw/draw.io/Excalimate), markitdown, ocr-tools/paddle-ocr, ocr-tools/glm-ocr, notebooklm-py (login, elenco e flusso chat), wigolo, unPaper, frontend-slides, OfficeCLI, dom-to-pptx, ChatGPT/Codex, pandoc, voicebox e mcpctl sono testati personalmente nel mio ambiente** — con ricette eseguite, artefatti reali (esempi, render, test) e comandi verificati su questa macchina. Gli altri tool di memoria del confronto (mem0, Graphiti, supermemory, Cognee, Letta, hindsight, claude-obsidian, TencentDB, OB1) sono invece analizzati sulla base della documentazione pubblica; le raccomandazioni si basano su feature dichiarate e benchmark pubblicati, non su test diretti. Per wigolo: benchmark su 5 query in una giornata da IP domestico — indicativo, non statistico; parità vs Tavily/Exa verificata solo sul piano `/search` free tier. Per ChatGPT/Codex: gli esperimenti sono relativi alle sessioni documentate nelle cartelle `chatgpt-work/` e `codex-slides/`, non a un benchmark sistematico.
 - **Benchmark non confrontabili direttamente** tra tool diversi (LongMemEval vs LongMemEval**S** vs BEAM vs token-reduction di TencentDB). Sono indicativi, non definitivi. La sezione 9 del confronto esplicita fonti e tipo di validazione.
 - **Setup specifico Windows 11** con Opencode Go + Zai. Per use case, OS o provider diversi le raccomandazioni potrebbero cambiare.
 - Le guide privilegiano fonti primarie ma alcuni dettagli operativi (etichette esatte di campo, path di config) sono dedotti da ispezione del codice sorgente e marcati come *"non documentati"* dove è il caso.
