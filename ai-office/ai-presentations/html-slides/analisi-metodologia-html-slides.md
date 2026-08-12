@@ -113,7 +113,8 @@ Repo sorgente dei **34 bold template** che `frontend-slides` usa come libreria
 esterna (il `bold-template-pack/` della skill ne è un derivato: `preview.md` +
 `design.md` per ciascun template). Nel laboratorio è stato **clonato in locale**
 in `beautiful-html-templates/` (34,4 MB, di cui 32,5 MB di screenshot) per
-avere la libreria completa offline.
+avere la libreria completa offline. **Non è versionato nel repo** (si rigenera
+con `git clone https://github.com/zarazhangrui/beautiful-html-templates`).
 
 ### Struttura
 
@@ -226,6 +227,8 @@ PDF come snapshot e nessun PPTX.
 - **`beautiful-html-templates`** clonato in
   `ai-office/ai-presentations/html-slides/beautiful-html-templates/`
   (34 template completi + 34×3 screenshot + `index.json`).
+  Nota: il clone è **locale e non versionato** nel repo (34 MB di
+  screenshot): si rigenera con `git clone` dal repo upstream.
 - **Ambiente Python** in `ai-office/ai-presentations/html-slides/.venv`
   (CPython 3.12, creato con `uv venv`) con la sola **`python-pptx` 1.0.2**
   (dichiarato in `requirements.txt`): setup minimale come previsto dalla skill.

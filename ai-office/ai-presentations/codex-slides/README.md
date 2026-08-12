@@ -31,7 +31,9 @@ stato riscritto a partire dal solo Markdown.
 
 ## Il flusso di lavoro seguito
 
-Codex ha lavorato in cartelle di lavoro temporanee, in due passate:
+Codex ha lavorato in cartelle di lavoro temporanee, in due passate. Le cartelle `.tmp-*`
+contengono artefatti di lavoro (render, layout, audit) e **non sono versionate** nel repo:
+la descrizione che segue documenta il processo che le ha prodotte.
 
 ### Passata 1 — `.tmp-outline-inspection/` (ispezione e prima build)
 

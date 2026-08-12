@@ -254,7 +254,8 @@ unPaper HTML o convertendo il template aziendale).
 ### Riferimenti
 
 - Analisi e metodologia: [`html-slides/analisi-metodologia-html-slides.md`](html-slides/analisi-metodologia-html-slides.md)
-- Template locali: [`html-slides/beautiful-html-templates/`](html-slides/beautiful-html-templates/)
+- Template locali: `html-slides/beautiful-html-templates/` (clone locale **non
+  versionato**, rigenerabile con `git clone` dal repo upstream)
 - Esempi prodotti: [`html-slides/examples/`](html-slides/examples/) (deck "Come leggono i
   documenti gli agenti AI" in 3 stili: The Bridge, Cobalt Grid, Swiss Modern, con HTML/PDF/PPTX)
 

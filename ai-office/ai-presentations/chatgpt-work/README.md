@@ -34,7 +34,9 @@ Palatino Linotype/Arial, footer AI-IO), mentre il contenuto narrativo proviene d
 ## Il flusso di lavoro seguito (primo esperimento: replica del template)
 
 L'agente ha lavorato in una cartella di lavoro temporanea (`.tmp-document-agents-ppt/`),
-seguendo un processo a fasi:
+seguendo un processo a fasi. Le cartelle `.tmp-*` contengono artefatti di lavoro (render di
+QA, montaggi, dump di layout) e **non sono versionate** nel repo: la descrizione che segue
+documenta il processo che le ha prodotte.
 
 1. **Audit del template** (`template-audit.txt`, `inspect-full-template.mjs`,
    `inspect-starter-full.mjs`, `template-starter.pptx.inspect.ndjson`): lettura del deck di

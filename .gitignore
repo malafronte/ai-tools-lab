@@ -44,3 +44,12 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# ── AI presentations: artefatti pesanti rigenerabili ──────────────────
+# Aree di lavoro temporanee degli esperimenti (render di QA, montaggi,
+# dump di layout): non vanno versionate (12+ MB nella storia).
+ai-office/ai-presentations/**/.tmp-*/
+# Clone locale di beautiful-html-templates (34 MB di screenshot): si
+# rigenera con `git clone` dal repo upstream; nel repo resta solo il
+# bold-template-pack della skill.
+ai-office/ai-presentations/html-slides/beautiful-html-templates/
