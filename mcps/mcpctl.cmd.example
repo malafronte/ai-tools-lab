@@ -1,0 +1,6 @@
+@echo off
+rem mcpctl.cmd — shim nel PATH per lanciare mcpctl.ps1.
+rem Copiare questo file in una cartella già nel PATH (es. %USERPROFILE%\.local\bin)
+rem e sostituire il percorso sotto con quello reale della cartella mcp.
+@echo off
+pwsh -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.config\mcp\mcpctl.ps1" %*

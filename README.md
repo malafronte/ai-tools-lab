@@ -16,6 +16,7 @@ Laboratorio personale di confronto, guide operative e ricette su strumenti per a
 [![paddle-ocr](https://img.shields.io/badge/paddle--ocr-OCR%20benchmark%20%7C%20MinerU-E11D48)](ocr-tools/paddle-ocr/README.md)
 [![glm-ocr](https://img.shields.io/badge/glm--ocr-OCR%201%2C1B%20%7C%20Ollama-DB2777)](ocr-tools/glm-ocr/README.md)
 [![wigolo](https://img.shields.io/badge/wigolo-web%20intelligence%20%7C%20test-8B5CF6)](wigolo/README.md)
+[![mcp-gate](https://img.shields.io/badge/mcp--gate-gestione%20server%20MCP%20%7C%20gate-0D9488)](mcps/README.md)
 [![ai-io](https://img.shields.io/badge/ai--io-docs%20I%2FO%20agenti-0EA5E9)](ai-io/come-leggono-i-documenti-gli-agenti.md)
 [![Platform](https://img.shields.io/badge/Windows-Claude%20Code%20%7C%20OpenCode-111827?logo=windows&logoColor=white)](#stack-di-riferimento)
 [![License](https://img.shields.io/badge/license-MIT-16A34A)](LICENSE)
@@ -340,7 +341,7 @@ Percorso consigliato per orientarsi:
 │   ├── paddle-ocr/               # Benchmark PaddleOCR (OCR + PP-StructureV3 + Ollama)
 │   └── glm-ocr/                  # Benchmark GLM-OCR (modello 1,1B via Ollama)
 ├── wigolo/                       # Test/benchmark wigolo (web intelligence local-first) + guida MCP
-├── .gitignore                    # Ignora graphify-out/, secrets, settings.local
+├── mcps/                          # Gestione centralizzata server MCP (gate) + guide
 ├── .claudeignore                 # File esclusi dalla prompt cache di Claude Code
 ├── LICENSE
 └── README.md

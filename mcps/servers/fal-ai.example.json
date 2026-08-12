@@ -1,0 +1,10 @@
+# Copia questo file in "servers/fal-ai.json" e sostituisci la chiave con la tua.
+# Esempio:
+#   $env:USERPROFILE\.config\mcp\servers\fal-ai.json
+{
+  "type": "http",
+  "url": "https://mcp.fal.ai/mcp",
+  "headers": {
+    "Authorization": "Bearer YOUR_FAL_KEY"
+  }
+}
