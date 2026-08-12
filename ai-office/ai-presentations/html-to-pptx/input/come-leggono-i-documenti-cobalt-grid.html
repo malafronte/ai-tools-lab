@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Come leggono i documenti gli agenti AI — Cobalt Grid</title>
+
+<!-- Fonts: Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=Hanken+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ===========================================
+   THEME — COBALT GRID (bold template)
+   Sistema two-color risograph: carta crema +
+   inchiostro cobalto. Newsreader 400 (display),
+   Hanken Grotesk (body/label), DM Mono (chrome).
+   =========================================== */
+:root {
+    --paper: #F0EBDE;
+    --paper2: #E6E0CE;
+    --ink: #1F2BE0;
+    --ink-soft: #5560E5;
+    --grid: rgba(31, 43, 224, 0.10);
+    --ink-faint: rgba(31, 43, 224, 0.18);
+
+    --font-display: 'Newsreader', Georgia, serif;
+    --font-body: 'Hanken Grotesk', sans-serif;
+    --font-mono: 'DM Mono', ui-monospace, monospace;
+
+    --edge: 72px;
+    --pad-top: 120px;
+    --pad-bottom: 150px;
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --duration-normal: 0.55s;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* === PASTE viewport-base.css CONTENTS (FIXED 16:9 STAGE) === */
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--paper2); }
+.deck-viewport { position: fixed; inset: 0; overflow: hidden; background: var(--paper2); }
+.deck-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; background: var(--paper); }
+.slide { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; display: block; visibility: hidden; opacity: 0; pointer-events: none; background: var(--paper); }
+.slide.active, .slide.visible { visibility: visible; opacity: 1; pointer-events: auto; z-index: 1; }
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+.deck-controls { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1000; }
+@media print {
+    html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+    .deck-viewport { position: static; overflow: visible; background: #fff; }
+    .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+    .slide { position: relative; display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important; width: 1920px; height: 1080px; break-after: page; page-break-after: always; }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+    .deck-controls { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+}
+
+/* === COBALT — CANVAS: graph-paper grid permanente (non disattivabile) === */
+.slide { color: var(--ink); font-family: var(--font-body); }
+.slide::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px),
+                      linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+    background-size: 44px 44px; }
+.slide > * { position: relative; z-index: 1; }
+
+/* === CHROME UNIVERSALE: hairlines top/bottom, pagenum === */
+.hairline-top { position: absolute; left: var(--edge); right: var(--edge); top: 28px; height: 1.5px; background: var(--ink); z-index: 2; }
+.hairline-bottom { position: absolute; left: var(--edge); right: var(--edge); bottom: 22px; height: 1.5px; background: var(--ink); z-index: 2; }
+.pagenum { position: absolute; right: var(--edge); bottom: 52px; font-family: var(--font-mono); font-size: 18px; letter-spacing: .06em; color: var(--ink); z-index: 2; }
+
+/* === TIPOGRAFIA (Newsreader 400 / Hanken / DM Mono) === */
+.micro { font-family: var(--font-body); font-weight: 600; font-size: 20px; letter-spacing: .18em; text-transform: uppercase; color: var(--ink); }
+.mono-tag { font-family: var(--font-mono); font-size: 19px; letter-spacing: .04em; color: var(--ink); }
+.mono-chrome { font-family: var(--font-mono); font-size: 18px; letter-spacing: .06em; color: var(--ink); }
+h2.headline { font-family: var(--font-display); font-weight: 400; font-size: 76px; line-height: 1; letter-spacing: -0.005em; color: var(--ink); }
+h2.headline em { font-style: italic; }
+h3.row-headline { font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1.1; color: var(--ink); }
+h3.row-headline em { font-style: italic; }
+.body { font-size: 26px; line-height: 1.45; color: var(--ink); }
+.body-lede { font-size: 28px; line-height: 1.45; color: var(--ink); }
+.body strong { font-weight: 600; }
+.small { font-size: 22px; }
+.pad { padding: var(--pad-top) var(--edge) var(--pad-bottom); }
+.content { position: relative; height: 100%; }
+
+/* === TOPBAR: headline + lab-tag, regola 1.5px sotto === */
+.topbar { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1.5px solid var(--ink); padding-bottom: 18px; }
+
+/* === COMPONENTI: pannelli piatti (0 raggio, niente ombre) === */
+.panel { border: 1px solid var(--ink-faint); padding: 26px 30px; }
+.panel.accent { border: 1.5px solid var(--ink); }
+.panel .tag { font-family: var(--font-body); font-weight: 600; font-size: 19px; letter-spacing: .18em; text-transform: uppercase; color: var(--ink); display: block; margin-bottom: 12px; }
+.panel .body { font-size: 24px; }
+
+/* === TABELLE: header 1.5px, righe 1px ink-faint === */
+table.dt { width: 100%; border-collapse: collapse; font-size: 24px; }
+table.dt th { font-family: var(--font-body); font-weight: 600; font-size: 18px; letter-spacing: .16em; text-transform: uppercase; text-align: left; padding: 0 16px 12px; border-bottom: 1.5px solid var(--ink); color: var(--ink); }
+table.dt td { padding: 11px 16px; border-bottom: 1px solid var(--ink-faint); color: var(--ink); vertical-align: top; line-height: 1.4; }
+table.dt td .name { font-family: var(--font-display); font-weight: 400; font-size: 26px; }
+table.dt td.dim { opacity: .72; }
+table.dt tr:last-child td { border-bottom: none; }
+
+/* === LAYOUT HELPERS === */
+.row { display: flex; gap: 30px; }
+.col { flex: 1; min-width: 0; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px; }
+.grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 24px; }
+
+/* === DECORAZIONI: pixel-glitch + QR-block === */
+.glitch { position: absolute; top: 0; bottom: 0; right: 0; width: 460px; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 0 40px; pointer-events: none; opacity: .8; }
+.glitch span { display: block; height: 46px; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 8px); }
+.glitch span:nth-child(1){ width: 34%; } .glitch span:nth-child(2){ width: 52%; margin-left: 8%; }
+.glitch span:nth-child(3){ width: 70%; margin-left: 16%; } .glitch span:nth-child(4){ width: 88%; margin-left: 24%; }
+.glitch span:nth-child(5){ width: 100%; } .glitch span:nth-child(6){ width: 88%; margin-left: 24%; }
+.glitch span:nth-child(7){ width: 70%; margin-left: 16%; } .glitch span:nth-child(8){ width: 52%; margin-left: 8%; }
+.glitch span:nth-child(9){ width: 34%; }
+.glitch.left { right: auto; left: 0; }
+.qr { position: absolute; top: 52px; right: var(--edge); width: 76px; height: 76px; z-index: 3; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); gap: 1.5px; background: var(--paper); padding: 4px; box-shadow: 0 0 0 1.5px var(--paper); }
+.qr i { background: var(--paper); }
+.qr i.on { background: var(--ink); }
+
+/* === ANIMAZIONI (fade breve, coerenza sistema) === */
+.reveal { opacity: 0; transform: translateY(22px); transition: opacity var(--duration-normal) var(--ease-out-expo), transform var(--duration-normal) var(--ease-out-expo); }
+.slide.visible .reveal { opacity: 1; transform: translateY(0); }
+.r1 { transition-delay: .08s; } .r2 { transition-delay: .18s; } .r3 { transition-delay: .28s; } .r4 { transition-delay: .38s; } .r5 { transition-delay: .48s; }
+
+/* === INLINE EDITING UI === */
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle { position: fixed; top: 18px; left: 18px; width: 44px; height: 44px; border-radius: 0; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); font-size: 20px; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .3s ease; z-index: 10001; }
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+.slide-edit [contenteditable] { outline: 1.5px dashed var(--ink); outline-offset: 4px; cursor: text; }
+.counter { position: fixed; right: 26px; bottom: 20px; font-family: var(--font-mono); font-size: 15px; color: var(--ink); z-index: 1000; letter-spacing: .06em; }
+.counter b { font-weight: 500; }
+body.export-mode .counter, body.export-mode .edit-hotzone, body.export-mode .edit-toggle { display: none; }
+
+/* === SLIDE-SPECIFIC === */
+.display-hero { font-family: var(--font-display); font-weight: 400; font-size: 168px; line-height: 0.95; letter-spacing: -0.008em; color: var(--ink); }
+.display-hero em { font-style: italic; }
+.display-closing { font-family: var(--font-display); font-weight: 400; font-size: 118px; line-height: 0.98; letter-spacing: -0.005em; color: var(--ink); }
+.display-closing em { font-style: italic; }
+.ed-callout { font-family: var(--font-display); font-weight: 400; font-size: 40px; line-height: 1.1; color: var(--ink); }
+.compare-num { font-family: var(--font-display); font-weight: 400; font-size: 66px; line-height: 1; color: var(--ink); }
+.ledger-row { display: grid; grid-template-columns: 70px 1fr; gap: 24px; padding: 16px 0; border-bottom: 1px solid var(--ink-faint); }
+.ledger-row:last-child { border-bottom: none; }
+.ledger-row .num-tag { font-family: var(--font-mono); font-size: 19px; letter-spacing: .04em; color: var(--ink); padding-top: 6px; }
+.callout { border-left: 1.5px solid var(--ink); padding: 20px 26px; background: var(--paper2); }
+.callout .body { color: var(--ink); }
+ol.steps { list-style: none; counter-reset: st; }
+ol.steps li { counter-increment: st; position: relative; padding: 12px 0 12px 64px; border-bottom: 1px solid var(--ink-faint); font-size: 24px; }
+ol.steps li:last-child { border-bottom: none; }
+ol.steps li::before { content: counter(st, decimal-leading-zero); position: absolute; left: 0; top: 13px; font-family: var(--font-mono); font-size: 18px; color: var(--ink); }
+.flow-box { border: 1px solid var(--ink); padding: 12px 18px; font-size: 23px; color: var(--ink); font-family: var(--font-body); }
+.flow-box.accent { border-width: 1.5px; }
+.flow-box b { font-weight: 600; }
+.flow-arrow { text-align: center; color: var(--ink); font-family: var(--font-mono); font-size: 24px; padding: 3px 0; line-height: 1.1; }
+.tk-row { display: flex; gap: 36px; align-items: baseline; }
+.tk-row .num { font-family: var(--font-display); font-weight: 400; font-size: 48px; color: var(--ink); flex: none; width: 70px; }
+.attribution-rule { border-top: 1px solid var(--ink); padding-top: 16px; display: flex; gap: 24px; align-items: baseline; }
+</style>
+</head>
+<body>
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+<!-- ============ SLIDE 1 · TITLE ============ -->
+<section class="slide title-slide active">
+    <div class="hairline-top"></div><div class="hairline-bottom"></div>
+    <div class="glitch"></div>
+    <div class="qr" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i class="on"></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i></div>
+    <div class="pagenum">01</div>
+    <div class="pad content" style="padding-right:600px;">
+        <div class="micro reveal r1" style="margin-top:40px;">Agosto 2026 · Ai-Office</div>
+        <h1 class="display-hero reveal r2" style="margin-top:56px;">Come leggono<br><em>i documenti</em><br>gli agenti AI</h1>
+        <p class="ed-callout reveal r3" style="margin-top:52px;">PDF, Office e formati non testuali — il ponte tra file e token</p>
+        <div class="mono-tag reveal r4" style="position:absolute;bottom:64px;left:72px;letter-spacing:.14em;text-transform:uppercase;">Prof. Gennaro Malafronte</div>
+    </div>
+</section>
+
+<!-- ============ SLIDE 2 · IL PROBLEMA FONDAMENTALE ============ -->
+<section class="slide">
+    <div class="hairline-top"></div><div class="hairline-bottom"></div>
+    <div class="pagenum">02</div>
+    <div class="pad content">
+        <div class="topbar reveal r1" style="margin-top:6px;">
+            <h2 class="headline" style="font-size:52px;">Un LLM è un <em>motore di token</em>, non "apre i file"</h2>
+            <span class="mono-tag" style="text-transform:uppercase;letter-spacing:.12em;">01 · Il problema</span>
+        </div>
+        <div class="row" style="margin-top:34px;align-items:flex-start;">
+            <div class="col reveal r2">
+                <p class="body-lede">Il modello riceve in input una sequenza di token di testo (o di immagini) e ne produce un'altra. Tutta l'integrazione col filesystem è il <strong>ponte</strong> tra il file su disco e ciò che il modello può elaborare. Per il testo puro il ponte è banale; per i formati <strong>binari o container</strong> (PDF, Office, EPUB, raster, audio, video) serve uno strumento esterno che faccia la <strong>traduzione</strong>.</p>
+                <div class="callout" style="margin-top:26px;">
+                    <div class="micro" style="margin-bottom:8px;">L'idea chiave</div>
+                    <p class="body">"L'agente legge il PDF" è una scorciatoia: legge la <strong>rappresentazione</strong> che uno strumento ha estratto. Cambiare strumento cambia ciò che l'agente "vede".</p>
+                </div>
+            </div>
+            <div class="col reveal r3" style="display:flex;flex-direction:column;gap:22px;">
+                <div class="panel accent">
+                    <span class="tag">Lo stesso file, due ponti</span>
+                    <p class="body" style="font-size:23px;">Un PDF scansionato con <strong>markitdown senza OCR</strong>:</p>
+                    <div class="compare-num" style="margin-top:10px;">4</div>
+                    <p class="mono-tag" style="margin-top:2px;">byte — "nessun testo embedded"</p>
+                    <div class="mono-tag" style="margin:18px 0 6px;">↓ con glm-ocr</div>
+                    <div class="compare-num">35</div>
+                    <p class="mono-tag" style="margin-top:2px;">KB di testo trascritto fedelmente</p>
+                </div>
+                <div class="panel">
+                    <span class="tag">Perché Office è "binario"</span>
+                    <p class="body" style="font-size:23px;">I file <strong>.docx/.xlsx/.pptx</strong> sono ZIP contenenti XML (ECMA‑376): il testo è sparso tra più XML, frammentato in run. A mano è inutilizzabile: servono parser dedicati (<span class="mono-tag">python-docx</span>, <span class="mono-tag">openpyxl</span>, <span class="mono-tag">python-pptx</span>, <span class="mono-tag">pandoc</span>).</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ SLIDE 3 · COSA SIGNIFICA "LEGGERE" ============ -->
+<section class="slide">
+    <div class="hairline-top"></div><div class="hairline-bottom"></div>
+    <div class="pagenum">03</div>
+    <div class="pad content">
+        <div class="topbar reveal r1" style="margin-top:6px;">
+            <h2 class="headline">Due tipi di input <em>soltanto</em></h2>
+            <span class="mono-tag" style="text-transform:uppercase;letter-spacing:.12em;">02 · Lettura</span>
+        </div>
+        <div class="grid-2" style="margin-top:34px;">
+            <div class="panel reveal r2">
+                <span class="tag">Token di testo</span>
+                <h3 class="row-headline" style="margin-bottom:10px;">La sequenza simbolica del tokenizer</h3>
+                <p class="body">Sorgenti, Markdown, JSON, XML, testo estratto da PDF/Office. L'unico input dei modelli <strong>solo-testo</strong> (DeepSeek, GLM base, locali non-vision).</p>
+            </div>
+            <div class="panel reveal r2">
+                <span class="tag">Patch di immagine</span>
+                <h3 class="row-headline" style="margin-bottom:10px;">Solo per modelli multimodali / VLM</h3>
+                <p class="body">Foto, scan, screenshot, pagine di PDF renderizzate. Con un modello solo-testo ogni immagine va prima convertita in testo via <strong>OCR</strong>.</p>
+            </div>
+        </div>
+        <div class="grid-3" style="margin-top:24px;">
+            <div class="panel reveal r3"><span class="mono-tag" style="display:block;margin-bottom:8px;">1</span><p class="body"><strong>Testo:</strong> estrai dal file → stringa → modello.</p></div>
+            <div class="panel reveal r4"><span class="mono-tag" style="display:block;margin-bottom:8px;">2</span><p class="body"><strong>Immagini:</strong> modello vision, altrimenti OCR prima.</p></div>
+            <div class="panel reveal r4"><span class="mono-tag" style="display:block;margin-bottom:8px;">3</span><p class="body"><strong>Audio/video:</strong> modello nativo o pre-processing (whisper, ffmpeg).</p></div>
+        </div>
+        <p class="body small reveal r5" style="margin-top:22px;opacity:.72;">La distinzione <strong>solo-testo vs multimodale</strong> è il primo filtro quando si sceglie come far leggere un documento all'agente.</p>
+    </div>
+</section>
+
+<!-- ============ SLIDE 4 · IL TOOL NATIVO READ ============ -->
+<section class="slide">
+    <div class="hairline-top"></div><div class="hairline-bottom"></div>
+    <div class="pagenum">04</div>
+    <div class="pad content">
+        <div class="topbar reveal r1" style="margin-top:6px;">
+            <h2 class="headline">Legge il testo e le immagini — <em>non gli archivi</em></h2>
+            <span class="mono-tag" style="text-transform:uppercase;letter-spacing:.12em;">03 · Il tool nativo</span>
+        </div>
+        <div class="row" style="margin-top:30px;align-items:stretch;">
+            <div class="col panel reveal r2">
+                <span class="tag">✓ Legge senza aiuti esterni</span>
+                <table class="dt" style="margin-top:8px;">
+                    <tr><td><span class="name">Testo puro</span></td><td class="dim">.txt .md sorgenti .json .yaml .xml .csv .html .svg .log</td></tr>
+                    <tr><td><span class="name">Immagini raster</span></td><td class="dim">.png .jpg .webp .gif — allegato al modello (se vision)</td></tr>
+                    <tr><td><span class="name">PDF con text layer</span></td><td class="dim">estrazione del testo embedded</td></tr>
+                </table>
+            </div>
+            <div class="col panel accent reveal r3">
+                <span class="tag">✗ Non legge nativamente</span>
+                <table class="dt" style="margin-top:8px;">
+                    <tr><td><span class="name">Office</span></td><td class="dim">.docx .xlsx .pptx .odt — ZIP+XML → byte grezzi</td></tr>
+                    <tr><td><span class="name">EPUB</span></td><td class="dim">ZIP + XHTML</td></tr>
+                    <tr><td><span class="name">Archivi</span></td><td class="dim">.zip .7z .gz .tar .rar</td></tr>
+                    <tr><td><span class="name">DB / proprietari</span></td><td class="dim">.sqlite .db .pst .ost</td></tr>
+                    <tr><td><span class="name">Audio / video</span></td><td class="dim">trascrizione o estrazione frame</td></tr>
+                    <tr><td><span class="name">PDF scansionati</span></td><td class="dim">senza text layer l'output è vuoto</td></tr>
+                </table>
+            </div>
+        </div>
+        <p class="body small reveal r4" style="margin-top:20px;opacity:.72;">⚠ L'errore tipico del principiante: dare in pasto all'LLM l'output grezzo di <span class="mono-tag">cat documento.docx</span> → una salsiccia di byte ZIP illeggibile.</p>
+    </div>
+</section>
+
+<!-- ============ SLIDE 5 · LE 4 NATURE DEL PDF ============ -->
+<section class="slide">
+    <div class="hairline-top"></div><div class="hairline-bottom"></div>
+    <div class="pagenum">05</div>
+    <div class="pad content">
+        <div class="topbar reveal r1" style="margin-top:6px;">
+            <h2 class="headline">Quattro nature, <em>quattro risposte</em></h2>
+            <span class="mono-tag" style="text-transform:uppercase;letter-spacing:.12em;">03 · Il caso PDF</span>
+        </div>
+        <div class="grid-4" style="margin-top:34px;">
+            <div class="panel reveal r2">
+                <span class="mono-tag" style="display:block;margin-bottom:12px;">01</span>
+                <h3 class="row-headline" style="margin-bottom:10px;">Digitale con text layer</h3>
+                <p class="body">Read estrae il testo: funziona benissimo.</p>
+            </div>
+            <div class="panel reveal r2">
+                <span class="mono-tag" style="display:block;margin-bottom:12px;">02</span>
+                <h3 class="row-headline" style="margin-bottom:10px;">+ immagini con testo</h3>
+                <p class="body">Le immagini con testo vengono perse.</p>
+            </div>
+            <div class="panel reveal r3">
+                <span class="mono-tag" style="display:block;margin-bottom:12px;">03</span>
+                <h3 class="row-headline" style="margin-bottom:10px;">Scansionato, no text layer</h3>
+                <p class="body">Output vuoto: serve l'OCR.</p>
+            </div>
+            <div class="panel reveal r3">
+                <span class="mono-tag" style="display:block;margin-bottom:12px;">04</span>
+                <h3 class="row-headline" style="margin-bottom:10px;">Misto, text layer sporco</h3>
+                <p class="body">Testo sporco: OCR con <span class="mono-tag">--ocr-only</span>.</p>
+            </div>
+        </div>
+        <div class="callout reveal r4" style="margin-top:26px;">
+            <div class="micro" style="margin-bottom:8px;">Sintomo tipico (caso 3)</div>
+            <p class="body">L'agente risponde "documento vuoto" o produce un file da <strong>4 byte su un PDF da 23 MB</strong>. Non è un bug dell'agente: il PDF non ha testo estraibile. Va convertito con un motore OCR.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ============ SLIDE 6 · TASSONOMIA ============ -->
+<section class="slide">
+    <div class="hairline-top"></div><div class="hairline-bottom"></div>
+    <div class="pagenum">06</div>
+    <div class="pad content">
+        <div class="topbar reveal r1" style="margin-top:6px;">
+            <h2 class="headline">Quattro famiglie di <em>strategie</em></h2>
+            <span class="mono-tag" style="text-transform:uppercase;letter-spacing:.12em;">04 · Tassonomia</span>
+        </div>
+        <div class="grid-4" style="margin-top:34px;">
+            <div class="panel reveal r2">
+                <span class="mono-tag" style="display:block;margin-bottom:8px;">1</span><span class="tag">Parser strutturale</span>
+                <h3 class="row-headline" style="margin-top:8px;">Nessuna AI</h3>
+                <p class="body" style="margin-top:8px;">Legge il formato nativo ed estrae testo/struttura.</p>
+                <p class="body small" style="margin-top:10px;opacity:.72;"><strong>Quando:</strong> documenti digitali. <strong>Limite:</strong> nulla su raster.</p>
+            </div>
+            <div class="panel reveal r2">
+                <span class="mono-tag" style="display:block;margin-bottom:8px;">2</span><span class="tag">OCR engine</span>
+                <h3 class="row-headline" style="margin-top:8px;">AI specializzata</h3>
+                <p class="body" style="margin-top:8px;">Riconosce il testo dai pixel (rasta → testo).</p>
+                <p class="body small" style="margin-top:10px;opacity:.72;"><strong>Quando:</strong> scansioni. <strong>Limite:</strong> manoscritti e layout.</p>
+            </div>
+            <div class="panel reveal r3">
+                <span class="mono-tag" style="display:block;margin-bottom:8px;">3</span><span class="tag">VLM / LLM vision</span>
+                <h3 class="row-headline" style="margin-top:8px;">Multimodale</h3>
+                <p class="body" style="margin-top:8px;">Invia l'immagine a un modello che "la guarda".</p>
+                <p class="body small" style="margin-top:10px;opacity:.72;"><strong>Quando:</strong> manoscritti, figure. <strong>Limite:</strong> lento e costoso.</p>
+            </div>
+            <div class="panel accent reveal r3">
+                <span class="mono-tag" style="display:block;margin-bottom:8px;">4</span><span class="tag">Pipeline ibrida</span>
+                <h3 class="row-headline" style="margin-top:8px;">1 + 2 + 3</h3>
+                <p class="body" style="margin-top:8px;">Compone parser + OCR + VLM, scegliendo il metodo per elemento.</p>
+                <p class="body small" style="margin-top:10px;opacity:.72;"><strong>Quando:</strong> tutto. La soluzione reale.</p>
+            </div>
+        </div>
+        <div class="mono-tag reveal r4" style="margin-top:40px;letter-spacing:.14em;text-transform:uppercase;">File — Parser — OCR — VLM → <strong>Pipeline ibrida</strong></div>
+    </div>
+</section>
+
+<!-- ============ SLIDE 7 · PARSER STRUTTURALI ============ -->
+<section class="slide">
+    <div class="hairline-top"></div><div class="hairline-bottom"></div>
+    <div class="pagenum">07</div>
+    <div class="pad content">
+        <div class="topbar reveal r1" style="margin-top:6px;">
+            <h2 class="headline">I più veloci e affidabili <em>sul testo embedded</em></h2>
+            <span class="mono-tag" style="text-transform:uppercase;letter-spacing:.12em;">05 · Strategia 1</span>
+        </div>
+        <div class="grid-3" style="margin-top:30px;align-items:start;">
+            <div class="panel reveal r2">
+                <span class="tag">PDF</span>
+                <table class="dt" style="margin-top:8px;">
+                    <tr><td><span class="name">pdfplumber</span></td><td class="dim">testo + tabelle + bbox</td></tr>
+                    <tr><td><span class="name">PyMuPDF</span></td><td class="dim">velocissimo, anche rendering</td></tr>
+                    <tr><td><span class="name">pdfminer.six</span></td><td class="dim">layout fine e preciso</td></tr>
+                    <tr><td><span class="name">pypdf</span></td><td class="dim">merge/split, estrazione base</td></tr>
+                    <tr><td><span class="name">pdftotext</span></td><td class="dim">CLI veloce (poppler)</td></tr>
+                </table>
+            </div>
+            <div class="panel reveal r2">
+                <span class="tag">Office</span>
+                <table class="dt" style="margin-top:8px;">
+                    <tr><td><span class="name">python-docx</span></td><td class="dim">paragrafi, run, stili, tabelle</td></tr>
+                    <tr><td><span class="name">python-pptx</span></td><td class="dim">slide, shape, note</td></tr>
+                    <tr><td><span class="name">openpyxl</span></td><td class="dim">celle, formule, grafici</td></tr>
+                    <tr><td><span class="name">mammoth</span></td><td class="dim">docx → HTML/Markdown</td></tr>
+                    <tr><td><span class="name">pandoc</span></td><td class="dim">swiss army knife universale</td></tr>
+                    <tr><td><span class="name">libreoffice</span></td><td class="dim">--headless, fallback universale</td></tr>
+                </table>
+            </div>
+            <div class="panel reveal r3">
+                <span class="tag">HTML · XML · EPUB</span>
+                <p class="body" style="margin-top:10px;">HTML/JSON/CSV sono <strong>già testo</strong>: il Read li legge direttamente; per Markdown pulito <span class="mono-tag">pandoc</span> o <span class="mono-tag">html2text</span>.</p>
+                <p class="body" style="margin-top:14px;">L'EPUB è un ZIP di XHTML: <span class="mono-tag">unzip</span> + <span class="mono-tag">OEBPS/*.xhtml</span>, oppure <span class="mono-tag">pandoc</span> / <span class="mono-tag">ebook-convert</span>.</p>
+                <div class="callout" style="margin-top:14px;">
+                    <p class="body" style="font-size:21px;">Nel repo: <span class="mono-tag">book-to-skill</span> usa <strong>docling</strong> per PDF/EPUB/DOCX → skill.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ SLIDE 8 · OCR ENGINE ============ -->
+<section class="slide">
+    <div class="hairline-top"></div><div class="hairline-bottom"></div>
+    <div class="pagenum">08</div>
+    <div class="pad content">
+        <div class="topbar reveal r1" style="margin-top:6px;">
+            <h2 class="headline">AI specializzata <em>per i pixel</em></h2>
+            <span class="mono-tag" style="text-transform:uppercase;letter-spacing:.12em;">06 · Strategia 2</span>
+        </div>
+        <div class="row" style="margin-top:28px;align-items:stretch;">
+            <div class="col panel reveal r2" style="flex:0 0 600px;">
+                <span class="tag">Come lavora</span>
+                <ol class="steps" style="margin-top:6px;">
+                    <li><strong>Preprocessing</strong><div class="small dim" style="opacity:.72;">binarizzazione, deskew, denoise</div></li>
+                    <li><strong>Text detection</strong><div class="small dim" style="opacity:.72;">regioni con testo (bounding box)</div></li>
+                    <li><strong>Text recognition</strong><div class="small dim" style="opacity:.72;">caratteri per regione</div></li>
+                    <li><strong>Layout analysis</strong><div class="small dim" style="opacity:.72;">paragrafi, colonne, tabelle, figure</div></li>
+                </ol>
+            </div>
+            <div class="col panel reveal r3">
+                <span class="tag">Engine principali</span>
+                <table class="dt" style="margin-top:8px;">
+                    <tr><td><span class="name">Tesseract</span></td><td class="dim">standard de facto, ~110 lingue</td></tr>
+                    <tr><td><span class="name">PaddleOCR</span></td><td class="dim">GPU, PP‑StructureV3 layout/tabelle</td></tr>
+                    <tr><td><span class="name">EasyOCR</span></td><td class="dim">semplice, PyTorch, 80+ lingue</td></tr>
+                    <tr><td><span class="name">Surya</span></td><td class="dim">OCR + layout + table detection</td></tr>
+                    <tr><td><span class="name">GLM-OCR</span> (Ollama)</td><td class="dim">dedicato stampa, ~10 s/pagina</td></tr>
+                    <tr><td><span class="name">DocTR</span></td><td class="dim">layout-aware, buona qualità</td></tr>
+                    <tr><td><span class="name">Azure / AWS / Google</span></td><td class="dim">cloud, form e tabelle — costo/pagina</td></tr>
+                </table>
+            </div>
+        </div>
+        <div class="grid-3" style="margin-top:20px;">
+            <div class="panel reveal r4" style="padding:18px 24px;"><span class="tag">Manoscritti</span><p class="body" style="margin-top:6px;font-size:21px;">Anche il miglior OCR sbaglia su grafie ambigue: rileggere sempre a fronte.</p></div>
+            <div class="panel reveal r4" style="padding:18px 24px;"><span class="tag">Non determinismo</span><p class="body" style="margin-top:6px;font-size:21px;">Due esecuzioni danno risultati leggermente diversi.</p></div>
+            <div class="panel reveal r4" style="padding:18px 24px;"><span class="tag">Layout & DPI</span><p class="body" style="margin-top:6px;font-size:21px;">Colonne e inserzioni spezzano l'ordine; sotto i 200 DPI degrada.</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ SLIDE 9 · VLM E LLM VISION ============ -->
+<section class="slide">
+    <div class="hairline-top"></div><div class="hairline-bottom"></div>
+    <div class="pagenum">09</div>
+    <div class="pad content">
+        <div class="topbar reveal r1" style="margin-top:6px;">
+            <h2 class="headline">Quando l'OCR <em>non basta</em></h2>
+            <span class="mono-tag" style="text-transform:uppercase;letter-spacing:.12em;">07 · Strategia 3</span>
+        </div>
+        <div class="row" style="margin-top:28px;align-items:stretch;">
+            <div class="col reveal r2" style="display:flex;flex-direction:column;gap:20px;">
+                <div class="panel" style="flex:none;">
+                    <span class="tag">Vantaggi</span>
+                    <p class="body" style="margin-top:8px;font-size:23px;">Capiscono il <strong>contesto</strong>, gestiscono <strong>manoscritti</strong>, <strong>descrivono figure</strong> ("grafico a torta con tre fette"), convertono <strong>formule</strong> in LaTeX, tollerano rotazione e rumore.</p>
+                </div>
+                <div class="panel" style="flex:none;">
+                    <span class="tag">Pattern "page-as-image"</span>
+                    <ol class="steps" style="margin-top:2px;">
+                        <li><strong>Renderizza</strong> ogni pagina a 200–300 DPI <div class="small dim" style="opacity:.72;">pdftoppm · PyMuPDF · ImageMagick</div></li>
+                        <li><strong>Invia</strong> l'immagine al VLM con un prompt di trascrizione</li>
+                        <li><strong>Concatena</strong> le trascrizioni in Markdown</li>
+                    </ol>
+                    <p class="body small" style="margin-top:8px;opacity:.72;">È ciò che fa il plugin <span class="mono-tag">markitdown-ocr</span> nel repo.</p>
+                </div>
+                <div class="callout" style="flex:none;">
+                    <div class="micro" style="margin-bottom:6px;">⚠ Il problema del "thinking"</div>
+                    <p class="body" style="font-size:23px;">Modelli Ollama con thinking ignorano <span class="mono-tag">think:false</span> via endpoint OpenAI‑compat → timeout. Usare l'API nativa Ollama.</p>
+                </div>
+            </div>
+            <div class="col panel reveal r3">
+                <span class="tag">VLM vs OCR engine</span>
+                <table class="dt" style="margin-top:8px;">
+                    <tr><th>Scenario</th><th>Vince</th></tr>
+                    <tr><td class="dim">Scansione pulita, max speed</td><td><span class="name">GLM‑OCR / PaddleOCR</span></td></tr>
+                    <tr><td class="dim">Manoscritto italiano</td><td><span class="name">VLM</span> (qwen3.6:35b…)</td></tr>
+                    <tr><td class="dim">Figure, diagrammi, foto</td><td><span class="name">VLM</span></td></tr>
+                    <tr><td class="dim">Formule matematiche</td><td><span class="name">VLM</span> o PP‑Structure</td></tr>
+                    <tr><td class="dim">Tabella complessa</td><td><span class="name">PP‑V3 / MinerU / VLM</span></td></tr>
+                    <tr><td class="dim">Batch notturno, costo zero</td><td><span class="name">OCR locale</span></td></tr>
+                    <tr><td class="dim">Qualità massima</td><td><span class="name">VLM cloud</span></td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ SLIDE 10 · PIPELINE IBRIDE ============ -->
+<section class="slide">
+    <div class="hairline-top"></div><div class="hairline-bottom"></div>
+    <div class="pagenum">10</div>
+    <div class="pad content">
+        <div class="topbar reveal r1" style="margin-top:6px;">
+            <h2 class="headline">Nessuna strategia basta da sola — <em>componile</em></h2>
+            <span class="mono-tag" style="text-transform:uppercase;letter-spacing:.12em;">08 · Strategia 4</span>
+        </div>
+        <div class="panel reveal r2" style="margin-top:22px;padding:20px 26px;">
+            <table class="dt" style="font-size:23px;">
+                <tr><th style="width:24%;">Tool</th><th style="width:16%;">Origine</th><th>Idea chiave</th></tr>
+                <tr><td><span class="name">markitdown</span></td><td class="dim">Microsoft</td><td class="dim">Converter registry; plugin OCR via LLM vision → Markdown pulito</td></tr>
+                <tr><td><span class="name">MinerU</span></td><td class="dim">Shanghai AI Lab</td><td class="dim">Pipeline industriale, VLM su vLLM; descrive immagini, tabelle HTML, formule</td></tr>
+                <tr><td><span class="name">docling</span></td><td class="dim">IBM</td><td class="dim">Layout-aware, DocTags, chunking per RAG</td></tr>
+                <tr><td><span class="name">unstructured</span></td><td class="dim">Unstructured.io</td><td class="dim">20+ formati, chunking RAG, tanti storage</td></tr>
+                <tr><td><span class="name">LlamaParse</span></td><td class="dim">LlamaIndex</td><td class="dim">PDF complessi, parsing con LLM, integrato in LlamaIndex</td></tr>
+            </table>
+        </div>
+        <div class="row" style="margin-top:16px;align-items:stretch;">
+            <div class="col panel accent reveal r3" style="flex:1.4;padding:18px 24px;">
+                <span class="tag">markitdown in dettaglio</span>
+                <p class="body" style="margin-top:6px;font-size:23px;">Converte tutti i formati comuni in Markdown. Il plugin OCR <span class="mono-tag">markitdown-ocr</span> sostituisce i converter di PDF/DOCX/PPTX/XLSX con versioni che mandano le immagini al LLM vision e ne inseriscono la trascrizione <strong>in posizione Y corretta</strong> (interleave per coordinata).</p>
+            </div>
+            <div class="col panel reveal r4" style="flex:1;padding:18px 24px;">
+                <span class="tag">Casi d'uso</span>
+                <table class="dt" style="margin-top:4px;font-size:21px;">
+                    <tr><td class="dim">PDF digitale</td><td><span class="name">markitdown file.pdf</span></td></tr>
+                    <tr><td class="dim">Scansione stampa</td><td><span class="name">--model glm-ocr</span></td></tr>
+                    <tr><td class="dim">Manoscritto</td><td><span class="name">--model qwen3.6:35b</span></td></tr>
+                    <tr><td class="dim">Office con immagini</td><td><span class="name">markitdown-ocr</span></td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ SLIDE 11 · ALBERO DI DECISIONE ============ -->
+<section class="slide">
+    <div class="hairline-top"></div><div class="hairline-bottom"></div>
+    <div class="pagenum">11</div>
+    <div class="pad content">
+        <div class="topbar reveal r1" style="margin-top:6px;">
+            <h2 class="headline">Il flusso raccomandato <em>per l'agente</em></h2>
+            <span class="mono-tag" style="text-transform:uppercase;letter-spacing:.12em;">09 · Operativo</span>
+        </div>
+        <div class="grid-3" style="margin-top:26px;align-items:start;">
+            <div class="reveal r2" style="display:flex;flex-direction:column;gap:8px;">
+                <div class="flow-box"><b>Testo puro</b><br>Read nativo</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-box"><b>Immagine raster</b><br>Read (vision) · OCR se solo-testo</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-box"><b>EPUB</b><br>pandoc · docling (book-to-skill)</div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-box"><b>Archivi</b><br>unzip → ricomincia da capo</div>
+            </div>
+            <div class="reveal r3" style="display:flex;flex-direction:column;gap:8px;">
+                <div class="flow-box accent"><b>PDF</b> — richiede giudizio</div>
+                <div class="flow-box"><b>Text layer?</b> → markitdown</div>
+                <div class="flow-box"><b>Scansione stampa?</b><br>→ glm-ocr --ocr-only</div>
+                <div class="flow-box"><b>Manoscritto?</b><br>→ qwen3.6:35b --ocr-only</div>
+                <div class="flow-box"><b>Figure/tabelle?</b><br>→ MinerU · docling</div>
+            </div>
+            <div class="reveal r4" style="display:flex;flex-direction:column;gap:8px;">
+                <div class="flow-box"><b>Office</b> → markitdown base</div>
+                <div class="flow-box"><b>Immagini con testo?</b><br>→ markitdown-ocr</div>
+                <div class="flow-box"><b>ODF / legacy</b><br>→ libreoffice → markitdown</div>
+                <div class="flow-box"><b>Audio / video</b><br>→ whisper · ffmpeg + VLM</div>
+                <div class="flow-box"><b>DB</b> → sqlite3 · pandas.read_sql</div>
+            </div>
+        </div>
+        <p class="body small reveal r5" style="margin-top:20px;opacity:.72;"><strong>Regole:</strong> parte dal tool più semplice che può funzionare (Read → markitdown → OCR → VLM) · PDF sotto i 100 byte = quasi certamente scansione · su manoscritti dichiara il limite e rileggi a fronte · privilegia il locale (costo 0) · pensa all'output downstream (RAG → layout-aware).</p>
+    </div>
+</section>
+
+<!-- ============ SLIDE 12 · CROSS-REFERENCE ============ -->
+<section class="slide">
+    <div class="hairline-top"></div><div class="hairline-bottom"></div>
+    <div class="pagenum">12</div>
+    <div class="pad content">
+        <div class="topbar reveal r1" style="margin-top:6px;">
+            <h2 class="headline">I tool già documentati <em>in questo repo</em></h2>
+            <span class="mono-tag" style="text-transform:uppercase;letter-spacing:.12em;">10 · Nel laboratorio</span>
+        </div>
+        <div class="grid-3" style="margin-top:30px;align-items:start;">
+            <div class="panel reveal r2">
+                <span class="tag">markitdown</span>
+                <h3 class="row-headline" style="margin-top:8px;">Guida + plugin OCR</h3>
+                <p class="body" style="margin-top:6px;">`markitdown/guida-markitdown.md` · wrapper `scripts/markitdown-ocr.py` · benchmark vs MinerU.</p>
+            </div>
+            <div class="panel reveal r2">
+                <span class="tag">glm-ocr</span>
+                <h3 class="row-headline" style="margin-top:8px;">OCR specializzato</h3>
+                <p class="body" style="margin-top:6px;">Ollama, ~10 s/pagina, 0,9 GB — il riferimento per la stampa su questo setup (RTX 4060).</p>
+            </div>
+            <div class="panel reveal r2">
+                <span class="tag">PaddleOCR</span>
+                <h3 class="row-headline" style="margin-top:8px;">PP‑OCRv6 + V3</h3>
+                <p class="body" style="margin-top:6px;">`ocr-tools/paddle-ocr/` con confronto formale vs MinerU.</p>
+            </div>
+            <div class="panel reveal r3">
+                <span class="tag">MinerU</span>
+                <h3 class="row-headline" style="margin-top:8px;">Pipeline industriale</h3>
+                <p class="body" style="margin-top:6px;">VLM su vLLM; 21 s su 4 pagine di manoscritto vs 293 s di markitdown-ocr.</p>
+            </div>
+            <div class="panel reveal r3">
+                <span class="tag">docling</span>
+                <h3 class="row-headline" style="margin-top:8px;">Layout-aware per RAG</h3>
+                <p class="body" style="margin-top:6px;">Usato da `book-to-skill` per PDF/EPUB/DOCX → skill.</p>
+            </div>
+            <div class="panel reveal r3">
+                <span class="tag">drawio-skill</span>
+                <h3 class="row-headline" style="margin-top:8px;">Diagrammi .drawio via MCP</h3>
+                <p class="body" style="margin-top:6px;">`ai-diagrams/drawio/`: elenca pagine ed estrae contenuti.</p>
+            </div>
+        </div>
+        <p class="body small reveal r4" style="margin-top:20px;opacity:.72;">Cornice teorica completa: <span class="mono-tag">ai-io/come-leggono-i-documenti-gli-agenti.md</span> · Benchmark: AMD Ryzen 7 8845HS · RTX 4060 Laptop 8 GB · Ollama 0.32.4.</p>
+    </div>
+</section>
+
+<!-- ============ SLIDE 13 · TAKEAWAY ============ -->
+<section class="slide">
+    <div class="hairline-top"></div><div class="hairline-bottom"></div>
+    <div class="pagenum">13</div>
+    <div class="pad content">
+        <div class="topbar reveal r1" style="margin-top:6px;">
+            <h2 class="headline">Quattro idee da <em>portare a casa</em></h2>
+            <span class="mono-tag" style="text-transform:uppercase;letter-spacing:.12em;">11 · Sintesi</span>
+        </div>
+        <div style="margin-top:28px;display:flex;flex-direction:column;gap:16px;">
+            <div class="panel reveal r2 tk-row" style="padding:20px 26px;">
+                <div class="num">01</div>
+                <div><h3 class="row-headline" style="margin-bottom:6px;">L'agente legge la rappresentazione, non il file</h3><p class="body" style="font-size:23px;">Il ponte scelto determina ciò che il modello "vede": stesso PDF, 4 byte con markitdown, 35 KB con glm-ocr.</p></div>
+            </div>
+            <div class="panel reveal r3 tk-row" style="padding:20px 26px;">
+                <div class="num">02</div>
+                <div><h3 class="row-headline" style="margin-bottom:6px;">Parti dal tool più semplice che può funzionare</h3><p class="body" style="font-size:23px;">Read nativo → markitdown base → OCR engine → VLM. Solo se non basta, sali di livello.</p></div>
+            </div>
+            <div class="panel reveal r4 tk-row" style="padding:20px 26px;">
+                <div class="num">03</div>
+                <div><h3 class="row-headline" style="margin-bottom:6px;">Distinguere PDF digitale da scansionato</h3><p class="body" style="font-size:23px;">Output sotto i 100 byte su un PDF da MB = quasi certamente una scansione → passa all'OCR.</p></div>
+            </div>
+            <div class="panel reveal r4 tk-row" style="padding:20px 26px;">
+                <div class="num">04</div>
+                <div><h3 class="row-headline" style="margin-bottom:6px;">Locale prima, cloud solo se serve</h3><p class="body" style="font-size:23px;">glm-ocr e qwen3.6 su Ollama costano 0 € e non inviano dati. Su manoscritti: dichiara il limite, rileggi a fronte.</p></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ SLIDE 14 · CHIUSURA (colophon, glitch a sinistra) ============ -->
+<section class="slide">
+    <div class="hairline-top"></div><div class="hairline-bottom"></div>
+    <div class="glitch left"></div>
+    <div class="pagenum">14</div>
+    <div class="pad content" style="display:flex;flex-direction:column;justify-content:center;padding-left:560px;">
+        <div class="micro reveal r1" style="margin-top:-60px;">Chiusura</div>
+        <p class="display-closing reveal r2" style="margin-top:36px;">Il file è identico.<br>Cambia solo <em>il ponte</em>.</p>
+        <div class="attribution-rule reveal r3" style="margin-top:56px;">
+            <span class="micro">Ai-Office</span><span class="mono-tag">come-leggono-i-documenti-gli-agenti.md · agosto 2026</span>
+        </div>
+    </div>
+</section>
+
+</main>
+</div>
+
+
+
+<!-- === INLINE EDITING UI === -->
+<div class="edit-hotzone" id="editHotzone" title="Modalità modifica (E)"></div>
+<button class="edit-toggle" id="editToggle" title="Modalità modifica (E)" aria-label="Attiva la modifica inline">✏️</button>
+
+<script>
+/* ===========================================
+   EXPORT MODE (?export=1)
+   =========================================== */
+if (new URLSearchParams(location.search).has('export')) {
+    document.body.classList.add('export-mode');
+}
+
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   =========================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = document.querySelectorAll('.slide');
+        this.currentSlide = 0;
+        this.stage = document.getElementById('deckStage');
+        this.setupStageScale();
+        this.setupKeyboardNav();
+        this.setupTouchNav();
+        this.setupWheelNav();
+        this.setupHashNav();
+        this.showSlide(this.hashIndex(), false);
+    }
+
+    setupStageScale() {
+        const scale = () => {
+            const factor = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+            const x = (window.innerWidth - 1920 * factor) / 2;
+            const y = (window.innerHeight - 1080 * factor) / 2;
+            this.stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
+        };
+        scale();
+        window.addEventListener('resize', scale);
+    }
+
+    hashIndex() {
+        const m = location.hash.match(/^#slide-(\d+)$/);
+        return m ? (parseInt(m[1], 10) - 1) : 0;
+    }
+
+    setupHashNav() {
+        window.addEventListener('hashchange', () => this.showSlide(this.hashIndex(), false));
+    }
+
+    setupKeyboardNav() {
+        document.addEventListener('keydown', (e) => {
+            if (e.target.getAttribute && e.target.getAttribute('contenteditable')) return;
+            switch (e.key) {
+                case 'ArrowRight': case 'ArrowDown': case ' ': case 'PageDown':
+                    e.preventDefault(); this.next(); break;
+                case 'ArrowLeft': case 'ArrowUp': case 'PageUp':
+                    e.preventDefault(); this.prev(); break;
+                case 'Home': e.preventDefault(); this.showSlide(0); break;
+                case 'End': e.preventDefault(); this.showSlide(this.slides.length - 1); break;
+            }
+        });
+    }
+
+    setupTouchNav() {
+        let x0 = null, y0 = null;
+        document.addEventListener('touchstart', (e) => {
+            x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+        }, { passive: true });
+        document.addEventListener('touchend', (e) => {
+            if (x0 === null) return;
+            const dx = e.changedTouches[0].clientX - x0;
+            const dy = e.changedTouches[0].clientY - y0;
+            if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+                dx < 0 ? this.next() : this.prev();
+            }
+            x0 = null; y0 = null;
+        }, { passive: true });
+    }
+
+    setupWheelNav() {
+        let lock = false;
+        document.addEventListener('wheel', (e) => {
+            if (lock) return;
+            lock = true;
+            if (e.deltaY > 0) this.next(); else this.prev();
+            setTimeout(() => { lock = false; }, 600);
+        }, { passive: true });
+    }
+
+    next() { this.showSlide(this.currentSlide + 1); }
+    prev() { this.showSlide(this.currentSlide - 1); }
+
+    showSlide(index, animate = true) {
+        this.currentSlide = Math.max(0, Math.min(index, this.slides.length - 1));
+        this.slides.forEach((slide, i) => {
+            slide.classList.toggle('active', i === this.currentSlide);
+            slide.classList.toggle('visible', i === this.currentSlide);
+        });
+        const curEl = document.getElementById('cur');
+        const totEl = document.getElementById('tot');
+        if (curEl) curEl.textContent = this.currentSlide + 1;
+        if (totEl) totEl.textContent = this.slides.length;
+        if (animate && location.hash !== `#slide-${this.currentSlide + 1}`) {
+            history.replaceState(null, '', `#slide-${this.currentSlide + 1}`);
+        }
+    }
+}
+const deck = new SlidePresentation();
+
+/* ===========================================
+   INLINE EDITING (JS-based, con hotzone)
+   =========================================== */
+const editor = {
+    isActive: false,
+    toggleEditMode() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('slide-edit', this.isActive);
+        document.getElementById('editToggle').classList.toggle('active', this.isActive);
+        if (this.isActive) {
+            document.querySelectorAll('.slide.active [contenteditable]').forEach(el => el.focus());
+        }
+    }
+};
+
+const hotzone = document.getElementById('editHotzone');
+const editToggle = document.getElementById('editToggle');
+let hideTimeout = null;
+
+hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+hotzone.addEventListener('mouseleave', () => {
+    hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400);
+});
+editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+editToggle.addEventListener('mouseleave', () => {
+    hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400);
+});
+editToggle.addEventListener('click', () => editor.toggleEditMode());
+hotzone.addEventListener('click', () => editor.toggleEditMode());
+document.addEventListener('keydown', (e) => {
+    if ((e.key === 'e' || e.key === 'E') && !(e.target.getAttribute && e.target.getAttribute('contenteditable'))) {
+        editor.toggleEditMode();
+    }
+});
+
+document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        localStorage.setItem('come-leggono-i-documenti-cobalt', html);
+        const blob = new Blob([html], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'come-leggono-i-documenti-cobalt-grid.html';
+        a.click();
+        URL.revokeObjectURL(a.href);
+    }
+});
+
+document.addEventListener('click', (e) => {
+    if (editor.isActive) {
+        const t = e.target;
+        if (t && t.closest && t.closest('.slide')) {
+            t.closest('.slide').querySelectorAll('h1,h2,h3,p,span,td,li,div').forEach(el => {
+                if (el.textContent.trim().length > 0 && !el.querySelector('*')) {
+                    el.contentEditable = 'true';
+                }
+            });
+        }
+    }
+});
+</script>
+</body>
+</html>
+
+

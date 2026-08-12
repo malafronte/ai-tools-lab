@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anteprime temi Marp — Come leggono i documenti gli agenti AI</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --border: #e2e5ea; --text: #1a1a1a;
+    --muted: #6b7280; --accent: #2563eb; --accent-dark: #1d4ed8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5;
+  }
+  header { max-width: 1100px; margin: 0 auto 18px; }
+  h1 { font-size: 1.4em; font-weight: 700; }
+  p.sub { color: var(--muted); font-size: 0.9em; margin-top: 4px; }
+  nav {
+    max-width: 1100px; margin: 0 auto 16px;
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  nav button {
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    padding: 8px 14px; border-radius: 8px; font-size: 0.85em; font-weight: 600;
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  nav button:hover { border-color: var(--accent); color: var(--accent-dark); }
+  nav button.active {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+  }
+  main {
+    max-width: 1100px; margin: 0 auto;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .frame-wrap {
+    position: relative; width: 100%; aspect-ratio: 16 / 9;
+    background: #000; border-radius: 8px; overflow: hidden;
+  }
+  .frame-wrap iframe {
+    position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+  }
+  .caption { color: var(--muted); font-size: 0.85em; margin-top: 10px; }
+  .caption strong { color: var(--text); }
+  .badge {
+    display: inline-block; font-size: 0.7em; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em; padding: 2px 8px; border-radius: 4px; margin-right: 6px;
+  }
+  .badge.skill { background: #ede9fe; color: #6d28d9; }
+  .badge.extra { background: #dbeafe; color: #1d4ed8; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Anteprime temi Marp — "Come leggono i documenti gli agenti AI"</h1>
+  <p class="sub">Presentazione completa (14 slide) renderizzata con ogni tema disponibile nella skill <code>marp-slides</code> (2 temi della skill + 7 template da softaworks/agent-toolkit). Clicca sull'anteprima, poi naviga con le frecce direzionali (o i pulsanti nell'angolo) per vedere come ogni sezione viene renderizzata. Clicca una scheda per cambiare tema.</p>
+</header>
+
+<nav id="tabs">
+  <button data-target="DarkStarter" class="active">Dark starter <span class="badge skill">skill</span></button>
+  <button data-target="Light">Light <span class="badge skill">skill</span></button>
+  <button data-target="Basic">Basic</button>
+  <button data-target="Minimal">Minimal</button>
+  <button data-target="Colorful">Colorful</button>
+  <button data-target="Dark">Dark</button>
+  <button data-target="Gradient">Gradient</button>
+  <button data-target="Tech">Tech</button>
+  <button data-target="Business">Business</button>
+</nav>
+
+<main>
+  <div class="panel active" id="panel-DarkStarter">
+    <div class="frame-wrap"><iframe src="preview-DarkStarter.html" title="Dark starter"></iframe></div>
+    <div class="caption"><strong>Dark starter</strong> — tema della skill, deck completo 14 slide: nero, accent arancio #ff6b1a, Outfit 800 + Raleway 400 (leggibilità corretta). Uso: dashboard, data.</div>
+  </div>
+
+  <div class="panel" id="panel-Light">
+    <div class="frame-wrap"><iframe src="preview-Light.html" title="Light"></iframe></div>
+    <div class="caption"><strong>Light</strong> — tema della skill, deck completo 14 slide: chiaro, accent blu #2563eb, Space Grotesk + Plus Jakarta Sans. Uso: guide, retros, deck chiari.</div>
+  </div>
+
+  <div class="panel" id="panel-Basic">
+    <div class="frame-wrap"><iframe src="preview-Basic.html" title="Basic"></iframe></div>
+    <div class="caption"><strong>Basic</strong> (softaworks) — beige, testo navy, titoli blu, linea decorativa inferiore. Uso: seminari, lezioni.</div>
+  </div>
+
+  <div class="panel" id="panel-Minimal">
+    <div class="frame-wrap"><iframe src="preview-Minimal.html" title="Minimal"></iframe></div>
+    <div class="caption"><strong>Minimal</strong> (softaworks) — bianco, margini ampi, font leggeri, centrato. Uso: talk accademici, contenuti densi.</div>
+  </div>
+
+  <div class="panel" id="panel-Colorful">
+    <div class="frame-wrap"><iframe src="preview-Colorful.html" title="Colorful"></iframe></div>
+    <div class="caption"><strong>Colorful</strong> (softaworks) — gradiente rosa, titoli con gradiente, accenti arcobaleno. Uso: eventi creativi.</div>
+  </div>
+
+  <div class="panel" id="panel-Dark">
+    <div class="frame-wrap"><iframe src="preview-Dark.html" title="Dark (softaworks)"></iframe></div>
+    <div class="caption"><strong>Dark</strong> (softaworks) — nero, ciano/viola con glow, bordo inferiore colorato. Uso: tech, serali.</div>
+  </div>
+
+  <div class="panel" id="panel-Gradient">
+    <div class="frame-wrap"><iframe src="preview-Gradient.html" title="Gradient"></iframe></div>
+    <div class="caption"><strong>Gradient</strong> (softaworks) — gradiente per slide (viola/rosa/verde), testo bianco con ombre. Uso: visual, creative.</div>
+  </div>
+
+  <div class="panel" id="panel-Tech">
+    <div class="frame-wrap"><iframe src="preview-Tech.html" title="Tech"></iframe></div>
+    <div class="caption"><strong>Tech</strong> (softaworks) — stile GitHub, header con #, Fira Code, bordo verde. Uso: tutorial di programmazione.</div>
+  </div>
+
+  <div class="panel" id="panel-Business">
+    <div class="frame-wrap"><iframe src="preview-Business.html" title="Business"></iframe></div>
+    <div class="caption"><strong>Business</strong> (softaworks) — bianco, titoli navy, bordo superiore, supporto tabelle. Uso: proposte, report.</div>
+  </div>
+</main>
+
+<script>
+  const tabs = document.querySelectorAll('#tabs button');
+  tabs.forEach(btn => {
+    btn.addEventListener('click', () => {
+      tabs.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      const target = 'panel-' + btn.dataset.target;
+      document.getElementById(target).classList.add('active');
+    });
+  });
+</script>
+
+</body>
+</html>

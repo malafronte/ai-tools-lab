@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html data-unpaper-outcome="teach" lang="it" data-theme="paper" data-bg="gradient" data-accent="default" data-header="on" data-footer="on" data-footer-rule="on" data-page-numbers="on" data-canvas="auto" data-font="default" data-logo="off" data-eyebrow="Ripasso" data-brand="" data-foot="ai-io" data-ref="2026" data-unpaper-provenance='{"generator":"deepseek-v4-flash (opencode-go/deepseek-v4-flash)","date":"2026-08-11","tool":"unpaper-prompt@3","contract":"2"}'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Come leggono i documenti gli agenti AI · ripasso</title>
+<style>:root{--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--display:var(--sans);--num:var(--sans);--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--mono:ui-monospace,SFMono-Regular,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;--label:var(--mono);--pos:#2f7d4f;--neg:#b3403a;--warn:#a8730c}html[data-font="modern"]{--sans:Aptos,"Segoe UI",system-ui,-apple-system,sans-serif;--display:Aptos,"Segoe UI",system-ui,-apple-system,sans-serif;--serif:Aptos,"Segoe UI",system-ui,-apple-system,sans-serif;--num:Aptos,"Segoe UI",system-ui,sans-serif;--label:var(--mono)}html[data-font="classic"]{--sans:"Gill Sans","Trebuchet MS","Segoe UI",system-ui,sans-serif;--display:Georgia,"Times New Roman",serif;--serif:Georgia,"Times New Roman",serif;--num:Georgia,"Times New Roman",serif;--label:var(--sans)}html[data-font="technical"]{--sans:"SF Pro Text","Segoe UI",system-ui,sans-serif;--display:"SF Pro Display","Segoe UI",system-ui,sans-serif;--serif:"SF Pro Display","Segoe UI",system-ui,sans-serif;--num:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;--label:var(--mono)}html[data-font="humanist"]{--sans:"Avenir Next","Trebuchet MS","Segoe UI",system-ui,sans-serif;--display:"Avenir Next","Trebuchet MS","Segoe UI",system-ui,sans-serif;--serif:"Iowan Old Style",Georgia,serif;--num:var(--sans);--label:var(--sans)}html[data-theme="midnight"]{--bg:#0d2030;--bg-2:#05080c;--panel:#102230;--ink:#f4f7fb;--ink-soft:#c4cfdd;--ink-dim:#7d8da0;--ink-faint:#566374;--line:rgba(140,165,195,.16);--line-soft:rgba(140,165,195,.08);--accent:#ffd24a;--accent-ink:#0a1620;--grid:rgba(120,150,185,.05);--pos:#4ade80;--neg:#f87171;--warn:#fbbf24}html[data-theme="paper"]{--bg:#fcfbf7;--bg-2:#e7e1d3;--panel:#ffffff;--ink:#191917;--ink-soft:#45433d;--ink-dim:#8b897f;--ink-faint:#b4b1a6;--line:rgba(30,28,22,.14);--line-soft:rgba(30,28,22,.07);--accent:#c2452f;--accent-ink:#ffffff;--grid:rgba(60,40,20,.04)}html[data-theme="slate"]{--bg:#eef1f4;--bg-2:#d2dae2;--panel:#ffffff;--ink:#1b2430;--ink-soft:#465160;--ink-dim:#7d8794;--ink-faint:#aab2bd;--line:rgba(27,36,48,.14);--line-soft:rgba(27,36,48,.06);--accent:#2563a8;--accent-ink:#ffffff;--grid:rgba(27,36,48,.035)}html[data-theme="white"]{--bg:#ffffff;--bg-2:#eceff3;--panel:#ffffff;--ink:#111827;--ink-soft:#4b5563;--ink-dim:#6b7280;--ink-faint:#9ca3af;--line:rgba(17,24,39,.14);--line-soft:rgba(17,24,39,.07);--accent:#2563a8;--accent-ink:#ffffff;--grid:rgba(17,24,39,.04)}html[data-accent="gold"]{--accent:#b8860b;--accent-ink:#ffffff}html[data-accent="teal"]{--accent:#0f7a6b;--accent-ink:#ffffff}html[data-accent="blue"]{--accent:#2563a8;--accent-ink:#ffffff}html[data-accent="coral"]{--accent:#c2452f;--accent-ink:#ffffff}html[data-accent="violet"]{--accent:#6d4fc4;--accent-ink:#ffffff}html[data-theme="midnight"][data-accent="gold"]{--accent:#ffd24a;--accent-ink:#0a1620}html[data-theme="midnight"][data-accent="teal"]{--accent:#56cdbb;--accent-ink:#0a1620}html[data-theme="midnight"][data-accent="blue"]{--accent:#7fb3ef;--accent-ink:#0a1620}html[data-theme="midnight"][data-accent="coral"]{--accent:#ff8a70;--accent-ink:#0a1620}html[data-theme="midnight"][data-accent="violet"]{--accent:#b3a4f7;--accent-ink:#0a1620}html[data-canvas="custom"]{--bg:var(--custom-bg,#ffffff);--bg-2:color-mix(in srgb,var(--custom-bg,#ffffff) 78%,#000 22%);--panel:var(--custom-panel,#ffffff);--ink:var(--custom-ink,#111827);--ink-soft:var(--custom-ink-soft,#4b5563);--ink-dim:color-mix(in srgb,var(--custom-ink-soft,#4b5563) 78%,transparent);--ink-faint:color-mix(in srgb,var(--custom-ink-soft,#4b5563) 52%,transparent);--line:var(--custom-line,#cbd5e1);--line-soft:color-mix(in srgb,var(--custom-line,#cbd5e1) 45%,transparent);--accent:var(--custom-accent,#2563a8);--accent-ink:var(--custom-accent-ink,#ffffff);--grid:color-mix(in srgb,var(--custom-line,#cbd5e1) 32%,transparent)}*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html,body{background:var(--bg-2);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}aside.notes{display:none}.deck{display:flex;flex-direction:column;align-items:center;gap:30px;padding:46px 24px 120px}.slide-frame{width:min(100%,1280px);flex-shrink:0}.slide{width:1280px;height:720px;position:relative;overflow:hidden;transform-origin:top left;background:var(--bg);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.28);border-radius:2px}.slide::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(circle at 14% 8%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 38%)}html[data-theme="white"] .slide::before{background:none}html[data-bg="grid"] .slide::before{background: radial-gradient(circle at 14% 8%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 38%),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:auto,44px 44px,44px 44px}html[data-bg="dots"] .slide::before{background: radial-gradient(circle at 14% 8%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 38%),radial-gradient(color-mix(in srgb,var(--ink-dim) 22%,transparent) 1.6px,transparent 1.7px);background-size:auto,30px 30px}html[data-bg="gradient"] .slide::before{background: radial-gradient(circle at 14% 8%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 44%),linear-gradient(150deg,color-mix(in srgb,var(--accent) 12%,transparent),transparent 46%),linear-gradient(330deg,color-mix(in srgb,var(--accent) 6%,transparent),transparent 40%)}html[data-canvas="custom"][data-bg="gradient"] .slide::before{background: radial-gradient(circle at 14% 8%,color-mix(in srgb,var(--custom-gradient-glow,var(--custom-accent,#2563a8)) 22%,transparent),transparent 42%),linear-gradient(var(--custom-gradient-angle,150deg),color-mix(in srgb,var(--custom-gradient-from,var(--custom-bg,#ffffff)) 42%,transparent),transparent 56%),linear-gradient(330deg,color-mix(in srgb,var(--custom-gradient-to,var(--custom-accent,#2563a8)) 24%,transparent),transparent 48%)}.pad{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;padding:54px 72px 44px}.rail{flex-shrink:0;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim)}.rail--top{margin-bottom:26px}.rail--bot{margin-top:26px;padding-top:14px;border-top:1px solid var(--line)}.rail .n{color:var(--accent);font-weight:700}.t-brand{color:var(--ink-soft);font-weight:600}html[data-header="off"] .rail--top{display:none!important}html[data-footer="off"] .rail--bot{display:none!important}html[data-footer-rule="off"] .rail--bot{border-top-color:transparent!important}html[data-page-numbers="off"] .rail .n,html[data-page-numbers="off"] .rail--bot span:not(.t-foot):not(.t-ref){display:none!important}.fit{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start}.fit-i{width:100%;margin:auto 0}.eyebrow{font-family:var(--mono);color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.24em;font-size:15px;position:relative;display:block;padding-left:42px}.eyebrow::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:30px;height:2px;background:var(--accent)}.title{font-family:var(--serif);font-weight:400;line-height:1.04;letter-spacing:-.015em;color:var(--ink)}.title em{font-style:italic;color:var(--accent)}h2.title{font-size:54px;max-width:34ch}.lede{font-family:var(--serif);font-weight:400;font-size:25px;line-height:1.5;color:var(--ink-soft);max-width:74ch}.source{font-family:var(--mono);font-size:12px;letter-spacing:.03em;color:var(--ink-faint);margin-top:18px}.lede strong{color:var(--ink);font-weight:600}.lede em{color:var(--accent);font-style:italic}.kicker{font-family:var(--serif);font-size:34px;line-height:1.28;color:var(--ink);max-width:30ch}.kicker em{color:var(--accent);font-style:italic}.cover .pad{justify-content:flex-start}.cover .fit{justify-content:flex-start}.cover-title{font-family:var(--serif);font-weight:300;font-size:96px;line-height:.98;letter-spacing:-.02em;max-width:20ch}.cover-title em{font-style:italic;color:var(--accent);font-weight:400}.cover-lede{margin-top:30px;font-family:var(--serif);font-weight:300;font-size:27px;line-height:1.5;color:var(--ink-soft);max-width:70ch}.cover-lede strong{color:var(--ink);font-weight:500}.rows{display:flex;flex-direction:column}.row{display:grid;grid-template-columns:84px 1fr;gap:30px;align-items:baseline;padding:22px 0;border-top:1px solid var(--line)}.row:last-child{border-bottom:1px solid var(--line)}.row .rn{font-family:var(--serif);font-style:italic;font-weight:300;font-size:52px;color:var(--accent);line-height:1}.row h3{font-family:var(--serif);font-weight:500;font-size:27px;line-height:1.2;color:var(--ink);margin-bottom:5px}.row p{font-size:19px;line-height:1.5;color:var(--ink-soft);max-width:80ch}.row p em{color:var(--accent);font-style:italic}.cards{display:grid;gap:22px}.cards.c2{grid-template-columns:1fr 1fr}.cards.c3{grid-template-columns:1fr 1fr 1fr}.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:28px 26px;display:flex;flex-direction:column}.card .ci{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:14px}.card h3{font-family:var(--serif);font-weight:500;font-size:25px;line-height:1.18;color:var(--ink);margin-bottom:10px}.card p{font-size:18px;line-height:1.5;color:var(--ink-soft)}.ico{width:46px;height:46px;color:var(--accent);flex:none}.ico--sm{width:30px;height:30px}.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}.feat .it{display:flex;flex-direction:column;gap:14px}.feat h3{font-family:var(--serif);font-weight:500;font-size:24px;line-height:1.18;color:var(--ink)}.feat p{font-size:18px;line-height:1.5;color:var(--ink-soft)}.flow{display:flex;align-items:center;gap:14px}.flow .dnum{display:block;font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}.flow .node{flex:1;background:var(--panel);border:1.5px solid var(--accent);border-radius:12px;padding:22px 20px}.flow .node .ci{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700}.flow .node h3{font-family:var(--serif);font-weight:500;font-size:21px;color:var(--ink);margin-top:8px}.flow .arrow{width:54px;height:22px;color:var(--accent);flex:none}.proscons{display:grid;grid-template-columns:1fr 1fr;gap:28px}.proscons .pc{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:24px 28px}.proscons .pc h4{font-family:var(--serif);font-weight:500;font-size:21px;color:var(--ink);margin-bottom:14px}.proscons .pc ul{list-style:none;display:flex;flex-direction:column;gap:10px}.proscons .pc li{position:relative;padding-left:24px;font-size:17px;line-height:1.45;color:var(--ink-soft)}.proscons .pc.pro li::before{content:"+";position:absolute;left:0;color:var(--accent);font-weight:700}.proscons .pc.con li::before{content:"\2013";position:absolute;left:0;color:var(--ink-dim);font-weight:700}.bignum .v{font-family:var(--serif);font-weight:400;font-size:180px;line-height:.92;color:var(--accent);letter-spacing:-.03em}.bignum .k{margin-top:18px;font-size:24px;line-height:1.45;color:var(--ink-soft);max-width:32ch}.timeline{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:24px}.timeline::before{content:"";position:absolute;left:7px;right:7px;top:6px;height:2px;background:var(--line)}.tl-step{position:relative}.tl-step::before{content:"";position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;background:var(--accent)}.tl-step .when{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:26px 0 6px}.tl-step h3{font-family:var(--display,var(--serif));font-weight:600;font-size:21px;line-height:1.2;color:var(--ink);margin-bottom:6px}.tl-step p{font-size:16px;line-height:1.45;color:var(--ink-soft)}.callout{border-left:3px solid var(--accent);background:var(--panel);border-radius:8px;padding:20px 24px}.callout .ci{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:8px}.callout p{font-size:18px;line-height:1.5;color:var(--ink-soft)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}.stat{border-left:3px solid var(--accent);padding-left:22px}.stat .v{font-family:var(--serif);font-weight:400;font-size:62px;line-height:1;color:var(--ink);letter-spacing:-.02em}.stat .k{margin-top:12px;font-size:18px;line-height:1.45;color:var(--ink-soft)}.stat .d{margin-top:10px;font-family:var(--sans);font-size:15px;font-weight:700;letter-spacing:.01em}.stat .d.up{color:var(--pos)}.stat .d.down{color:var(--neg)}.meters{display:flex;flex-direction:column;gap:22px}.meter .mhead{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}.meter .mlabel{font-size:18px;line-height:1.3;color:var(--ink)}.meter .mval{margin-left:auto;font-family:var(--sans);font-weight:700;font-size:18px;color:var(--accent);font-variant-numeric:tabular-nums}.meter .mtrack{height:12px;border-radius:7px;background:var(--panel);border:1px solid var(--line-soft);overflow:hidden}.meter .mfill{height:100%;border-radius:6px;background:var(--accent)}.meter .mnote{margin-top:8px;font-size:15px;line-height:1.4;color:var(--ink-dim)}.meter.quiet .mfill{background:var(--ink-dim)}.meter.quiet .mval{color:var(--ink-dim)}.tracks{display:flex;flex-direction:column;gap:18px}.tracks .tr{display:grid;grid-template-columns:252px 1fr 62px;gap:18px;align-items:center}.tracks .trlabel{font-size:17px;line-height:1.3;color:var(--ink)}.tracks .trlabel .trown{display:block;font-family:var(--sans);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);margin-top:3px}.tracks .trbar{position:relative;height:22px;border-radius:5px;background:var(--panel);border:1px solid var(--line-soft)}.tracks .trspan{position:absolute;top:3px;bottom:3px;border-radius:4px;background:var(--accent)}.tracks .trspan.wait{background:color-mix(in srgb,var(--warn) 45%,var(--bg))}.tracks .trmark{position:absolute;top:-7px;bottom:-7px;width:0;border:2px dashed var(--neg)}.tracks .trval{font-family:var(--sans);font-weight:700;font-size:16px;color:var(--ink-soft);text-align:right;font-variant-numeric:tabular-nums}.cascade{position:relative}.cascade .cplot{position:relative;height:320px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:14px;border-bottom:1px solid var(--line)}.cascade .cc{position:relative}.cascade .cb{position:absolute;left:0;right:0;border-radius:3px;background:var(--ink-dim)}.cascade .cb.down{background:color-mix(in srgb,var(--neg) 72%,var(--bg))}.cascade .cb.up{background:color-mix(in srgb,var(--pos) 72%,var(--bg))}.cascade .cb.total{background:var(--accent)}.cascade .clink{position:absolute;left:-14px;right:0;height:0;border:1px dashed var(--line)}.loop{position:relative;height:330px}.loop .lx{position:absolute;left:0;top:0;overflow:visible}.loop .lx path{fill:none;stroke:var(--accent);stroke-width:3}.loop .lx polygon{fill:var(--accent)}.loop .ln{position:absolute;width:200px;padding:11px 15px;border-radius:10px;background:var(--panel);border:1.5px solid var(--line)}.loop .ln h3{font-family:var(--serif);font-weight:500;font-size:19px;line-height:1.2;color:var(--ink)}.loop .ln p{font-size:13px;line-height:1.35;color:var(--ink-dim);margin-top:2px}.loop .lc{position:absolute;font-family:var(--sans);font-size:13px;color:var(--ink-faint)}.loop .lhub{position:absolute;text-align:center;font-family:var(--sans);font-size:14px;line-height:1.4;color:var(--ink-soft);width:190px}.flag{position:absolute;padding:3px 11px;border-radius:6px;font-family:var(--sans);font-size:13px;font-weight:700;white-space:nowrap;background:color-mix(in srgb,var(--neg) 14%,var(--bg));color:var(--neg)}.flag.warn{background:color-mix(in srgb,var(--warn) 16%,var(--bg));color:var(--warn)}.graph{position:relative;height:340px}.graph .gn{position:absolute;width:250px;height:78px;padding:11px 16px;border-radius:10px;background:var(--panel);border:1.5px solid var(--line)}.graph .gn.key{border-color:var(--accent);border-width:2px}.graph .gn .gk{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint)}.graph .gn h3{font-family:var(--serif);font-weight:500;font-size:20px;line-height:1.2;color:var(--ink);margin-top:3px}.graph .gn p{font-size:13px;line-height:1.35;color:var(--ink-dim);margin-top:2px}.graph .gx{position:absolute;overflow:visible}.graph .gx polyline{fill:none;stroke:var(--line);stroke-width:2}.graph .gx.crit polyline{stroke:var(--neg);stroke-width:4}.graph .gx.opt polyline{stroke:var(--ink-faint);stroke-width:2;stroke-dasharray:6 6}.graph .gl{position:absolute;font-family:var(--sans);font-size:13px;line-height:1.3;color:var(--ink-faint);background:var(--bg);padding:0 7px}.plot .parea{position:relative;height:352px;margin-left:22px;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}.plot .pq{position:absolute;border-radius:8px;background:color-mix(in srgb,var(--accent) 9%,var(--bg))}.plot .pp{position:absolute;width:0;height:0}.plot .pdot{position:absolute;left:-7px;bottom:-7px;width:14px;height:14px;border-radius:50%;background:var(--ink-dim)}.plot .plab{position:absolute;left:15px;bottom:-11px;white-space:nowrap;font-size:16px;color:var(--ink-soft)}.plot .pp.key .pdot{left:-10px;bottom:-10px;width:20px;height:20px;background:var(--accent)}.plot .pp.key .plab{left:19px;color:var(--accent);font-family:var(--sans);font-weight:700}.plot .pcapy{font-family:var(--sans);font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:8px}.plot .pcapx{margin-left:22px;margin-top:10px;text-align:right;font-family:var(--sans);font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}.stack{display:flex;flex-direction:column;gap:10px}.stack .sl{display:grid;grid-template-columns:54px 1fr auto;gap:20px;align-items:center;padding:16px 22px;border-radius:8px;background:var(--panel);border:1px solid var(--line-soft)}.stack .sl .sln{font-family:var(--mono);font-size:14px;letter-spacing:.08em;color:var(--ink-faint)}.stack .sl h3{font-family:var(--serif);font-weight:500;font-size:22px;line-height:1.25;color:var(--ink)}.stack .sl p{margin-top:3px;font-size:16px;line-height:1.4;color:var(--ink-dim)}.stack .sl .slmeta{font-family:var(--mono);font-size:13px;color:var(--ink-faint);text-align:right}.stack .sl.base{background:color-mix(in srgb,var(--accent) 12%,var(--bg));border-color:color-mix(in srgb,var(--accent) 30%,var(--bg))}.stack .sl.base h3{color:var(--accent)}.stack .sl .slc{display:flex;gap:8px;justify-content:flex-end}.stack .sl .slcp{padding:5px 12px;border-radius:6px;font-family:var(--sans);font-size:13px;line-height:1.2;color:var(--ink-soft);background:var(--bg);border:1px solid var(--line-soft)}.stack .sl.base .slcp{border-color:color-mix(in srgb,var(--accent) 26%,var(--bg))}.cascade .clabels{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:14px;margin-top:12px}.cascade .cl{text-align:center;font-size:15px;line-height:1.35;color:var(--ink-soft)}.cascade .cl strong{display:block;font-family:var(--sans);font-weight:700;font-size:16px;color:var(--ink)}.tracks .trscale{display:grid;grid-template-columns:252px 1fr 62px;gap:18px;margin-top:4px}.tracks .trscale .ts{grid-column:2;display:flex;justify-content:space-between;font-family:var(--sans);font-size:13px;color:var(--ink-faint)}.rings{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:34px}.ring{position:relative;text-align:center}.ring svg{width:172px;height:172px;overflow:visible}.ring .rgtrack{fill:none;stroke:var(--line-soft);stroke-width:11}.ring .rgarc{fill:none;stroke:var(--ink-dim);stroke-width:11}.ring.key .rgarc{stroke:var(--accent)}.ring .rgv{position:absolute;left:0;right:0;top:60px;font-family:var(--serif);font-weight:400;font-size:38px;line-height:1;color:var(--ink);letter-spacing:-.02em}.ring.key .rgv{color:var(--accent)}.ring .rgl{display:block;margin-top:10px;font-size:16px;line-height:1.4;color:var(--ink-soft)}.ring .rgn{display:block;margin-top:4px;font-family:var(--sans);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}.paths{display:flex;flex-direction:column;gap:52px}.paths .ptscale,.paths .pt{display:grid;grid-template-columns:190px 1fr;gap:20px;align-items:center}.paths .ptscale .ps{grid-column:2;display:flex;justify-content:space-between;font-family:var(--sans);font-size:13px;color:var(--ink-faint)}.paths .ptlabel{font-size:17px;line-height:1.3;color:var(--ink)}.paths .ptlabel .ptown{display:block;font-family:var(--sans);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);margin-top:3px}.paths .ptline{position:relative;height:3px;border-radius:2px;background:var(--line)}.paths .ptm{position:absolute;top:0;width:0}.paths .ptd{position:absolute;left:-6px;top:-5px;width:13px;height:13px;border-radius:50%;background:var(--ink-dim)}.paths .ptt{position:absolute;left:-7px;bottom:16px;white-space:nowrap;font-size:15px;line-height:1.3;color:var(--ink-soft)}.paths .ptt b{display:block;font-family:var(--sans);font-size:13px;font-weight:700;color:var(--ink-faint)}.paths .pt.now .ptline{background:color-mix(in srgb,var(--accent) 40%,var(--bg))}.paths .pt.now .ptd{background:var(--accent)}.paths .pt.now .ptt{color:var(--ink)}.paths .pt.now .ptt b{color:var(--accent)}.ribbon .rb{display:flex;height:76px;border-radius:8px;overflow:hidden}.ribbon .rbs{display:flex;align-items:center;justify-content:center;font-family:var(--sans);font-weight:700;font-size:15px;color:var(--ink);background:color-mix(in srgb,var(--ink-dim) 14%,var(--bg))}.ribbon .rbs:nth-child(1){background:color-mix(in srgb,var(--ink-dim) 42%,var(--bg))}.ribbon .rbs:nth-child(2){background:color-mix(in srgb,var(--ink-dim) 33%,var(--bg))}.ribbon .rbs:nth-child(3){background:color-mix(in srgb,var(--ink-dim) 25%,var(--bg))}.ribbon .rbs:nth-child(4){background:color-mix(in srgb,var(--ink-dim) 18%,var(--bg))}.ribbon .rbs:nth-child(5){background:color-mix(in srgb,var(--ink-dim) 12%,var(--bg))}.ribbon .rbs.keep{background:var(--accent);color:var(--bg)}.ribbon .rblg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 26px;margin-top:22px}.ribbon .rbi{display:grid;grid-template-columns:14px 1fr auto;gap:12px;align-items:baseline;padding-bottom:9px;border-bottom:1px solid var(--line-soft)}.ribbon .rbk{width:14px;height:14px;border-radius:4px;background:color-mix(in srgb,var(--ink-dim) 12%,var(--bg))}.ribbon .rbi:nth-child(1) .rbk{background:color-mix(in srgb,var(--ink-dim) 42%,var(--bg))}.ribbon .rbi:nth-child(2) .rbk{background:color-mix(in srgb,var(--ink-dim) 33%,var(--bg))}.ribbon .rbi:nth-child(3) .rbk{background:color-mix(in srgb,var(--ink-dim) 25%,var(--bg))}.ribbon .rbi:nth-child(4) .rbk{background:color-mix(in srgb,var(--ink-dim) 18%,var(--bg))}.ribbon .rbi:nth-child(5) .rbk{background:color-mix(in srgb,var(--ink-dim) 12%,var(--bg))}.ribbon .rbi.keep .rbk{background:var(--accent)}.ribbon .rbn{font-size:16px;line-height:1.3;color:var(--ink)}.ribbon .rbv{font-family:var(--sans);font-weight:700;font-size:16px;color:var(--ink-soft);font-variant-numeric:tabular-nums}.ribbon .rbi.keep .rbv{color:var(--accent)}.road{display:flex;flex-direction:column;gap:12px}.road .rdhead,.road .rdrow{display:grid;grid-template-columns:150px repeat(4,1fr);gap:10px}.road .rdhead{font-family:var(--sans);font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}.road .rdrow{position:relative;align-items:center;padding-top:12px;border-top:1px solid var(--line-soft)}.road .rdlane{font-size:17px;line-height:1.3;color:var(--ink)}.road .rdlane .rdown{display:block;font-family:var(--sans);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);margin-top:3px}.road .rdi{padding:10px 14px;border-radius:6px;background:var(--panel);border:1px solid var(--line-soft)}.road .rdi h3{font-family:var(--sans);font-weight:700;font-size:15px;line-height:1.25;color:var(--ink)}.road .rdi p{margin-top:3px;font-size:13px;line-height:1.35;color:var(--ink-dim)}.road .rdi.key{background:color-mix(in srgb,var(--accent) 14%,var(--bg));border-color:color-mix(in srgb,var(--accent) 32%,var(--bg))}.road .rdi.wait{background:color-mix(in srgb,var(--warn) 14%,var(--bg));border-color:color-mix(in srgb,var(--warn) 32%,var(--bg))}.badge{display:inline-block;padding:4px 12px;border-radius:999px;font-family:var(--sans);font-size:13px;font-weight:700;letter-spacing:.04em;background:color-mix(in srgb,var(--ink-dim) 18%,var(--bg));color:var(--ink-soft);white-space:nowrap}.badge.good{background:color-mix(in srgb,var(--pos) 16%,var(--bg));color:var(--pos)}.badge.warn{background:color-mix(in srgb,var(--warn) 18%,var(--bg));color:var(--warn)}.badge.risk{background:color-mix(in srgb,var(--neg) 16%,var(--bg));color:var(--neg)}.badge.key{background:color-mix(in srgb,var(--accent) 16%,var(--bg));color:var(--accent)}.tbl td .badge{font-size:12px;padding:3px 10px}.band{margin:-54px -72px 34px;padding:30px 72px 26px;background:var(--panel);border-bottom:1px solid var(--line)}.band.key{background:color-mix(in srgb,var(--accent) 12%,var(--bg));border-bottom-color:color-mix(in srgb,var(--accent) 40%,transparent)}.band .title,.band .kicker{margin-bottom:0}.band .eyebrow{margin-bottom:10px}.lockup{display:inline-flex;align-items:center;gap:10px}.lockup .lmark{width:22px;height:22px;border-radius:6px;background:var(--accent);flex:none}html[data-logo="on"] .lockup{display:none}.tbl{width:100%;border-collapse:collapse;font-family:var(--sans)}.tbl caption{text-align:left;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:16px}.tbl th,.tbl td{text-align:left;padding:14px 20px;border-bottom:1px solid var(--line);font-size:18px;line-height:1.35;color:var(--ink-soft)}.tbl thead th{font-family:var(--serif);font-weight:600;font-size:19px;color:var(--ink);border-bottom:2px solid var(--accent)}.tbl tbody tr:last-child td{border-bottom:none}.tbl th:first-child,.tbl td:first-child{font-weight:600;color:var(--ink)}.tbl .num{text-align:right;font-variant-numeric:tabular-nums}.charts{display:grid;gap:20px}.charts.c2{grid-template-columns:1fr 1fr}.charts.c3{grid-template-columns:repeat(3,1fr)}.chart{max-width:820px}.charts .chart{max-width:none}.chart svg{width:100%;height:auto;display:block;overflow:visible}.clabel{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:10px}.charts>*,[data-unpaper-lay="quad"]>*{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 20px 14px;display:flex;flex-direction:column;min-width:0}.charts .chart>svg,[data-unpaper-lay="quad"] .chart>svg{margin-top:auto}[data-unpaper-lay="quad"]>.stat{justify-content:center}.chart .cbar{fill:var(--accent)}.chart .cgrid{stroke:var(--line-soft)}.chart .ctick{fill:var(--ink-dim);font-family:var(--sans);font-size:14px}.divider .fit{justify-content:flex-start}.divider .dnum{font-family:var(--mono);font-size:14px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);font-weight:700}.divider .dtitle{font-family:var(--serif);font-weight:300;font-size:72px;line-height:1.04;letter-spacing:-.02em;margin-top:18px;max-width:24ch}.divider .dsub{margin-top:22px;font-family:var(--serif);font-size:24px;line-height:1.4;color:var(--ink-soft);max-width:58ch}.split{display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:start}.split .col h3{font-family:var(--serif);font-weight:500;font-size:26px;color:var(--ink);margin-bottom:12px}.split .col p{font-size:19px;line-height:1.55;color:var(--ink-soft)}.split .col + .col{border-left:1px solid var(--line);padding-left:50px}.matrix{position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:16px;height:430px}.matrix.axes{height:372px;margin:36px 0 30px}.quad{border:1px solid var(--line);border-radius:12px;padding:26px;display:flex;flex-direction:column;background:var(--panel)}.quad.hot{border-color:var(--accent);border-width:2px}.quad .ql{font-family:var(--mono);font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:10px}.quad h4{font-family:var(--serif);font-weight:500;font-size:23px;color:var(--ink);margin-bottom:6px}.quad p{font-size:16px;line-height:1.45;color:var(--ink-soft)}.mxlabel{position:absolute;font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-weight:700;white-space:nowrap}.mxlabel.top{left:50%;top:-30px;transform:translateX(-50%)}.mxlabel.low{left:0;bottom:-28px}.mxlabel.high{right:0;bottom:-28px}.quote .fit{justify-content:flex-start}.pull{font-family:var(--serif);font-weight:300;font-size:44px;line-height:1.26;letter-spacing:-.01em;color:var(--ink);max-width:26ch}.pull em{font-style:italic;color:var(--accent)}.quote-by{margin-top:28px;font-family:var(--mono);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim)}[data-unpaper-lay]{display:grid;gap:42px;align-items:start;width:100%}[data-unpaper-lay="2"]{grid-template-columns:1fr 1fr}[data-unpaper-lay="2l"]{grid-template-columns:7fr 5fr}[data-unpaper-lay="2r"]{grid-template-columns:5fr 7fr}[data-unpaper-lay="3"]{grid-template-columns:repeat(3,1fr)}[data-unpaper-lay="rail"]{grid-template-columns:4fr 8fr}[data-unpaper-lay="quad"]{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:16px;align-items:stretch}[data-unpaper-lay] > *{min-width:0}.closing .fit{justify-content:flex-start}.bar{position:fixed;z-index:60;left:50%;bottom:18px;transform:translateX(-50%);display:flex;flex-wrap:nowrap;align-items:center;gap:3px;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;padding:6px 7px;border-radius:999px;background:rgba(12,20,28,.86);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12)}.bar::-webkit-scrollbar{display:none}.bar > *{flex:0 0 auto}.bar button{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:#dfe6ef;background:transparent;border:0;border-radius:999px;padding:7px 11px;cursor:pointer;transition:background .15s}.bar button:hover{background:rgba(255,255,255,.12)}.bar button.on{background:var(--accent);color:var(--accent-ink);font-weight:700}.bar .sep{width:1px;height:18px;background:rgba(255,255,255,.16)}.bar .nav{font-size:16px;line-height:1;padding:4px 9px}.bar .count{font-family:var(--mono);font-size:11px;color:#9fb0c4;letter-spacing:.08em;min-width:40px;text-align:center}.bar.min{padding:5px}.bar.min > *:not(#bHide){display:none}@media (max-width:480px){.bar{gap:2px}.bar .sep{display:none}.bar button{padding:6px 9px}}#bPrintHint{display:none}@media (hover:none) and (pointer:coarse){#bPrint{display:none}#bPrintHint{display:inline;font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.04em;color:#9fb0c4;white-space:nowrap;padding:0 6px}}@media (max-width:640px){#bPrint{display:none}}.np{display:none}body.present .bar .np{display:inline-flex;align-items:center}body.present .bar span.np{display:inline-block}body.present{overflow:hidden}.notesbar{display:none}.pnav{display:none}body.present .pnav{display:flex;position:fixed;top:50%;transform:translateY(-50%);z-index:60;width:44px;height:44px;align-items:center;justify-content:center;border:0;border-radius:999px;background:rgba(17,19,25,.5);color:#fff;font:400 26px/1 ui-sans-serif,system-ui,sans-serif;cursor:pointer;opacity:.4;transition:opacity .15s}body.present .pnav:hover{opacity:.95}.pnav-l{left:14px}.pnav-r{right:14px}body.present.notes-on .notesbar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:70;max-height:36vh;overflow:auto;padding:16px 26px;background:#14161c;color:#fff;font:400 16px/1.55 ui-sans-serif,system-ui,sans-serif;box-shadow:0 -8px 30px rgba(0,0,0,.4)}.notesbar b{display:block;font:700 11px/1 ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;opacity:.55;margin-bottom:7px}.notesbar .empty{opacity:.5;font-style:italic}body.present .deck{padding:0;gap:0}body.present .slide-frame{display:none}body.present .slide-frame.live{display:flex;position:fixed;top:0;left:0;width:100%;height:100dvh;align-items:center;justify-content:center;overflow:hidden;z-index:40;background:var(--bg-2)}body.present .slide-frame.live .slide{flex:0 0 auto}@page{size:338.67mm 190.5mm;margin:0}@media print{html,body{background:#fff}.deck{display:block;padding:0;gap:0}.slide-frame{width:auto;display:block!important}.slide{transform:none!important;width:1280px;height:720px;box-shadow:none;border-radius:0;break-after:page;page-break-after:always}.slide-frame:last-child .slide{break-after:auto;page-break-after:auto}.bar{display:none!important}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}.cover-title,.title,.dtitle,.kicker{font-family:var(--sans);font-weight:700;letter-spacing:-.02em;line-height:1.08}.cover-title{font-weight:760}.cover-title em,.title em,.dtitle em,.kicker em{font-style:normal;color:var(--accent)}.lede,.cover-lede{font-family:var(--sans)}.card,.proscons .pc,.quad,.flow .node,.charts>*,[data-unpaper-lay="quad"]>*{border-radius:18px;border:1px solid var(--line-soft);box-shadow:0 6px 22px rgba(60,40,20,.07)}.callout{border-left:0;border-radius:18px;box-shadow:0 6px 22px rgba(60,40,20,.07)}.stat{border-left:0;background:var(--panel);border:1px solid var(--line-soft);border-radius:18px;padding:24px 26px;box-shadow:0 6px 22px rgba(60,40,20,.07)}.stat .v{font-family:var(--sans);font-weight:800;color:var(--accent)}html[data-logo="on"] .slide::after{content:"";position:absolute;top:48px;right:72px;width:156px;height:26px;background:var(--brand-logo) no-repeat right center;background-size:contain;z-index:6;pointer-events:none}html[data-logo="on"] .t-brand{display:none}.claim{font-family:var(--display,var(--serif));font-weight:600;font-size:34px;line-height:1.3;letter-spacing:-.01em;color:var(--ink);max-width:34ch}.claim em{font-style:normal;color:var(--accent)}.rag{display:inline-block;font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:5px 15px;border-radius:999px;color:#fff;vertical-align:middle;white-space:nowrap}.rag.g{background:#2f7d4f}.rag.a{background:#a06e1c}.rag.r{background:#b3403a}.ragdot{display:inline-block;width:13px;height:13px;border-radius:50%;vertical-align:middle}.ragdot.g{background:#2f7d4f}.ragdot.a{background:#a06e1c}.ragdot.r{background:#b3403a}.scorecard{font-family:var(--sans)}.scorecard .sc-r{display:flex;align-items:center;padding:13px 4px;border-bottom:1px solid var(--line)}.scorecard .sc-head{border-bottom:2px solid var(--accent)}.scorecard .sc-head>*{flex:1;text-align:center;font-family:var(--display,var(--sans));font-weight:600;font-size:17px;color:var(--ink)}.scorecard .sc-cell{flex:1;text-align:center;color:var(--ink-soft)}.scorecard .sc-opt{flex:1.7;text-align:left;font-weight:600;color:var(--ink);font-size:18px}.scorecard .hb{display:inline-block;width:22px;height:22px;border-radius:50%;border:1.5px solid currentColor;background:conic-gradient(currentColor var(--r,0deg),transparent 0);box-sizing:border-box;color:var(--accent);vertical-align:middle}.scorecard .hb[data-unpaper-rating="0"]{--r:0deg}.scorecard .hb[data-unpaper-rating="0.25"]{--r:90deg}.scorecard .hb[data-unpaper-rating="0.5"]{--r:180deg}.scorecard .hb[data-unpaper-rating="0.75"]{--r:270deg}.scorecard .hb[data-unpaper-rating="1"]{--r:360deg}.legend{margin-top:18px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);font-weight:700}.wp{position:relative;height:250px;margin-top:26px}.wp-tick{position:absolute;top:-24px;width:230px;text-align:center;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);font-weight:700}.wp-grid{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}.wp-lane{position:absolute;left:0;width:120px;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);font-weight:700;line-height:1.35}.wp-row{position:absolute;left:130px;right:0;height:1px;background:var(--line)}.wp-bar{position:absolute;height:26px;border-radius:5px;background:var(--accent);color:#fff;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.04em;display:flex;align-items:center;padding:0 10px;white-space:nowrap}.wp-bar.soft{background:var(--ink-soft)}.wp-ms{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--ink)}.wp-mslabel{position:absolute;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);font-weight:700}.dt{position:relative;height:344px;margin-top:26px}.dt-node{position:absolute;height:56px;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:7px 13px}.dt-node.root{border-color:var(--accent);border-width:2px}.dt-node .ci{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}.dt-node h4{font-family:var(--display,var(--sans));font-weight:600;font-size:18px;color:var(--ink);margin-top:2px;letter-spacing:-.01em}.dt-cx{position:absolute;overflow:visible}.dt-cx polyline{fill:none;stroke:var(--ink-dim);stroke-width:2}.dt-op{position:absolute;width:24px;text-align:center;font-family:var(--mono);font-size:16px;font-weight:700;color:var(--ink-soft)}.jy{position:relative;margin-top:44px}.jy-line{position:absolute;top:22px;left:100px;right:100px;height:2px;background:var(--line)}.jy-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;position:relative}.jy-stage{text-align:center}.jy-dot{width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;font-family:var(--mono);font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}.jy-stage h3{font-size:16px;font-weight:700;margin-bottom:7px}.jy-pain{font-size:12.5px;line-height:1.45;color:var(--ink-soft);min-height:54px}.jy-pain b{color:var(--ink)}.jy-mo{margin-top:10px;background:var(--panel);border:1.5px solid var(--line);border-radius:8px;padding:9px 11px;text-align:left}.jy-mo .ml{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:3px}.jy-mo p{font-size:11.5px;line-height:1.4;color:var(--ink-soft)}.lgraph{display:flex;flex-direction:column;gap:10px;margin-top:28px}.lgraph .lg{display:flex;align-items:flex-start;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:15px 20px}.lgraph .lg-m{flex:0 0 auto;min-width:34px;font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--accent);padding-top:2px}.lgraph .lg-b{min-width:0}.lgraph .lg-b h3{font-family:var(--display,var(--sans));font-weight:600;font-size:19px;color:var(--ink);margin-bottom:3px;letter-spacing:-.01em}.lgraph .lg-b p{font-size:15px;line-height:1.5;color:var(--ink-soft)}.lgraph .lg.on{border-color:var(--accent);border-width:1.5px}.venn{margin-top:20px}.venn-stage{position:relative;max-width:600px;margin:0 auto}.venn svg{width:100%;height:auto;display:block;overflow:visible}.venn .vc{fill-opacity:.26;stroke-width:2}.venn .vl,.venn .vt{position:absolute;transform:translate(-50%,-50%);white-space:nowrap}.venn .vl{font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}.venn .vt{font-family:var(--sans);font-size:16px;font-weight:700;color:var(--ink)}.venn-key{display:flex;justify-content:center;gap:26px;margin-top:14px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);font-weight:700}html[data-theme][data-accent][data-bg]{--display:var(--serif);--num:var(--serif)}@media screen{html:not([data-h2p-capture]) body{background:var(--bg-2)}html:not([data-h2p-capture]) .slide{border-radius:0;box-shadow:0 2px 14px rgba(26,26,28,.10)}}html[data-theme] .slide::before{background:none}.rail{font-family:var(--sans);font-size:11px;letter-spacing:.16em;text-transform:uppercase}.rail--top{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:26px;color:var(--ink-dim)}.rail--bot{border-top:1px solid var(--line);color:var(--ink-dim)}.rail--bot .n,.rail--top .n{color:var(--accent);font-weight:700}.title,.divider .dtitle,.kicker{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;padding-bottom:14px;border-bottom:1px solid var(--line)}.cover-title{font-family:var(--serif);font-weight:600;letter-spacing:-.015em}.eyebrow,.card .ci,.callout .ci,.tbl caption,.clabel,.ql,.divider .dnum,.tl-step .when{font-family:var(--sans);text-transform:uppercase;letter-spacing:.20em;font-size:10px;font-weight:700;color:var(--accent)}.eyebrow::before{display:none}.eyebrow{padding-left:0}.card,.proscons .pc,.quad{background:transparent;border:1px solid var(--line);border-radius:0;box-shadow:none}.callout{background:var(--bg-2);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:0}.stat{background:transparent;border:0;border-top:1px solid var(--ink);border-radius:0;padding:16px 0 0}.stat .v{font-family:var(--serif);font-weight:600;letter-spacing:-.02em;color:var(--ink)}.stat .k{margin-top:8px;color:var(--ink-dim);font-size:15px}.stat .d{font-size:12px;letter-spacing:.10em;text-transform:uppercase;font-weight:700}.bignum .v{font-family:var(--serif);font-weight:600;color:var(--accent)}.lockup .lmark{border-radius:0;width:18px;height:18px}.lockup .lname{font-family:var(--serif);font-weight:600;font-size:19px;letter-spacing:0;text-transform:none}.proscons .pc.pro li::before,.proscons .pc.con li::before{content:"–";color:var(--accent);font-weight:600}.proscons .pc.con li::before{color:var(--ink-faint)}.tbl thead th{background:transparent;color:var(--ink);font-family:var(--sans);text-transform:uppercase;letter-spacing:.14em;font-size:10px;font-weight:700;border-bottom:1px solid var(--ink);padding:12px 18px}.tbl td{border-bottom:1px solid var(--line-soft)}.cover,.divider,.closing{background:#141416;--ink:#f4efe6;--ink-soft:rgba(244,239,230,.80);--ink-dim:rgba(244,239,230,.56);--ink-faint:rgba(244,239,230,.38);--line:rgba(244,239,230,.22);--line-soft:rgba(244,239,230,.14);--panel:rgba(244,239,230,.06);--bg-2:rgba(244,239,230,.06);--accent:#c9a961}.cover .rail--top,.divider .rail--top,.closing .rail--top{border-bottom-color:rgba(244,239,230,.22)}.quote,.pull{background:none;border:none;border-radius:0;padding:0}.pull{max-width:30ch}.quote .fit-i .pull::before{content:"";display:block;width:96px;height:1px;margin-bottom:30px;background:var(--accent)}</style>
+</head>
+<body>
+<div class="deck" id="deck">
+<div class="slide-frame"><section class="slide cover" data-kind="cover" data-starter>
+<div class="pad">
+<div class="rail rail--top"><span class="eyebrow t-eye"></span><span data-element="brand-lockup@1" class="lockup"><span class="lmark"></span><span class="t-brand lname"></span></span></div>
+<div class="fit"><div class="fit-i">
+<h1 class="cover-title">Come <em>leggono</em> i documenti gli agenti AI</h1>
+<p class="cover-lede">Dal file su disco ai token del modello: i meccanismi di lettura di PDF, Office e formati non testuali. Un deck di ripasso basato su ai-io/come-leggono-i-documenti-gli-agenti.md.</p>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span class="t-ref"></span></div>
+</div>
+<aside class="notes">Benvenuti. Questo deck spiega cosa succede davvero quando un agente AI "legge" un documento: qual è il ponte tra il file su disco e il modello, e come scegliere lo strumento giusto per ogni formato. È pensato per il ripasso: ogni slide è densa di dettagli verificabili sul documento sorgente.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="statement">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">02</span> Il problema</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<span class="eyebrow">Perché</span>
+<p class="kicker" style="margin-top:22px">Un agente AI non apre i file: è un motore che consuma <em>token di testo</em>.</p>
+<p class="lede" style="font-size:20px;margin-top:26px">Tra il file su disco e il modello c'è sempre un <strong>ponte</strong>: uno strumento estrae una rappresentazione, testo o immagine, e il modello elabora quella, non il file. Per il testo puro il ponte è banale: i byte vengono decodificati come UTF-8. Per i formati binari o contenitore (PDF, DOCX, XLSX, PPTX, EPUB, raster, audio, video, database) il ponte non esiste: va costruito. Tutto il deck è il catalogo di questi ponti.</p>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>02 / 17</span></div>
+</div>
+<aside class="notes">Il punto da cui partire: quando diciamo "l'agente legge il PDF" usiamo una scorciatoia. Tecnicamente legge la rappresentazione testuale o visiva estratta da uno strumento. Da qui deriva la regola d'oro: cambiare strumento cambia ciò che l'agente vede.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="bignum">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">03</span> L'idea chiave</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<span class="eyebrow">L'idea chiave</span>
+<h2 class="title" style="font-size:38px;margin-top:14px;margin-bottom:10px">Lo stesso PDF, due ponti, due risultati</h2>
+<p class="lede" style="font-size:18px;margin-bottom:24px">Scansione da 23 MB senza text layer: il file è identico, cambia solo lo strumento che costruisce il ponte.</p>
+<div data-element="split@1" style="display:flex;gap:34px;align-items:stretch">
+<div style="flex:0 0 420px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:30px 28px;box-shadow:0 6px 22px rgba(60,40,20,.07)">
+<div style="font-family:var(--sans);text-transform:uppercase;letter-spacing:.20em;font-size:10px;font-weight:700;color:var(--ink-dim)">markitdown base, senza OCR</div>
+<div style="font-family:var(--sans);font-weight:800;font-size:116px;line-height:1;letter-spacing:-.03em;color:var(--ink-faint);margin-top:22px">4<span style="font-size:34px;letter-spacing:0">&nbsp;byte</span></div>
+<p style="margin-top:22px;font-size:17px;line-height:1.5;color:var(--ink-soft)">Il Read estrae il testo embedded: non c'è text layer, resta solo "nessun testo embedded". L'agente legge un documento vuoto.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px">
+<div style="font-family:var(--sans);font-weight:800;font-size:88px;line-height:1;letter-spacing:-.02em;color:var(--accent)">35<span style="font-size:30px">&nbsp;KB</span></div>
+<p style="font-size:19px;line-height:1.55;color:var(--ink-soft);max-width:54ch">di testo trascritto da <strong>markitdown-ocr</strong> con <strong>glm-ocr</strong> sullo stesso identico file. La lezione: l'agente legge la rappresentazione che uno strumento ha estratto, non il file. Cambiare strumento cambia ciò che l'agente può vedere.</p>
+<div class="callout"><div class="ci">La morale</div><p>Testo puro, ponte banale. Binari e container: il ponte va costruito, ed è il tema di tutto il deck.</p></div>
+</div>
+</div>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>03 / 17</span></div>
+</div>
+<aside class="notes">I numeri sono reali, misurati nel laboratorio: stesso PDF scansionato, 4 byte con markitdown base contro 35 KB con glm-ocr. È la dimostrazione più chiara che il ponte, non il file, decide cosa l'agente vede.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="table">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">04</span> L'input</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:38px;margin-bottom:20px">Un LLM consuma due tipi di input: token o immagini</h2>
+<table class="tbl">
+<caption>Gli unici due formati che un modello accetta</caption>
+<thead><tr><th style="width:20%">Tipo di input</th><th style="width:38%">Cosa è</th><th>Esempi</th></tr></thead>
+<tbody>
+<tr><td>Token di testo</td><td>Sequenza di sotto-parole prodotta dal tokenizer dal testo UTF-8</td><td>Sorgenti, Markdown, JSON, XML, testo estratto da PDF e Office</td></tr>
+<tr><td>Patch di immagine</td><td>Raster PNG/JPG diviso in patch dal vision encoder: solo modelli multimodali</td><td>Foto, scan, screenshot, pagine di PDF renderizzate</td></tr>
+</tbody>
+</table>
+<p class="lede" style="font-size:19px;margin-top:24px">Primo filtro: il modello è <strong>solo-testo</strong> (DeepSeek V4, GLM-4.7 base, molti modelli locali) o <strong>multimodale</strong> (GPT-5.6, Gemini 3, Claude vision, Qwen 3.x, Llama 4)?</p>
+<ol style="margin-top:16px;padding-left:24px;font-size:17px;line-height:1.55;color:var(--ink-soft)">
+<li style="margin-bottom:6px"><strong style="color:var(--ink)">Testo:</strong> basta estrarlo, renderizzarlo come stringa e passarlo al modello.</li>
+<li style="margin-bottom:6px"><strong style="color:var(--ink)">Immagini:</strong> serve un modello vision, oppure OCR prima della lettura.</li>
+<li><strong style="color:var(--ink)">Audio e video:</strong> modelli nativi (Gemini, GPT-4o) o pre-processing (whisper, ffmpeg).</li>
+</ol>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>04 / 17</span></div>
+</div>
+<aside class="notes">Il primo filtro è il modello: se non è multimodale, le immagini vanno convertite in testo prima della lettura. Le tre conseguenze operative ricapitolano il flusso: estrarre, convertire o trascrivere.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="cards">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">05</span> Il Read nativo</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:38px;margin-bottom:24px">Il Read nativo copre testo, immagini e PDF con testo</h2>
+<div data-element="cards@1" class="cards c3">
+<div class="card"><div class="ci">Testo puro</div><h3>Legge riga per riga</h3><p>.txt, .md, sorgenti, JSON, YAML, XML, CSV, HTML: byte decodificati come UTF-8, senza conversioni.</p></div>
+<div class="card"><div class="ci">Immagini raster</div><h3>Le passa come allegato</h3><p>.png, .jpg, .webp, .gif: il modello le elabora solo se è multimodale, altrimenti serve l'OCR.</p></div>
+<div class="card"><div class="ci">PDF con text layer</div><h3>Estrae il testo embedded</h3><p>Il testo passa al modello riga per riga; in alcuni runtime anche le pagine vengono renderizzate come immagini.</p></div>
+</div>
+<p class="lede" style="font-size:19px;margin-top:26px">È il punto di partenza: gratuito, istantaneo, zero configurazione. Prima regola: provare sempre il Read prima di qualunque altro strumento.</p>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>05 / 17</span></div>
+</div>
+<aside class="notes">Il Read è il punto di partenza di ogni lettura: gratis e istantaneo. Da qui nasce la prima regola pratica: provare sempre lo strumento più semplice che può funzionare.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="table">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">06</span> I limiti del Read</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:38px;margin-bottom:18px">Tutto il resto: il Read li aprirebbe come byte grezzi</h2>
+<table class="tbl" style="font-size:13.5px">
+<caption>Ciò che il Read non legge nativamente</caption>
+<thead><tr><th style="width:34%">Famiglia</th><th>Perché il Read fallisce</th></tr></thead>
+<tbody>
+<tr><td>Office binari: .docx, .xlsx, .pptx, .odt, .ods, .odp</td><td>Sono archivi ZIP + XML: il tool li passerebbe al modello come byte illeggibili</td></tr>
+<tr><td>EPUB</td><td>Anche questo è ZIP + XHTML: serve un parser o pandoc</td></tr>
+<tr><td>Archivi: .zip, .7z, .gz, .tar, .rar</td><td>Binari: vanno spacchettati prima di leggere i file contenuti</td></tr>
+<tr><td>Database: .sqlite, .db, .accdb, .pst, .ost</td><td>Binari: serve sqlite3 CLI o una query SQL</td></tr>
+<tr><td>Audio e video: .mp3, .wav, .mp4, .mkv, .mov</td><td>Richiedono trascrizione (whisper) o estrazione frame (ffmpeg)</td></tr>
+<tr><td>CAD, immagini disco, formati grafici complessi: .dwg, .iso, .psd</td><td>Binari: serve un convertitore specifico</td></tr>
+<tr><td>PDF scansionati senza text layer</td><td>Non c'è testo da estrarre: output vuoto, serve l'OCR</td></tr>
+</tbody>
+</table>
+<div class="callout" style="margin-top:20px"><div class="ci">Errore tipico</div><p>Dare in pasto all'LLM l'output grezzo di cat documento.docx: risulta una salsiccia di byte ZIP, non il documento.</p></div>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>06 / 17</span></div>
+</div>
+<aside class="notes">La lista dei "no" è il catalogo dei casi in cui serve un ponte esterno. L'errore del principiante è pensare che l'LLM capisca i binari: i byte grezzi sono solo rumore per il modello.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="framework">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">07</span> Il caso PDF</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:38px;margin-bottom:20px">Il PDF è il formato più subdolo: ha quattro nature</h2>
+<div data-element="quad@1" data-unpaper-lay="quad">
+<div class="card"><div class="ci">Natura 1</div><h3>Digitale con text layer</h3><p>Esportato da Word o LaTeX. Il Read estrae il testo: funziona benissimo.</p></div>
+<div class="card"><div class="ci">Natura 2</div><h3>Text layer + immagini con testo</h3><p>Slide con screenshot di codice: il Read prende il testo principale, il testo dentro le immagini si perde.</p></div>
+<div class="card"><div class="ci">Natura 3</div><h3>Scansionato, senza text layer</h3><p>Libro scannerizzato: output vuoto o quasi. Serve un motore OCR.</p></div>
+<div class="card"><div class="ci">Natura 4</div><h3>Misto, qualità bassa</h3><p>Text layer residuo e scan: testo sporco mescolato a OCR embedded pessimo. Serve OCR con flag --ocr-only.</p></div>
+</div>
+<div class="callout" style="margin-top:22px"><div class="ci">Sintomo tipico</div><p>L'agente risponde "documento vuoto" su un PDF da 23 MB. Non è un bug: il PDF non ha testo estraibile, va convertito con un motore OCR.</p></div>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>07 / 17</span></div>
+</div>
+<aside class="notes">La natura del PDF decide tutto: text layer o no, digitale o scan. Il sintomo "documento vuoto" su un file da MB non è un bug dell'agente, è un PDF senza testo estraibile.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="graph">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">08</span> La tassonomia</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<span class="eyebrow">Le strategie</span>
+<h2 class="title" style="font-size:38px;margin-top:14px;margin-bottom:8px">Quattro strategie, una sola soluzione reale</h2>
+<p class="lede" style="font-size:18px;margin-bottom:18px">Dalla lettura del formato senza AI alla pipeline che combina tutto: ogni strategia ha il suo posto.</p>
+<div data-element="graph@1" class="graph" style="height:430px">
+<div class="gn" data-unpaper-cx="f" style="left:398px;top:0;width:340px">
+<div class="gk">In input</div><h3 style="font-size:18px">Formato non testuale</h3><p style="font-size:12px">PDF · Office · immagini · scan</p>
+</div>
+<div class="gn" data-unpaper-cx="p" style="left:40px;top:150px;width:250px">
+<div class="gk">Nessuna AI</div><h3 style="font-size:18px">Parser strutturale</h3><p style="font-size:12px">legge il formato nativo</p>
+</div>
+<div class="gn" data-unpaper-cx="o" style="left:443px;top:150px;width:250px">
+<div class="gk">AI specializzata</div><h3 style="font-size:18px">OCR engine</h3><p style="font-size:12px">testo dai pixel</p>
+</div>
+<div class="gn" data-unpaper-cx="v" style="left:846px;top:150px;width:250px">
+<div class="gk">Modello multimodale</div><h3 style="font-size:18px">VLM / LLM vision</h3><p style="font-size:12px">il modello guarda la pagina</p>
+</div>
+<div class="gn key" data-unpaper-cx="hy" style="left:398px;top:330px;width:340px">
+<div class="gk">La soluzione reale</div><h3 style="font-size:18px">Pipeline ibrida</h3><p style="font-size:12px">markitdown · MinerU · docling · unstructured</p>
+</div>
+<svg class="gx" data-unpaper-connect="f p straight arrow" style="left:165px;top:78px;width:403px;height:72px"><polyline points="403,0 0,72"/><polyline points="10,62 0,72 10,82"/></svg>
+<svg class="gx" data-unpaper-connect="f o straight arrow" style="left:560px;top:78px;width:16px;height:72px"><polyline points="8,0 8,72"/><polyline points="3,62 8,72 13,62"/></svg>
+<svg class="gx" data-unpaper-connect="f v straight arrow" style="left:568px;top:78px;width:403px;height:72px"><polyline points="0,0 403,72"/><polyline points="393,62 403,72 393,82"/></svg>
+<svg class="gx" data-unpaper-connect="p hy straight arrow" style="left:165px;top:228px;width:403px;height:102px"><polyline points="0,0 403,102"/><polyline points="393,92 403,102 393,112"/></svg>
+<svg class="gx" data-unpaper-connect="o hy straight arrow" style="left:560px;top:228px;width:16px;height:102px"><polyline points="8,0 8,102"/><polyline points="3,92 8,102 13,92"/></svg>
+<svg class="gx" data-unpaper-connect="v hy straight arrow" style="left:568px;top:228px;width:403px;height:102px"><polyline points="403,0 0,102"/><polyline points="10,92 0,102 10,112"/></svg>
+</div>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>08 / 17</span></div>
+</div>
+<aside class="notes">Le quattro strategie non si escludono: si compongono. La pipeline ibrida sceglie il metodo per ogni elemento del documento, ed è lo strumento che si usa davvero nella realtà.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="table">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">09</span> I parser</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:38px;margin-bottom:18px">I parser strutturali: veloci e deterministici, senza AI</h2>
+<table class="tbl" style="font-size:13.5px">
+<caption>Parser senza AI, formato per formato</caption>
+<thead><tr><th style="width:24%">Strumento</th><th style="width:13%">Famiglia</th><th style="width:32%">Punti di forza</th><th>Limiti</th></tr></thead>
+<tbody>
+<tr><td>pdfplumber</td><td>PDF</td><td>Testo, tabelle e bounding box con posizione (x,y)</td><td>Niente OCR, lento sui PDF grandi</td></tr>
+<tr><td>PyMuPDF (fitz)</td><td>PDF</td><td>Velocissimo: testo, immagini, annotazioni, rendering</td><td>API meno intuitiva</td></tr>
+<tr><td>pdftotext (poppler)</td><td>PDF</td><td>CLI veloce e semplice</td><td>Perde struttura e tabelle</td></tr>
+<tr><td>python-docx · python-pptx · openpyxl</td><td>Office</td><td>Paragrafi, slide, celle, stili, formule</td><td>Solo i formati moderni</td></tr>
+<tr><td>mammoth</td><td>Office</td><td>.docx verso Markdown, mantiene titoli e liste</td><td>Solo Word</td></tr>
+<tr><td>pandoc</td><td>Universale</td><td>Swiss army knife: Office, EPUB, HTML, LaTeX, Markdown</td><td>Conversione da CLI</td></tr>
+<tr><td>libreoffice --headless</td><td>Office e ODF</td><td>Fallback universale per i formati legacy</td><td>Richiede LibreOffice installato</td></tr>
+</tbody>
+</table>
+<p class="lede" style="font-size:17px;margin-top:18px">HTML, XML, JSON e CSV sono già testo: il Read li legge senza conversioni. Un EPUB è un ZIP di XHTML: unzip, oppure pandoc book.epub -o book.md.</p>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>09 / 17</span></div>
+</div>
+<aside class="notes">I parser sono deterministici e veloci: sono la scelta giusta quando il testo embedded è di qualità. Per HTML, JSON e CSV non serve nulla: sono già testo.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="flow">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">10</span> L'OCR</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:38px;margin-bottom:10px">L'OCR: AI specializzata che legge i pixel</h2>
+<p class="lede" style="font-size:18px;margin-bottom:22px">La risposta ai PDF scansionati e alle immagini con testo: più veloce e precisa dei VLM generalisti sulla stampa.</p>
+<div data-element="flow@1" class="flow">
+<div class="node"><div class="ci">Step 1</div><h3>Preprocessing</h3><p style="font-size:13px;line-height:1.4;color:var(--ink-dim);margin-top:6px">Binarizzazione, deskew, denoise</p></div>
+<svg class="arrow" viewBox="0 0 64 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="12" x2="54" y2="12"/><polyline points="46 5 56 12 46 19"/></svg>
+<div class="node"><div class="ci">Step 2</div><h3>Text detection</h3><p style="font-size:13px;line-height:1.4;color:var(--ink-dim);margin-top:6px">Trova le regioni con testo: bounding box</p></div>
+<svg class="arrow" viewBox="0 0 64 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="12" x2="54" y2="12"/><polyline points="46 5 56 12 46 19"/></svg>
+<div class="node"><div class="ci">Step 3</div><h3>Text recognition</h3><p style="font-size:13px;line-height:1.4;color:var(--ink-dim);margin-top:6px">Per ogni regione riconosce i caratteri</p></div>
+<svg class="arrow" viewBox="0 0 64 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="12" x2="54" y2="12"/><polyline points="46 5 56 12 46 19"/></svg>
+<div class="node"><div class="ci">Step 4</div><h3>Layout analysis</h3><p style="font-size:13px;line-height:1.4;color:var(--ink-dim);margin-top:6px">Raggruppa in paragrafi, colonne, tabelle, figure</p></div>
+</div>
+<p class="lede" style="font-size:17px;margin-top:20px">Engine principali: <strong>Tesseract</strong> (de facto, ~110 lingue), <strong>PaddleOCR</strong> (veloce su GPU, PP-StructureV3), EasyOCR, Surya, GLM-OCR via Ollama (~10 s/pagina), DocTR; in cloud Azure Document Intelligence, AWS Textract, Google Document AI. I motori moderni aggiungono table recognition e formula recognition (MathML o LaTeX).</p>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>10 / 17</span></div>
+</div>
+<aside class="notes">L'OCR è il ponte per i raster: dalle scansioni ai frammenti di immagine. I motori moderni aggiungono tabelle e formule alla semplice trascrizione, come PP-StructureV3 di PaddleOCR.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="proscons">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">11</span> Limiti dell'OCR</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:38px;margin-bottom:24px">I limiti onesti dell'OCR: sapere dove fallisce</h2>
+<div data-element="proscons@1" class="proscons">
+<div class="pc pro"><h4>Funziona bene</h4><ul><li>Stampa pulita, anche su volumi enormi (batch)</li><li>Molte lingue: ~110 per Tesseract, multilingua PaddleOCR</li><li>Costo quasi zero in locale (glm-ocr su Ollama)</li><li>Abbastanza stabile per la revisione</li></ul></div>
+<div class="pc con"><h4>Fallisce su</h4><ul><li>Manoscritti: anche il miglior OCR inventa parole sull'inchiostro incerto</li><li>Layout complessi: riviste e poster spezzano l'ordine di lettura</li><li>Scansioni sotto i 200 DPI: la qualità crolla</li><li>Non determinismo: due esecuzioni danno risultati leggermente diversi</li></ul></div>
+</div>
+<div class="callout" style="margin-top:22px"><div class="ci">Regola d'oro</div><p>Per uso critico (legale, medico, accademico) rileggere sempre l'originale a fronte. In questo repo: benchmark PaddleOCR vs MinerU in ocr-tools/paddle-ocr/.</p></div>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>11 / 17</span></div>
+</div>
+<aside class="notes">I limiti vanno dichiarati: l'OCR su manoscritti resta il caso più critico. Per uso legale o medico, rileggere sempre l'originale a fronte.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="flow">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">12</span> I VLM</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:38px;margin-bottom:10px">I VLM guardano la pagina: il pattern page-as-image</h2>
+<p class="lede" style="font-size:18px;margin-bottom:22px">I modelli multimodali capiscono il contesto, gestiscono i manoscritti, descrivono le figure e convertono le formule in LaTeX.</p>
+<div data-element="flow@2" class="flow">
+<div class="node"><div class="ci">Step 1</div><h3>Render della pagina</h3><p style="font-size:13px;line-height:1.4;color:var(--ink-dim);margin-top:6px">200-300 DPI con pdftoppm, PyMuPDF o ImageMagick</p></div>
+<svg class="arrow" viewBox="0 0 64 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="12" x2="54" y2="12"/><polyline points="46 5 56 12 46 19"/></svg>
+<div class="node"><div class="ci">Step 2</div><h3>Prompt al VLM</h3><p style="font-size:13px;line-height:1.4;color:var(--ink-dim);margin-top:6px">"Trascrivi fedelmente tutto il testo..."</p></div>
+<svg class="arrow" viewBox="0 0 64 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="12" x2="54" y2="12"/><polyline points="46 5 56 12 46 19"/></svg>
+<div class="node"><div class="ci">Step 3</div><h3>Concatena in Markdown</h3><p style="font-size:13px;line-height:1.4;color:var(--ink-dim);margin-top:6px">Un unico file leggibile nella sessione</p></div>
+</div>
+<p class="lede" style="font-size:17px;margin-top:20px">È esattamente ciò che fa il wrapper markitdown-ocr. Modelli: cloud GPT-5.6, Gemini 3, Claude 5 vision; locali via Ollama qwen3.6:35b (buono su manoscritti), glm-ocr (stampa), Llama 4.</p>
+<div class="callout" style="margin-top:18px"><div class="ci">Attenzione al thinking</div><p>qwen3.6 e gemma4 generano una lunga traccia di ragionamento prima della risposta: sull'endpoint OpenAI-compatibile think:false non è onorato e si va in timeout. Usare l'API nativa Ollama con think:false.</p></div>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>12 / 17</span></div>
+</div>
+<aside class="notes">Il pattern page-as-image è il modo standard di far leggere un PDF a un VLM. Attenzione al flag think:false sui modelli Ollama con capability thinking: con l'endpoint OpenAI-compatibile il parametro viene ignorato.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="table">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">13</span> La scelta</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:38px;margin-bottom:18px">OCR o VLM: ogni scenario ha il suo vincitore</h2>
+<table class="tbl" style="font-size:14px">
+<caption>Come scegliere tra le due famiglie AI</caption>
+<thead><tr><th style="width:52%">Scenario</th><th>Vince</th></tr></thead>
+<tbody>
+<tr><td>Scansione di stampa pulita, 100+ pagine, massima velocità</td><td>GLM-OCR o PaddleOCR: 3-10× più veloci dei VLM generalisti</td></tr>
+<tr><td>Manoscritto italiano</td><td>VLM potente: qwen3.6:35b locale, o Gemini 3 / GPT-5.6 in cloud</td></tr>
+<tr><td>Figure, diagrammi, foto da descrivere</td><td>VLM: l'OCR engine restituisce solo il testo</td></tr>
+<tr><td>Formule matematiche</td><td>VLM, o engine con modulo dedicato (PaddleOCR PP-Structure)</td></tr>
+<tr><td>Tabella complessa</td><td>PaddleOCR PP-StructureV3, MinerU o VLM</td></tr>
+<tr><td>Batch notturno, costo zero</td><td>OCR engine locale</td></tr>
+<tr><td>Qualità massima, costo non vincolante</td><td>VLM cloud (GPT-5.6, Gemini 3)</td></tr>
+</tbody>
+</table>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>13 / 17</span></div>
+</div>
+<aside class="notes">Non esiste un vincitore assoluto: esiste lo scenario. Le proporzioni di velocità reggono anche su hardware diverso, i tempi assoluti no.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="cards">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">14</span> Le pipeline</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:38px;margin-bottom:10px">Le pipeline ibride: la soluzione che si usa davvero</h2>
+<p class="lede" style="font-size:18px;margin-bottom:22px">Compongono parser + OCR + VLM e scelgono il metodo giusto per ogni elemento del documento.</p>
+<div data-element="cards@2" class="cards c3">
+<div class="card"><div class="ci">Microsoft · OSS</div><h3>markitdown</h3><p>Converter registry con priorità; il plugin markitdown-ocr interpola le trascrizioni del VLM nella posizione Y corretta. Uscita: Markdown pulito.</p></div>
+<div class="card"><div class="ci">Shanghai AI Lab · OSS</div><h3>MinerU</h3><p>Pipeline industriale con VLM dedicato su vLLM: descrive le immagini, restituisce le tabelle in HTML e le formule in LaTeX. 21 s su 4 pagine di manoscritto.</p></div>
+<div class="card"><div class="ci">IBM · OSS</div><h3>docling</h3><p>Layout-aware: ricostruisce la struttura logica e produce chunk coerenti per il RAG. È lo strumento usato dal tool book-to-skill di questo repo.</p></div>
+</div>
+<p class="lede" style="font-size:17px;margin-top:22px">Completano il quadro: <strong>unstructured</strong> (20+ formati, chunking per RAG), <strong>LlamaParse</strong> (commerciale), <strong>Azure Document Intelligence</strong> e <strong>Google Document AI</strong> (cloud, formati preaddestrati).</p>
+<p style="font-family:var(--mono);font-size:14px;color:var(--ink-dim);margin-top:14px">markitdown file.pdf -o out.md &nbsp;·&nbsp; markitdown-ocr scan.pdf -o out.md --model glm-ocr --ocr-only</p>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>14 / 17</span></div>
+</div>
+<aside class="notes">Le pipeline ibride sono la risposta industriale: markitdown per l'uso quotidiano, MinerU quando servono velocità e VLM, docling quando l'obiettivo è alimentare un RAG.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="graph">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">15</span> La decisione</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<span class="eyebrow">La scelta operativa</span>
+<h2 class="title" style="font-size:38px;margin-top:14px;margin-bottom:8px">L'albero di decisione: partire sempre dal più semplice</h2>
+<p class="lede" style="font-size:18px;margin-bottom:16px">Costo crescente: Read istantaneo, markitdown quasi, OCR e VLM secondi o minuti per pagina.</p>
+<div data-element="graph@2" class="graph" style="height:372px">
+<div class="gn" data-unpaper-cx="in" style="left:398px;top:0;width:340px">
+<div class="gk">In input</div><h3 style="font-size:18px">File non testuale</h3><p style="font-size:12px">estensione non di testo</p>
+</div>
+<div class="gn" data-unpaper-cx="img" style="left:40px;top:130px;width:250px">
+<div class="gk">.png .jpg .webp</div><h3 style="font-size:18px">Immagini raster</h3><p style="font-size:12px">Read se vision, altrimenti OCR</p>
+</div>
+<div class="gn key" data-unpaper-cx="pdf" style="left:443px;top:130px;width:250px">
+<div class="gk">Il caso più subdolo</div><h3 style="font-size:18px">PDF</h3><p style="font-size:12px">quattro nature, quattro risposte</p>
+</div>
+<div class="gn" data-unpaper-cx="oth" style="left:846px;top:130px;width:250px">
+<div class="gk">Office · EPUB · audio</div><h3 style="font-size:18px">Tutti gli altri</h3><p style="font-size:12px">markitdown · pandoc · whisper</p>
+</div>
+<div class="gn" data-unpaper-cx="p1" style="left:40px;top:262px;width:250px">
+<div class="gk">Text layer presente</div><h3 style="font-size:18px">markitdown base</h3><p style="font-size:12px">se sotto i 100 byte: scansione</p>
+</div>
+<div class="gn" data-unpaper-cx="p2" style="left:318px;top:262px;width:250px">
+<div class="gk">Scansione di stampa</div><h3 style="font-size:18px">glm-ocr</h3><p style="font-size:12px">markitdown-ocr --ocr-only</p>
+</div>
+<div class="gn" data-unpaper-cx="p3" style="left:596px;top:262px;width:250px">
+<div class="gk">Manoscritto</div><h3 style="font-size:18px">qwen3.6:35b</h3><p style="font-size:12px">markitdown-ocr --ocr-only</p>
+</div>
+<div class="gn" data-unpaper-cx="p4" style="left:874px;top:262px;width:250px">
+<div class="gk">Figure e tabelle</div><h3 style="font-size:18px">MinerU o docling</h3><p style="font-size:12px">layout-aware, formule LaTeX</p>
+</div>
+<svg class="gx" data-unpaper-connect="in img straight arrow" style="left:165px;top:78px;width:403px;height:52px"><polyline points="0,52 403,0"/><polyline points="10,42 0,52 10,62"/></svg>
+<svg class="gx" data-unpaper-connect="in pdf straight arrow" style="left:560px;top:78px;width:16px;height:52px"><polyline points="8,0 8,52"/><polyline points="3,42 8,52 13,42"/></svg>
+<svg class="gx" data-unpaper-connect="in oth straight arrow" style="left:568px;top:78px;width:403px;height:52px"><polyline points="0,0 403,52"/><polyline points="393,42 403,52 393,62"/></svg>
+<svg class="gx" data-unpaper-connect="pdf p1 straight arrow" style="left:165px;top:208px;width:403px;height:54px"><polyline points="0,54 403,0"/><polyline points="10,44 0,54 10,64"/></svg>
+<svg class="gx" data-unpaper-connect="pdf p2 straight arrow" style="left:443px;top:208px;width:125px;height:54px"><polyline points="0,54 125,0"/><polyline points="10,44 0,54 10,64"/></svg>
+<svg class="gx" data-unpaper-connect="pdf p3 straight arrow" style="left:568px;top:208px;width:153px;height:54px"><polyline points="0,0 153,54"/><polyline points="143,44 153,54 143,64"/></svg>
+<svg class="gx" data-unpaper-connect="pdf p4 straight arrow" style="left:568px;top:208px;width:431px;height:54px"><polyline points="0,0 431,54"/><polyline points="421,44 431,54 421,64"/></svg>
+</div>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>15 / 17</span></div>
+</div>
+<aside class="notes">L'albero si legge dall'alto: il più semplice che funziona vince. Il test dei 100 byte distingue in un istante un PDF digitale da una scansione, ed è la prima cosa da provare.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="framework">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">16</span> Le regole</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:38px;margin-bottom:22px">Cinque regole pratiche per il ripasso</h2>
+<div data-element="rows@1" class="rows">
+<div class="row" style="padding:16px 0"><span class="rn">1</span><div><h3>Partire dal più semplice</h3><p>Read nativo gratis e istantaneo, markitdown quasi. OCR e VLM solo se non bastano: costano secondi o minuti per pagina.</p></div></div>
+<div class="row" style="padding:16px 0"><span class="rn">2</span><div><h3>Distinguere digitale da scansione</h3><p>Sotto i 100 byte su un PDF da MB: quasi certamente una scansione, passa all'OCR.</p></div></div>
+<div class="row" style="padding:16px 0"><span class="rn">3</span><div><h3>Sui manoscritti, dichiarare il limite</h3><p>Utile ma non perfetta: per uso critico rileggere sempre l'originale a fronte.</p></div></div>
+<div class="row" style="padding:16px 0"><span class="rn">4</span><div><h3>Privilegiare il locale</h3><p>glm-ocr e qwen3.6:35b su Ollama costano zero e non inviano dati: cloud solo per qualità massima o volumi industriali.</p></div></div>
+<div class="row" style="padding:16px 0"><span class="rn">5</span><div><h3>Pensare all'output downstream</h3><p>RAG: pipeline layout-aware e chunk coerenti (docling, unstructured). Lettura singola: markitdown + Read.</p></div></div>
+</div>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>16 / 17</span></div>
+</div>
+<aside class="notes">Le cinque regole sono il distillato operativo del documento: costo crescente, test del byte, onestà sui manoscritti, privacy del locale, destinazione dell'output.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide closing" data-kind="closing" data-starter>
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">17</span> Per ripassare</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<span class="eyebrow">Per ripassare</span>
+<h2 class="title" style="margin-top:20px">Ora sai scegliere il <em>ponte</em> giusto</h2>
+<p class="lede" style="margin-top:24px">Testo e immagini con il Read, parser per il digitale, OCR per le scansioni, VLM per manoscritti e figure, pipeline ibride per tutto il resto. E la regola d'oro: prova sempre prima lo strumento più semplice.</p>
+<p style="margin-top:30px;font-family:var(--mono);font-size:13px;color:var(--ink-dim)">Fonte: ai-io/come-leggono-i-documenti-gli-agenti.md · guide operative in markitdown/ · ocr-tools/ · book-to-skill/ · ai-diagrams/drawio/ · aggiornato ad agosto 2026</p>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>17 / 17</span></div>
+</div>
+<aside class="notes">Ripassando: il ponte giusto per ogni formato e la regola del più semplice. Per approfondire, le guide operative nelle cartelle del repo citate in fondo alla slide.</aside>
+</section></div>
+</div>
+<div class="bar" id="bar">
+<button id="mScroll" class="on">Scroll</button>
+<button id="mPresent">Present</button>
+<span class="sep np"></span>
+<button id="prev" class="nav np" title="Previous (←)">‹</button>
+<span id="count" class="count np">1 / 6</span>
+<button id="next" class="nav np" title="Next (→)">›</button>
+<span class="sep"></span>
+<button id="bPrint">Save PDF</button>
+<span id="bPrintHint">Save a PDF at unpaper.ai</span>
+<button id="bHide" class="nav" title="Hide controls" aria-label="Hide controls">▾</button>
+</div>
+<script>
+/* unPaper slide engine – header/footer fill, scaling, auto-fit, present mode. Do not remove. */
+(function(){
+var DESIGN_W=1280, DESIGN_H=720, FLOOR=0.4;
+var frames=[].slice.call(document.querySelectorAll('.slide-frame'));
+/* use the *visible* viewport so mobile address bars / in-app browsers can't clip the slide */
+function vv(){var v=window.visualViewport;return v?{w:v.width,h:v.height}:{w:window.innerWidth,h:window.innerHeight};}
+function barReserve(){var b=document.getElementById('bar');return b?b.offsetHeight+30:80;}
+function fillMeta(){
+var d=document.documentElement.dataset;
+document.querySelectorAll('.t-eye').forEach(function(e){e.textContent=d.eyebrow||''});
+document.querySelectorAll('.t-brand').forEach(function(e){e.textContent=d.brand||''});
+document.querySelectorAll('.t-foot').forEach(function(e){e.textContent=d.foot||''});
+document.querySelectorAll('.t-ref').forEach(function(e){e.textContent=d.ref||''});
+numberPages();
+}
+/* page numbers come from the slide's real position, not from whatever the AI
+typed – so a model that numbers content from 1 can't produce 1/6…5/6.
+The cover carries no page-number span, so it stays unnumbered; the first
+content slide is 02 / N (N counts the cover). data-page-numbers="off" still
+hides them via CSS. */
+function numberPages(){
+var total=frames.length, width=String(total).length;
+function pad(n){var s=''+n;while(s.length<width)s='0'+s;return s;}
+frames.forEach(function(f,i){
+var pos=pad(i+1);
+var top=f.querySelector('.rail .n'); if(top)top.textContent=pos;
+var bot=f.querySelector('.rail--bot span:not(.t-foot):not(.t-ref)');
+if(bot)bot.textContent=pos+' / '+total;
+});
+}
+function scaleToFrames(){
+var present=document.body.classList.contains('present');
+var v=vv(), reserve=present?barReserve():0;
+frames.forEach(function(f){
+var slide=f.querySelector('.slide'), s;
+if(present){
+/* contain the whole slide inside the visible area – shrink to fit, never clip */
+s=Math.min((v.w-24)/DESIGN_W, (v.h-reserve-16)/DESIGN_H);
+if(!(s>0))s=0.1;
+slide.style.transformOrigin='center center';
+slide.style.transform='scale('+s+')';
+f.style.paddingTop='8px';f.style.paddingBottom=reserve+'px';f.style.height='';
+}else{
+s=f.clientWidth/DESIGN_W;
+slide.style.transformOrigin='top left';
+slide.style.transform='scale('+s+')';
+f.style.paddingTop='';f.style.paddingBottom='';f.style.height=(DESIGN_H*s)+'px';
+}
+});
+}
+function autofit(){
+frames.forEach(function(f){
+var slide=f.querySelector('.slide');
+slide.querySelectorAll('.fit').forEach(function(fit){
+var inner=fit.querySelector('.fit-i'); if(!inner)return;
+inner.style.transform='';inner.style.width='';
+var availH=fit.clientHeight, needH=inner.scrollHeight;
+var availW=fit.clientWidth, needW=inner.scrollWidth, s=1;
+var sh=needH>availH+1?availH/needH:1, sw=needW>availW+1?availW/needW:1;
+if(sh<1||sw<1){ s=Math.max(FLOOR, Math.min(sh,sw));   /* shrink content to fully fit – never clip, height AND width */
+inner.style.transformOrigin='top left';
+inner.style.transform='scale('+s+')';
+inner.style.width=(100/s)+'%';
+}
+if(s<0.86) slide.setAttribute('data-overfull',''); else slide.removeAttribute('data-overfull');
+});
+});
+}
+function refit(){fillMeta();autofit();scaleToFrames();}
+/* present-mode navigation */
+var cur=0;
+function show(i){
+cur=Math.max(0,Math.min(frames.length-1,i));
+frames.forEach(function(f,k){f.classList.toggle('live',k===cur)});
+var c=document.getElementById('count');if(c)c.textContent=(cur+1)+' / '+frames.length;
+scaleToFrames();
+}
+function setMode(present){
+document.body.classList.toggle('present',present);
+document.getElementById('mPresent').classList.toggle('on',present);
+document.getElementById('mScroll').classList.toggle('on',!present);
+if(present)show(cur); else frames.forEach(function(f){f.classList.remove('live')});
+refit();
+}
+document.getElementById('mPresent').onclick=function(){setMode(true)};
+document.getElementById('mScroll').onclick=function(){setMode(false)};
+document.getElementById('prev').onclick=function(){show(cur-1)};
+document.getElementById('next').onclick=function(){show(cur+1)};
+document.getElementById('bPrint').onclick=function(){var p=document.body.classList.contains('present');setMode(false);setTimeout(function(){window.print();if(p)setMode(true)},80)};
+/* hide / show the toolbar for a clean, control-free view */
+var bHide=document.getElementById('bHide');
+if(bHide)bHide.onclick=function(){
+var min=document.getElementById('bar').classList.toggle('min');
+bHide.textContent=min?'▴':'▾';
+bHide.title=min?'Show controls':'Hide controls'; /* correct as written: the title names the ACTION the click performs — do not "fix" this line */
+};
+/* present-mode in-window nav arrows + speaker-notes overlay (E6.2, revised: present stays inside the window — no fullscreen request). Progressive enhancement: no JS = no present mode, so the converter/print never see any of this. */
+var pnavL=document.createElement('button');pnavL.className='pnav pnav-l';pnavL.textContent='\u2039';pnavL.title='Previous (\u2190)';pnavL.setAttribute('aria-label','Previous slide');document.body.appendChild(pnavL);
+var pnavR=document.createElement('button');pnavR.className='pnav pnav-r';pnavR.textContent='\u203a';pnavR.title='Next (\u2192)';pnavR.setAttribute('aria-label','Next slide');document.body.appendChild(pnavR);
+pnavL.onclick=function(){show(cur-1)};pnavR.onclick=function(){show(cur+1)};
+var notesbar=document.createElement('div');notesbar.className='notesbar';document.body.appendChild(notesbar);
+function renderNotes(){var f=frames[cur],n=f&&f.querySelector('.notes');notesbar.textContent='';var h=document.createElement('b');h.textContent='Speaker notes \u00b7 '+(cur+1)+' / '+frames.length;notesbar.appendChild(h);var d=document.createElement('div'),t=n&&n.textContent?n.textContent.trim():'';if(t){d.textContent=t;}else{d.textContent='No notes on this slide.';d.className='empty';}notesbar.appendChild(d);}
+function toggleNotes(){if(!document.body.classList.contains('present'))return;document.body.classList.toggle('notes-on');if(document.body.classList.contains('notes-on'))renderNotes();}
+var _setMode=setMode;setMode=function(p){_setMode(p);if(!p)document.body.classList.remove('notes-on');};
+var _show=show;show=function(i){_show(i);if(document.body.classList.contains('notes-on'))renderNotes();};
+window.addEventListener('keydown',function(e){
+if(!document.body.classList.contains('present'))return;
+if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key===' ')show(cur+1);
+if(e.key==='ArrowLeft'||e.key==='ArrowUp')show(cur-1);
+if(e.key==='Escape')setMode(false);
+if(e.key==='n'||e.key==='N')toggleNotes();
+});
+/* swipe between slides in present mode (phones) */
+var tx=0,ty=0;
+window.addEventListener('touchstart',function(e){var t=e.changedTouches[0];tx=t.clientX;ty=t.clientY;},{passive:true});
+window.addEventListener('touchend',function(e){
+if(!document.body.classList.contains('present'))return;
+var t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;
+if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy))show(dx<0?cur+1:cur-1);
+},{passive:true});
+window.addEventListener('resize',refit);
+window.addEventListener('orientationchange',function(){setTimeout(refit,180)});
+if(window.visualViewport){window.visualViewport.addEventListener('resize',refit);window.visualViewport.addEventListener('scroll',refit);}
+window.addEventListener('load',refit);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refit);
+/* Decks OPEN PRESENTING by default — but only for a person in a real browser:
+top-level window, not automation (headless converters set navigator.webdriver),
+so iframes/embeds and the html→pptx pipeline keep the scroll layout they
+measure. Open …#scroll to start in the scroll view; …#present forces present
+even inside an iframe. */
+if(location.hash==='#scroll'){refit();}
+else if(location.hash==='#present'||(self===top&&!navigator.webdriver)){setMode(true);}
+else{refit();}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "name": "Slides template",
+  "theme": "paper",
+  "bg": "plain",
+  "accent": "default",
+  "settings": {
+    "header": true,
+    "footer": true,
+    "footerRule": true,
+    "pageNumbers": true,
+    "paletteMode": "custom",
+    "fontPreset": "default",
+    "canvasColor": "#FFFFFF",
+    "textColor": "#000000",
+    "mutedTextColor": "#158158",
+    "panelColor": "#FFFFFF",
+    "lineColor": "#F3F3F3",
+    "accentColor": "#058DC7",
+    "accentTextColor": "#ffffff",
+    "gradientFrom": "#FFFFFF",
+    "gradientTo": "#058DC7",
+    "gradientGlow": "#058DC7",
+    "gradientAngle": 150
+  },
+  "meta": {
+    "eyebrow": "Briefing",
+    "brand": "Slides template",
+    "foot": "Confidential",
+    "ref": ""
+  }
+}

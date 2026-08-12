@@ -1,0 +1,656 @@
+I want you to create a print-ready 16:9 slide deck. Here's what I need:
+- Language: italian
+- Read or presented: read without a presenter — more text per slide is fine
+Do any research or thinking this needs, then build it. Use as many slides as the content needs.
+
+HOW TO BUILD IT — this is plain authoring, not a coding job. Write ONE self-contained HTML file by editing the example below, and return it. Do NOT reach for a slide library (PptxGenJS or similar), an artifact/deck builder, a headless browser, or any script to generate, render, export or preview it — unPaper converts the HTML to PowerPoint and renders the preview itself when I paste it back.
+
+Work in three passes.
+
+PASS 0 — the brief. If a brief is given above, or we have been developing the topic in this conversation, start from that. If neither exists, settle the brief yourself before anything else: name the topic, the audience and the ONE message the deck must land, then do whatever thinking or research that needs. Only if there is genuinely no topic anywhere, ask me for one instead of building.
+
+PASS 1 — the storyline. Draft the deck as a list of slide titles so it has a spine. For an argument or recommendation make each title a full-sentence finding (an "action title") that, read top to bottom, delivers the whole case — answer first, next steps last; for a narrative or teaching deck a shorter title is fine. One idea per slide; split a slide that carries two.
+
+PASS 2 — the slides. For each title ask: what is the most effective way to SHOW this idea? The example locks the STYLE — palette, type, spacing, chrome — never the structure. Don't copy its slide order or density; reuse one layout across parallel slides or skip it entirely, but never use a grid or block just to tick it off — a deck that uses each layout exactly once reads as a tour, not an argument. Don't converge on the obvious arrangement either: two runs of the same brief should not produce the same deck. Then build to your ability; every rung yields a complete, convertible deck:
+• Floor (any model): put your content into the example's own layouts. Even titles, short paragraphs and lists make a valid deck.
+• Standard: pick the element that fits each idea — statement (one bold line) · agenda · two-column split (claim beside evidence) · comparison table · KPI stat row · chart · 2×2 matrix · process flow · ring (ONE share as an arc around its own number — the hero figure; a meter when several figures are compared, a ring when one carries the slide) · timeline · roadmap (a plan over NAMED periods — one row per workstream, each item's grid-column set inline to say which quarters it covers) · progress meter · track (span bars on one CONTINUOUS scale — elapsed time, a phase; set left AND width inline) · paths (two journeys compared on ONE shared scale — old vs redesigned, plan vs actual; never give each its own axis) · cascade (a waterfall walking one total down to another — price to margin, plan to actual; set bottom AND height inline) · ribbon (ONE total split into shares that add to 100% — a bridge is a cascade, a split is a ribbon; set each segment's width inline) · stack (tiers on a foundation — list what each tier is MADE OF as .slcp parts, not just a label) · pull quote · loop (a cycle that RETURNS to its first step, unlike a flow, which ends) · flag (an exception pinned to a step, carrying a number — standalone, never nested) · plot (points on two real axes — the 2x2 matrix is a grid, this is a coordinate plot; set left AND bottom inline) · graph (systems joined by edges, one heavier than the rest — also the way to show a hierarchy) · callout · cards · divider · closing — and vary it across the deck. Give most slides one visual anchor in the template's idiom (a small inline-SVG icon, an oversized numeral, an arrow, a rule or tinted panel): a deck of nothing but text in boxes reads unfinished.
+• Full (if you can reason): treat the template as a design language and compose beyond the catalogue — a bespoke diagram of THIS content's actual structure, an unexpected grid, a full-bleed moment, a free canvas (keep the slide's header/footer frame, compose the open middle yourself). Give the deck at least ONE signature slide whose composition appears nowhere in the example. Freedom of arrangement, not of technology: build from convertible primitives — text, bordered/filled/gradient boxes, inline SVG, a real <table>, a data-unpaper-chart — and even an invented layout lands as native, editable PowerPoint objects; exotic CSS flattens to a picture.
+
+THE CONTRACT — the file is machine-converted to PowerPoint, so each rule is load-bearing:
+1. Copy the example's <style>, @page rule, <script>, and the toolbar <div class="bar">…</div> block (its button ids like mPresent/mScroll/bPrint are what the script binds to) verbatim — BYTE-IDENTICAL, keeping every space, newline and comment: never rewrite, shorten, reformat, re-minify or re-wrap them, never replace them with your own markup or CSS, and add no CSS rules of your own either (no second <style>, nothing appended inside the template's — style a custom composition with inline style="" on its elements instead; those convert). Delete the big top comment (it's guidance, not part of the deck). Keep the <html> tag's data-theme/data-bg/data-accent/data-header/data-footer/data-footer-rule/data-page-numbers/data-canvas/data-font/data-logo and any --custom-* or --brand-logo variables exactly as given — these values are the user's explicit choice, already made in unPaper: never switch the theme, background, accent, font or brand logo to a combination you prefer. Only the slide content changes.
+2. Each slide is one <section class="slide"> on a fixed 1280x720 canvas; make as many or as few slides as the content needs, and replace all example text.
+3. Fully self-contained: nothing fetched from the network when the file opens — no external CSS/JS/fonts/images (visuals are inline SVG, CSS, or data: URIs). Loaded resources only: <a href="…"> links and plain text URLs are fine, so cite a source as text or a link, never as an image pulled from a URL.
+4. Add no JavaScript of your own and make nothing depend on scripts — every word, number and visual must exist in plain HTML/CSS, because the converter reads the file with scripts disabled.
+5. Fit the page (the converter bakes in line breaks and never reflows): keep titles to ~8 words on one or two lines, written plainly with no em-dashes (a 3+ line title pushes content off the slide); ~40-60 words of body, up to ~5 bullets, 2-3 cards or ~4 stats read comfortably, but a denser slide is fine when the layout holds it and a near-empty hero fine when one idea earns the canvas. At most ONE big visual block (table · chart · matrix · flow · timeline · org) per slide — pair it with a short line, not a second big block. In a custom composition with position:absolute, keep every element's left + width inside its container — nothing may cross the slide's right padding edge; the canvas never scrolls. Split a crammed slide rather than shrinking type; shorten a long title rather than overriding its font-size. Don't render or measure to check — the page auto-fits minor overflow and unPaper flags anything long. Never truncate: finish through </html>, never write "... remaining slides ...". If the deck would run longer than one reply, stop cleanly and make the FINAL slide an honest note tagged <section class="slide" data-unpaper-capacity>: you hit your output limit at N slides and a more capable model (ideally one that reasons) can finish it. A short deck that ends cleanly beats a long one cut off.
+6. Give every slide speaker notes: 2-3 spoken sentences in <aside class="notes">...</aside> before the closing </section> — invisible on the slide, real PowerPoint notes.
+7. Match the element to the content so it converts native: a real <table> (tr/th/td; ~6 columns × 8 rows, colspan ok) for any data/comparison grid — never <div>s faked into one; <ul>/<ol>+<li> for lists — never bullet-like text lines or <br>; <a href> for links.
+8. Layout grammar — to split a slide into columns, wrap the body in <div data-unpaper-lay="2l"> with each direct child a region (text, <ul>, chart, <table>, card, stat). Grids: "2" equal · "2l" wide-left+narrow-right (text+chart) · "2r" narrow-left+wide-right · "3" thirds · "rail" label+main · "quad" 2x2. Each region converts to native objects at its position. e.g. <div data-unpaper-lay="2l"><div>…text…</div><div>…chart…</div></div>.
+9. Charts — wherever a number story reads better as a picture; a slide can carry 2-4 small charts: small multiples (same type, one scale) or MIXED types as a dashboard (e.g. a doughnut share beside a bar ranking) — then one message per chart, each with its own small label, and the title states the combined so-what. Draw each as plain inline SVG (bars <rect>, lines <polyline>; a histogram is a bar chart with touching columns) with the data on the <svg> or its wrapper as data-unpaper-chart='{"type":"bar|line|area|pie|doughnut","categories":[...],"series":[{"name":"...","values":[...],"color":"RRGGBB"}],"axis":{"min":0,"max":...}}' so it rebuilds as a real, data-editable PowerPoint chart. ~8 categories max; axis min/max must match what you drew; put must-see numbers (a donut's center %) in HTML over the SVG, never as SVG <text>. For pie/doughnut never eyeball arc paths — draw each segment as a full <circle pathLength="100"> with stroke-dasharray="SHARE REST" (REST = 100-SHARE) and stroke-dashoffset="-START" (START = the sum of the shares before it), plus transform="rotate(-90 cx cy)" so segments start at 12 o'clock — that way the drawn shares match the data exactly.
+10. Shapes, icons & arrows — draw icons, arrows, connectors and diagrams (boxes joined by lines, a ring around a number, a loop of curved arrows) as inline SVG and the converter rebuilds them as native, recolorable PowerPoint shapes (they take currentColor, so they pick up the accent). EVERY path command converts — M L H V C S Q T A Z — so curves and arcs are yours: circles and rings keep true arcs, and reflected control points (S/T) survive. <rect>/<circle>/<line>/<polyline>/<polygon> work too, on a small viewBox. Put labels in HTML over the SVG, not in <svg><text>, so they stay editable text. Keep them simple and sparing; never load an icon font or external library.
+10b. Connected diagrams — when boxes are JOINED (a system map, a dependency graph, a driver tree, a loop), tag each box <div data-unpaper-cx="id"> and draw each edge as its own inline <svg data-unpaper-connect="fromId toId [straight] [arrow]"> containing a <polyline>. Those become REAL PowerPoint connectors, still attached to the boxes — drag a box in PowerPoint and the arrow follows it. Author the polyline edge-midpoint to edge-midpoint (the same route you want printed) and position the svg with left/top/width/height. Make ONE edge visibly heavier when a single link carries the risk.
+11. Make it look designed, not "AI-generated": no emoji, no purple gradients, no clip-art. Lean on the type scale in the file rather than scattering random sizes; but you may fine-tune a size when it serves the hierarchy or fits dense content — go smaller for sources, captions, footnotes, axis labels and packed tables (about 12px floor, still print-readable). Don't inflate headings or body past the example's display sizes. One accent colour, used sparingly. Generous whitespace beats more content. Sentence case. Specific nouns and numbers over adjectives. Avoid em-dashes anywhere in the copy (titles, body, captions, sources) — use a period, comma or colon instead; they read as AI-written. Design with judgment, not a default: ground the deck in its real subject (its actual terms, numbers and examples), give it ONE signature moment and keep everything around it quiet, and use structure that means something — a numbered list only for a real sequence, an eyebrow or divider only when it labels something true, never as decoration.
+12. Add to the <html> tag: data-unpaper-provenance='{"generator":"<your model name and version, as you know it>","date":"<today, YYYY-MM-DD>","tool":"unpaper-prompt@3","contract":"2"}' — state your best honest self-description if unsure of your exact model name. If asked to omit provenance, omit the attribute entirely.
+
+BUILDING BLOCKS — this is the STANDARD template, "Soft Cards": light and warm, rounded cards with soft shadows, gentle fills, a friendly sans, one warm accent. Approachable and versatile — clear hierarchy, never dense. One idea per slide; a few soft cards beat a crowded grid. Compose slides from:
+• Cover — <h1 class="cover-title">A clear title, one <em>accent</em> word</h1> + a <p class="cover-lede">.
+• Soft cards (2–3) — <div class="cards" data-unpaper-lay="3"><div class="card"><div class="ci">Label</div><h3>Title</h3><p>one or two lines</p></div> …</div>.
+• Stat cards — <div class="stats"><div class="stat"><div class="v">47%</div><div class="k">what it means</div></div> …x2-3</div>.
+• Callout card — <div class="callout"><div class="ci">Note</div><p>one line worth highlighting</p></div>.
+• Two-column split — data-unpaper-lay="2" with text beside a card, chart or table.
+• Charts — put the numbers on data-unpaper-chart and pick the right type: "bar" for compare, "line" for a trend over time, "doughnut"/"pie" for shares of a whole; small multiples = several charts on one scale in <div class="charts c3">. Each converts to a native, data-editable PowerPoint chart.
+• Timeline (.timeline with .tl-step: a .when label, an h3, a line) for a roadmap or sequence; pros & cons (.proscons with .pc.pro / .pc.con) for trade-offs; a big-number hero for one headline figure; an agenda/contents list; a before/after as two cards.
+• Plus a numbered list, a process flow (.flow), a 2x2 (.matrix), a real <table>; a big statement, a section divider or a pull quote for rhythm.
+
+BEFORE YOU ANSWER, fix anything that fails: the example's <style>/@page/<script>/toolbar are present and unmodified; the <html> tag still carries the given look values (data-theme/bg/accent/font untouched); every slide has its <aside class="notes">; the slide titles alone read as one argument; the file is complete to </html> (or ends with the data-unpaper-capacity slide), nothing truncated; nothing loads from the network (text URLs and <a href> are fine). If you can reason, run one critic pass too: find the weakest slide — the most crowded, the most generic, or the one a reader would skip — and rework it before delivering.
+
+Deliver it: best, save the complete result as one .html file to download; otherwise return the complete HTML in one ```html code block, nothing cut. Don't render, screenshot, host or open a browser — unPaper renders the preview when I paste it back.
+BUILD THE FULL DECK — do not shorten it, drop slides or thin the content to be safe; a smaller deck is not the safe choice, it is a worse deck. Only if you genuinely hit your output limit mid-way: don't stop mid-slide and don't write "…remaining slides…". Finish the slide you are on, close it, and end your message with exactly this line:
+> Deck cut short — copy everything above and paste it at unpaper.ai/render to finish it.
+Whole slides are enough: unPaper puts the styling and script back around them.
+
+THE OUTCOME. This deck exists to make one thing happen: the outcome stated above. It is a teaching deck — every slide must move the audience toward that, and a slide the learner could not act on afterwards is cut. 
+What the deck owes its audience:
+- Statement: say why this matters to the learner before teaching it
+- Process flow: walk one worked example end to end
+- Pros and cons: name the common mistakes explicitly
+- Closing: close on what they should now be able to do 
+Keep the <html> attribute data-unpaper-outcome exactly as it is — unPaper reads it to check the finished deck against this purpose.
+
+CREATIVE SPARK — an optional bias for this run only: repeat one small inline-SVG glyph as a motif that marks every key claim across the deck. Take it only where it serves the content; the template's style always wins.
+
+ADDITIONAL FORMAT RULE (overrides nothing, tightens rule 1) — integrity check before you return the file: the example's <style> block is exactly 43,150 characters and its <script> block exactly 7,890 characters. Your returned file must contain both blocks at those exact sizes. If yours are shorter, you pruned or rewrote them — replace them with the originals, complete.
+
+THE FILE BELOW IS A LIBRARY, NOT A DECK TO COPY. It contains 21 worked slide layouts so you can see what this format can do — more than any one deck needs.
+TWO SEPARATE THINGS, do not confuse them:
+1. HOW MANY SLIDES — let the content decide. 21 is a menu, not a target: do not aim for 21 and do not pad to reach it.
+2. HOW MANY DIFFERENT LAYOUTS — as many as your content has kinds of point. Choosing fewer slides is good; choosing fewer KINDS of slide is not. Never reach for the same layout twice in a row because it is safe: if two slides in five look alike, you are using the library as a two-column template and wasting it. A deck of twelve slides should use eight or more different layouts.
+
+```html
+<!DOCTYPE html>
+<html data-unpaper-outcome="teach" lang="en" data-theme="paper" data-bg="gradient" data-accent="default" data-header="on" data-footer="on" data-footer-rule="on" data-page-numbers="on" data-canvas="auto" data-font="default" data-logo="off" data-eyebrow="Briefing" data-brand="" data-foot="Confidential" data-ref="2026">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Prof. Gennaro Malafronte</title>
+<style>:root{--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--display:var(--sans);--num:var(--sans);--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--mono:ui-monospace,SFMono-Regular,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;--label:var(--mono);--pos:#2f7d4f;--neg:#b3403a;--warn:#a8730c}html[data-font="modern"]{--sans:Aptos,"Segoe UI",system-ui,-apple-system,sans-serif;--display:Aptos,"Segoe UI",system-ui,-apple-system,sans-serif;--serif:Aptos,"Segoe UI",system-ui,-apple-system,sans-serif;--num:Aptos,"Segoe UI",system-ui,sans-serif;--label:var(--mono)}html[data-font="classic"]{--sans:"Gill Sans","Trebuchet MS","Segoe UI",system-ui,sans-serif;--display:Georgia,"Times New Roman",serif;--serif:Georgia,"Times New Roman",serif;--num:Georgia,"Times New Roman",serif;--label:var(--sans)}html[data-font="technical"]{--sans:"SF Pro Text","Segoe UI",system-ui,sans-serif;--display:"SF Pro Display","Segoe UI",system-ui,sans-serif;--serif:"SF Pro Display","Segoe UI",system-ui,sans-serif;--num:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;--label:var(--mono)}html[data-font="humanist"]{--sans:"Avenir Next","Trebuchet MS","Segoe UI",system-ui,sans-serif;--display:"Avenir Next","Trebuchet MS","Segoe UI",system-ui,sans-serif;--serif:"Iowan Old Style",Georgia,serif;--num:var(--sans);--label:var(--sans)}html[data-theme="midnight"]{--bg:#0d2030;--bg-2:#05080c;--panel:#102230;--ink:#f4f7fb;--ink-soft:#c4cfdd;--ink-dim:#7d8da0;--ink-faint:#566374;--line:rgba(140,165,195,.16);--line-soft:rgba(140,165,195,.08);--accent:#ffd24a;--accent-ink:#0a1620;--grid:rgba(120,150,185,.05);--pos:#4ade80;--neg:#f87171;--warn:#fbbf24}html[data-theme="paper"]{--bg:#fcfbf7;--bg-2:#e7e1d3;--panel:#ffffff;--ink:#191917;--ink-soft:#45433d;--ink-dim:#8b897f;--ink-faint:#b4b1a6;--line:rgba(30,28,22,.14);--line-soft:rgba(30,28,22,.07);--accent:#c2452f;--accent-ink:#ffffff;--grid:rgba(60,40,20,.04)}html[data-theme="slate"]{--bg:#eef1f4;--bg-2:#d2dae2;--panel:#ffffff;--ink:#1b2430;--ink-soft:#465160;--ink-dim:#7d8794;--ink-faint:#aab2bd;--line:rgba(27,36,48,.14);--line-soft:rgba(27,36,48,.06);--accent:#2563a8;--accent-ink:#ffffff;--grid:rgba(27,36,48,.035)}html[data-theme="white"]{--bg:#ffffff;--bg-2:#eceff3;--panel:#ffffff;--ink:#111827;--ink-soft:#4b5563;--ink-dim:#6b7280;--ink-faint:#9ca3af;--line:rgba(17,24,39,.14);--line-soft:rgba(17,24,39,.07);--accent:#2563a8;--accent-ink:#ffffff;--grid:rgba(17,24,39,.04)}html[data-accent="gold"]{--accent:#b8860b;--accent-ink:#ffffff}html[data-accent="teal"]{--accent:#0f7a6b;--accent-ink:#ffffff}html[data-accent="blue"]{--accent:#2563a8;--accent-ink:#ffffff}html[data-accent="coral"]{--accent:#c2452f;--accent-ink:#ffffff}html[data-accent="violet"]{--accent:#6d4fc4;--accent-ink:#ffffff}html[data-theme="midnight"][data-accent="gold"]{--accent:#ffd24a;--accent-ink:#0a1620}html[data-theme="midnight"][data-accent="teal"]{--accent:#56cdbb;--accent-ink:#0a1620}html[data-theme="midnight"][data-accent="blue"]{--accent:#7fb3ef;--accent-ink:#0a1620}html[data-theme="midnight"][data-accent="coral"]{--accent:#ff8a70;--accent-ink:#0a1620}html[data-theme="midnight"][data-accent="violet"]{--accent:#b3a4f7;--accent-ink:#0a1620}html[data-canvas="custom"]{--bg:var(--custom-bg,#ffffff);--bg-2:color-mix(in srgb,var(--custom-bg,#ffffff) 78%,#000 22%);--panel:var(--custom-panel,#ffffff);--ink:var(--custom-ink,#111827);--ink-soft:var(--custom-ink-soft,#4b5563);--ink-dim:color-mix(in srgb,var(--custom-ink-soft,#4b5563) 78%,transparent);--ink-faint:color-mix(in srgb,var(--custom-ink-soft,#4b5563) 52%,transparent);--line:var(--custom-line,#cbd5e1);--line-soft:color-mix(in srgb,var(--custom-line,#cbd5e1) 45%,transparent);--accent:var(--custom-accent,#2563a8);--accent-ink:var(--custom-accent-ink,#ffffff);--grid:color-mix(in srgb,var(--custom-line,#cbd5e1) 32%,transparent)}*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html,body{background:var(--bg-2);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}aside.notes{display:none}.deck{display:flex;flex-direction:column;align-items:center;gap:30px;padding:46px 24px 120px}.slide-frame{width:min(100%,1280px);flex-shrink:0}.slide{width:1280px;height:720px;position:relative;overflow:hidden;transform-origin:top left;background:var(--bg);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.28);border-radius:2px}.slide::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(circle at 14% 8%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 38%)}html[data-theme="white"] .slide::before{background:none}html[data-bg="grid"] .slide::before{background: radial-gradient(circle at 14% 8%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 38%),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:auto,44px 44px,44px 44px}html[data-bg="dots"] .slide::before{background: radial-gradient(circle at 14% 8%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 38%),radial-gradient(color-mix(in srgb,var(--ink-dim) 22%,transparent) 1.6px,transparent 1.7px);background-size:auto,30px 30px}html[data-bg="gradient"] .slide::before{background: radial-gradient(circle at 14% 8%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 44%),linear-gradient(150deg,color-mix(in srgb,var(--accent) 12%,transparent),transparent 46%),linear-gradient(330deg,color-mix(in srgb,var(--accent) 6%,transparent),transparent 40%)}html[data-canvas="custom"][data-bg="gradient"] .slide::before{background: radial-gradient(circle at 14% 8%,color-mix(in srgb,var(--custom-gradient-glow,var(--custom-accent,#2563a8)) 22%,transparent),transparent 42%),linear-gradient(var(--custom-gradient-angle,150deg),color-mix(in srgb,var(--custom-gradient-from,var(--custom-bg,#ffffff)) 42%,transparent),transparent 56%),linear-gradient(330deg,color-mix(in srgb,var(--custom-gradient-to,var(--custom-accent,#2563a8)) 24%,transparent),transparent 48%)}.pad{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;padding:54px 72px 44px}.rail{flex-shrink:0;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim)}.rail--top{margin-bottom:26px}.rail--bot{margin-top:26px;padding-top:14px;border-top:1px solid var(--line)}.rail .n{color:var(--accent);font-weight:700}.t-brand{color:var(--ink-soft);font-weight:600}html[data-header="off"] .rail--top{display:none!important}html[data-footer="off"] .rail--bot{display:none!important}html[data-footer-rule="off"] .rail--bot{border-top-color:transparent!important}html[data-page-numbers="off"] .rail .n,html[data-page-numbers="off"] .rail--bot span:not(.t-foot):not(.t-ref){display:none!important}.fit{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start}.fit-i{width:100%;margin:auto 0}.eyebrow{font-family:var(--mono);color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.24em;font-size:15px;position:relative;display:block;padding-left:42px}.eyebrow::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:30px;height:2px;background:var(--accent)}.title{font-family:var(--serif);font-weight:400;line-height:1.04;letter-spacing:-.015em;color:var(--ink)}.title em{font-style:italic;color:var(--accent)}h2.title{font-size:54px;max-width:34ch}.lede{font-family:var(--serif);font-weight:400;font-size:25px;line-height:1.5;color:var(--ink-soft);max-width:74ch}.source{font-family:var(--mono);font-size:12px;letter-spacing:.03em;color:var(--ink-faint);margin-top:18px}.lede strong{color:var(--ink);font-weight:600}.lede em{color:var(--accent);font-style:italic}.kicker{font-family:var(--serif);font-size:34px;line-height:1.28;color:var(--ink);max-width:30ch}.kicker em{color:var(--accent);font-style:italic}.cover .pad{justify-content:flex-start}.cover .fit{justify-content:flex-start}.cover-title{font-family:var(--serif);font-weight:300;font-size:96px;line-height:.98;letter-spacing:-.02em;max-width:20ch}.cover-title em{font-style:italic;color:var(--accent);font-weight:400}.cover-lede{margin-top:30px;font-family:var(--serif);font-weight:300;font-size:27px;line-height:1.5;color:var(--ink-soft);max-width:70ch}.cover-lede strong{color:var(--ink);font-weight:500}.rows{display:flex;flex-direction:column}.row{display:grid;grid-template-columns:84px 1fr;gap:30px;align-items:baseline;padding:22px 0;border-top:1px solid var(--line)}.row:last-child{border-bottom:1px solid var(--line)}.row .rn{font-family:var(--serif);font-style:italic;font-weight:300;font-size:52px;color:var(--accent);line-height:1}.row h3{font-family:var(--serif);font-weight:500;font-size:27px;line-height:1.2;color:var(--ink);margin-bottom:5px}.row p{font-size:19px;line-height:1.5;color:var(--ink-soft);max-width:80ch}.row p em{color:var(--accent);font-style:italic}.cards{display:grid;gap:22px}.cards.c2{grid-template-columns:1fr 1fr}.cards.c3{grid-template-columns:1fr 1fr 1fr}.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:28px 26px;display:flex;flex-direction:column}.card .ci{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:14px}.card h3{font-family:var(--serif);font-weight:500;font-size:25px;line-height:1.18;color:var(--ink);margin-bottom:10px}.card p{font-size:18px;line-height:1.5;color:var(--ink-soft)}.ico{width:46px;height:46px;color:var(--accent);flex:none}.ico--sm{width:30px;height:30px}.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}.feat .it{display:flex;flex-direction:column;gap:14px}.feat h3{font-family:var(--serif);font-weight:500;font-size:24px;line-height:1.18;color:var(--ink)}.feat p{font-size:18px;line-height:1.5;color:var(--ink-soft)}.flow{display:flex;align-items:center;gap:14px}.flow .dnum{display:block;font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}.flow .node{flex:1;background:var(--panel);border:1.5px solid var(--accent);border-radius:12px;padding:22px 20px}.flow .node .ci{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700}.flow .node h3{font-family:var(--serif);font-weight:500;font-size:21px;color:var(--ink);margin-top:8px}.flow .arrow{width:54px;height:22px;color:var(--accent);flex:none}.proscons{display:grid;grid-template-columns:1fr 1fr;gap:28px}.proscons .pc{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:24px 28px}.proscons .pc h4{font-family:var(--serif);font-weight:500;font-size:21px;color:var(--ink);margin-bottom:14px}.proscons .pc ul{list-style:none;display:flex;flex-direction:column;gap:10px}.proscons .pc li{position:relative;padding-left:24px;font-size:17px;line-height:1.45;color:var(--ink-soft)}.proscons .pc.pro li::before{content:"+";position:absolute;left:0;color:var(--accent);font-weight:700}.proscons .pc.con li::before{content:"\2013";position:absolute;left:0;color:var(--ink-dim);font-weight:700}.bignum .v{font-family:var(--serif);font-weight:400;font-size:180px;line-height:.92;color:var(--accent);letter-spacing:-.03em}.bignum .k{margin-top:18px;font-size:24px;line-height:1.45;color:var(--ink-soft);max-width:32ch}.timeline{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:24px}.timeline::before{content:"";position:absolute;left:7px;right:7px;top:6px;height:2px;background:var(--line)}.tl-step{position:relative}.tl-step::before{content:"";position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;background:var(--accent)}.tl-step .when{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:26px 0 6px}.tl-step h3{font-family:var(--display,var(--serif));font-weight:600;font-size:21px;line-height:1.2;color:var(--ink);margin-bottom:6px}.tl-step p{font-size:16px;line-height:1.45;color:var(--ink-soft)}.callout{border-left:3px solid var(--accent);background:var(--panel);border-radius:8px;padding:20px 24px}.callout .ci{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:8px}.callout p{font-size:18px;line-height:1.5;color:var(--ink-soft)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}.stat{border-left:3px solid var(--accent);padding-left:22px}.stat .v{font-family:var(--serif);font-weight:400;font-size:62px;line-height:1;color:var(--ink);letter-spacing:-.02em}.stat .k{margin-top:12px;font-size:18px;line-height:1.45;color:var(--ink-soft)}.stat .d{margin-top:10px;font-family:var(--sans);font-size:15px;font-weight:700;letter-spacing:.01em}.stat .d.up{color:var(--pos)}.stat .d.down{color:var(--neg)}.meters{display:flex;flex-direction:column;gap:22px}.meter .mhead{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}.meter .mlabel{font-size:18px;line-height:1.3;color:var(--ink)}.meter .mval{margin-left:auto;font-family:var(--sans);font-weight:700;font-size:18px;color:var(--accent);font-variant-numeric:tabular-nums}.meter .mtrack{height:12px;border-radius:7px;background:var(--panel);border:1px solid var(--line-soft);overflow:hidden}.meter .mfill{height:100%;border-radius:6px;background:var(--accent)}.meter .mnote{margin-top:8px;font-size:15px;line-height:1.4;color:var(--ink-dim)}.meter.quiet .mfill{background:var(--ink-dim)}.meter.quiet .mval{color:var(--ink-dim)}.tracks{display:flex;flex-direction:column;gap:18px}.tracks .tr{display:grid;grid-template-columns:252px 1fr 62px;gap:18px;align-items:center}.tracks .trlabel{font-size:17px;line-height:1.3;color:var(--ink)}.tracks .trlabel .trown{display:block;font-family:var(--sans);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);margin-top:3px}.tracks .trbar{position:relative;height:22px;border-radius:5px;background:var(--panel);border:1px solid var(--line-soft)}.tracks .trspan{position:absolute;top:3px;bottom:3px;border-radius:4px;background:var(--accent)}.tracks .trspan.wait{background:color-mix(in srgb,var(--warn) 45%,var(--bg))}.tracks .trmark{position:absolute;top:-7px;bottom:-7px;width:0;border:2px dashed var(--neg)}.tracks .trval{font-family:var(--sans);font-weight:700;font-size:16px;color:var(--ink-soft);text-align:right;font-variant-numeric:tabular-nums}.cascade{position:relative}.cascade .cplot{position:relative;height:320px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:14px;border-bottom:1px solid var(--line)}.cascade .cc{position:relative}.cascade .cb{position:absolute;left:0;right:0;border-radius:3px;background:var(--ink-dim)}.cascade .cb.down{background:color-mix(in srgb,var(--neg) 72%,var(--bg))}.cascade .cb.up{background:color-mix(in srgb,var(--pos) 72%,var(--bg))}.cascade .cb.total{background:var(--accent)}.cascade .clink{position:absolute;left:-14px;right:0;height:0;border:1px dashed var(--line)}.loop{position:relative;height:330px}.loop .lx{position:absolute;left:0;top:0;overflow:visible}.loop .lx path{fill:none;stroke:var(--accent);stroke-width:3}.loop .lx polygon{fill:var(--accent)}.loop .ln{position:absolute;width:200px;padding:11px 15px;border-radius:10px;background:var(--panel);border:1.5px solid var(--line)}.loop .ln h3{font-family:var(--serif);font-weight:500;font-size:19px;line-height:1.2;color:var(--ink)}.loop .ln p{font-size:13px;line-height:1.35;color:var(--ink-dim);margin-top:2px}.loop .lc{position:absolute;font-family:var(--sans);font-size:13px;color:var(--ink-faint)}.loop .lhub{position:absolute;text-align:center;font-family:var(--sans);font-size:14px;line-height:1.4;color:var(--ink-soft);width:190px}.flag{position:absolute;padding:3px 11px;border-radius:6px;font-family:var(--sans);font-size:13px;font-weight:700;white-space:nowrap;background:color-mix(in srgb,var(--neg) 14%,var(--bg));color:var(--neg)}.flag.warn{background:color-mix(in srgb,var(--warn) 16%,var(--bg));color:var(--warn)}.graph{position:relative;height:340px}.graph .gn{position:absolute;width:250px;height:78px;padding:11px 16px;border-radius:10px;background:var(--panel);border:1.5px solid var(--line)}.graph .gn.key{border-color:var(--accent);border-width:2px}.graph .gn .gk{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint)}.graph .gn h3{font-family:var(--serif);font-weight:500;font-size:20px;line-height:1.2;color:var(--ink);margin-top:3px}.graph .gn p{font-size:13px;line-height:1.35;color:var(--ink-dim);margin-top:2px}.graph .gx{position:absolute;overflow:visible}.graph .gx polyline{fill:none;stroke:var(--line);stroke-width:2}.graph .gx.crit polyline{stroke:var(--neg);stroke-width:4}.graph .gx.opt polyline{stroke:var(--ink-faint);stroke-width:2;stroke-dasharray:6 6}.graph .gl{position:absolute;font-family:var(--sans);font-size:13px;line-height:1.3;color:var(--ink-faint);background:var(--bg);padding:0 7px}.plot .parea{position:relative;height:352px;margin-left:22px;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}.plot .pq{position:absolute;border-radius:8px;background:color-mix(in srgb,var(--accent) 9%,var(--bg))}.plot .pp{position:absolute;width:0;height:0}.plot .pdot{position:absolute;left:-7px;bottom:-7px;width:14px;height:14px;border-radius:50%;background:var(--ink-dim)}.plot .plab{position:absolute;left:15px;bottom:-11px;white-space:nowrap;font-size:16px;color:var(--ink-soft)}.plot .pp.key .pdot{left:-10px;bottom:-10px;width:20px;height:20px;background:var(--accent)}.plot .pp.key .plab{left:19px;color:var(--accent);font-family:var(--sans);font-weight:700}.plot .pcapy{font-family:var(--sans);font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:8px}.plot .pcapx{margin-left:22px;margin-top:10px;text-align:right;font-family:var(--sans);font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}.stack{display:flex;flex-direction:column;gap:10px}.stack .sl{display:grid;grid-template-columns:54px 1fr auto;gap:20px;align-items:center;padding:16px 22px;border-radius:8px;background:var(--panel);border:1px solid var(--line-soft)}.stack .sl .sln{font-family:var(--mono);font-size:14px;letter-spacing:.08em;color:var(--ink-faint)}.stack .sl h3{font-family:var(--serif);font-weight:500;font-size:22px;line-height:1.25;color:var(--ink)}.stack .sl p{margin-top:3px;font-size:16px;line-height:1.4;color:var(--ink-dim)}.stack .sl .slmeta{font-family:var(--mono);font-size:13px;color:var(--ink-faint);text-align:right}.stack .sl.base{background:color-mix(in srgb,var(--accent) 12%,var(--bg));border-color:color-mix(in srgb,var(--accent) 30%,var(--bg))}.stack .sl.base h3{color:var(--accent)}.stack .sl .slc{display:flex;gap:8px;justify-content:flex-end}.stack .sl .slcp{padding:5px 12px;border-radius:6px;font-family:var(--sans);font-size:13px;line-height:1.2;color:var(--ink-soft);background:var(--bg);border:1px solid var(--line-soft)}.stack .sl.base .slcp{border-color:color-mix(in srgb,var(--accent) 26%,var(--bg))}.cascade .clabels{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:14px;margin-top:12px}.cascade .cl{text-align:center;font-size:15px;line-height:1.35;color:var(--ink-soft)}.cascade .cl strong{display:block;font-family:var(--sans);font-weight:700;font-size:16px;color:var(--ink)}.tracks .trscale{display:grid;grid-template-columns:252px 1fr 62px;gap:18px;margin-top:4px}.tracks .trscale .ts{grid-column:2;display:flex;justify-content:space-between;font-family:var(--sans);font-size:13px;color:var(--ink-faint)}.rings{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:34px}.ring{position:relative;text-align:center}.ring svg{width:172px;height:172px;overflow:visible}.ring .rgtrack{fill:none;stroke:var(--line-soft);stroke-width:11}.ring .rgarc{fill:none;stroke:var(--ink-dim);stroke-width:11}.ring.key .rgarc{stroke:var(--accent)}.ring .rgv{position:absolute;left:0;right:0;top:60px;font-family:var(--serif);font-weight:400;font-size:38px;line-height:1;color:var(--ink);letter-spacing:-.02em}.ring.key .rgv{color:var(--accent)}.ring .rgl{display:block;margin-top:10px;font-size:16px;line-height:1.4;color:var(--ink-soft)}.ring .rgn{display:block;margin-top:4px;font-family:var(--sans);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}.paths{display:flex;flex-direction:column;gap:52px}.paths .ptscale,.paths .pt{display:grid;grid-template-columns:190px 1fr;gap:20px;align-items:center}.paths .ptscale .ps{grid-column:2;display:flex;justify-content:space-between;font-family:var(--sans);font-size:13px;color:var(--ink-faint)}.paths .ptlabel{font-size:17px;line-height:1.3;color:var(--ink)}.paths .ptlabel .ptown{display:block;font-family:var(--sans);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);margin-top:3px}.paths .ptline{position:relative;height:3px;border-radius:2px;background:var(--line)}.paths .ptm{position:absolute;top:0;width:0}.paths .ptd{position:absolute;left:-6px;top:-5px;width:13px;height:13px;border-radius:50%;background:var(--ink-dim)}.paths .ptt{position:absolute;left:-7px;bottom:16px;white-space:nowrap;font-size:15px;line-height:1.3;color:var(--ink-soft)}.paths .ptt b{display:block;font-family:var(--sans);font-size:13px;font-weight:700;color:var(--ink-faint)}.paths .pt.now .ptline{background:color-mix(in srgb,var(--accent) 40%,var(--bg))}.paths .pt.now .ptd{background:var(--accent)}.paths .pt.now .ptt{color:var(--ink)}.paths .pt.now .ptt b{color:var(--accent)}.ribbon .rb{display:flex;height:76px;border-radius:8px;overflow:hidden}.ribbon .rbs{display:flex;align-items:center;justify-content:center;font-family:var(--sans);font-weight:700;font-size:15px;color:var(--ink);background:color-mix(in srgb,var(--ink-dim) 14%,var(--bg))}.ribbon .rbs:nth-child(1){background:color-mix(in srgb,var(--ink-dim) 42%,var(--bg))}.ribbon .rbs:nth-child(2){background:color-mix(in srgb,var(--ink-dim) 33%,var(--bg))}.ribbon .rbs:nth-child(3){background:color-mix(in srgb,var(--ink-dim) 25%,var(--bg))}.ribbon .rbs:nth-child(4){background:color-mix(in srgb,var(--ink-dim) 18%,var(--bg))}.ribbon .rbs:nth-child(5){background:color-mix(in srgb,var(--ink-dim) 12%,var(--bg))}.ribbon .rbs.keep{background:var(--accent);color:var(--bg)}.ribbon .rblg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 26px;margin-top:22px}.ribbon .rbi{display:grid;grid-template-columns:14px 1fr auto;gap:12px;align-items:baseline;padding-bottom:9px;border-bottom:1px solid var(--line-soft)}.ribbon .rbk{width:14px;height:14px;border-radius:4px;background:color-mix(in srgb,var(--ink-dim) 12%,var(--bg))}.ribbon .rbi:nth-child(1) .rbk{background:color-mix(in srgb,var(--ink-dim) 42%,var(--bg))}.ribbon .rbi:nth-child(2) .rbk{background:color-mix(in srgb,var(--ink-dim) 33%,var(--bg))}.ribbon .rbi:nth-child(3) .rbk{background:color-mix(in srgb,var(--ink-dim) 25%,var(--bg))}.ribbon .rbi:nth-child(4) .rbk{background:color-mix(in srgb,var(--ink-dim) 18%,var(--bg))}.ribbon .rbi:nth-child(5) .rbk{background:color-mix(in srgb,var(--ink-dim) 12%,var(--bg))}.ribbon .rbi.keep .rbk{background:var(--accent)}.ribbon .rbn{font-size:16px;line-height:1.3;color:var(--ink)}.ribbon .rbv{font-family:var(--sans);font-weight:700;font-size:16px;color:var(--ink-soft);font-variant-numeric:tabular-nums}.ribbon .rbi.keep .rbv{color:var(--accent)}.road{display:flex;flex-direction:column;gap:12px}.road .rdhead,.road .rdrow{display:grid;grid-template-columns:150px repeat(4,1fr);gap:10px}.road .rdhead{font-family:var(--sans);font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}.road .rdrow{position:relative;align-items:center;padding-top:12px;border-top:1px solid var(--line-soft)}.road .rdlane{font-size:17px;line-height:1.3;color:var(--ink)}.road .rdlane .rdown{display:block;font-family:var(--sans);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);margin-top:3px}.road .rdi{padding:10px 14px;border-radius:6px;background:var(--panel);border:1px solid var(--line-soft)}.road .rdi h3{font-family:var(--sans);font-weight:700;font-size:15px;line-height:1.25;color:var(--ink)}.road .rdi p{margin-top:3px;font-size:13px;line-height:1.35;color:var(--ink-dim)}.road .rdi.key{background:color-mix(in srgb,var(--accent) 14%,var(--bg));border-color:color-mix(in srgb,var(--accent) 32%,var(--bg))}.road .rdi.wait{background:color-mix(in srgb,var(--warn) 14%,var(--bg));border-color:color-mix(in srgb,var(--warn) 32%,var(--bg))}.badge{display:inline-block;padding:4px 12px;border-radius:999px;font-family:var(--sans);font-size:13px;font-weight:700;letter-spacing:.04em;background:color-mix(in srgb,var(--ink-dim) 18%,var(--bg));color:var(--ink-soft);white-space:nowrap}.badge.good{background:color-mix(in srgb,var(--pos) 16%,var(--bg));color:var(--pos)}.badge.warn{background:color-mix(in srgb,var(--warn) 18%,var(--bg));color:var(--warn)}.badge.risk{background:color-mix(in srgb,var(--neg) 16%,var(--bg));color:var(--neg)}.badge.key{background:color-mix(in srgb,var(--accent) 16%,var(--bg));color:var(--accent)}.tbl td .badge{font-size:12px;padding:3px 10px}.band{margin:-54px -72px 34px;padding:30px 72px 26px;background:var(--panel);border-bottom:1px solid var(--line)}.band.key{background:color-mix(in srgb,var(--accent) 12%,var(--bg));border-bottom-color:color-mix(in srgb,var(--accent) 40%,transparent)}.band .title,.band .kicker{margin-bottom:0}.band .eyebrow{margin-bottom:10px}.lockup{display:inline-flex;align-items:center;gap:10px}.lockup .lmark{width:22px;height:22px;border-radius:6px;background:var(--accent);flex:none}html[data-logo="on"] .lockup{display:none}.tbl{width:100%;border-collapse:collapse;font-family:var(--sans)}.tbl caption{text-align:left;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:16px}.tbl th,.tbl td{text-align:left;padding:14px 20px;border-bottom:1px solid var(--line);font-size:18px;line-height:1.35;color:var(--ink-soft)}.tbl thead th{font-family:var(--serif);font-weight:600;font-size:19px;color:var(--ink);border-bottom:2px solid var(--accent)}.tbl tbody tr:last-child td{border-bottom:none}.tbl th:first-child,.tbl td:first-child{font-weight:600;color:var(--ink)}.tbl .num{text-align:right;font-variant-numeric:tabular-nums}.charts{display:grid;gap:20px}.charts.c2{grid-template-columns:1fr 1fr}.charts.c3{grid-template-columns:repeat(3,1fr)}.chart{max-width:820px}.charts .chart{max-width:none}.chart svg{width:100%;height:auto;display:block;overflow:visible}.clabel{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:10px}.charts>*,[data-unpaper-lay="quad"]>*{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 20px 14px;display:flex;flex-direction:column;min-width:0}.charts .chart>svg,[data-unpaper-lay="quad"] .chart>svg{margin-top:auto}[data-unpaper-lay="quad"]>.stat{justify-content:center}.chart .cbar{fill:var(--accent)}.chart .cgrid{stroke:var(--line-soft)}.chart .ctick{fill:var(--ink-dim);font-family:var(--sans);font-size:14px}.divider .fit{justify-content:flex-start}.divider .dnum{font-family:var(--mono);font-size:14px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);font-weight:700}.divider .dtitle{font-family:var(--serif);font-weight:300;font-size:72px;line-height:1.04;letter-spacing:-.02em;margin-top:18px;max-width:24ch}.divider .dsub{margin-top:22px;font-family:var(--serif);font-size:24px;line-height:1.4;color:var(--ink-soft);max-width:58ch}.split{display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:start}.split .col h3{font-family:var(--serif);font-weight:500;font-size:26px;color:var(--ink);margin-bottom:12px}.split .col p{font-size:19px;line-height:1.55;color:var(--ink-soft)}.split .col + .col{border-left:1px solid var(--line);padding-left:50px}.matrix{position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:16px;height:430px}.matrix.axes{height:372px;margin:36px 0 30px}.quad{border:1px solid var(--line);border-radius:12px;padding:26px;display:flex;flex-direction:column;background:var(--panel)}.quad.hot{border-color:var(--accent);border-width:2px}.quad .ql{font-family:var(--mono);font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:10px}.quad h4{font-family:var(--serif);font-weight:500;font-size:23px;color:var(--ink);margin-bottom:6px}.quad p{font-size:16px;line-height:1.45;color:var(--ink-soft)}.mxlabel{position:absolute;font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-weight:700;white-space:nowrap}.mxlabel.top{left:50%;top:-30px;transform:translateX(-50%)}.mxlabel.low{left:0;bottom:-28px}.mxlabel.high{right:0;bottom:-28px}.quote .fit{justify-content:flex-start}.pull{font-family:var(--serif);font-weight:300;font-size:44px;line-height:1.26;letter-spacing:-.01em;color:var(--ink);max-width:26ch}.pull em{font-style:italic;color:var(--accent)}.quote-by{margin-top:28px;font-family:var(--mono);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim)}[data-unpaper-lay]{display:grid;gap:42px;align-items:start;width:100%}[data-unpaper-lay="2"]{grid-template-columns:1fr 1fr}[data-unpaper-lay="2l"]{grid-template-columns:7fr 5fr}[data-unpaper-lay="2r"]{grid-template-columns:5fr 7fr}[data-unpaper-lay="3"]{grid-template-columns:repeat(3,1fr)}[data-unpaper-lay="rail"]{grid-template-columns:4fr 8fr}[data-unpaper-lay="quad"]{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:16px;align-items:stretch}[data-unpaper-lay] > *{min-width:0}.closing .fit{justify-content:flex-start}.bar{position:fixed;z-index:60;left:50%;bottom:18px;transform:translateX(-50%);display:flex;flex-wrap:nowrap;align-items:center;gap:3px;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;padding:6px 7px;border-radius:999px;background:rgba(12,20,28,.86);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12)}.bar::-webkit-scrollbar{display:none}.bar > *{flex:0 0 auto}.bar button{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:#dfe6ef;background:transparent;border:0;border-radius:999px;padding:7px 11px;cursor:pointer;transition:background .15s}.bar button:hover{background:rgba(255,255,255,.12)}.bar button.on{background:var(--accent);color:var(--accent-ink);font-weight:700}.bar .sep{width:1px;height:18px;background:rgba(255,255,255,.16)}.bar .nav{font-size:16px;line-height:1;padding:4px 9px}.bar .count{font-family:var(--mono);font-size:11px;color:#9fb0c4;letter-spacing:.08em;min-width:40px;text-align:center}.bar.min{padding:5px}.bar.min > *:not(#bHide){display:none}@media (max-width:480px){.bar{gap:2px}.bar .sep{display:none}.bar button{padding:6px 9px}}#bPrintHint{display:none}@media (hover:none) and (pointer:coarse){#bPrint{display:none}#bPrintHint{display:inline;font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.04em;color:#9fb0c4;white-space:nowrap;padding:0 6px}}@media (max-width:640px){#bPrint{display:none}}.np{display:none}body.present .bar .np{display:inline-flex;align-items:center}body.present .bar span.np{display:inline-block}body.present{overflow:hidden}.notesbar{display:none}.pnav{display:none}body.present .pnav{display:flex;position:fixed;top:50%;transform:translateY(-50%);z-index:60;width:44px;height:44px;align-items:center;justify-content:center;border:0;border-radius:999px;background:rgba(17,19,25,.5);color:#fff;font:400 26px/1 ui-sans-serif,system-ui,sans-serif;cursor:pointer;opacity:.4;transition:opacity .15s}body.present .pnav:hover{opacity:.95}.pnav-l{left:14px}.pnav-r{right:14px}body.present.notes-on .notesbar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:70;max-height:36vh;overflow:auto;padding:16px 26px;background:#14161c;color:#fff;font:400 16px/1.55 ui-sans-serif,system-ui,sans-serif;box-shadow:0 -8px 30px rgba(0,0,0,.4)}.notesbar b{display:block;font:700 11px/1 ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;opacity:.55;margin-bottom:7px}.notesbar .empty{opacity:.5;font-style:italic}body.present .deck{padding:0;gap:0}body.present .slide-frame{display:none}body.present .slide-frame.live{display:flex;position:fixed;top:0;left:0;width:100%;height:100dvh;align-items:center;justify-content:center;overflow:hidden;z-index:40;background:var(--bg-2)}body.present .slide-frame.live .slide{flex:0 0 auto}@page{size:338.67mm 190.5mm;margin:0}@media print{html,body{background:#fff}.deck{display:block;padding:0;gap:0}.slide-frame{width:auto;display:block!important}.slide{transform:none!important;width:1280px;height:720px;box-shadow:none;border-radius:0;break-after:page;page-break-after:always}.slide-frame:last-child .slide{break-after:auto;page-break-after:auto}.bar{display:none!important}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}.cover-title,.title,.dtitle,.kicker{font-family:var(--sans);font-weight:700;letter-spacing:-.02em;line-height:1.08}.cover-title{font-weight:760}.cover-title em,.title em,.dtitle em,.kicker em{font-style:normal;color:var(--accent)}.lede,.cover-lede{font-family:var(--sans)}.card,.proscons .pc,.quad,.flow .node,.charts>*,[data-unpaper-lay="quad"]>*{border-radius:18px;border:1px solid var(--line-soft);box-shadow:0 6px 22px rgba(60,40,20,.07)}.callout{border-left:0;border-radius:18px;box-shadow:0 6px 22px rgba(60,40,20,.07)}.stat{border-left:0;background:var(--panel);border:1px solid var(--line-soft);border-radius:18px;padding:24px 26px;box-shadow:0 6px 22px rgba(60,40,20,.07)}.stat .v{font-family:var(--sans);font-weight:800;color:var(--accent)}html[data-logo="on"] .slide::after{content:"";position:absolute;top:48px;right:72px;width:156px;height:26px;background:var(--brand-logo) no-repeat right center;background-size:contain;z-index:6;pointer-events:none}html[data-logo="on"] .t-brand{display:none}.claim{font-family:var(--display,var(--serif));font-weight:600;font-size:34px;line-height:1.3;letter-spacing:-.01em;color:var(--ink);max-width:34ch}.claim em{font-style:normal;color:var(--accent)}.rag{display:inline-block;font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:5px 15px;border-radius:999px;color:#fff;vertical-align:middle;white-space:nowrap}.rag.g{background:#2f7d4f}.rag.a{background:#a06e1c}.rag.r{background:#b3403a}.ragdot{display:inline-block;width:13px;height:13px;border-radius:50%;vertical-align:middle}.ragdot.g{background:#2f7d4f}.ragdot.a{background:#a06e1c}.ragdot.r{background:#b3403a}.scorecard{font-family:var(--sans)}.scorecard .sc-r{display:flex;align-items:center;padding:13px 4px;border-bottom:1px solid var(--line)}.scorecard .sc-head{border-bottom:2px solid var(--accent)}.scorecard .sc-head>*{flex:1;text-align:center;font-family:var(--display,var(--sans));font-weight:600;font-size:17px;color:var(--ink)}.scorecard .sc-cell{flex:1;text-align:center;color:var(--ink-soft)}.scorecard .sc-opt{flex:1.7;text-align:left;font-weight:600;color:var(--ink);font-size:18px}.scorecard .hb{display:inline-block;width:22px;height:22px;border-radius:50%;border:1.5px solid currentColor;background:conic-gradient(currentColor var(--r,0deg),transparent 0);box-sizing:border-box;color:var(--accent);vertical-align:middle}.scorecard .hb[data-unpaper-rating="0"]{--r:0deg}.scorecard .hb[data-unpaper-rating="0.25"]{--r:90deg}.scorecard .hb[data-unpaper-rating="0.5"]{--r:180deg}.scorecard .hb[data-unpaper-rating="0.75"]{--r:270deg}.scorecard .hb[data-unpaper-rating="1"]{--r:360deg}.legend{margin-top:18px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);font-weight:700}.wp{position:relative;height:250px;margin-top:26px}.wp-tick{position:absolute;top:-24px;width:230px;text-align:center;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);font-weight:700}.wp-grid{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}.wp-lane{position:absolute;left:0;width:120px;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);font-weight:700;line-height:1.35}.wp-row{position:absolute;left:130px;right:0;height:1px;background:var(--line)}.wp-bar{position:absolute;height:26px;border-radius:5px;background:var(--accent);color:#fff;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.04em;display:flex;align-items:center;padding:0 10px;white-space:nowrap}.wp-bar.soft{background:var(--ink-soft)}.wp-ms{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--ink)}.wp-mslabel{position:absolute;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);font-weight:700}.dt{position:relative;height:344px;margin-top:26px}.dt-node{position:absolute;height:56px;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:7px 13px}.dt-node.root{border-color:var(--accent);border-width:2px}.dt-node .ci{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}.dt-node h4{font-family:var(--display,var(--sans));font-weight:600;font-size:18px;color:var(--ink);margin-top:2px;letter-spacing:-.01em}.dt-cx{position:absolute;overflow:visible}.dt-cx polyline{fill:none;stroke:var(--ink-dim);stroke-width:2}.dt-op{position:absolute;width:24px;text-align:center;font-family:var(--mono);font-size:16px;font-weight:700;color:var(--ink-soft)}.jy{position:relative;margin-top:44px}.jy-line{position:absolute;top:22px;left:100px;right:100px;height:2px;background:var(--line)}.jy-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;position:relative}.jy-stage{text-align:center}.jy-dot{width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;font-family:var(--mono);font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}.jy-stage h3{font-size:16px;font-weight:700;margin-bottom:7px}.jy-pain{font-size:12.5px;line-height:1.45;color:var(--ink-soft);min-height:54px}.jy-pain b{color:var(--ink)}.jy-mo{margin-top:10px;background:var(--panel);border:1.5px solid var(--line);border-radius:8px;padding:9px 11px;text-align:left}.jy-mo .ml{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:3px}.jy-mo p{font-size:11.5px;line-height:1.4;color:var(--ink-soft)}.lgraph{display:flex;flex-direction:column;gap:10px;margin-top:28px}.lgraph .lg{display:flex;align-items:flex-start;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:15px 20px}.lgraph .lg-m{flex:0 0 auto;min-width:34px;font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--accent);padding-top:2px}.lgraph .lg-b{min-width:0}.lgraph .lg-b h3{font-family:var(--display,var(--sans));font-weight:600;font-size:19px;color:var(--ink);margin-bottom:3px;letter-spacing:-.01em}.lgraph .lg-b p{font-size:15px;line-height:1.5;color:var(--ink-soft)}.lgraph .lg.on{border-color:var(--accent);border-width:1.5px}.venn{margin-top:20px}.venn-stage{position:relative;max-width:600px;margin:0 auto}.venn svg{width:100%;height:auto;display:block;overflow:visible}.venn .vc{fill-opacity:.26;stroke-width:2}.venn .vl,.venn .vt{position:absolute;transform:translate(-50%,-50%);white-space:nowrap}.venn .vl{font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}.venn .vt{font-family:var(--sans);font-size:16px;font-weight:700;color:var(--ink)}.venn-key{display:flex;justify-content:center;gap:26px;margin-top:14px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);font-weight:700}html[data-theme][data-accent][data-bg]{--display:var(--serif);--num:var(--serif)}@media screen{html:not([data-h2p-capture]) body{background:var(--bg-2)}html:not([data-h2p-capture]) .slide{border-radius:0;box-shadow:0 2px 14px rgba(26,26,28,.10)}}html[data-theme] .slide::before{background:none}.rail{font-family:var(--sans);font-size:11px;letter-spacing:.16em;text-transform:uppercase}.rail--top{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:26px;color:var(--ink-dim)}.rail--bot{border-top:1px solid var(--line);color:var(--ink-dim)}.rail--bot .n,.rail--top .n{color:var(--accent);font-weight:700}.title,.divider .dtitle,.kicker{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;padding-bottom:14px;border-bottom:1px solid var(--line)}.cover-title{font-family:var(--serif);font-weight:600;letter-spacing:-.015em}.eyebrow,.card .ci,.callout .ci,.tbl caption,.clabel,.ql,.divider .dnum,.tl-step .when{font-family:var(--sans);text-transform:uppercase;letter-spacing:.20em;font-size:10px;font-weight:700;color:var(--accent)}.eyebrow::before{display:none}.eyebrow{padding-left:0}.card,.proscons .pc,.quad{background:transparent;border:1px solid var(--line);border-radius:0;box-shadow:none}.callout{background:var(--bg-2);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:0}.stat{background:transparent;border:0;border-top:1px solid var(--ink);border-radius:0;padding:16px 0 0}.stat .v{font-family:var(--serif);font-weight:600;letter-spacing:-.02em;color:var(--ink)}.stat .k{margin-top:8px;color:var(--ink-dim);font-size:15px}.stat .d{font-size:12px;letter-spacing:.10em;text-transform:uppercase;font-weight:700}.bignum .v{font-family:var(--serif);font-weight:600;color:var(--accent)}.lockup .lmark{border-radius:0;width:18px;height:18px}.lockup .lname{font-family:var(--serif);font-weight:600;font-size:19px;letter-spacing:0;text-transform:none}.proscons .pc.pro li::before,.proscons .pc.con li::before{content:"–";color:var(--accent);font-weight:600}.proscons .pc.con li::before{color:var(--ink-faint)}.tbl thead th{background:transparent;color:var(--ink);font-family:var(--sans);text-transform:uppercase;letter-spacing:.14em;font-size:10px;font-weight:700;border-bottom:1px solid var(--ink);padding:12px 18px}.tbl td{border-bottom:1px solid var(--line-soft)}.cover,.divider,.closing{background:#141416;--ink:#f4efe6;--ink-soft:rgba(244,239,230,.80);--ink-dim:rgba(244,239,230,.56);--ink-faint:rgba(244,239,230,.38);--line:rgba(244,239,230,.22);--line-soft:rgba(244,239,230,.14);--panel:rgba(244,239,230,.06);--bg-2:rgba(244,239,230,.06);--accent:#c9a961}.cover .rail--top,.divider .rail--top,.closing .rail--top{border-bottom-color:rgba(244,239,230,.22)}.quote,.pull{background:none;border:none;border-radius:0;padding:0}.pull{max-width:30ch}.quote .fit-i .pull::before{content:"";display:block;width:96px;height:1px;margin-bottom:30px;background:var(--accent)}</style>
+</head>
+<body>
+<div class="deck" id="deck">
+<div class="slide-frame"><section class="slide cover" data-kind="cover" data-starter>
+<div class="pad">
+<div class="rail rail--top"><span class="eyebrow t-eye"></span><span data-element="brand-lockup@1" class="lockup"><span class="lmark"></span><span class="t-brand lname"></span></span></div>
+<div class="fit"><div class="fit-i">
+<h1 class="cover-title">Come leggono i documenti gli agenti AI</h1>
+<p class="cover-lede">Analisi dei meccanismi che consentono ad un agente AI di leggere formati diversi dal puro testo</p>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span class="t-ref"></span></div>
+</div>
+<aside class="notes">Welcome, everyone. This deck makes one promise: your AI can build beautiful slides if you give it the right format, and that is what we are looking at today.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="statement" data-starter>
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">02</span> The idea</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<span class="eyebrow">Why HTML</span>
+<p class="kicker" style="margin-top:22px">AI edits <em>text</em> far more reliably than it edits <em>.pptx</em>. So make slides out of text, then let the browser print them.</p>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>02 / 21</span></div>
+</div>
+<aside class="notes">AI edits text far more reliably than binary slide files. That single fact is why this whole approach works.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="cards">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">03</span> What you get</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<div class="cards c3">
+<div class="card"><div class="ci">Self-contained</div><h3>One file, no CDNs</h3><p>Fonts, styles and script are inline. It prints the same offline, forever.</p></div>
+<div class="card"><div class="ci">Fits the page</div><h3>Never overflows</h3><p>A fixed 16:9 canvas auto-fits content and flags any slide that runs long.</p></div>
+<div class="card"><div class="ci">Yours to remix</div><h3>A starting point</h3><p>Recolour, add a logo and rewrite with your own AI. The format is solved.</p></div>
+</div>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>03 / 21</span></div>
+</div>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="table">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">04</span> Compare</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:38px;margin-bottom:22px">unPaper keeps the layout other tools throw away</h2>
+<table class="tbl">
+<caption>HTML → PowerPoint, by approach</caption>
+<thead><tr><th>Approach</th><th>Layout</th><th>Editable</th><th>Stays on your laptop</th></tr></thead>
+<tbody>
+<tr><td>Screenshot import</td><td>Looks right</td><td>No</td><td>No</td></tr>
+<tr><td>LibreOffice round-trip</td><td>Reflows</td><td>Text only</td><td>No</td></tr>
+<tr><td>unPaper</td><td>Exact</td><td>Everything</td><td>Yes</td></tr>
+</tbody>
+</table>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>04 / 21</span></div>
+</div>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="framework">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">05</span> The landscape</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:34px;margin-bottom:20px">Where the tools sit on the two axes that matter</h2>
+<div data-element="matrix@1" class="matrix axes">
+<div class="quad hot"><div class="ql">Editable · Private</div><h4>unPaper</h4><p>Native objects, no document upload.</p></div>
+<div class="quad"><div class="ql">Editable · Cloud</div><h4>Web editors</h4><p>Good output, but your data leaves.</p></div>
+<div class="quad"><div class="ql">Flat · Private</div><h4>Screenshot import</h4><p>Stays local, but nothing edits.</p></div>
+<div class="quad"><div class="ql">Flat · Cloud</div><h4>Most converters</h4><p>Upload it, and still a picture.</p></div>
+<div class="mxlabel top">More editable &uarr;</div>
+<div class="mxlabel low">Private</div>
+<div class="mxlabel high">Cloud</div>
+</div>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>05 / 21</span></div>
+</div>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="stats">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">06</span> Proof</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:40px;margin-bottom:34px">Built for the way you <em>actually</em> ship documents</h2>
+<div data-element="stat-row@2" class="stats">
+<div class="stat"><div class="v">16:9</div><div class="k">Exact PowerPoint page, prints with zero margins.</div><div class="d up">▲ pixel-exact</div></div>
+<div class="stat"><div class="v">0</div><div class="k">External assets. Nothing to break, nothing to load.</div><div class="d down">▼ zero requests</div></div>
+<div class="stat"><div class="v">1&nbsp;file</div><div class="k">Hand it to any AI; the rules ride along inside.</div><div class="d up">▲ one attachment</div></div>
+</div>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>06 / 21</span></div>
+</div>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="flow">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">07</span> The shape of it</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:36px;margin-bottom:8px">Icons and arrows convert as <em>editable</em> shapes</h2>
+<p class="lede" style="font-size:19px;margin-bottom:30px">Draw them inline; they arrive in PowerPoint as native vectors you can recolour and move.</p>
+<div class="feat" style="margin-bottom:36px">
+<div class="it">
+<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 2 4 14 12 14 11 22 20 10 12 10 13 2"/></svg>
+<h3>A stroked icon</h3>
+<p>Becomes an outlined freeform that keeps your accent colour.</p>
+</div>
+<div class="it">
+<svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="12 2 15 9 22 9 16 14 18 22 12 17 6 22 8 14 2 9 9 9"/></svg>
+<h3>A filled icon</h3>
+<p>Becomes a solid native shape — no flat picture, fully editable.</p>
+</div>
+<div class="it">
+<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+<h3>A simple diagram</h3>
+<p>Rectangles and lines map straight onto PowerPoint shapes.</p>
+</div>
+</div>
+<div data-element="flow@1" class="flow">
+<div class="node"><div class="ci">Step 1</div><h3>Draft in HTML</h3></div>
+<svg class="arrow" viewBox="0 0 64 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="12" x2="54" y2="12"/><polyline points="46 5 56 12 46 19"/></svg>
+<div class="node"><div class="ci">Step 2</div><h3>Convert</h3></div>
+<svg class="arrow" viewBox="0 0 64 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="12" x2="54" y2="12"/><polyline points="46 5 56 12 46 19"/></svg>
+<div class="node"><div class="ci">Step 3</div><h3>Edit in PowerPoint</h3></div>
+</div>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>07 / 21</span></div>
+</div>
+<aside class="notes">Everything you see here is inline SVG. Stroked icons become outlined freeforms, filled icons become solid shapes, and the boxes-and-arrows flow lands as native, editable PowerPoint objects in your accent colour.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="callout">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">08</span> Takeaway</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:38px;margin-bottom:24px">If you remember one thing</h2>
+<div class="callout"><div class="ci">Key takeaway</div><p>The format was the bottleneck, not the ideas. Solve the format once and every deck after it gets easier.</p></div>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>08 / 21</span></div>
+</div>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="bignum">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">09</span> Headline</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i" style="text-align:center">
+<div style="font-family:var(--display,var(--serif));font-weight:700;font-size:168px;line-height:.9;letter-spacing:-.04em;color:var(--accent)">3&times;</div>
+<p class="lede" style="font-size:25px;margin-top:20px;max-width:30ch;margin-left:auto;margin-right:auto">faster from a blank page to a finished, on-brand deck.</p>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>09 / 21</span></div>
+</div>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="proscons">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">10</span> Trade-offs</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:38px;margin-bottom:24px">What to keep, what to drop</h2>
+<div class="proscons">
+<div class="pc pro"><h4>Keep</h4><ul><li>One self-contained file</li><li>Native, editable output</li><li>Nothing leaves your laptop</li></ul></div>
+<div class="pc con"><h4>Drop</h4><ul><li>Screenshot round-trips</li><li>Layouts that reflow</li><li>Uploading confidential decks</li></ul></div>
+</div>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>10 / 21</span></div>
+</div>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="cascade">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">11</span> Activation</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:40px;margin-bottom:6px">Of 1,000 trials, 163 become paying teams</h2>
+<p class="lede" style="margin-bottom:22px">Two steps — the first invite and week two — cost more than the other five together.</p>
+<div class="cascade">
+<div class="cplot">
+<div class="cc"><div class="cb total" style="bottom:0;height:100%"></div></div>
+<div class="cc"><div class="clink" style="bottom:100%"></div><div class="cb down" style="bottom:95.44%;height:4.56%"></div></div>
+<div class="cc"><div class="clink" style="bottom:95.44%"></div><div class="cb down" style="bottom:82.39%;height:13.06%"></div></div>
+<div class="cc"><div class="clink" style="bottom:82.39%"></div><div class="cb down" style="bottom:73.78%;height:8.61%"></div></div>
+<div class="cc"><div class="clink" style="bottom:73.78%"></div><div class="cb down" style="bottom:49.89%;height:23.89%"></div></div>
+<div class="cc"><div class="clink" style="bottom:49.89%"></div><div class="cb down" style="bottom:28.22%;height:21.67%"></div></div>
+<div class="cc"><div class="clink" style="bottom:28.22%"></div><div class="cb down" style="bottom:18.78%;height:9.44%"></div></div>
+<div class="cc"><div class="clink" style="bottom:18.78%"></div><div class="cb down" style="bottom:16.28%;height:2.50%"></div></div>
+<div class="cc"><div class="clink" style="bottom:16.28%"></div><div class="cb total" style="bottom:0;height:16.28%"></div></div>
+</div>
+<div class="clabels">
+<div class="cl"><strong>1,000</strong>Started a trial</div>
+<div class="cl"><strong>−46</strong>Never opened it</div>
+<div class="cl"><strong>−131</strong>No data imported</div>
+<div class="cl"><strong>−86</strong>Stalled in setup</div>
+<div class="cl"><strong>−239</strong>Never invited a colleague</div>
+<div class="cl"><strong>−217</strong>Lapsed in week two</div>
+<div class="cl"><strong>−94</strong>Budget refused</div>
+<div class="cl"><strong>−25</strong>Churned in month two</div>
+<div class="cl"><strong>163</strong>Paying</div>
+</div>
+</div>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>11 / 21</span></div>
+</div>
+<aside class="notes">Fifteen euros and seven cents leave the account every month before margin. Nearly half of that is people, not infrastructure.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="stack">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">12</span> Architecture</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:40px;margin-bottom:22px">Four tiers, one shared foundation</h2>
+<div class="stack">
+<div class="sl">
+<span class="sln">01</span>
+<div><h3>What customers touch</h3><p>Everything a person opens, and nothing that stores.</p></div>
+<div class="slc"><span class="slcp">Web app</span><span class="slcp">Mobile</span><span class="slcp">Partner widget</span></div>
+</div>
+<div class="sl">
+<span class="sln">02</span>
+<div><h3>The API edge</h3><p>One gateway: auth, rate limits, and every audit record.</p></div>
+<div class="slc"><span class="slcp">Auth</span><span class="slcp">Rate limits</span><span class="slcp">Audit log</span></div>
+</div>
+<div class="sl">
+<span class="sln">03</span>
+<div><h3>Domain services</h3><p>Nine services, each owning its own store.</p></div>
+<div class="slc"><span class="slcp">Billing</span><span class="slcp">Documents</span><span class="slcp">Identity</span></div>
+</div>
+<div class="sl base">
+<span class="sln">04</span>
+<div><h3>The data foundation</h3><p>One warehouse every tier reads from, and nothing writes around.</p></div>
+<div class="slc"><span class="slcp">Warehouse</span><span class="slcp">Event bus</span></div>
+</div>
+</div>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>12 / 21</span></div>
+</div>
+<aside class="notes">Read it top down: each tier only talks to the one beneath it, which is why the warehouse at the bottom is the single thing everything depends on.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="graph">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">13</span> Data platform</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:40px;margin-bottom:6px">Four systems, and everything crosses one link</h2>
+<p class="lede" style="margin-bottom:16px">Three of these edges fail loudly. The replication into the warehouse fails quietly.</p>
+<div class="graph">
+<div class="gn key" data-unpaper-cx="ingest" style="left:0;top:20px">
+<div class="gk">01 · Ingest</div><h3>Event stream</h3><p>38 sources, change data capture</p>
+</div>
+<div class="gn" data-unpaper-cx="warehouse" style="left:600px;top:20px">
+<div class="gk">02 · Warehouse</div><h3>Analytics store</h3><p>The only place all four agree</p>
+</div>
+<div class="gn" data-unpaper-cx="models" style="left:600px;top:230px">
+<div class="gk">03 · Models</div><h3>Semantic layer</h3><p>412 metric definitions</p>
+</div>
+<div class="gn" data-unpaper-cx="bi" style="left:0;top:230px">
+<div class="gk">04 · Activation</div><h3>Dashboards and sync</h3><p>What the business acts on</p>
+</div>
+<svg class="gx crit" data-unpaper-connect="ingest warehouse straight arrow" style="left:250px;top:51px;width:350px;height:16px"><polyline points="0,8 350,8"/><polyline points="340,3 350,8 340,13"/></svg>
+<svg class="gx" data-unpaper-connect="warehouse models straight arrow" style="left:717px;top:98px;width:16px;height:132px"><polyline points="8,0 8,132"/><polyline points="3,122 8,132 13,122"/></svg>
+<svg class="gx" data-unpaper-connect="models bi straight arrow" style="left:250px;top:261px;width:350px;height:16px"><polyline points="350,8 0,8"/><polyline points="10,3 0,8 10,13"/></svg>
+<svg class="gx opt" data-unpaper-connect="bi ingest straight" style="left:117px;top:98px;width:16px;height:132px"><polyline points="8,132 8,0"/></svg>
+<div class="gl" style="left:296px;top:24px">replication · 12 min lag</div>
+<div class="gl" style="left:742px;top:150px">nightly build</div>
+<div class="gl" style="left:300px;top:234px">governed metrics only</div>
+<div class="gl" style="left:24px;top:150px">write-back</div>
+<span class="badge risk" style="position:absolute;left:296px;top:-14px">single point of failure</span>
+</div>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>13 / 21</span></div>
+</div>
+<aside class="notes">Three of the four edges break loudly and stop. The replication link keeps serving yesterday's data instead, so the failure travels the whole ring before anyone notices.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="loop">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">14</span> The engine</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:40px;margin-bottom:4px">The loop compounds, and one step leaks</h2>
+<p class="lede" style="margin-bottom:10px">Every turn should add users. Activation is where the turn loses them.</p>
+<div class="loop">
+<svg class="lx" width="1136" height="330" viewBox="0 0 1136 330" aria-hidden="true">
+<path d="M 668 60 Q 800 90 780 214"/>
+<polygon points="774,206 780,226 788,208"/>
+<path d="M 668 268 Q 568 320 468 268"/>
+<polygon points="480,262 458,270 478,278"/>
+<path d="M 356 214 Q 336 90 468 60"/>
+<polygon points="462,52 482,58 464,68"/>
+</svg>
+<div class="ln" style="left:468px;top:22px"><h3>More users</h3><p>Every new team adds sources</p></div>
+<div class="ln" style="left:780px;top:214px"><h3>Better data</h3><p>Volume sharpens the defaults</p></div>
+<div class="ln" style="left:156px;top:214px"><h3>Better product</h3><p>Fewer steps to a finished deck</p></div>
+<div class="lhub" style="left:473px;top:150px">Each turn should cost less<br>than the one before it</div>
+<div class="lc" style="left:812px;top:150px">sharpens</div>
+<div class="lc" style="left:600px;top:300px">attracts</div>
+<div class="lc" style="left:262px;top:150px">feeds</div>
+<span class="flag" style="left:236px;top:292px">activation drop &minus;38%</span>
+<span class="flag warn" style="left:790px;top:170px">lag 11 days</span>
+</div>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>14 / 21</span></div>
+</div>
+<aside class="notes">The loop is real but it leaks at one point: more than a third of new users never reach a finished deck, so the turn adds far less than it should.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="roadmap">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">15</span> The plan</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="font-size:40px;margin-bottom:6px">Four quarters, three workstreams, two dependencies</h2>
+<p class="lede" style="margin-bottom:26px">Everything below the migration waits on the migration.</p>
+<div class="road">
+<div class="rdhead"><span></span><span>Q1</span><span>Q2</span><span>Q3</span><span>Q4</span></div>
+<div class="rdrow">
+<span class="rdlane">Platform<span class="rdown">Ana R.</span></span>
+<div class="rdi key" style="grid-column:2/4"><h3>Billing migration</h3><p>Old ledger retired</p></div>
+<div class="rdi" style="grid-column:4/6"><h3>Second region</h3><p>EU write path live</p></div>
+</div>
+<div class="rdrow">
+<span class="rdlane">Product<span class="rdown">Jonas W.</span></span>
+<div class="rdi wait" style="grid-column:3/4"><h3>Usage pricing</h3><p>Needs the new ledger</p></div>
+<div class="rdi" style="grid-column:4/6"><h3>Self-serve upgrade</h3><p>No sales call under €5k</p></div>
+<span class="flag" style="left:308px;top:-13px">blocked until Q2</span>
+</div>
+<div class="rdrow">
+<span class="rdlane">Support<span class="rdown">Mei L.</span></span>
+<div class="rdi" style="grid-column:2/3"><h3>Ticket triage</h3><p>One queue, one owner</p></div>
+<div class="rdi wait" style="grid-column:4/6"><h3>Migration backlog</h3><p>Two regions to answer for</p></div>
+<span class="flag" style="left:760px;top:-13px">needs 2 hires</span>
+</div>
+</div>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>15 / 21</span></div>
+</div>
+<aside class="notes">Two things gate the year: usage pricing cannot ship before the ledger moves, and support cannot cover a second region without hiring in Q3.</aside>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="rag-board">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">16</span> RAG board</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title">Four of six workstreams are on track; data migration is not</h2>
+<div class="scorecard">
+<div class="sc-r sc-head"><div class="sc-opt">Workstream</div><div>Scope</div><div>Schedule</div><div>Budget</div><div>Risk</div></div>
+<div class="sc-r"><div class="sc-opt">Data migration</div><div class="sc-cell"><span class="ragdot g"></span></div><div class="sc-cell"><span class="ragdot r"></span></div><div class="sc-cell"><span class="ragdot a"></span></div><div class="sc-cell"><span class="ragdot r"></span></div></div>
+<div class="sc-r"><div class="sc-opt">Integrations</div><div class="sc-cell"><span class="ragdot g"></span></div><div class="sc-cell"><span class="ragdot a"></span></div><div class="sc-cell"><span class="ragdot g"></span></div><div class="sc-cell"><span class="ragdot a"></span></div></div>
+<div class="sc-r"><div class="sc-opt">Training</div><div class="sc-cell"><span class="ragdot g"></span></div><div class="sc-cell"><span class="ragdot g"></span></div><div class="sc-cell"><span class="ragdot g"></span></div><div class="sc-cell"><span class="ragdot g"></span></div></div>
+<div class="sc-r"><div class="sc-opt">Cutover</div><div class="sc-cell"><span class="ragdot g"></span></div><div class="sc-cell"><span class="ragdot g"></span></div><div class="sc-cell"><span class="ragdot g"></span></div><div class="sc-cell"><span class="ragdot a"></span></div></div>
+<div class="legend">Green on track &middot; amber watch &middot; red at risk</div>
+</div>
+</div></div>
+</div>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="scorecard">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">17</span> Option scorecard</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title">Vendor B leads on every criterion that carries weight</h2>
+<div class="scorecard">
+<div class="sc-r sc-head"><div class="sc-opt">Option</div><div>Fit</div><div>Cost</div><div>Risk</div><div>Speed</div></div>
+<div class="sc-r"><div class="sc-opt">Vendor A</div><div class="sc-cell"><span class="hb" data-unpaper-rating="0.5"></span></div><div class="sc-cell"><span class="hb" data-unpaper-rating="1"></span></div><div class="sc-cell"><span class="hb" data-unpaper-rating="0.25"></span></div><div class="sc-cell"><span class="hb" data-unpaper-rating="0.5"></span></div></div>
+<div class="sc-r"><div class="sc-opt">Vendor B</div><div class="sc-cell"><span class="hb" data-unpaper-rating="1"></span></div><div class="sc-cell"><span class="hb" data-unpaper-rating="0.75"></span></div><div class="sc-cell"><span class="hb" data-unpaper-rating="0.75"></span></div><div class="sc-cell"><span class="hb" data-unpaper-rating="1"></span></div></div>
+<div class="sc-r"><div class="sc-opt">Build in house</div><div class="sc-cell"><span class="hb" data-unpaper-rating="0.75"></span></div><div class="sc-cell"><span class="hb" data-unpaper-rating="0.25"></span></div><div class="sc-cell"><span class="hb" data-unpaper-rating="0"></span></div><div class="sc-cell"><span class="hb" data-unpaper-rating="0"></span></div></div>
+<div class="legend">Filled = stronger &middot; assessed against the agreed criteria</div>
+</div>
+<p class="source">Source: vendor assessment, weighted scoring model v3</p>
+</div></div>
+</div>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="changes">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">18</span> What changed</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title">Three things moved since December; one of them was not planned</h2>
+<table>
+<thead><tr><th>Item</th><th>Was</th><th>Now</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Go-live</td><td>14 Mar</td><td>28 Mar</td><td>Parallel run extended by two weeks</td></tr>
+<tr><td>Forecast spend</td><td>&euro;1.2m</td><td>&euro;1.34m</td><td>Second data engineer, agreed 12 Jan</td></tr>
+<tr><td>Scope</td><td>4 countries</td><td>3 countries</td><td>Portugal deferred to phase two</td></tr>
+</tbody>
+</table>
+<p class="source">Source: change log since the December steering committee</p>
+</div></div>
+</div>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="next-period">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">19</span> What happens next</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title" style="margin-bottom:26px">Three things move before the next review</h2>
+<div class="cards" data-unpaper-lay="3">
+<div class="card">
+<div class="ci">Next two weeks</div>
+<h3>Close the open asks</h3>
+<p>Vendor signed, one engineer released, environment stood up.</p>
+</div>
+<div class="card">
+<div class="ci">By the next review</div>
+<h3>Dry run one complete</h3>
+<p>First migration rehearsed end to end, scripts signed off.</p>
+</div>
+<div class="card">
+<div class="ci">This quarter</div>
+<h3>Business testing underway</h3>
+<p>Go/no-go criteria agreed before the November gate.</p>
+</div>
+</div>
+</div></div>
+</div>
+</section></div>
+<div class="slide-frame"><section class="slide" data-kind="asks">
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">20</span> The ask</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<h2 class="title">We need three decisions today</h2>
+<div class="cards c3">
+<div class="card">
+<div class="ci">Decision 1</div>
+<h3>Approve &euro;400k for the migration</h3>
+<p>Unblocks the February parallel run. <b>Decide by 14 Feb</b> &middot; Sponsor: CFO</p>
+</div>
+<div class="card">
+<div class="ci">Decision 2</div>
+<h3>Confirm Vendor B</h3>
+<p>Holds the price until quarter end. <b>Decide by 28 Feb</b> &middot; Sponsor: COO</p>
+</div>
+<div class="card">
+<div class="ci">Decision 3</div>
+<h3>Release two trainers</h3>
+<p>Protects the go-live date. <b>Decide by 7 Mar</b> &middot; Sponsor: HR Director</p>
+</div>
+</div>
+</div></div>
+</div>
+</section></div>
+<div class="slide-frame"><section class="slide closing" data-kind="closing" data-starter>
+<div class="pad">
+<div class="rail rail--top"><span><span class="n">21</span> Close</span><span class="t-brand"></span></div>
+<div class="fit"><div class="fit-i">
+<span class="eyebrow">Your turn</span>
+<h2 class="title" style="margin-top:20px">Replace this with <em>your</em> idea, then print it.</h2>
+<p class="lede" style="margin-top:24px">Made with unPaper · <strong>www.unpaper.ai</strong></p>
+</div></div>
+<div class="rail rail--bot"><span class="t-foot"></span><span>21 / 21</span></div>
+</div>
+<aside class="notes">That is the whole loop: describe, generate, print or convert. Your turn now, take the template and make it yours.</aside>
+</section></div>
+</div>
+<div class="bar" id="bar">
+<button id="mScroll" class="on">Scroll</button>
+<button id="mPresent">Present</button>
+<span class="sep np"></span>
+<button id="prev" class="nav np" title="Previous (←)">‹</button>
+<span id="count" class="count np">1 / 6</span>
+<button id="next" class="nav np" title="Next (→)">›</button>
+<span class="sep"></span>
+<button id="bPrint">Save PDF</button>
+<span id="bPrintHint">Save a PDF at unpaper.ai</span>
+<button id="bHide" class="nav" title="Hide controls" aria-label="Hide controls">▾</button>
+</div>
+<script>
+/* unPaper slide engine – header/footer fill, scaling, auto-fit, present mode. Do not remove. */
+(function(){
+var DESIGN_W=1280, DESIGN_H=720, FLOOR=0.4;
+var frames=[].slice.call(document.querySelectorAll('.slide-frame'));
+/* use the *visible* viewport so mobile address bars / in-app browsers can't clip the slide */
+function vv(){var v=window.visualViewport;return v?{w:v.width,h:v.height}:{w:window.innerWidth,h:window.innerHeight};}
+function barReserve(){var b=document.getElementById('bar');return b?b.offsetHeight+30:80;}
+function fillMeta(){
+var d=document.documentElement.dataset;
+document.querySelectorAll('.t-eye').forEach(function(e){e.textContent=d.eyebrow||''});
+document.querySelectorAll('.t-brand').forEach(function(e){e.textContent=d.brand||''});
+document.querySelectorAll('.t-foot').forEach(function(e){e.textContent=d.foot||''});
+document.querySelectorAll('.t-ref').forEach(function(e){e.textContent=d.ref||''});
+numberPages();
+}
+/* page numbers come from the slide's real position, not from whatever the AI
+typed – so a model that numbers content from 1 can't produce 1/6…5/6.
+The cover carries no page-number span, so it stays unnumbered; the first
+content slide is 02 / N (N counts the cover). data-page-numbers="off" still
+hides them via CSS. */
+function numberPages(){
+var total=frames.length, width=String(total).length;
+function pad(n){var s=''+n;while(s.length<width)s='0'+s;return s;}
+frames.forEach(function(f,i){
+var pos=pad(i+1);
+var top=f.querySelector('.rail .n'); if(top)top.textContent=pos;
+var bot=f.querySelector('.rail--bot span:not(.t-foot):not(.t-ref)');
+if(bot)bot.textContent=pos+' / '+total;
+});
+}
+function scaleToFrames(){
+var present=document.body.classList.contains('present');
+var v=vv(), reserve=present?barReserve():0;
+frames.forEach(function(f){
+var slide=f.querySelector('.slide'), s;
+if(present){
+/* contain the whole slide inside the visible area – shrink to fit, never clip */
+s=Math.min((v.w-24)/DESIGN_W, (v.h-reserve-16)/DESIGN_H);
+if(!(s>0))s=0.1;
+slide.style.transformOrigin='center center';
+slide.style.transform='scale('+s+')';
+f.style.paddingTop='8px';f.style.paddingBottom=reserve+'px';f.style.height='';
+}else{
+s=f.clientWidth/DESIGN_W;
+slide.style.transformOrigin='top left';
+slide.style.transform='scale('+s+')';
+f.style.paddingTop='';f.style.paddingBottom='';f.style.height=(DESIGN_H*s)+'px';
+}
+});
+}
+function autofit(){
+frames.forEach(function(f){
+var slide=f.querySelector('.slide');
+slide.querySelectorAll('.fit').forEach(function(fit){
+var inner=fit.querySelector('.fit-i'); if(!inner)return;
+inner.style.transform='';inner.style.width='';
+var availH=fit.clientHeight, needH=inner.scrollHeight;
+var availW=fit.clientWidth, needW=inner.scrollWidth, s=1;
+var sh=needH>availH+1?availH/needH:1, sw=needW>availW+1?availW/needW:1;
+if(sh<1||sw<1){ s=Math.max(FLOOR, Math.min(sh,sw));   /* shrink content to fully fit – never clip, height AND width */
+inner.style.transformOrigin='top left';
+inner.style.transform='scale('+s+')';
+inner.style.width=(100/s)+'%';
+}
+if(s<0.86) slide.setAttribute('data-overfull',''); else slide.removeAttribute('data-overfull');
+});
+});
+}
+function refit(){fillMeta();autofit();scaleToFrames();}
+/* present-mode navigation */
+var cur=0;
+function show(i){
+cur=Math.max(0,Math.min(frames.length-1,i));
+frames.forEach(function(f,k){f.classList.toggle('live',k===cur)});
+var c=document.getElementById('count');if(c)c.textContent=(cur+1)+' / '+frames.length;
+scaleToFrames();
+}
+function setMode(present){
+document.body.classList.toggle('present',present);
+document.getElementById('mPresent').classList.toggle('on',present);
+document.getElementById('mScroll').classList.toggle('on',!present);
+if(present)show(cur); else frames.forEach(function(f){f.classList.remove('live')});
+refit();
+}
+document.getElementById('mPresent').onclick=function(){setMode(true)};
+document.getElementById('mScroll').onclick=function(){setMode(false)};
+document.getElementById('prev').onclick=function(){show(cur-1)};
+document.getElementById('next').onclick=function(){show(cur+1)};
+document.getElementById('bPrint').onclick=function(){var p=document.body.classList.contains('present');setMode(false);setTimeout(function(){window.print();if(p)setMode(true)},80)};
+/* hide / show the toolbar for a clean, control-free view */
+var bHide=document.getElementById('bHide');
+if(bHide)bHide.onclick=function(){
+var min=document.getElementById('bar').classList.toggle('min');
+bHide.textContent=min?'▴':'▾';
+bHide.title=min?'Show controls':'Hide controls'; /* correct as written: the title names the ACTION the click performs — do not "fix" this line */
+};
+/* present-mode in-window nav arrows + speaker-notes overlay (E6.2, revised: present stays inside the window — no fullscreen request). Progressive enhancement: no JS = no present mode, so the converter/print never see any of this. */
+var pnavL=document.createElement('button');pnavL.className='pnav pnav-l';pnavL.textContent='\u2039';pnavL.title='Previous (\u2190)';pnavL.setAttribute('aria-label','Previous slide');document.body.appendChild(pnavL);
+var pnavR=document.createElement('button');pnavR.className='pnav pnav-r';pnavR.textContent='\u203a';pnavR.title='Next (\u2192)';pnavR.setAttribute('aria-label','Next slide');document.body.appendChild(pnavR);
+pnavL.onclick=function(){show(cur-1)};pnavR.onclick=function(){show(cur+1)};
+var notesbar=document.createElement('div');notesbar.className='notesbar';document.body.appendChild(notesbar);
+function renderNotes(){var f=frames[cur],n=f&&f.querySelector('.notes');notesbar.textContent='';var h=document.createElement('b');h.textContent='Speaker notes \u00b7 '+(cur+1)+' / '+frames.length;notesbar.appendChild(h);var d=document.createElement('div'),t=n&&n.textContent?n.textContent.trim():'';if(t){d.textContent=t;}else{d.textContent='No notes on this slide.';d.className='empty';}notesbar.appendChild(d);}
+function toggleNotes(){if(!document.body.classList.contains('present'))return;document.body.classList.toggle('notes-on');if(document.body.classList.contains('notes-on'))renderNotes();}
+var _setMode=setMode;setMode=function(p){_setMode(p);if(!p)document.body.classList.remove('notes-on');};
+var _show=show;show=function(i){_show(i);if(document.body.classList.contains('notes-on'))renderNotes();};
+window.addEventListener('keydown',function(e){
+if(!document.body.classList.contains('present'))return;
+if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key===' ')show(cur+1);
+if(e.key==='ArrowLeft'||e.key==='ArrowUp')show(cur-1);
+if(e.key==='Escape')setMode(false);
+if(e.key==='n'||e.key==='N')toggleNotes();
+});
+/* swipe between slides in present mode (phones) */
+var tx=0,ty=0;
+window.addEventListener('touchstart',function(e){var t=e.changedTouches[0];tx=t.clientX;ty=t.clientY;},{passive:true});
+window.addEventListener('touchend',function(e){
+if(!document.body.classList.contains('present'))return;
+var t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;
+if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy))show(dx<0?cur+1:cur-1);
+},{passive:true});
+window.addEventListener('resize',refit);
+window.addEventListener('orientationchange',function(){setTimeout(refit,180)});
+if(window.visualViewport){window.visualViewport.addEventListener('resize',refit);window.visualViewport.addEventListener('scroll',refit);}
+window.addEventListener('load',refit);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refit);
+/* Decks OPEN PRESENTING by default — but only for a person in a real browser:
+top-level window, not automation (headless converters set navigator.webdriver),
+so iframes/embeds and the html→pptx pipeline keep the scroll layout they
+measure. Open …#scroll to start in the scroll view; …#present forces present
+even inside an iframe. */
+if(location.hash==='#scroll'){refit();}
+else if(location.hash==='#present'||(self===top&&!navigator.webdriver)){setMode(true);}
+else{refit();}
+})();
+</script>
+</body>
+</html>
+```

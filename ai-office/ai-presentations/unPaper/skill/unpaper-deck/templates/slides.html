@@ -1,0 +1,1983 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper" data-bg="plain" data-accent="default" data-header="on" data-footer="on" data-footer-rule="on" data-page-numbers="on" data-canvas="auto" data-font="default" data-logo="off" data-eyebrow="Briefing" data-brand="Your brand" data-foot="Confidential" data-ref="2026">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Untitled deck – unPaper</title>
+
+<!--
+═══════════════════════════════════════════════════════════════════════════
+  unPaper · SLIDES  ·  self-contained, print-ready 16:9 HTML  ·  www.unpaper.ai
+═══════════════════════════════════════════════════════════════════════════
+
+  HOW THIS FILE WORKS (read before editing)
+  • This is ONE file. No external CSS, JS, fonts or images. Keep it that way so
+    it prints identically offline. (Want a brand font/logo? Add it yourself.)
+  • PRIVATE & LOCAL. Fully self-contained – it makes no network requests and
+    sends nothing anywhere. It opens, edits and prints entirely on your own
+    machine, so it is safe for confidential content.
+  • Each slide is a fixed 1280 × 720 canvas – exactly PowerPoint 16:9. On screen
+    it scales to fit; printed, every <section class="slide"> becomes ONE PDF page.
+  • To save a PDF: open this file in a real browser (Chrome or Safari) → Cmd/Ctrl + P
+    → "Save as PDF". On a phone: ⋯ / Share → Print → Save as PDF. Turn ON "Background
+    graphics" and leave margins on Default. (Printing from inside a chat app's built-in
+    browser often looks wrong – open the file in Chrome or Safari instead.)
+  • Present it: click "Present" in the toolbar, or open …/slides.html#present.
+
+  ───────────────────────────────────────────────────────────────────────────
+  ASSISTANT RULES  (you are an AI editing this deck – follow exactly)
+  ───────────────────────────────────────────────────────────────────────────
+  THIS IS A WRITING TASK, NOT A TOOLING TASK. Edit this file's slide content and return the
+  HTML. Do not use any slide library (PptxGenJS etc.), deck/artifact builder, headless
+  browser or script to generate, render, export or preview it – unPaper does the
+  HTML→PowerPoint conversion and the preview itself.
+
+  THIS DECK IS AN EXAMPLE OF THE FORMAT – NOT A FIXED OUTLINE. Match its look, type
+  scale, layouts and print setup, but build AS MANY SLIDES AS THE CONTENT NEEDS –
+  more or fewer than these twelve. Add, remove and reorder slides freely; for each point
+  pick whichever example layout fits (cover · statement · divider · list · two-column ·
+  cards · chart · table · framework · quote · stats · meters · rings · tracks · cascade · ribbon · stack · plot · graph · loop · roadmap · paths · closing). For a completion,
+  adoption or share figure use the meter (.meters/.meter — a labelled bar, width set inline
+  on .mfill) and mark status with a chip (.badge good/warn/risk/key). When ONE share is the
+  hero of the slide, draw it as a ring instead (.rings/.ring — an svg arc from 12 o'clock,
+  the number as HTML text over it, never <text> inside the svg). When a bar has to START
+  somewhere — elapsed time, a phase, a quarter range, a handoff — use the track instead
+  (.tracks/.tr — left AND width set inline on .trspan, plus .trmark for a dashed target).
+  To compare two journeys — old vs redesigned, plan vs actual — put both on ONE scale with
+  the paths (.paths/.pt — a lane per journey, left inline on each .ptm milestone); never give
+  each journey its own axis, because the shared axis IS the comparison.
+  To walk a total down to another total (price → margin, plan → actual) use the cascade
+  (.cascade — bottom AND height inline on each .cb); to SPLIT one total into shares that
+  add to 100% use the ribbon (.ribbon/.rbs — width inline on each segment, plus a .rblg
+  legend); for tiers on a foundation use the
+  stack (.stack/.sl, .sl.base for the foundation; list what a tier is made of in a
+  .slc of .slcp parts). For systems that talk to each other
+  use the graph (.graph — nodes tagged data-unpaper-cx, edges tagged data-unpaper-connect:
+  they become REAL PowerPoint connectors that stay attached when a box is moved).
+  For a cycle that returns to its first step use the loop (.loop, curved arrows drawn as
+  quadratic paths); pin an exception to any step with a standalone .flag carrying a number.
+  For a plan over NAMED periods — quarters, sprints, months — use the roadmap
+  (.road/.rdrow — one row per workstream, grid-column set inline on each .rdi to say which
+  periods it covers); use .tracks instead when the scale is continuous, like elapsed days.
+  To place things on two real
+  axes use the plot (.plot — left AND bottom inline on each .pp anchor); .matrix/.quad is
+  the 2x2 grid, .plot is the coordinate plot.
+  For any data or comparison, use the chart (a real <svg> +
+  data-unpaper-chart) or the table (a real <table>) – they convert to native, editable
+  PowerPoint objects. The example's words are placeholders – replace them entirely.
+
+  KEEP INTACT, NEVER CHANGE: the <style> block, the @page rule, the .slide
+  1280×720 sizing, and the <script> at the bottom (it scales + auto-fits slides).
+  EDIT ONLY the slide content inside <section class="slide"> … </section>.
+
+  NO NEW JAVASCRIPT: the <script> already in this file is the only one allowed,
+  and no CONTENT may depend on it. Every word, number and image must exist in
+  the plain HTML/CSS itself (images as data: URIs or CSS backgrounds – never a
+  src set by a script). unPaper's HTML→PPTX converter reads the file with
+  scripts disabled, so anything scripted simply disappears from the PowerPoint.
+
+  HEADER / FOOTER: the running brand (top-right), footer label (bottom-left) and
+  cover date come from <html data-brand="…" data-foot="…" data-ref="…">. Set those
+  to the user's own values – they fill every .t-brand / .t-foot / .t-ref slot. Do
+  NOT type a brand into each slide by hand.
+
+  TO ADD A SLIDE: copy a whole <section class="slide" data-kind="…"> block and
+  edit its text. Reuse the provided layouts – do not invent new CSS classes.
+
+  FIT THE PAGE – the #1 rule. Each slide must hold comfortably in 1280×720 with
+  air around it. Respect these budgets (one IDEA per slide):
+    • Slide title: ≤ 10 words.   • Body: ≤ ~55 words total per slide.
+    • Bulleted list: ≤ 5 items, ≤ 12 words each.   • Columns/cards: 2–3 max.
+    • Stat figures: ≤ 4 per slide.
+  If a slide feels full, SPLIT it into two – never shrink to cram (overflowing
+  content is auto-shrunk to fit, but a crammed slide still reads worse).
+
+  TASTE – make it look designed, not "AI-generated":
+    • No emoji. No purple gradients. No clip-art. No drop-shadow soup.
+    • Lean on the type scale; you may size down for sources, captions and dense tables (~12px floor).
+    • One accent colour, used sparingly. Generous whitespace > more content.
+    • Sentence case. Specific nouns and numbers over adjectives.
+
+  LOOK: all visual options live on the <html> tag – change attributes, not CSS.
+    • data-theme  = midnight · paper · slate · white     (white = pure, no wash)
+    • data-bg     = grid · dots · gradient · plain        (slide background)
+    • data-accent = default · gold · teal · blue · coral · violet
+    • data-header / data-footer / data-footer-rule / data-page-numbers = on · off
+    • data-canvas = auto · custom                         (custom uses --custom-* vars; for pure white pick the "paper" theme)
+    • data-font   = default · modern · classic · technical · humanist
+═══════════════════════════════════════════════════════════════════════════
+-->
+
+<style>
+  /* ════════════════════════════════════════════════════════════════
+     SKIN LAYER — palette · fonts · accent. A new template skin
+     (Consulting, Executive Brief…) overrides ONLY these tokens; the
+     SKELETON below (geometry, components, script) is shared verbatim,
+     so every skin converts identically. See /TEMPLATES.md.
+     ════════════════════════════════════════════════════════════════ */
+  /* ─── THEME TOKENS ─────────────────────────────────────────────── */
+  :root{
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --display:var(--sans);
+    --num:var(--sans);
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --label:var(--mono);
+    /* semantic movement colours (stat deltas) — NOT the accent: a rise is not
+       a brand colour. Lifted for dark themes below, where the RAG greens go mud. */
+    --pos:#2f7d4f; --neg:#b3403a; --warn:#a8730c;
+  }
+  html[data-font="modern"]{--sans:Aptos,"Segoe UI",system-ui,-apple-system,sans-serif;--display:Aptos,"Segoe UI",system-ui,-apple-system,sans-serif;--serif:Aptos,"Segoe UI",system-ui,-apple-system,sans-serif;--num:Aptos,"Segoe UI",system-ui,sans-serif;--label:var(--mono)}
+  html[data-font="classic"]{--sans:"Gill Sans","Trebuchet MS","Segoe UI",system-ui,sans-serif;--display:Georgia,"Times New Roman",serif;--serif:Georgia,"Times New Roman",serif;--num:Georgia,"Times New Roman",serif;--label:var(--sans)}
+  html[data-font="technical"]{--sans:"SF Pro Text","Segoe UI",system-ui,sans-serif;--display:"SF Pro Display","Segoe UI",system-ui,sans-serif;--serif:"SF Pro Display","Segoe UI",system-ui,sans-serif;--num:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;--label:var(--mono)}
+  html[data-font="humanist"]{--sans:"Avenir Next","Trebuchet MS","Segoe UI",system-ui,sans-serif;--display:"Avenir Next","Trebuchet MS","Segoe UI",system-ui,sans-serif;--serif:"Iowan Old Style",Georgia,serif;--num:var(--sans);--label:var(--sans)}
+  html[data-theme="midnight"]{
+    --bg:#0d2030; --bg-2:#05080c; --panel:#102230; --ink:#f4f7fb; --ink-soft:#c4cfdd;
+    --ink-dim:#7d8da0; --ink-faint:#566374; --line:rgba(140,165,195,.16); --line-soft:rgba(140,165,195,.08);
+    --accent:#ffd24a; --accent-ink:#0a1620; --grid:rgba(120,150,185,.05);
+    --pos:#4ade80; --neg:#f87171; --warn:#fbbf24;
+  }
+  html[data-theme="paper"]{
+    --bg:#fcfbf7; --bg-2:#e7e1d3; --panel:#ffffff; --ink:#191917; --ink-soft:#45433d;
+    --ink-dim:#8b897f; --ink-faint:#b4b1a6; --line:rgba(30,28,22,.14); --line-soft:rgba(30,28,22,.07);
+    --accent:#c2452f; --accent-ink:#ffffff; --grid:rgba(60,40,20,.04);
+  }
+  html[data-theme="slate"]{
+    --bg:#eef1f4; --bg-2:#d2dae2; --panel:#ffffff; --ink:#1b2430; --ink-soft:#465160;
+    --ink-dim:#7d8794; --ink-faint:#aab2bd; --line:rgba(27,36,48,.14); --line-soft:rgba(27,36,48,.06);
+    --accent:#2563a8; --accent-ink:#ffffff; --grid:rgba(27,36,48,.035);
+  }
+  html[data-theme="white"]{   /* pure white: a clean, unwashed canvas */
+    --bg:#ffffff; --bg-2:#eceff3; --panel:#ffffff; --ink:#111827; --ink-soft:#4b5563;
+    --ink-dim:#6b7280; --ink-faint:#9ca3af; --line:rgba(17,24,39,.14); --line-soft:rgba(17,24,39,.07);
+    --accent:#2563a8; --accent-ink:#ffffff; --grid:rgba(17,24,39,.04);
+  }
+
+  /* ─── ACCENT OVERRIDES (data-accent) – shades tuned per light/dark theme ── */
+  html[data-accent="gold"]{--accent:#b8860b;--accent-ink:#ffffff}
+  html[data-accent="teal"]{--accent:#0f7a6b;--accent-ink:#ffffff}
+  html[data-accent="blue"]{--accent:#2563a8;--accent-ink:#ffffff}
+  html[data-accent="coral"]{--accent:#c2452f;--accent-ink:#ffffff}
+  html[data-accent="violet"]{--accent:#6d4fc4;--accent-ink:#ffffff}
+  html[data-theme="midnight"][data-accent="gold"]{--accent:#ffd24a;--accent-ink:#0a1620}
+  html[data-theme="midnight"][data-accent="teal"]{--accent:#56cdbb;--accent-ink:#0a1620}
+  html[data-theme="midnight"][data-accent="blue"]{--accent:#7fb3ef;--accent-ink:#0a1620}
+  html[data-theme="midnight"][data-accent="coral"]{--accent:#ff8a70;--accent-ink:#0a1620}
+  html[data-theme="midnight"][data-accent="violet"]{--accent:#b3a4f7;--accent-ink:#0a1620}
+
+  /* ─── ADVANCED TEMPLATE SETTINGS (data-* on <html>) ───────────────── */
+  html[data-canvas="custom"]{
+    --bg:var(--custom-bg,#ffffff);
+    --bg-2:color-mix(in srgb,var(--custom-bg,#ffffff) 78%,#000 22%);
+    --panel:var(--custom-panel,#ffffff);
+    --ink:var(--custom-ink,#111827);
+    --ink-soft:var(--custom-ink-soft,#4b5563);
+    --ink-dim:color-mix(in srgb,var(--custom-ink-soft,#4b5563) 78%,transparent);
+    --ink-faint:color-mix(in srgb,var(--custom-ink-soft,#4b5563) 52%,transparent);
+    --line:var(--custom-line,#cbd5e1);
+    --line-soft:color-mix(in srgb,var(--custom-line,#cbd5e1) 45%,transparent);
+    --accent:var(--custom-accent,#2563a8);
+    --accent-ink:var(--custom-accent-ink,#ffffff);
+    --grid:color-mix(in srgb,var(--custom-line,#cbd5e1) 32%,transparent);
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+     SKELETON — shared by every skin: geometry, page flow, the component
+     library, present/print modes, and the engine script. Change with care.
+     ════════════════════════════════════════════════════════════════ */
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg-2);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  aside.notes{display:none}  /* per-slide speaker notes: invisible here, become real notes in PowerPoint */
+
+  /* ─── PAGE FLOW (vertical stack on screen) ─────────────────────── */
+  .deck{display:flex;flex-direction:column;align-items:center;gap:30px;padding:46px 24px 120px}
+
+  .slide-frame{width:min(100%,1280px);flex-shrink:0}        /* responsive box */
+  .slide{
+    width:1280px;height:720px;position:relative;overflow:hidden;
+    transform-origin:top left;                               /* scaled by script */
+    background:var(--bg);color:var(--ink);
+    box-shadow:0 18px 50px rgba(0,0,0,.28);border-radius:2px;
+  }
+  /* background: a soft corner glow always; the pattern depends on data-bg */
+  .slide::before{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+    background:radial-gradient(circle at 14% 8%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 38%);
+  }
+  /* The white theme is PURE: no default glow. (Placed before the data-bg rules,
+     so an explicitly chosen grid/dots/gradient background still renders.) */
+  html[data-theme="white"] .slide::before{background:none}
+  html[data-bg="grid"] .slide::before{
+    background:
+      radial-gradient(circle at 14% 8%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 38%),
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:auto,44px 44px,44px 44px;
+  }
+  html[data-bg="dots"] .slide::before{
+    background:
+      radial-gradient(circle at 14% 8%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 38%),
+      radial-gradient(color-mix(in srgb, var(--ink-dim) 22%, transparent) 1.6px, transparent 1.7px);
+    background-size:auto,30px 30px;
+  }
+  html[data-bg="gradient"] .slide::before{
+    background:
+      radial-gradient(circle at 14% 8%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 44%),
+      linear-gradient(150deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 46%),
+      linear-gradient(330deg, color-mix(in srgb, var(--accent) 6%, transparent), transparent 40%);
+  }
+  html[data-canvas="custom"][data-bg="gradient"] .slide::before{
+    background:
+      radial-gradient(circle at 14% 8%, color-mix(in srgb,var(--custom-gradient-glow,var(--custom-accent,#2563a8)) 22%,transparent), transparent 42%),
+      linear-gradient(var(--custom-gradient-angle,150deg), color-mix(in srgb,var(--custom-gradient-from,var(--custom-bg,#ffffff)) 42%,transparent), transparent 56%),
+      linear-gradient(330deg, color-mix(in srgb,var(--custom-gradient-to,var(--custom-accent,#2563a8)) 24%,transparent), transparent 48%);
+  }
+  .pad{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;padding:54px 72px 44px}
+
+  /* header / footer rails */
+  .rail{flex-shrink:0;display:flex;justify-content:space-between;align-items:center;
+    font-family:var(--mono);font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim)}
+  .rail--top{margin-bottom:26px}
+  .rail--bot{margin-top:26px;padding-top:14px;border-top:1px solid var(--line)}
+  .rail .n{color:var(--accent);font-weight:700}
+  .t-brand{color:var(--ink-soft);font-weight:600}
+  html[data-header="off"] .rail--top{display:none!important}
+  html[data-footer="off"] .rail--bot{display:none!important}
+  html[data-footer-rule="off"] .rail--bot{border-top-color:transparent!important}
+  html[data-page-numbers="off"] .rail .n,
+  html[data-page-numbers="off"] .rail--bot span:not(.t-foot):not(.t-ref){display:none!important}
+
+  /* flexible middle – auto-fit operates here */
+  .fit{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start}
+  .fit-i{width:100%;margin:auto 0}  /* center when it fits; pin to top (never over the rail) when content overflows */
+
+  /* type scale (designed against the 720 canvas) */
+  .eyebrow{font-family:var(--mono);color:var(--accent);font-weight:700;text-transform:uppercase;
+    letter-spacing:.24em;font-size:15px;position:relative;display:block;padding-left:42px}
+  .eyebrow::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:30px;height:2px;background:var(--accent)}  /* absolute → converts to a native, movable shape */
+  .title{font-family:var(--serif);font-weight:400;line-height:1.04;letter-spacing:-.015em;color:var(--ink)}
+  .title em{font-style:italic;color:var(--accent)}
+  h2.title{font-size:54px;max-width:34ch}
+  .lede{font-family:var(--serif);font-weight:400;font-size:25px;line-height:1.5;color:var(--ink-soft);max-width:74ch}
+  .lede strong{color:var(--ink);font-weight:600}
+  .lede em{color:var(--accent);font-style:italic}
+  .kicker{font-family:var(--serif);font-size:34px;line-height:1.28;color:var(--ink);max-width:30ch}
+  .kicker em{color:var(--accent);font-style:italic}
+
+  /* cover */
+  .cover .pad{justify-content:flex-start}
+  .cover .fit{justify-content:flex-start}
+  .cover-title{font-family:var(--serif);font-weight:300;font-size:96px;line-height:.98;letter-spacing:-.02em;max-width:20ch}
+  .cover-title em{font-style:italic;color:var(--accent);font-weight:400}
+  .cover-lede{margin-top:30px;font-family:var(--serif);font-weight:300;font-size:27px;line-height:1.5;color:var(--ink-soft);max-width:70ch}
+  .cover-lede strong{color:var(--ink);font-weight:500}
+
+  /* numbered statement list */
+  .rows{display:flex;flex-direction:column}
+  .row{display:grid;grid-template-columns:84px 1fr;gap:30px;align-items:baseline;padding:22px 0;border-top:1px solid var(--line)}
+  .row:last-child{border-bottom:1px solid var(--line)}
+  .row .rn{font-family:var(--serif);font-style:italic;font-weight:300;font-size:52px;color:var(--accent);line-height:1}
+  .row h3{font-family:var(--serif);font-weight:500;font-size:27px;line-height:1.2;color:var(--ink);margin-bottom:5px}
+  .row p{font-size:19px;line-height:1.5;color:var(--ink-soft);max-width:80ch}
+  .row p em{color:var(--accent);font-style:italic}
+
+  /* cards / columns */
+  .cards{display:grid;gap:22px}
+  .cards.c2{grid-template-columns:1fr 1fr}
+  .cards.c3{grid-template-columns:1fr 1fr 1fr}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:28px 26px;display:flex;flex-direction:column}
+  .card .ci{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:14px}
+  .card h3{font-family:var(--serif);font-weight:500;font-size:25px;line-height:1.18;color:var(--ink);margin-bottom:10px}
+  .card p{font-size:18px;line-height:1.5;color:var(--ink-soft)}
+
+  /* icons & shapes — inline SVG only, so they convert to NATIVE editable
+     PowerPoint shapes (stroked → outlined freeform, filled → solid; they take
+     the accent via currentColor). Draw with M/L/H/V/C/Q/Z + rect/circle/line/
+     polyline/polygon; avoid arc "A" (it falls back to a flat picture). */
+  .ico{width:46px;height:46px;color:var(--accent);flex:none}
+  .ico--sm{width:30px;height:30px}
+  /* icon-led list: a small icon stands in for the number */
+  .feat{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}
+  .feat .it{display:flex;flex-direction:column;gap:14px}
+  .feat h3{font-family:var(--serif);font-weight:500;font-size:24px;line-height:1.18;color:var(--ink)}
+  .feat p{font-size:18px;line-height:1.5;color:var(--ink-soft)}
+  /* process flow: boxes joined by SVG arrows (boxes are native shapes too) */
+  .flow{display:flex;align-items:center;gap:14px}
+  .flow .node{flex:1;background:var(--panel);border:1.5px solid var(--accent);border-radius:12px;padding:22px 20px}
+  .flow .node .ci{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  .flow .node h3{font-family:var(--serif);font-weight:500;font-size:21px;color:var(--ink);margin-top:8px}
+  .flow .arrow{width:54px;height:22px;color:var(--accent);flex:none}
+
+  /* pros & cons — two bordered columns; the <ul>s convert to native bullets */
+  .proscons{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+  .proscons .pc{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:24px 28px}
+  .proscons .pc h4{font-family:var(--serif);font-weight:500;font-size:21px;color:var(--ink);margin-bottom:14px}
+  .proscons .pc ul{list-style:none;display:flex;flex-direction:column;gap:10px}
+  .proscons .pc li{position:relative;padding-left:24px;font-size:17px;line-height:1.45;color:var(--ink-soft)}
+  .proscons .pc.pro li::before{content:"+";position:absolute;left:0;color:var(--accent);font-weight:700}
+  .proscons .pc.con li::before{content:"\2013";position:absolute;left:0;color:var(--ink-dim);font-weight:700}
+
+  /* big-number hero — one metric carries the slide */
+  .bignum .v{font-family:var(--serif);font-weight:400;font-size:180px;line-height:.92;color:var(--accent);letter-spacing:-.03em}
+  .bignum .k{margin-top:18px;font-size:24px;line-height:1.45;color:var(--ink-soft);max-width:32ch}
+
+  /* timeline / roadmap — phases across time. The rail and each milestone dot are
+     absolute pseudo-elements → they convert to native, movable PowerPoint shapes;
+     labels and text stay editable. Steps flow as columns, any count. */
+  .timeline{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:24px}
+  .timeline::before{content:"";position:absolute;left:7px;right:7px;top:6px;height:2px;background:var(--line)}
+  .tl-step{position:relative}
+  .tl-step::before{content:"";position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;background:var(--accent)}
+  .tl-step .when{font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:26px 0 6px}
+  .tl-step h3{font-family:var(--display,var(--serif));font-weight:600;font-size:21px;line-height:1.2;color:var(--ink);margin-bottom:6px}
+  .tl-step p{font-size:16px;line-height:1.45;color:var(--ink-soft)}
+
+  /* callout — one thing to flag. Bordered panel → native shape + editable text. */
+  .callout{border-left:3px solid var(--accent);background:var(--panel);border-radius:8px;padding:20px 24px}
+  .callout .ci{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:8px}
+  .callout p{font-size:18px;line-height:1.5;color:var(--ink-soft)}
+
+
+  /* stat band */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+  .stat{border-left:3px solid var(--accent);padding-left:22px}
+  .stat .v{font-family:var(--serif);font-weight:400;font-size:62px;line-height:1;color:var(--ink);letter-spacing:-.02em}
+  .stat .k{margin-top:12px;font-size:18px;line-height:1.45;color:var(--ink-soft)}
+  /* optional movement line under a stat (elements: stat-row@2). Plain text, so
+     it converts as an editable run inside the tile rather than a picture. */
+  .stat .d{margin-top:10px;font-family:var(--sans);font-size:15px;font-weight:700;letter-spacing:.01em}
+  .stat .d.up{color:var(--pos)}
+  .stat .d.down{color:var(--neg)}
+  /* meter — a labelled progress bar. THE most common idiom in the native model
+     decks (10 of 12 build one unprompted) and the one thing the template had no
+     answer for, so every model that wanted a completion or share figure either
+     invented its own or fell back to a number.
+     Two nested blocks on purpose: the track and the fill are both plain boxes,
+     so the converter lifts each as its OWN native rectangle and the fill stays
+     draggable in PowerPoint. Set the width inline — `style="width:72%"` — which
+     is the one place an inline style is expected, because it is data, not
+     styling. Width in % of the track keeps it correct at any slide scale. */
+  .meters{display:flex;flex-direction:column;gap:22px}
+  .meter .mhead{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}
+  .meter .mlabel{font-size:18px;line-height:1.3;color:var(--ink)}
+  /* the value is pushed to the far end, so label · chip · value reads left to right */
+  .meter .mval{margin-left:auto;font-family:var(--sans);font-weight:700;font-size:18px;color:var(--accent);font-variant-numeric:tabular-nums}
+  .meter .mtrack{height:12px;border-radius:7px;background:var(--panel);border:1px solid var(--line-soft);overflow:hidden}
+  .meter .mfill{height:100%;border-radius:6px;background:var(--accent)}
+  .meter .mnote{margin-top:8px;font-size:15px;line-height:1.4;color:var(--ink-dim)}
+  /* the muted voice, for a comparison bar that is context rather than the point */
+  .meter.quiet .mfill{background:var(--ink-dim)}
+  .meter.quiet .mval{color:var(--ink-dim)}
+  /* Tracks — span bars on one shared scale. A .meter fills from zero; a track
+     carries an OFFSET, so it can say "days 3 to 7" or "Q2 to Q3": elapsed time,
+     a phase, a quarter range, a handoff. Three of the harvested native slides
+     hand-built this because the template had no name for it. Track, span and
+     marker are SEPARATE boxes so each lifts as its own native PPTX rectangle.
+     Put left+width inline on .trspan — that is data, not styling. Never put
+     text inside a .trspan: the converter folds inline text into its PARENT's
+     text box, so a labelled span would convert to an empty coloured bar.
+     .wait tints with --bg (never transparent — alpha is dropped on convert).
+     .trmark is the dashed marker (a target, a cut-off, today): drawn as a
+     dashed BORDER, which converts to a native shape carrying a real prstDash —
+     an SVG stroke-dasharray would flatten to a picture instead. */
+  .tracks{display:flex;flex-direction:column;gap:18px}
+  .tracks .tr{display:grid;grid-template-columns:252px 1fr 62px;gap:18px;align-items:center}
+  .tracks .trlabel{font-size:17px;line-height:1.3;color:var(--ink)}
+  .tracks .trlabel .trown{display:block;font-family:var(--sans);font-size:13px;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--ink-faint);margin-top:3px}
+  .tracks .trbar{position:relative;height:22px;border-radius:5px;background:var(--panel);
+    border:1px solid var(--line-soft)}
+  .tracks .trspan{position:absolute;top:3px;bottom:3px;border-radius:4px;background:var(--accent)}
+  .tracks .trspan.wait{background:color-mix(in srgb,var(--warn) 45%,var(--bg))}
+  .tracks .trmark{position:absolute;top:-7px;bottom:-7px;width:0;
+    border:2px dashed var(--neg)}
+  .tracks .trval{font-family:var(--sans);font-weight:700;font-size:16px;color:var(--ink-soft);
+    text-align:right;font-variant-numeric:tabular-nums}
+  /* Cascade — a waterfall. The single strongest signal in the shape harvest:
+     asked where the money goes, the model built one three times out of three,
+     and built it again by hand on the contract because the template had no
+     name for it. Each column is ONE absolutely positioned box inside a fixed
+     plot area, so it lifts as its own native rectangle at its measured height.
+     bottom + height go inline on .cb because they are the data. .cb.down and
+     .cb.up carry the sign; .cb.total is the opening or closing column, which
+     always sits on the floor. The connector is a zero-height box with dashes
+     on ALL FOUR sides — a single-side dashed border is emitted as the engine's
+     thin filled rule and loses its dash. */
+  .cascade{position:relative}
+  .cascade .cplot{position:relative;height:320px;display:grid;grid-auto-flow:column;
+    grid-auto-columns:1fr;gap:14px;border-bottom:1px solid var(--line)}
+  .cascade .cc{position:relative}
+  .cascade .cb{position:absolute;left:0;right:0;border-radius:3px;background:var(--ink-dim)}
+  .cascade .cb.down{background:color-mix(in srgb,var(--neg) 72%,var(--bg))}
+  .cascade .cb.up{background:color-mix(in srgb,var(--pos) 72%,var(--bg))}
+  .cascade .cb.total{background:var(--accent)}
+  .cascade .clink{position:absolute;left:-14px;right:0;height:0;border:1px dashed var(--line)}
+  /* Stack — tiers read top-down onto a foundation. Both channels of the shape
+     harvest hand-built this for "how the platform is put together", neither had
+     a name for it. One filled box per tier → one native rectangle; the text
+     inside each tier folds into that tier's own text box, which is why the
+     index and the meta line are plain spans and NOT chips — an INLINE chip
+     nested in a filled box converts to a coloured pill with no words in it.
+     A BLOCK box with its own paint is the exception and the reason .slcp
+     works: it earns a native rectangle of its own and keeps its words. */
+  /* Plot — points on two real axes. The template's .matrix/.quad is a 2x2 GRID:
+     four boxes you drop text into. Both harvest channels needed something else
+     for "place us against four competitors on the two dimensions buyers care
+     about" — an actual coordinate plot — and hand-built it twice, once with a
+     dashed SVG frontier that flattened to a picture. Here every point is a
+     zero-size anchor carrying left + bottom inline (the data); the dot hangs off
+     it as its own small round box → a native ellipse, and the label is ordinary
+     text beside it → a native text box. No transforms, so the measured position
+     IS the authored position. */
+  /* Graph — a system map: nodes joined by REAL PowerPoint connectors. The one
+     form every probed model family builds (7 of 7) and the one the template had
+     no word for: `flow` is a linear chain, a tree is strictly parent-child
+     tree, and neither expresses a graph with arbitrary positions and one edge
+     that matters more than the others.
+     THE GRAMMAR: each node is an absolute div tagged data-unpaper-cx="id". Each
+     edge is an inline <svg> tagged data-unpaper-connect="from to [straight]
+     [arrow]". The authored polyline is ONLY the print rendering — the converter
+     hides it and emits a native cxnSp bound to the two node shapes, so the arrow
+     STAYS ATTACHED and re-routes when someone drags a box in PowerPoint. Author
+     the polyline edge-midpoint to edge-midpoint or the print and the PPTX drift.
+     Note the exception to the usual rule: a dashed stroke here is safe, because
+     this svg never converts as a drawing — the dash rides along on the native
+     connector's line spec. Anywhere else, dashes belong on a CSS border. */
+  /* Loop — a cycle that returns to its first node. Built by 6 of 6 probed model
+     families, and distinct from `flow`, which ENDS. The defining move is the
+     curve back to the start, drawn with quadratic segments so it converts as
+     native geometry (arcs and smooth curves became native in SH9 — before that
+     the prompt forbade them and models retreated to straight lines).
+     Arrowheads are separate filled polygons, so each is its own native shape. */
+  .loop{position:relative;height:330px}
+  .loop .lx{position:absolute;left:0;top:0;overflow:visible}
+  .loop .lx path{fill:none;stroke:var(--accent);stroke-width:3}
+  .loop .lx polygon{fill:var(--accent)}
+  .loop .ln{position:absolute;width:200px;padding:11px 15px;border-radius:10px;
+    background:var(--panel);border:1.5px solid var(--line)}
+  .loop .ln h3{font-family:var(--serif);font-weight:500;font-size:19px;line-height:1.2;color:var(--ink)}
+  .loop .ln p{font-size:13px;line-height:1.35;color:var(--ink-dim);margin-top:2px}
+  .loop .lc{position:absolute;font-family:var(--sans);font-size:13px;color:var(--ink-faint)}
+  .loop .lhub{position:absolute;text-align:center;font-family:var(--sans);font-size:14px;
+    line-height:1.4;color:var(--ink-soft);width:190px}
+  /* Flag — an exception pinned to a STEP, carrying a magnitude. Also 6 of 6:
+     every model marked where a process hurts and how much, and none of them had
+     an idiom for it. It is not a `callout` (which floats free) and not a bare
+     `badge` (which carries no number). Keep it STANDALONE — never nested inside
+     another text element — or the converter folds its words into the parent and
+     you get a coloured pill with nothing in it. Attaches to any step: a flow, a
+     track, a loop node. */
+  .flag{position:absolute;padding:3px 11px;border-radius:6px;font-family:var(--sans);
+    font-size:13px;font-weight:700;white-space:nowrap;
+    background:color-mix(in srgb,var(--neg) 14%,var(--bg));color:var(--neg)}
+  .flag.warn{background:color-mix(in srgb,var(--warn) 16%,var(--bg));color:var(--warn)}
+  .graph{position:relative;height:340px}
+  .graph .gn{position:absolute;width:250px;height:78px;padding:11px 16px;border-radius:10px;
+    background:var(--panel);border:1.5px solid var(--line)}
+  .graph .gn.key{border-color:var(--accent);border-width:2px}
+  .graph .gn .gk{font-family:var(--mono);font-size:11px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--ink-faint)}
+  .graph .gn h3{font-family:var(--serif);font-weight:500;font-size:20px;line-height:1.2;
+    color:var(--ink);margin-top:3px}
+  .graph .gn p{font-size:13px;line-height:1.35;color:var(--ink-dim);margin-top:2px}
+  .graph .gx{position:absolute;overflow:visible}
+  .graph .gx polyline{fill:none;stroke:var(--line);stroke-width:2}
+  .graph .gx.crit polyline{stroke:var(--neg);stroke-width:4}
+  .graph .gx.opt polyline{stroke:var(--ink-faint);stroke-width:2;stroke-dasharray:6 6}
+  .graph .gl{position:absolute;font-family:var(--sans);font-size:13px;line-height:1.3;
+    color:var(--ink-faint);background:var(--bg);padding:0 7px}
+  .plot .parea{position:relative;height:352px;margin-left:22px;
+    border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .plot .pq{position:absolute;border-radius:8px;background:color-mix(in srgb,var(--accent) 9%,var(--bg))}
+  .plot .pp{position:absolute;width:0;height:0}
+  .plot .pdot{position:absolute;left:-7px;bottom:-7px;width:14px;height:14px;border-radius:50%;
+    background:var(--ink-dim)}
+  .plot .plab{position:absolute;left:15px;bottom:-11px;white-space:nowrap;font-size:16px;color:var(--ink-soft)}
+  .plot .pp.key .pdot{left:-10px;bottom:-10px;width:20px;height:20px;background:var(--accent)}
+  .plot .pp.key .plab{left:19px;color:var(--accent);font-family:var(--sans);font-weight:700}
+  .plot .pcapy{font-family:var(--sans);font-size:14px;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--ink-faint);margin-bottom:8px}
+  .plot .pcapx{margin-left:22px;margin-top:10px;text-align:right;font-family:var(--sans);font-size:14px;
+    letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}
+  .stack{display:flex;flex-direction:column;gap:10px}
+  .stack .sl{display:grid;grid-template-columns:54px 1fr auto;gap:20px;align-items:center;
+    padding:16px 22px;border-radius:8px;background:var(--panel);border:1px solid var(--line-soft)}
+  .stack .sl .sln{font-family:var(--mono);font-size:14px;letter-spacing:.08em;color:var(--ink-faint)}
+  .stack .sl h3{font-family:var(--serif);font-weight:500;font-size:22px;line-height:1.25;color:var(--ink)}
+  .stack .sl p{margin-top:3px;font-size:16px;line-height:1.4;color:var(--ink-dim)}
+  .stack .sl .slmeta{font-family:var(--mono);font-size:13px;color:var(--ink-faint);text-align:right}
+  .stack .sl.base{background:color-mix(in srgb,var(--accent) 12%,var(--bg));
+    border-color:color-mix(in srgb,var(--accent) 30%,var(--bg))}
+  .stack .sl.base h3{color:var(--accent)}
+  /* what a tier is MADE OF. Five of six probed model families list the parts
+     inside each tier rather than labelling the tier as one band, so a tier
+     without them is the element one layer short. Each part is a BLOCK box with
+     its own paint — that is what earns it a native rectangle of its own with
+     its own words in it. An inline chip here would fold into the tier's text
+     box and arrive as a coloured pill with nothing in it. */
+  .stack .sl .slc{display:flex;gap:8px;justify-content:flex-end}
+  .stack .sl .slcp{padding:5px 12px;border-radius:6px;font-family:var(--sans);font-size:13px;
+    line-height:1.2;color:var(--ink-soft);background:var(--bg);border:1px solid var(--line-soft)}
+  .stack .sl.base .slcp{border-color:color-mix(in srgb,var(--accent) 26%,var(--bg))}
+  .cascade .clabels{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:14px;margin-top:12px}
+  .cascade .cl{text-align:center;font-size:15px;line-height:1.35;color:var(--ink-soft)}
+  .cascade .cl strong{display:block;font-family:var(--sans);font-weight:700;font-size:16px;color:var(--ink)}
+  .tracks .trscale{display:grid;grid-template-columns:252px 1fr 62px;gap:18px;margin-top:4px}
+  .tracks .trscale .ts{grid-column:2;display:flex;justify-content:space-between;
+    font-family:var(--sans);font-size:13px;color:var(--ink-faint)}
+  /* Ring — one share, drawn as an arc around its own number. The oldest item on
+     the harvest backlog and the one that was BLOCKED BY OUR OWN RULES until the
+     arc unlock: rule 10 told every model that `A` flattens to a picture, so the
+     primitive a ring is made of was forbidden, and models answering "where does
+     the money go" with a donut had to be answering it some other way. Now an
+     arc is a real a:arcTo, so this is the whole element.
+     Distinct from `chart-doughnut`, which is a CHART with a data series; a ring
+     is ONE number wearing its own proportion. Distinct from `meter`, which says
+     the same thing in a straight line — use a ring when the figure is the hero
+     of the slide, a meter when several figures are being compared.
+     The track and the value are separate stroked paths, so each converts to its
+     own native freeform; the value arc's `d` IS the data (sweep from 12 o'clock,
+     clockwise). Percentages, not pixels: keep the viewBox at 0 0 120 120 and
+     change only the arc's end point. The number sits over the ring as ordinary
+     centred text — never inside the svg as <text>, which would send the whole
+     drawing to a picture. */
+  .rings{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:34px}
+  .ring{position:relative;text-align:center}
+  .ring svg{width:172px;height:172px;overflow:visible}
+  .ring .rgtrack{fill:none;stroke:var(--line-soft);stroke-width:11}
+  .ring .rgarc{fill:none;stroke:var(--ink-dim);stroke-width:11}
+  .ring.key .rgarc{stroke:var(--accent)}
+  .ring .rgv{position:absolute;left:0;right:0;top:60px;font-family:var(--serif);font-weight:400;
+    font-size:38px;line-height:1;color:var(--ink);letter-spacing:-.02em}
+  .ring.key .rgv{color:var(--accent)}
+  .ring .rgl{display:block;margin-top:10px;font-size:16px;line-height:1.4;color:var(--ink-soft)}
+  .ring .rgn{display:block;margin-top:4px;font-family:var(--sans);font-size:13px;
+    letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}
+  /* Paths — two journeys on ONE shared scale. Four of six probed model families
+     built this for "how a customer's first two weeks change between the old
+     onboarding and the redesigned one", and the contract version collapsed the
+     shared axis into a header row, which is precisely what destroys the point:
+     the comparison IS the axis. Two lanes, one scale, the same milestone
+     appearing at two different positions.
+     Distinct from `tracks`, which fills a SPAN between two points — a path
+     marks INSTANTS on a line. Each milestone is a zero-width anchor carrying
+     left inline (the data); the dot hangs off it as its own round box → a
+     native ellipse, and the caption is ordinary text above it → a native text
+     box. No transforms, so the measured position IS the authored position. */
+  .paths{display:flex;flex-direction:column;gap:52px}
+  .paths .ptscale,.paths .pt{display:grid;grid-template-columns:190px 1fr;gap:20px;align-items:center}
+  .paths .ptscale .ps{grid-column:2;display:flex;justify-content:space-between;
+    font-family:var(--sans);font-size:13px;color:var(--ink-faint)}
+  .paths .ptlabel{font-size:17px;line-height:1.3;color:var(--ink)}
+  .paths .ptlabel .ptown{display:block;font-family:var(--sans);font-size:13px;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--ink-faint);margin-top:3px}
+  .paths .ptline{position:relative;height:3px;border-radius:2px;background:var(--line)}
+  .paths .ptm{position:absolute;top:0;width:0}
+  .paths .ptd{position:absolute;left:-6px;top:-5px;width:13px;height:13px;border-radius:50%;
+    background:var(--ink-dim)}
+  .paths .ptt{position:absolute;left:-7px;bottom:16px;white-space:nowrap;font-size:15px;
+    line-height:1.3;color:var(--ink-soft)}
+  .paths .ptt b{display:block;font-family:var(--sans);font-size:13px;font-weight:700;
+    color:var(--ink-faint)}
+  /* the lane that is the point wears the accent; the other is context */
+  .paths .pt.now .ptline{background:color-mix(in srgb,var(--accent) 40%,var(--bg))}
+  .paths .pt.now .ptd{background:var(--accent)}
+  .paths .pt.now .ptt{color:var(--ink)}
+  .paths .pt.now .ptt b{color:var(--accent)}
+  /* Ribbon — ONE bar, segments summing to the whole. Four of six probed model
+     families answered "where every euro of the price goes" with this, and it is
+     NOT the cascade: a cascade walks a total DOWN to another total and every
+     column starts where the last ended; a ribbon splits ONE total into its
+     shares and always adds to 100%. Reach for the cascade when the story is a
+     bridge, the ribbon when it is a split.
+     Each segment is its own filled BLOCK box, so it lifts as a native rectangle
+     carrying its own share text — set the width inline, that is the data, and
+     let the widths sum to exactly 100. A segment too narrow for words leaves
+     them out; the legend under the bar names every share anyway, so nothing
+     depends on a label fitting. */
+  .ribbon .rb{display:flex;height:76px;border-radius:8px;overflow:hidden}
+  .ribbon .rbs{display:flex;align-items:center;justify-content:center;
+    font-family:var(--sans);font-weight:700;font-size:15px;color:var(--ink);
+    background:color-mix(in srgb,var(--ink-dim) 14%,var(--bg))}
+  /* a graded ramp, not two alternating greys: the legend key has to be readable
+     as a KEY, and five steps down one scale are told apart at a glance where an
+     odd/even flip is not. Segment 6+ falls back to the lightest step. */
+  .ribbon .rbs:nth-child(1){background:color-mix(in srgb,var(--ink-dim) 42%,var(--bg))}
+  .ribbon .rbs:nth-child(2){background:color-mix(in srgb,var(--ink-dim) 33%,var(--bg))}
+  .ribbon .rbs:nth-child(3){background:color-mix(in srgb,var(--ink-dim) 25%,var(--bg))}
+  .ribbon .rbs:nth-child(4){background:color-mix(in srgb,var(--ink-dim) 18%,var(--bg))}
+  .ribbon .rbs:nth-child(5){background:color-mix(in srgb,var(--ink-dim) 12%,var(--bg))}
+  .ribbon .rbs.keep{background:var(--accent);color:var(--bg)}
+  .ribbon .rblg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 26px;margin-top:22px}
+  .ribbon .rbi{display:grid;grid-template-columns:14px 1fr auto;gap:12px;align-items:baseline;
+    padding-bottom:9px;border-bottom:1px solid var(--line-soft)}
+  .ribbon .rbk{width:14px;height:14px;border-radius:4px;
+    background:color-mix(in srgb,var(--ink-dim) 12%,var(--bg))}
+  .ribbon .rbi:nth-child(1) .rbk{background:color-mix(in srgb,var(--ink-dim) 42%,var(--bg))}
+  .ribbon .rbi:nth-child(2) .rbk{background:color-mix(in srgb,var(--ink-dim) 33%,var(--bg))}
+  .ribbon .rbi:nth-child(3) .rbk{background:color-mix(in srgb,var(--ink-dim) 25%,var(--bg))}
+  .ribbon .rbi:nth-child(4) .rbk{background:color-mix(in srgb,var(--ink-dim) 18%,var(--bg))}
+  .ribbon .rbi:nth-child(5) .rbk{background:color-mix(in srgb,var(--ink-dim) 12%,var(--bg))}
+  .ribbon .rbi.keep .rbk{background:var(--accent)}
+  .ribbon .rbn{font-size:16px;line-height:1.3;color:var(--ink)}
+  .ribbon .rbv{font-family:var(--sans);font-weight:700;font-size:16px;color:var(--ink-soft);
+    font-variant-numeric:tabular-nums}
+  .ribbon .rbi.keep .rbv{color:var(--accent)}
+  /* Roadmap — periods across the top, workstreams down the side, each item
+     sitting on the periods it actually covers. Five of the six probed model
+     families answered "the plan for the next four quarters across three
+     workstreams" with a GRID, and not one of them drew spanning bars on a
+     continuous scale — which is exactly where `tracks` stops and this starts:
+     a track measures elapsed time on one shared scale, a roadmap allocates
+     NAMED periods.
+     Every row is its own grid, so a cell only has to name its COLUMNS: column
+     1 is the lane label and columns 2…5 are the periods, so grid-column:2/4
+     means "Q1 through Q2". That span goes inline because it is the data.
+     Each .rdi is a filled block box → its own native PPTX rectangle carrying
+     its own text. Keep an item's words as block children (h3 + p) and never
+     nest a .badge inside one: an inline chip's words fold into the parent's
+     text box and it converts to a coloured pill with nothing in it. Pin a
+     dependency or a slip with a standalone .flag — .rdrow is its positioning
+     context. */
+  .road{display:flex;flex-direction:column;gap:12px}
+  .road .rdhead,.road .rdrow{display:grid;grid-template-columns:150px repeat(4,1fr);gap:10px}
+  .road .rdhead{font-family:var(--sans);font-size:14px;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--ink-faint)}
+  .road .rdrow{position:relative;align-items:center;padding-top:12px;
+    border-top:1px solid var(--line-soft)}
+  .road .rdlane{font-size:17px;line-height:1.3;color:var(--ink)}
+  .road .rdlane .rdown{display:block;font-family:var(--sans);font-size:13px;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--ink-faint);margin-top:3px}
+  .road .rdi{padding:10px 14px;border-radius:6px;background:var(--panel);
+    border:1px solid var(--line-soft)}
+  .road .rdi h3{font-family:var(--sans);font-weight:700;font-size:15px;line-height:1.25;color:var(--ink)}
+  .road .rdi p{margin-top:3px;font-size:13px;line-height:1.35;color:var(--ink-dim)}
+  .road .rdi.key{background:color-mix(in srgb,var(--accent) 14%,var(--bg));
+    border-color:color-mix(in srgb,var(--accent) 32%,var(--bg))}
+  .road .rdi.wait{background:color-mix(in srgb,var(--warn) 14%,var(--bg));
+    border-color:color-mix(in srgb,var(--warn) 32%,var(--bg))}
+
+  /* badge — a small status chip. Five of the twelve native decks reach for one,
+     and a consulting table without a RAG column is missing its point. A chip is
+     a filled rounded box plus a text run, which is exactly two native PPTX
+     objects; the colours are the template's own semantic tokens, so a badge
+     recolours with the theme like everything else.
+     KEEP A BADGE STANDALONE — its own element beside the text, never nested
+     inside another text element. The converter lifts the chip's background as a
+     shape and folds inline text into its PARENT's text box, so a nested badge
+     converts to a coloured pill with no words in it.
+     Tint with var(--bg), never with `transparent`: a half-transparent fill
+     converts to a SOLID one (the alpha is dropped), and a chip whose background
+     lands on the same colour as its own text is a blank pill in PowerPoint. */
+  .badge{display:inline-block;padding:4px 12px;border-radius:999px;
+    font-family:var(--sans);font-size:13px;font-weight:700;letter-spacing:.04em;
+    background:color-mix(in srgb,var(--ink-dim) 18%,var(--bg));color:var(--ink-soft);white-space:nowrap}
+  .badge.good{background:color-mix(in srgb,var(--pos) 16%,var(--bg));color:var(--pos)}
+  .badge.warn{background:color-mix(in srgb,var(--warn) 18%,var(--bg));color:var(--warn)}
+  .badge.risk{background:color-mix(in srgb,var(--neg) 16%,var(--bg));color:var(--neg)}
+  .badge.key{background:color-mix(in srgb,var(--accent) 16%,var(--bg));color:var(--accent)}
+  .tbl td .badge{font-size:12px;padding:3px 10px}
+
+  /* header band — a full-bleed tinted strip carrying the slide's title. Four of
+     the twelve native decks open a section this way, and it is the cheapest way
+     to give a run of slides a spine without touching the page frame. It escapes
+     .pad's padding with negative margins rather than absolute positioning, so
+     the rest of the slide still flows underneath it and the auto-fitter still
+     measures the block honestly. One filled box → one native PPTX rectangle. */
+  .band{margin:-54px -72px 34px;padding:30px 72px 26px;background:var(--panel);border-bottom:1px solid var(--line)}
+  .band.key{background:color-mix(in srgb,var(--accent) 12%,var(--bg));border-bottom-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+  .band .title,.band .kicker{margin-bottom:0}
+  .band .eyebrow{margin-bottom:10px}
+
+  /* icon-led list — a row of items, each opened by an inline SVG glyph. The
+     converter turns inline SVG into NATIVE editable shapes (stroked → outlined
+     freeform, filled → solid), so these arrive in PowerPoint as vectors you can
+     recolour, not as pictures. Draw with M/L/H/V/C/Q/Z + rect/circle/line/
+     polyline/polygon — never arc "A". */
+
+  /* brand lockup: a small mark beside the running brand name (elements:
+     brand-lockup@1). The name slot keeps class t-brand, so the template's own
+     fillMeta (and the converter's bakeDeckMeta) fill it with no change. */
+  .lockup{display:inline-flex;align-items:center;gap:10px}
+  .lockup .lmark{width:22px;height:22px;border-radius:6px;background:var(--accent);flex:none}
+  html[data-logo="on"] .lockup{display:none}
+
+  /* comparison table → native PowerPoint table. Use a real <table>; the
+     converter rebuilds it as an editable <a:tbl> (rows can be added in PPT). */
+  .tbl{width:100%;border-collapse:collapse;font-family:var(--sans)}
+  .tbl caption{text-align:left;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:16px}
+  .tbl th,.tbl td{text-align:left;padding:14px 20px;border-bottom:1px solid var(--line);font-size:18px;line-height:1.35;color:var(--ink-soft)}
+  .tbl thead th{font-family:var(--serif);font-weight:600;font-size:19px;color:var(--ink);border-bottom:2px solid var(--accent)}
+  .tbl tbody tr:last-child td{border-bottom:none}
+  .tbl th:first-child,.tbl td:first-child{font-weight:600;color:var(--ink)}
+  .tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+
+  /* chart → native, data-editable PowerPoint chart. Draw it as inline SVG for
+     the web/print, and put the numbers on data-unpaper-chart so the converter
+     rebuilds it natively (with a real Excel sheet). 1 chart, or 2–4 small
+     multiples side by side via .charts.c2 / .c3. */
+  .charts{display:grid;gap:20px}
+  .charts.c2{grid-template-columns:1fr 1fr}
+  .charts.c3{grid-template-columns:repeat(3,1fr)}
+  .chart{max-width:820px}            /* keep a lone chart within the fit area (no auto-fit scale, so it converts native) */
+  .charts .chart{max-width:none}     /* small multiples fill their grid cell */
+  .chart svg{width:100%;height:auto;display:block;overflow:visible}
+  .clabel{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:10px}
+  /* Multi-chart grids read as TILES: each cell is a hairline panel — label pinned
+     to the tile's top, plot dropped to the bottom edge so baselines align across
+     a row. Chrome sits on the CELL (never the svg): the converter lifts it as a
+     native shape and the native chart fills the hole the svg leaves. */
+  .charts>*,[data-unpaper-lay="quad"]>*{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 20px 14px;display:flex;flex-direction:column;min-width:0}
+  .charts .chart>svg,[data-unpaper-lay="quad"] .chart>svg{margin-top:auto}
+  [data-unpaper-lay="quad"]>.stat{justify-content:center}
+  .chart .cbar{fill:var(--accent)}
+  .chart .cgrid{stroke:var(--line-soft)}
+  .chart .ctick{fill:var(--ink-dim);font-family:var(--sans);font-size:14px}
+
+  /* section divider — a full-bleed chapter break */
+  .divider .fit{justify-content:flex-start}
+  .divider .dnum{font-family:var(--mono);font-size:14px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  .divider .dtitle{font-family:var(--serif);font-weight:300;font-size:72px;line-height:1.04;letter-spacing:-.02em;margin-top:18px;max-width:24ch}
+  .divider .dsub{margin-top:22px;font-family:var(--serif);font-size:24px;line-height:1.4;color:var(--ink-soft);max-width:58ch}
+
+  /* two-column split — text beside text or a visual */
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:start}
+  .split .col h3{font-family:var(--serif);font-weight:500;font-size:26px;color:var(--ink);margin-bottom:12px}
+  .split .col p{font-size:19px;line-height:1.55;color:var(--ink-soft)}
+  .split .col + .col{border-left:1px solid var(--line);padding-left:50px}
+
+  /* 2×2 framework / matrix. Each .quad is a native shape; add .hot to the
+     priority quadrant. For a true axis-labelled matrix add class "axes" and
+     three .mxlabel children (top/low/high) — all horizontal so they stay
+     native text. */
+  .matrix{position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:16px;height:430px}
+  .matrix.axes{height:372px;margin:36px 0 30px}
+  .quad{border:1px solid var(--line);border-radius:12px;padding:26px;display:flex;flex-direction:column;background:var(--panel)}
+  .quad.hot{border-color:var(--accent);border-width:2px}
+  .quad .ql{font-family:var(--mono);font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:10px}
+  .quad h4{font-family:var(--serif);font-weight:500;font-size:23px;color:var(--ink);margin-bottom:6px}
+  .quad p{font-size:16px;line-height:1.45;color:var(--ink-soft)}
+  .mxlabel{position:absolute;font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-weight:700;white-space:nowrap}
+  .mxlabel.top{left:50%;top:-30px;transform:translateX(-50%)}
+  .mxlabel.low{left:0;bottom:-28px}
+  .mxlabel.high{right:0;bottom:-28px}
+
+
+  /* pull quote */
+  .quote .fit{justify-content:flex-start}
+  .pull{font-family:var(--serif);font-weight:300;font-size:44px;line-height:1.26;letter-spacing:-.01em;color:var(--ink);max-width:26ch}
+  .pull em{font-style:italic;color:var(--accent)}
+  .quote-by{margin-top:28px;font-family:var(--mono);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim)}
+
+  /* ── LAYOUT GRAMMAR (data-unpaper-lay) ── split a slide body into a CSS-grid of
+     regions with ONE attribute; each direct child is a region; drop any block in
+     it (text, <ul>, a chart, a <table>, .card, .stat). Regions convert to native
+     objects at their grid positions. Many layouts, almost no markup. */
+  [data-unpaper-lay]{display:grid;gap:42px;align-items:start;width:100%}
+  [data-unpaper-lay="2"]{grid-template-columns:1fr 1fr}
+  [data-unpaper-lay="2l"]{grid-template-columns:7fr 5fr}    /* wide left | narrow right (text | chart) */
+  [data-unpaper-lay="2r"]{grid-template-columns:5fr 7fr}    /* narrow left | wide right */
+  [data-unpaper-lay="3"]{grid-template-columns:repeat(3,1fr)}
+  [data-unpaper-lay="rail"]{grid-template-columns:4fr 8fr}  /* label rail | main */
+  [data-unpaper-lay="quad"]{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:16px;align-items:stretch}
+  [data-unpaper-lay] > *{min-width:0}
+
+  .closing .fit{justify-content:flex-start}
+
+  /* Overflowing content is silently shrunk to fit by the autofit script — no
+     on-slide warning, so a finished deck never shows authoring marks. */
+
+  /* ─── floating toolbar (never prints) ──────────────────────────── */
+  .bar{position:fixed;z-index:60;left:50%;bottom:18px;transform:translateX(-50%);
+    display:flex;flex-wrap:nowrap;align-items:center;gap:3px;
+    max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;padding:6px 7px;border-radius:999px;
+    background:rgba(12,20,28,.86);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12)}
+  .bar::-webkit-scrollbar{display:none}
+  .bar > *{flex:0 0 auto}
+  .bar button{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;
+    color:#dfe6ef;background:transparent;border:0;border-radius:999px;padding:7px 11px;cursor:pointer;transition:background .15s}
+  .bar button:hover{background:rgba(255,255,255,.12)}
+  .bar button.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
+  .bar .sep{width:1px;height:18px;background:rgba(255,255,255,.16)}
+  /* theme dots — each carries its theme's accent as a ring so the light shades
+     stay distinguishable; the active theme gets a bright halo. */
+  .bar .nav{font-size:16px;line-height:1;padding:4px 9px}
+  .bar .count{font-family:var(--mono);font-size:11px;color:#9fb0c4;letter-spacing:.08em;min-width:40px;text-align:center}
+  /* collapsed (clean view): hide everything except the show/hide toggle */
+  .bar.min{padding:5px}
+  .bar.min > *:not(#bHide){display:none}
+  /* keep the toolbar on one row on small phones: drop the dividers so it fits */
+  @media (max-width:480px){ .bar{gap:2px} .bar .sep{display:none} .bar button{padding:6px 9px} }
+  /* Touch devices: browser print letterboxes the fixed 16:9 page (iOS forces paper sizes),
+     so hide "Save PDF" and point to a computer. The unPaper app's PDF export stays mobile-safe. */
+  #bPrintHint{display:none}
+  @media (hover:none) and (pointer:coarse){ #bPrint{display:none} #bPrintHint{display:inline;font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.04em;color:#9fb0c4;white-space:nowrap;padding:0 6px} }
+  /* Belt-and-suspenders: also hide "Save PDF" on any narrow (phone-width) screen —
+     some touch devices report a fine pointer, and browser print is unreliable there. */
+  @media (max-width:640px){ #bPrint{display:none} }
+
+  .np{display:none}
+  body.present .bar .np{display:inline-flex;align-items:center}
+  body.present .bar span.np{display:inline-block}
+
+  /* ─── PRESENT MODE (one slide, fits the visible viewport, never clipped) ─ */
+  body.present{overflow:hidden}
+  /* speaker-notes overlay for present mode (E6.2) — inert unless body.present.notes-on, so scripts-off/print/convert never see it */
+  .notesbar{display:none}
+  /* in-window present nav (buttons exist only when the script builds them) */
+  .pnav{display:none}
+  body.present .pnav{display:flex;position:fixed;top:50%;transform:translateY(-50%);z-index:60;width:44px;height:44px;align-items:center;justify-content:center;border:0;border-radius:999px;background:rgba(17,19,25,.5);color:#fff;font:400 26px/1 ui-sans-serif,system-ui,sans-serif;cursor:pointer;opacity:.4;transition:opacity .15s}
+  body.present .pnav:hover{opacity:.95}
+  .pnav-l{left:14px}.pnav-r{right:14px}
+  body.present.notes-on .notesbar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:70;max-height:36vh;overflow:auto;padding:16px 26px;background:#14161c;color:#fff;font:400 16px/1.55 ui-sans-serif,system-ui,sans-serif;box-shadow:0 -8px 30px rgba(0,0,0,.4)}
+  .notesbar b{display:block;font:700 11px/1 ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;opacity:.55;margin-bottom:7px}
+  .notesbar .empty{opacity:.5;font-style:italic}
+  body.present .deck{padding:0;gap:0}
+  body.present .slide-frame{display:none}
+  body.present .slide-frame.live{display:flex;position:fixed;top:0;left:0;width:100%;height:100dvh;
+    align-items:center;justify-content:center;overflow:hidden;z-index:40;background:var(--bg-2)}
+  /* keep the slide at its true 1280×720 inside the flex frame – never let it shrink to the viewport */
+  body.present .slide-frame.live .slide{flex:0 0 auto}
+
+  /* ─── PRINT – every slide is exactly one 16:9 page ─────────────── */
+  @page{size:338.67mm 190.5mm;margin:0}
+  @media print{
+    html,body{background:#fff}
+    .deck{display:block;padding:0;gap:0}
+    .slide-frame{width:auto;display:block!important}
+    .slide{transform:none!important;width:1280px;height:720px;box-shadow:none;border-radius:0;
+      break-after:page;page-break-after:always}
+    .slide-frame:last-child .slide{break-after:auto;page-break-after:auto}
+    .bar{display:none!important}
+    *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+     SOFT CARDS — the STANDARD skin: light & warm, rounded cards with soft
+     shadows and gentle fills, a friendly sans. Distinct from Consulting's flat
+     density and Design's dark keynote. Comes AFTER the skeleton so it wins. ════ */
+  .cover-title,.title,.dtitle,.kicker{font-family:var(--sans);font-weight:700;letter-spacing:-.02em;line-height:1.08}
+  .cover-title{font-weight:760}
+  .cover-title em,.title em,.dtitle em,.kicker em{font-style:normal;color:var(--accent)}
+  .lede,.cover-lede{font-family:var(--sans)}
+  /* the soft card: generous radius + a gentle warm shadow + a hairline */
+  .card,.proscons .pc,.quad,.flow .node,.charts>*,[data-unpaper-lay="quad"]>*{
+    border-radius:18px;border:1px solid var(--line-soft);box-shadow:0 6px 22px rgba(60,40,20,.07)}
+  .callout{border-left:0;border-radius:18px;box-shadow:0 6px 22px rgba(60,40,20,.07)}
+  /* a stat reads as a soft card, not a left bar */
+  .stat{border-left:0;background:var(--panel);border:1px solid var(--line-soft);border-radius:18px;padding:24px 26px;box-shadow:0 6px 22px rgba(60,40,20,.07)}
+  .stat .v{font-family:var(--sans);font-weight:800;color:var(--accent)}
+  /* E5.2 running brand logo: painted once from --brand-logo, shown when data-logo=on (replaces the running brand text) */
+  html[data-logo="on"] .slide::after{content:"";position:absolute;top:48px;right:72px;width:156px;height:26px;background:var(--brand-logo) no-repeat right center;background-size:contain;z-index:6;pointer-events:none}
+  html[data-logo="on"] .t-brand{display:none}
+  </style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- ═══ 01 · COVER ═══ -->
+  <div class="slide-frame"><section class="slide cover" data-kind="cover" data-starter>
+    <div class="pad">
+      <div class="rail rail--top"><span class="eyebrow t-eye"></span><span data-element="brand-lockup@1" class="lockup"><span class="lmark"></span><span class="t-brand lname"></span></span></div>
+      <div class="fit"><div class="fit-i">
+        <h1 class="cover-title">The format AI is <em>actually</em> good at</h1>
+        <p class="cover-lede">Stop asking for PowerPoint. Ask any AI for <strong>print-ready HTML</strong>, drop it back into unPaper, and save a flawless 16:9 PDF.</p>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span class="t-ref"></span></div>
+    </div>
+  <aside class="notes">Welcome, everyone. This deck makes one promise: your AI can build beautiful slides if you give it the right format, and that is what we are looking at today.</aside>
+      </section></div>
+
+  <!-- ═══ 02 · ONE BIG STATEMENT ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="statement" data-starter>
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">02</span> The idea</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <span class="eyebrow">Why HTML</span>
+        <p class="kicker" style="margin-top:22px">AI edits <em>text</em> far more reliably than it edits <em>.pptx</em>. So make slides out of text, then let the browser print them.</p>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>02 / 38</span></div>
+    </div>
+  <aside class="notes">AI edits text far more reliably than binary slide files. That single fact is why this whole approach works.</aside>
+      </section></div>
+
+  <!-- ═══ SECTION DIVIDER · full-bleed chapter break ═══ -->
+  <div class="slide-frame"><section class="slide divider" data-kind="divider" data-starter>
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">03</span> Part one</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <div class="dnum">Part one</div>
+        <h2 class="dtitle">Why slides should start as HTML</h2>
+        <p class="dsub">The one decision that makes everything after it dependable.</p>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>03 / 38</span></div>
+    </div>
+  <aside class="notes">Part one is the reasoning. I will keep it short, and then we get practical.</aside>
+      </section></div>
+
+  <!-- ═══ 03 · NUMBERED LIST ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="list" data-tier="1">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">04</span> How it works</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <div class="rows">
+          <div class="row"><div class="rn">1</div><div><h3>Start from this template</h3><p>Copy the starter prompt; these rules travel <em>inside</em> the file.</p></div></div>
+          <div class="row"><div class="rn">2</div><div><h3>Describe your content to any AI</h3><p>Claude, ChatGPT or Gemini fills the slides and keeps the print CSS intact.</p></div></div>
+          <div class="row"><div class="rn">3</div><div><h3>Paste it back &amp; save PDF</h3><p>Preview here, then <em>Cmd/Ctrl+P → Save as PDF</em>. One slide, one page.</p></div></div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>04 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ TWO-COLUMN · text beside text or a visual ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="split" data-starter>
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">05</span> Two jobs</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:38px;margin-bottom:30px">One file does two jobs at once</h2>
+        <div class="split">
+          <div class="col"><h3>A web page</h3><p>Opens in any browser, scrolls or presents, and prints to a flawless 16:9 PDF — no app required.</p></div>
+          <div class="col"><h3>A PowerPoint</h3><p>Drop it into unPaper and every block becomes a native, editable object: text, tables, charts, shapes.</p></div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>05 / 38</span></div>
+    </div>
+  <aside class="notes">The same file opens as a web page and converts to a real PowerPoint. Nothing to install, no document upload.</aside>
+      </section></div>
+
+  <!-- ═══ 04 · CARDS (2–3 max) ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="cards" data-tier="1">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">06</span> What you get</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <div class="cards c3">
+          <div class="card"><div class="ci">Self-contained</div><h3>One file, no CDNs</h3><p>Fonts, styles and script are inline. It prints the same offline, forever.</p></div>
+          <div class="card"><div class="ci">Fits the page</div><h3>Never overflows</h3><p>A fixed 16:9 canvas auto-fits content and flags any slide that runs long.</p></div>
+          <div class="card"><div class="ci">Yours to remix</div><h3>A starting point</h3><p>Recolour, add a logo and rewrite with your own AI. The format is solved.</p></div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>06 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ 05 · CHART (native, data-editable) — inline SVG for the web; the
+       numbers live on data-unpaper-chart so the converter rebuilds it as a real
+       PowerPoint chart with an editable Excel sheet ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="chart" data-tier="2">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">07</span> The numbers</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:38px;margin-bottom:6px">Adoption tripled once the rules moved <em>inside</em> the file</h2>
+        <p class="lede" style="font-size:19px;margin-bottom:22px">Decks generated per week, by quarter.</p>
+        <div data-element="chart-bar@1" class="chart" data-unpaper-chart='{"type":"bar","categories":["Q1","Q2","Q3","Q4"],"series":[{"name":"Decks / week","values":[120,210,340,520],"color":"F0B429"}],"axis":{"min":0,"max":600}}'>
+          <svg viewBox="0 0 760 320" role="img" aria-label="Decks generated per week by quarter">
+            <line class="cgrid" x1="0" y1="270" x2="760" y2="270" stroke-width="1.5"/>
+            <rect class="cbar" x="35"  y="220"  width="120" height="50"  rx="3"/>
+            <rect class="cbar" x="225" y="182"  width="120" height="88"  rx="3"/>
+            <rect class="cbar" x="415" y="128"  width="120" height="142" rx="3"/>
+            <rect class="cbar" x="605" y="53"   width="120" height="217" rx="3"/>
+            <text class="ctick" x="95"  y="296" text-anchor="middle">Q1</text>
+            <text class="ctick" x="285" y="296" text-anchor="middle">Q2</text>
+            <text class="ctick" x="475" y="296" text-anchor="middle">Q3</text>
+            <text class="ctick" x="665" y="296" text-anchor="middle">Q4</text>
+          </svg>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>07 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ 06 · COMPARISON TABLE (native) — a real <table> becomes an editable
+       PowerPoint table; rows/cells stay native (add a row inside PPT) ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="table" data-tier="2">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">08</span> Compare</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:38px;margin-bottom:22px">unPaper keeps the layout other tools throw away</h2>
+        <table class="tbl">
+          <caption>HTML → PowerPoint, by approach</caption>
+          <thead><tr><th>Approach</th><th>Layout</th><th>Editable</th><th>Stays on your laptop</th></tr></thead>
+          <tbody>
+            <tr><td>Screenshot import</td><td>Looks right</td><td>No</td><td>No</td></tr>
+            <tr><td>LibreOffice round-trip</td><td>Reflows</td><td>Text only</td><td>No</td></tr>
+            <tr><td>unPaper</td><td>Exact</td><td>Everything</td><td>Yes</td></tr>
+          </tbody>
+        </table>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>08 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ 2×2 FRAMEWORK · quadrant matrix ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="framework" data-tier="3">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">09</span> The landscape</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:34px;margin-bottom:20px">Where the tools sit on the two axes that matter</h2>
+        <div data-element="matrix@1" class="matrix axes">
+          <div class="quad hot"><div class="ql">Editable · Private</div><h4>unPaper</h4><p>Native objects, no document upload.</p></div>
+          <div class="quad"><div class="ql">Editable · Cloud</div><h4>Web editors</h4><p>Good output, but your data leaves.</p></div>
+          <div class="quad"><div class="ql">Flat · Private</div><h4>Screenshot import</h4><p>Stays local, but nothing edits.</p></div>
+          <div class="quad"><div class="ql">Flat · Cloud</div><h4>Most converters</h4><p>Upload it, and still a picture.</p></div>
+          <div class="mxlabel top">More editable &uarr;</div>
+          <div class="mxlabel low">Private</div>
+          <div class="mxlabel high">Cloud</div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>09 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ PULL QUOTE ═══ -->
+  <div class="slide-frame"><section class="slide quote" data-kind="quote" data-tier="2">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">10</span> In a line</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <p class="pull">The slide format was never the hard part. <em>Getting it out of the AI</em> was.</p>
+        <p class="quote-by">— the reason unPaper exists</p>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>10 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ 07 · STATS ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="stats" data-tier="1">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">11</span> Proof</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:40px;margin-bottom:34px">Built for the way you <em>actually</em> ship documents</h2>
+        <div data-element="stat-row@2" class="stats">
+          <div class="stat"><div class="v">16:9</div><div class="k">Exact PowerPoint page, prints with zero margins.</div><div class="d up">▲ pixel-exact</div></div>
+          <div class="stat"><div class="v">0</div><div class="k">External assets. Nothing to break, nothing to load.</div><div class="d down">▼ zero requests</div></div>
+          <div class="stat"><div class="v">1&nbsp;file</div><div class="k">Hand it to any AI; the rules ride along inside.</div><div class="d up">▲ one attachment</div></div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>11 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ SHAPES · icons + arrow flow — inline SVG that converts to NATIVE,
+       editable PowerPoint shapes. Stroked icons become outlined freeforms,
+       filled ones solid shapes; both take the accent via currentColor. Use
+       M/L/H/V/C/Q/Z + rect/circle/line/polyline/polygon — never arc "A". ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="flow" data-tier="3">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">12</span> The shape of it</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:36px;margin-bottom:8px">Icons and arrows convert as <em>editable</em> shapes</h2>
+        <p class="lede" style="font-size:19px;margin-bottom:30px">Draw them inline; they arrive in PowerPoint as native vectors you can recolour and move.</p>
+        <div class="feat" style="margin-bottom:36px">
+          <div class="it">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 2 4 14 12 14 11 22 20 10 12 10 13 2"/></svg>
+            <h3>A stroked icon</h3>
+            <p>Becomes an outlined freeform that keeps your accent colour.</p>
+          </div>
+          <div class="it">
+            <svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="12 2 15 9 22 9 16 14 18 22 12 17 6 22 8 14 2 9 9 9"/></svg>
+            <h3>A filled icon</h3>
+            <p>Becomes a solid native shape — no flat picture, fully editable.</p>
+          </div>
+          <div class="it">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+            <h3>A simple diagram</h3>
+            <p>Rectangles and lines map straight onto PowerPoint shapes.</p>
+          </div>
+        </div>
+        <div data-element="flow@1" class="flow">
+          <div class="node"><div class="ci">Step 1</div><h3>Draft in HTML</h3></div>
+          <svg class="arrow" viewBox="0 0 64 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="12" x2="54" y2="12"/><polyline points="46 5 56 12 46 19"/></svg>
+          <div class="node"><div class="ci">Step 2</div><h3>Convert</h3></div>
+          <svg class="arrow" viewBox="0 0 64 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="12" x2="54" y2="12"/><polyline points="46 5 56 12 46 19"/></svg>
+          <div class="node"><div class="ci">Step 3</div><h3>Edit in PowerPoint</h3></div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>12 / 38</span></div>
+    </div>
+    <aside class="notes">Everything you see here is inline SVG. Stroked icons become outlined freeforms, filled icons become solid shapes, and the boxes-and-arrows flow lands as native, editable PowerPoint objects in your accent colour.</aside>
+  </section></div>
+
+  <!-- ═══ AGENDA / CONTENTS ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="agenda" data-tier="3">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">13</span> Agenda</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:40px;margin-bottom:28px">What we'll cover</h2>
+        <ol style="list-style:none;display:flex;flex-direction:column;gap:18px">
+          <li style="display:flex;gap:20px;align-items:baseline"><span style="font-family:var(--mono);font-size:20px;font-weight:700;color:var(--accent);min-width:40px">01</span><span style="font-size:23px;color:var(--ink)">Where we are today</span></li>
+          <li style="display:flex;gap:20px;align-items:baseline"><span style="font-family:var(--mono);font-size:20px;font-weight:700;color:var(--accent);min-width:40px">02</span><span style="font-size:23px;color:var(--ink)">What the numbers say</span></li>
+          <li style="display:flex;gap:20px;align-items:baseline"><span style="font-family:var(--mono);font-size:20px;font-weight:700;color:var(--accent);min-width:40px">03</span><span style="font-size:23px;color:var(--ink)">The plan from here</span></li>
+          <li style="display:flex;gap:20px;align-items:baseline"><span style="font-family:var(--mono);font-size:20px;font-weight:700;color:var(--accent);min-width:40px">04</span><span style="font-size:23px;color:var(--ink)">What we're asking for</span></li>
+        </ol>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>13 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ CALLOUT · key takeaway ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="callout" data-tier="1">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">14</span> Takeaway</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:38px;margin-bottom:24px">If you remember one thing</h2>
+        <div class="callout"><div class="ci">Key takeaway</div><p>The format was the bottleneck, not the ideas. Solve the format once and every deck after it gets easier.</p></div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>14 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ BIG NUMBER · hero stat ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="bignum" data-tier="1">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">15</span> Headline</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i" style="text-align:center">
+        <div style="font-family:var(--display,var(--serif));font-weight:700;font-size:168px;line-height:.9;letter-spacing:-.04em;color:var(--accent)">3&times;</div>
+        <p class="lede" style="font-size:25px;margin-top:20px;max-width:30ch;margin-left:auto;margin-right:auto">faster from a blank page to a finished, on-brand deck.</p>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>15 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ LINE CHART (native, data-editable) ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="chart-line" data-tier="3">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">16</span> Trend</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:38px;margin-bottom:6px">Momentum is building across both signals</h2>
+        <p class="lede" style="font-size:19px;margin-bottom:22px">Weekly sessions and signups, last five weeks.</p>
+        <div class="chart" data-unpaper-chart='{"type":"line","categories":["W1","W2","W3","W4","W5"],"series":[{"name":"Sessions","values":[40,55,48,70,82],"color":"F0B429"},{"name":"Signups","values":[12,18,15,28,34],"color":"34D399"}],"axis":{"min":0,"max":100}}'>
+          <svg viewBox="0 0 760 320" role="img" aria-label="Weekly sessions and signups">
+            <line class="cgrid" x1="60" y1="20" x2="60" y2="270" stroke-width="1.5"/>
+            <line class="cgrid" x1="60" y1="270" x2="740" y2="270" stroke-width="1.5"/>
+            <polyline fill="none" stroke="#F0B429" stroke-width="3" points="110,170 267,132 424,150 581,95 720,65"/>
+            <polyline fill="none" stroke="#34D399" stroke-width="3" points="110,240 267,225 424,232 581,200 720,185"/>
+            <text class="ctick" x="110" y="296" text-anchor="middle">W1</text>
+            <text class="ctick" x="267" y="296" text-anchor="middle">W2</text>
+            <text class="ctick" x="424" y="296" text-anchor="middle">W3</text>
+            <text class="ctick" x="581" y="296" text-anchor="middle">W4</text>
+            <text class="ctick" x="720" y="296" text-anchor="middle">W5</text>
+          </svg>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>16 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ PIE / DOUGHNUT CHART (native, data-editable) ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="chart-pie" data-tier="3">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">17</span> Mix</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:38px;margin-bottom:6px">Where the effort actually goes</h2>
+        <p class="lede" style="font-size:19px;margin-bottom:22px">Share of time by activity.</p>
+        <div style="display:flex;align-items:center;gap:52px;justify-content:center">
+          <div data-element="chart-doughnut@1" class="chart" data-unpaper-chart='{"type":"doughnut","categories":["Build","Review","Rework"],"series":[{"name":"Share","values":[58,27,15]}],"colors":["F0B429","34D399","64748B"]}' style="flex:none;width:240px">
+            <svg viewBox="0 0 42 42" role="img" aria-label="Share of time by activity">
+              <circle cx="21" cy="21" r="15.9" fill="none" stroke="#64748B" stroke-width="6"/>
+              <circle cx="21" cy="21" r="15.9" fill="none" stroke="#34D399" stroke-width="6" stroke-dasharray="27 73" stroke-dashoffset="-58" transform="rotate(-90 21 21)"/>
+              <circle cx="21" cy="21" r="15.9" fill="none" stroke="#F0B429" stroke-width="6" stroke-dasharray="58 42" transform="rotate(-90 21 21)"/>
+            </svg>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px;font-size:19px;color:var(--ink-soft)">
+            <span style="display:flex;align-items:center;gap:12px"><span style="width:14px;height:14px;border-radius:4px;background:#F0B429;display:inline-block"></span>Build &middot; 58%</span>
+            <span style="display:flex;align-items:center;gap:12px"><span style="width:14px;height:14px;border-radius:4px;background:#34D399;display:inline-block"></span>Review &middot; 27%</span>
+            <span style="display:flex;align-items:center;gap:12px"><span style="width:14px;height:14px;border-radius:4px;background:#64748B;display:inline-block"></span>Rework &middot; 15%</span>
+          </div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>17 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ SMALL MULTIPLES · three charts, one scale ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="chart-multi" data-tier="3">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">18</span> Compare</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:34px;margin-bottom:4px">Same scale, so the eye compares shape</h2>
+        <p class="lede" style="font-size:18px;margin-bottom:18px">Revenue by region, three years.</p>
+        <div class="charts c3">
+          <div class="chart" data-unpaper-chart='{"type":"bar","categories":["FY22","FY23","FY24"],"series":[{"name":"North","values":[8,12,17],"color":"F0B429"}],"axis":{"min":0,"max":20}}'>
+            <div class="clabel">North</div>
+            <svg viewBox="0 0 300 200"><line class="cgrid" x1="0" y1="170" x2="300" y2="170" stroke-width="1.5"/><rect class="cbar" x="30" y="112" width="56" height="58" rx="2"/><rect class="cbar" x="122" y="83" width="56" height="87" rx="2"/><rect class="cbar" x="214" y="47" width="56" height="123" rx="2"/></svg>
+          </div>
+          <div class="chart" data-unpaper-chart='{"type":"bar","categories":["FY22","FY23","FY24"],"series":[{"name":"Central","values":[11,15,19],"color":"F0B429"}],"axis":{"min":0,"max":20}}'>
+            <div class="clabel">Central</div>
+            <svg viewBox="0 0 300 200"><line class="cgrid" x1="0" y1="170" x2="300" y2="170" stroke-width="1.5"/><rect class="cbar" x="30" y="90" width="56" height="80" rx="2"/><rect class="cbar" x="122" y="61" width="56" height="109" rx="2"/><rect class="cbar" x="214" y="32" width="56" height="138" rx="2"/></svg>
+          </div>
+          <div class="chart" data-unpaper-chart='{"type":"bar","categories":["FY22","FY23","FY24"],"series":[{"name":"South","values":[4,7,13],"color":"F0B429"}],"axis":{"min":0,"max":20}}'>
+            <div class="clabel">South</div>
+            <svg viewBox="0 0 300 200"><line class="cgrid" x1="0" y1="170" x2="300" y2="170" stroke-width="1.5"/><rect class="cbar" x="30" y="141" width="56" height="29" rx="2"/><rect class="cbar" x="122" y="119" width="56" height="51" rx="2"/><rect class="cbar" x="214" y="76" width="56" height="94" rx="2"/></svg>
+          </div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>18 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ MIXED CHART PAIR · two DIFFERENT chart types, one message each ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="chart-pair" data-tier="3">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">19</span> Evidence</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:34px;margin-bottom:4px">Two lenses tell it better than one chart</h2>
+        <p class="lede" style="font-size:18px;margin-bottom:18px">A share beside a comparison &mdash; one message each; the title carries the so-what.</p>
+        <div class="charts c2">
+          <div>
+            <div class="clabel">Where the time goes</div>
+            <div style="display:flex;align-items:center;justify-content:center;gap:30px;margin:auto 0">
+              <div class="chart" data-unpaper-chart='{"type":"doughnut","categories":["Build","Review","Rework"],"series":[{"name":"Share","values":[58,27,15]}],"colors":["F0B429","34D399","64748B"]}' style="flex:none;width:190px">
+                <svg viewBox="0 0 42 42" role="img" aria-label="Share of time by activity">
+                  <circle cx="21" cy="21" r="15.9" fill="none" stroke="#64748B" stroke-width="6"/>
+                  <circle cx="21" cy="21" r="15.9" fill="none" stroke="#34D399" stroke-width="6" stroke-dasharray="27 73" stroke-dashoffset="-58" transform="rotate(-90 21 21)"/>
+                  <circle cx="21" cy="21" r="15.9" fill="none" stroke="#F0B429" stroke-width="6" stroke-dasharray="58 42" transform="rotate(-90 21 21)"/>
+                </svg>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:10px;font-size:16px;color:var(--ink-soft)">
+                <span style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;border-radius:3px;background:#F0B429;display:inline-block"></span>Build &middot; 58%</span>
+                <span style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;border-radius:3px;background:#34D399;display:inline-block"></span>Review &middot; 27%</span>
+                <span style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;border-radius:3px;background:#64748B;display:inline-block"></span>Rework &middot; 15%</span>
+              </div>
+            </div>
+          </div>
+          <div class="chart" data-unpaper-chart='{"type":"bar","categories":["Build","Review","Rework"],"series":[{"name":"Hours saved per deck","values":[5,2,4],"color":"F0B429"}],"axis":{"min":0,"max":6}}'>
+            <div class="clabel">Hours saved per deck</div>
+            <svg viewBox="0 0 480 260"><line class="cgrid" x1="0" y1="230" x2="480" y2="230" stroke-width="1.5"/><rect class="cbar" x="45" y="55" width="90" height="175" rx="3"/><rect class="cbar" x="195" y="160" width="90" height="70" rx="3"/><rect class="cbar" x="345" y="90" width="90" height="140" rx="3"/><text class="ctick" x="90" y="252" text-anchor="middle">Build</text><text class="ctick" x="240" y="252" text-anchor="middle">Review</text><text class="ctick" x="390" y="252" text-anchor="middle">Rework</text></svg>
+          </div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>19 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ KPI DASHBOARD · four tiles, mixed chart types + one big number ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="dashboard" data-tier="3">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">20</span> At a glance</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:32px;margin-bottom:14px">The month at a glance, one tile per question</h2>
+        <div data-unpaper-lay="quad">
+          <div class="chart" data-unpaper-chart='{"type":"bar","categories":["W1","W2","W3","W4"],"series":[{"name":"Decks shipped","values":[6,8,9,12],"color":"F0B429"}],"axis":{"min":0,"max":12}}'>
+            <div class="clabel">Decks shipped</div>
+            <svg viewBox="0 0 480 150"><line class="cgrid" x1="0" y1="130" x2="480" y2="130" stroke-width="1.5"/><rect class="cbar" x="40" y="70" width="70" height="60" rx="3"/><rect class="cbar" x="150" y="50" width="70" height="80" rx="3"/><rect class="cbar" x="260" y="40" width="70" height="90" rx="3"/><rect class="cbar" x="370" y="10" width="70" height="120" rx="3"/><text class="ctick" x="75" y="148" text-anchor="middle">W1</text><text class="ctick" x="185" y="148" text-anchor="middle">W2</text><text class="ctick" x="295" y="148" text-anchor="middle">W3</text><text class="ctick" x="405" y="148" text-anchor="middle">W4</text></svg>
+          </div>
+          <div class="chart" data-unpaper-chart='{"type":"line","categories":["W1","W2","W3","W4"],"series":[{"name":"Reuse rate, %","values":[20,35,45,60],"color":"34D399"}],"axis":{"min":0,"max":100}}'>
+            <div class="clabel">Reuse rate, %</div>
+            <svg viewBox="0 0 480 150"><line class="cgrid" x1="30" y1="10" x2="30" y2="130" stroke-width="1.5"/><line class="cgrid" x1="30" y1="130" x2="470" y2="130" stroke-width="1.5"/><polyline fill="none" stroke="#34D399" stroke-width="3" points="60,106 190,88 320,76 450,58"/><text class="ctick" x="60" y="148" text-anchor="middle">W1</text><text class="ctick" x="190" y="148" text-anchor="middle">W2</text><text class="ctick" x="320" y="148" text-anchor="middle">W3</text><text class="ctick" x="450" y="148" text-anchor="middle">W4</text></svg>
+          </div>
+          <div>
+            <div class="clabel">Requests by team</div>
+            <div style="display:flex;align-items:center;justify-content:center;gap:24px;margin:auto 0">
+              <div class="chart" data-unpaper-chart='{"type":"doughnut","categories":["Sales","Product","Ops"],"series":[{"name":"Requests","values":[48,32,20]}],"colors":["F0B429","34D399","64748B"]}' style="flex:none;width:130px">
+                <svg viewBox="0 0 42 42" role="img" aria-label="Requests by team">
+                  <circle cx="21" cy="21" r="15.9" fill="none" stroke="#64748B" stroke-width="6"/>
+                  <circle cx="21" cy="21" r="15.9" fill="none" stroke="#34D399" stroke-width="6" stroke-dasharray="32 68" stroke-dashoffset="-48" transform="rotate(-90 21 21)"/>
+                  <circle cx="21" cy="21" r="15.9" fill="none" stroke="#F0B429" stroke-width="6" stroke-dasharray="48 52" transform="rotate(-90 21 21)"/>
+                </svg>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;font-size:15px;color:var(--ink-soft)">
+                <span style="display:flex;align-items:center;gap:9px"><span style="width:11px;height:11px;border-radius:3px;background:#F0B429;display:inline-block"></span>Sales &middot; 48%</span>
+                <span style="display:flex;align-items:center;gap:9px"><span style="width:11px;height:11px;border-radius:3px;background:#34D399;display:inline-block"></span>Product &middot; 32%</span>
+                <span style="display:flex;align-items:center;gap:9px"><span style="width:11px;height:11px;border-radius:3px;background:#64748B;display:inline-block"></span>Ops &middot; 20%</span>
+              </div>
+            </div>
+          </div>
+          <div class="stat"><div class="v">3&times;</div><div class="k">Faster from blank page to finished deck &mdash; the headline number.</div></div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>20 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ QUAD CARDS · four parallel points as a 2x2 of soft cards ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="quad-cards" data-tier="3">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">21</span> The plan</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:36px;margin-bottom:20px">Four moves, one screen</h2>
+        <div class="cards c2" style="gap:16px">
+          <div class="card" style="padding:20px 24px"><div class="ci" style="margin-bottom:8px">Move 1</div><h3 style="font-size:21px;margin-bottom:6px">Pick the template</h3><p style="font-size:16px;line-height:1.45">Choose a look and depth that fit the audience.</p></div>
+          <div class="card" style="padding:20px 24px"><div class="ci" style="margin-bottom:8px">Move 2</div><h3 style="font-size:21px;margin-bottom:6px">Brief your AI</h3><p style="font-size:16px;line-height:1.45">Paste the prompt into the assistant you already use.</p></div>
+          <div class="card" style="padding:20px 24px"><div class="ci" style="margin-bottom:8px">Move 3</div><h3 style="font-size:21px;margin-bottom:6px">Paste it back</h3><p style="font-size:16px;line-height:1.45">unPaper previews the deck and checks it prints.</p></div>
+          <div class="card" style="padding:20px 24px"><div class="ci" style="margin-bottom:8px">Move 4</div><h3 style="font-size:21px;margin-bottom:6px">Ship it</h3><p style="font-size:16px;line-height:1.45">Save the PDF, or convert to an editable PowerPoint.</p></div>
+        </div>
+        <p style="font-size:15px;color:var(--ink-dim);margin-top:18px">A 2&times;2 of cards holds four parallel points; use a flow when they are sequential.</p>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>21 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ TIMELINE · roadmap ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="timeline" data-tier="3">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">22</span> Roadmap</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:38px;margin-bottom:30px">From idea to shipped, in four moves</h2>
+        <div class="timeline">
+          <div class="tl-step"><div class="when">Week 1</div><h3>Frame</h3><p>Agree the question and the audience.</p></div>
+          <div class="tl-step"><div class="when">Week 2</div><h3>Draft</h3><p>Write it in HTML with your own AI.</p></div>
+          <div class="tl-step"><div class="when">Week 3</div><h3>Convert</h3><p>One click to an editable PowerPoint.</p></div>
+          <div class="tl-step"><div class="when">Week 4</div><h3>Ship</h3><p>Polish in the tool you already know.</p></div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>22 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ BEFORE / AFTER ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="before-after" data-tier="3">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">23</span> Shift</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:38px;margin-bottom:24px">What changes, in one view</h2>
+        <div class="cards c2">
+          <div class="card"><div class="ci">Before</div><h3>Rebuilt by hand</h3><p>Copy a screenshot, square up the boxes, lose an afternoon — and the layout still drifts.</p></div>
+          <div class="card"><div class="ci">After</div><h3>Converts in a click</h3><p>The exact layout arrives as native, editable objects. You spend the time on the message.</p></div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>23 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ PROS & CONS ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="proscons" data-tier="3">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">24</span> Trade-offs</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:38px;margin-bottom:24px">What to keep, what to drop</h2>
+        <div class="proscons">
+          <div class="pc pro"><h4>Keep</h4><ul><li>One self-contained file</li><li>Native, editable output</li><li>Nothing leaves your laptop</li></ul></div>
+          <div class="pc con"><h4>Drop</h4><ul><li>Screenshot round-trips</li><li>Layouts that reflow</li><li>Uploading confidential decks</li></ul></div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>24 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ FREE CANVAS · bare frame, compose anything ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="canvas" data-tier="3">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">25</span> Open canvas</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <!-- FREE CANVAS: keep this frame; replace everything inside with your own layout. Text, bordered or gradient boxes, inline SVG, a real table or a data-unpaper-chart all convert to native, editable objects. -->
+        <div style="border:2px dashed var(--line);border-radius:18px;min-height:360px;display:flex;align-items:center;justify-content:center;text-align:center;padding:40px">
+          <p style="font-size:20px;line-height:1.5;color:var(--ink-dim);max-width:46ch">Free canvas — keep the header and footer, then compose any layout you like in this space. Text, boxes, inline SVG, a table or a chart all still convert to native, editable objects.</p>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>25 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ 08 · CLOSING ═══ -->
+  <!-- ═══ METERS · labelled progress bars, with status chips ═══
+       The commonest idiom in the native model decks — 10 of the 12 probed
+       models build a progress bar unprompted — and the one thing this template
+       had no answer for. Track and fill are SEPARATE boxes on purpose: the
+       converter lifts each as its own native rectangle, so the fill stays a
+       draggable shape in PowerPoint instead of a picture. Put the value inline
+       on .mfill (style="width:72%") — that is data, not styling, and a
+       percentage stays correct at any slide scale. Chips: .badge + good / warn
+       / risk / key. -->
+  <div class="slide-frame"><section class="slide" data-kind="meters" data-tier="2">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">26</span> Progress</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:40px;margin-bottom:32px">Where the rollout stands</h2>
+        <div class="meters">
+          <div class="meter">
+            <div class="mhead"><span class="mlabel">Teams migrated to the template</span><span class="badge good">on track</span><span class="mval">86%</span></div>
+            <div class="mtrack"><div class="mfill" style="width:86%"></div></div>
+            <div class="mnote">Twelve of fourteen teams have moved; the last two land next sprint.</div>
+          </div>
+          <div class="meter">
+            <div class="mhead"><span class="mlabel">Decks converting without a manual fix</span><span class="badge warn">watching</span><span class="mval">64%</span></div>
+            <div class="mtrack"><div class="mfill" style="width:64%"></div></div>
+            <div class="mnote">Charts are clean; the remaining gap is hand-drawn diagrams.</div>
+          </div>
+          <div class="meter quiet">
+            <div class="mhead"><span class="mlabel">Legacy files still on the old master</span><span class="badge risk">blocked</span><span class="mval">31%</span></div>
+            <div class="mtrack"><div class="mfill" style="width:31%"></div></div>
+            <div class="mnote">Waiting on the brand refresh before we touch them.</div>
+          </div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>26 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ BAND · a full-bleed tinted header strip ═══
+       The band is one filled box (→ one native rectangle); each icon is inline
+       SVG (→ a native editable vector, never a picture). Both idioms come from
+       the native model decks: 4 of 12 open a section with a tinted band, and
+       icon-led rows are the commonest way they carry a list of capabilities. -->
+  <div class="slide-frame"><section class="slide" data-kind="band" data-tier="3">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">27</span> Capabilities</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <div class="band key">
+          <span class="eyebrow">Part three</span>
+          <h2 class="title" style="font-size:40px">What the format buys you</h2>
+        </div>
+        <div class="cards c3" style="margin-top:26px">
+          <div class="card"><h3>One file, start to finish</h3><p>The rules, the styles and the content travel together — nothing to attach, nothing to fetch.</p></div>
+          <div class="card"><h3>Prints exactly as drawn</h3><p>A fixed 1280&times;720 page and a real @page rule, so the PDF is the slide and not an approximation of it.</p></div>
+          <div class="card"><h3>Converts to editable PowerPoint</h3><p>Shapes stay shapes and text stays text — you can move a box in the meeting, not just look at it.</p></div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>27 / 38</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ TRACKS · span bars on one shared scale ═══
+       The gap the shape harvest found: models keep drawing a bar that starts
+       and ends somewhere inside a scale — elapsed time, a phase, a quarter
+       range — and hand-build it every time, because .meter only fills from
+       zero. Each span is one native rectangle at its measured position; the
+       dashed target marker is a native shape with a real prstDash. -->
+  <div class="slide-frame"><section class="slide" data-kind="tracks" data-tier="3">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">28</span> Where the time goes</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:40px;margin-bottom:10px">A refund takes nine days, and seven of them are waiting</h2>
+        <p class="lede" style="margin-bottom:30px">Two queues hold the whole process. The dashed line is the five-day promise.</p>
+        <div class="tracks">
+          <div class="tr">
+            <div class="trlabel">Submitted and triaged<span class="trown">Support</span></div>
+            <div class="trbar"><div class="trspan" style="left:0%;width:6%"></div><div class="trmark" style="left:55.5%"></div></div>
+            <div class="trval">0.5d</div>
+          </div>
+          <div class="tr">
+            <div class="trlabel">Waiting for finance review<span class="trown">Queue</span></div>
+            <div class="trbar"><div class="trspan wait" style="left:6%;width:39%"></div><div class="trmark" style="left:55.5%"></div></div>
+            <div class="trval">3.5d</div>
+          </div>
+          <div class="tr">
+            <div class="trlabel">Approved against the ledger<span class="trown">Finance</span></div>
+            <div class="trbar"><div class="trspan" style="left:45%;width:11%"></div><div class="trmark" style="left:55.5%"></div></div>
+            <div class="trval">1d</div>
+          </div>
+          <div class="tr">
+            <div class="trlabel">Waiting for the payment run<span class="trown">Queue</span></div>
+            <div class="trbar"><div class="trspan wait" style="left:56%;width:33%"></div><div class="trmark" style="left:55.5%"></div></div>
+            <div class="trval">3d</div>
+          </div>
+          <div class="tr">
+            <div class="trlabel">Money leaves the account<span class="trown">Treasury</span></div>
+            <div class="trbar"><div class="trspan" style="left:89%;width:11%"></div><div class="trmark" style="left:55.5%"></div></div>
+            <div class="trval">1d</div>
+          </div>
+          <div class="trscale"><span class="ts"><span>Day 0</span><span>Day 3</span><span>Day 5</span><span>Day 7</span><span>Day 9</span></span></div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>28 / 38</span></div>
+    </div>
+  <aside class="notes">Nine days end to end, and only two of them are work. Both queues are handoffs between teams, which is where the promise is lost.</aside>
+  </section></div>
+
+  <!-- ═══ CASCADE · a waterfall from opening total to closing total ═══
+       Each column is one absolutely positioned box (bottom + height inline —
+       that is the data), so every step lifts as its own native rectangle at
+       its measured height. The dashed carry-over links are zero-height boxes
+       with dashes on all four sides. -->
+  <div class="slide-frame"><section class="slide" data-kind="cascade" data-tier="2">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">29</span> Activation</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:40px;margin-bottom:6px">Of 1,000 trials, 163 become paying teams</h2>
+        <p class="lede" style="margin-bottom:22px">Two steps — the first invite and week two — cost more than the other five together.</p>
+        <div class="cascade">
+          <div class="cplot">
+            <div class="cc"><div class="cb total" style="bottom:0;height:100%"></div></div>
+            <div class="cc"><div class="clink" style="bottom:100%"></div><div class="cb down" style="bottom:95.44%;height:4.56%"></div></div>
+            <div class="cc"><div class="clink" style="bottom:95.44%"></div><div class="cb down" style="bottom:82.39%;height:13.06%"></div></div>
+            <div class="cc"><div class="clink" style="bottom:82.39%"></div><div class="cb down" style="bottom:73.78%;height:8.61%"></div></div>
+            <div class="cc"><div class="clink" style="bottom:73.78%"></div><div class="cb down" style="bottom:49.89%;height:23.89%"></div></div>
+            <div class="cc"><div class="clink" style="bottom:49.89%"></div><div class="cb down" style="bottom:28.22%;height:21.67%"></div></div>
+            <div class="cc"><div class="clink" style="bottom:28.22%"></div><div class="cb down" style="bottom:18.78%;height:9.44%"></div></div>
+            <div class="cc"><div class="clink" style="bottom:18.78%"></div><div class="cb down" style="bottom:16.28%;height:2.50%"></div></div>
+            <div class="cc"><div class="clink" style="bottom:16.28%"></div><div class="cb total" style="bottom:0;height:16.28%"></div></div>
+          </div>
+          <div class="clabels">
+            <div class="cl"><strong>1,000</strong>Started a trial</div>
+            <div class="cl"><strong>−46</strong>Never opened it</div>
+            <div class="cl"><strong>−131</strong>No data imported</div>
+            <div class="cl"><strong>−86</strong>Stalled in setup</div>
+            <div class="cl"><strong>−239</strong>Never invited a colleague</div>
+            <div class="cl"><strong>−217</strong>Lapsed in week two</div>
+            <div class="cl"><strong>−94</strong>Budget refused</div>
+            <div class="cl"><strong>−25</strong>Churned in month two</div>
+            <div class="cl"><strong>163</strong>Paying</div>
+          </div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>29 / 38</span></div>
+    </div>
+  <aside class="notes">Fifteen euros and seven cents leave the account every month before margin. Nearly half of that is people, not infrastructure.</aside>
+  </section></div>
+
+  <!-- ═══ STACK · tiers on a foundation ═══
+       One filled box per tier, so each is a native rectangle and its words are
+       live text. Keep the index and meta as plain spans: a chip nested inside a
+       filled box converts to a coloured pill with no words in it. -->
+  <div class="slide-frame"><section class="slide" data-kind="stack" data-tier="2">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">30</span> Architecture</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:40px;margin-bottom:22px">Four tiers, one shared foundation</h2>
+        <div class="stack">
+          <div class="sl">
+            <span class="sln">01</span>
+            <div><h3>What customers touch</h3><p>Everything a person opens, and nothing that stores.</p></div>
+            <div class="slc"><span class="slcp">Web app</span><span class="slcp">Mobile</span><span class="slcp">Partner widget</span></div>
+          </div>
+          <div class="sl">
+            <span class="sln">02</span>
+            <div><h3>The API edge</h3><p>One gateway: auth, rate limits, and every audit record.</p></div>
+            <div class="slc"><span class="slcp">Auth</span><span class="slcp">Rate limits</span><span class="slcp">Audit log</span></div>
+          </div>
+          <div class="sl">
+            <span class="sln">03</span>
+            <div><h3>Domain services</h3><p>Nine services, each owning its own store.</p></div>
+            <div class="slc"><span class="slcp">Billing</span><span class="slcp">Documents</span><span class="slcp">Identity</span></div>
+          </div>
+          <div class="sl base">
+            <span class="sln">04</span>
+            <div><h3>The data foundation</h3><p>One warehouse every tier reads from, and nothing writes around.</p></div>
+            <div class="slc"><span class="slcp">Warehouse</span><span class="slcp">Event bus</span></div>
+          </div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>30 / 38</span></div>
+    </div>
+  <aside class="notes">Read it top down: each tier only talks to the one beneath it, which is why the warehouse at the bottom is the single thing everything depends on.</aside>
+  </section></div>
+
+  <!-- ═══ PLOT · points on two real axes ═══
+       Not the 2x2 grid (.matrix/.quad) — an actual coordinate plot. Each point
+       is a zero-size anchor with left + bottom inline; its dot converts to a
+       native ellipse and its label to a native text box. -->
+  <div class="slide-frame"><section class="slide" data-kind="plot" data-tier="3">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">31</span> Positioning</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:40px;margin-bottom:6px">Everyone else trades speed against control</h2>
+        <p class="lede" style="margin-bottom:18px">The two dimensions buyers actually ask about, and the corner nobody occupies.</p>
+        <div class="plot">
+          <div class="pcapy">More you can change ↑</div>
+          <div class="parea">
+            <div class="pq" style="left:52%;bottom:52%;right:0;top:0"></div>
+            <div class="pp key" style="left:74%;bottom:78%"><span class="pdot"></span><span class="plab">unPaper</span></div>
+            <div class="pp" style="left:22%;bottom:70%"><span class="pdot"></span><span class="plab">Legacy suite</span></div>
+            <div class="pp" style="left:40%;bottom:34%"><span class="pdot"></span><span class="plab">Agency template</span></div>
+            <div class="pp" style="left:68%;bottom:22%"><span class="pdot"></span><span class="plab">Deck generator</span></div>
+            <div class="pp" style="left:86%;bottom:12%"><span class="pdot"></span><span class="plab">Chat export</span></div>
+          </div>
+          <div class="pcapx">Faster to a finished deck →</div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>31 / 38</span></div>
+    </div>
+  <aside class="notes">Everything fast is rigid and everything flexible is slow. The top-right corner is the whole product argument, and it is empty.</aside>
+  </section></div>
+
+  <!-- ═══ GRAPH · a system map on real PowerPoint connectors ═══
+       Every node is a native shape; every edge is a native cxnSp bound to two
+       of them, so the arrows follow the boxes when they are dragged. That is
+       something no model produces on its own — they draw static lines. -->
+  <div class="slide-frame"><section class="slide" data-kind="graph" data-tier="2">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">32</span> Data platform</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:40px;margin-bottom:6px">Four systems, and everything crosses one link</h2>
+        <p class="lede" style="margin-bottom:16px">Three of these edges fail loudly. The replication into the warehouse fails quietly.</p>
+        <div class="graph">
+          <div class="gn key" data-unpaper-cx="ingest" style="left:0;top:20px">
+            <div class="gk">01 · Ingest</div><h3>Event stream</h3><p>38 sources, change data capture</p>
+          </div>
+          <div class="gn" data-unpaper-cx="warehouse" style="left:600px;top:20px">
+            <div class="gk">02 · Warehouse</div><h3>Analytics store</h3><p>The only place all four agree</p>
+          </div>
+          <div class="gn" data-unpaper-cx="models" style="left:600px;top:230px">
+            <div class="gk">03 · Models</div><h3>Semantic layer</h3><p>412 metric definitions</p>
+          </div>
+          <div class="gn" data-unpaper-cx="bi" style="left:0;top:230px">
+            <div class="gk">04 · Activation</div><h3>Dashboards and sync</h3><p>What the business acts on</p>
+          </div>
+
+          <svg class="gx crit" data-unpaper-connect="ingest warehouse straight arrow" style="left:250px;top:51px;width:350px;height:16px"><polyline points="0,8 350,8"/><polyline points="340,3 350,8 340,13"/></svg>
+          <svg class="gx" data-unpaper-connect="warehouse models straight arrow" style="left:717px;top:98px;width:16px;height:132px"><polyline points="8,0 8,132"/><polyline points="3,122 8,132 13,122"/></svg>
+          <svg class="gx" data-unpaper-connect="models bi straight arrow" style="left:250px;top:261px;width:350px;height:16px"><polyline points="350,8 0,8"/><polyline points="10,3 0,8 10,13"/></svg>
+          <svg class="gx opt" data-unpaper-connect="bi ingest straight" style="left:117px;top:98px;width:16px;height:132px"><polyline points="8,132 8,0"/></svg>
+
+          <div class="gl" style="left:296px;top:24px">replication · 12 min lag</div>
+          <div class="gl" style="left:742px;top:150px">nightly build</div>
+          <div class="gl" style="left:300px;top:234px">governed metrics only</div>
+          <div class="gl" style="left:24px;top:150px">write-back</div>
+          <span class="badge risk" style="position:absolute;left:296px;top:-14px">single point of failure</span>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>32 / 38</span></div>
+    </div>
+  <aside class="notes">Three of the four edges break loudly and stop. The replication link keeps serving yesterday's data instead, so the failure travels the whole ring before anyone notices.</aside>
+  </section></div>
+
+  <!-- ═══ LOOP + FLAG · a cycle that returns, and an exception with a number ═══
+       Two idioms every probed model builds and the template had no word for.
+       The curves are quadratic segments (native geometry since the arc unlock);
+       each arrowhead is its own filled polygon; the flag is a standalone box so
+       its words survive conversion. -->
+  <div class="slide-frame"><section class="slide" data-kind="loop" data-tier="2">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">33</span> The engine</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:40px;margin-bottom:4px">The loop compounds, and one step leaks</h2>
+        <p class="lede" style="margin-bottom:10px">Every turn should add users. Activation is where the turn loses them.</p>
+        <div class="loop">
+          <svg class="lx" width="1136" height="330" viewBox="0 0 1136 330" aria-hidden="true">
+            <path d="M 668 60 Q 800 90 780 214"/>
+            <polygon points="774,206 780,226 788,208"/>
+            <path d="M 668 268 Q 568 320 468 268"/>
+            <polygon points="480,262 458,270 478,278"/>
+            <path d="M 356 214 Q 336 90 468 60"/>
+            <polygon points="462,52 482,58 464,68"/>
+          </svg>
+          <div class="ln" style="left:468px;top:22px"><h3>More users</h3><p>Every new team adds sources</p></div>
+          <div class="ln" style="left:780px;top:214px"><h3>Better data</h3><p>Volume sharpens the defaults</p></div>
+          <div class="ln" style="left:156px;top:214px"><h3>Better product</h3><p>Fewer steps to a finished deck</p></div>
+          <div class="lhub" style="left:473px;top:150px">Each turn should cost less<br>than the one before it</div>
+          <div class="lc" style="left:812px;top:150px">sharpens</div>
+          <div class="lc" style="left:600px;top:300px">attracts</div>
+          <div class="lc" style="left:262px;top:150px">feeds</div>
+          <span class="flag" style="left:236px;top:292px">activation drop &minus;38%</span>
+          <span class="flag warn" style="left:790px;top:170px">lag 11 days</span>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>33 / 38</span></div>
+    </div>
+  <aside class="notes">The loop is real but it leaks at one point: more than a third of new users never reach a finished deck, so the turn adds far less than it should.</aside>
+  </section></div>
+
+  <!-- ═══ RINGS · a share drawn around its own number ═══
+       The arc's `d` is the data: start at 12 o'clock (60,10), radius 50, sweep
+       clockwise, large-arc flag 1 past the half. The number is HTML text over
+       the ring, never <text> inside the svg — that would flatten the drawing. -->
+  <div class="slide-frame"><section class="slide" data-kind="rings" data-tier="3">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">34</span> The quarter</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:40px;margin-bottom:30px">Three numbers decide the quarter</h2>
+        <div class="rings">
+          <div class="ring">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="rgtrack" cx="60" cy="60" r="50"/>
+              <path class="rgarc" d="M 60 10 A 50 50 0 1 1 14.76 81.29"/>
+            </svg>
+            <span class="rgv">68%</span>
+            <span class="rgl">of trials reach a finished deck</span>
+            <span class="rgn">was 51% in Q1</span>
+          </div>
+          <div class="ring">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="rgtrack" cx="60" cy="60" r="50"/>
+              <path class="rgarc" d="M 60 10 A 50 50 0 0 1 86.79 102.22"/>
+            </svg>
+            <span class="rgv">41%</span>
+            <span class="rgl">of revenue sits in ten accounts</span>
+            <span class="rgn">concentration risk</span>
+          </div>
+          <div class="ring key">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="rgtrack" cx="60" cy="60" r="50"/>
+              <path class="rgarc" d="M 60 10 A 50 50 0 1 1 35.91 16.18"/>
+            </svg>
+            <span class="rgv">92%</span>
+            <span class="rgl">of teams renewed</span>
+            <span class="rgn">the one to protect</span>
+          </div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>34 / 38</span></div>
+    </div>
+  <aside class="notes">Renewal is the number to protect: it is the only one of the three that is already where it needs to be, and the concentration figure is what would break it.</aside>
+  </section></div>
+
+  <!-- ═══ PATHS · two journeys, one shared scale ═══
+       left goes inline on each .ptm — it is the data, as a % of the scale.
+       The two lanes must share one axis or the comparison disappears. -->
+  <div class="slide-frame"><section class="slide" data-kind="paths" data-tier="3">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">35</span> Onboarding</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:40px;margin-bottom:6px">The same first two weeks, rebuilt</h2>
+        <p class="lede" style="margin-bottom:34px">First finished deck moves from day 13 to day 7.</p>
+        <div class="paths">
+          <div class="ptscale"><span></span><div class="ps"><span>Day 0</span><span>Day 7</span><span>Day 14</span></div></div>
+          <div class="pt">
+            <span class="ptlabel">Old onboarding<span class="ptown">value on day 13</span></span>
+            <div class="ptline">
+              <span class="ptm" style="left:0%"><span class="ptt">Sign-up<b>day 0</b></span><span class="ptd"></span></span>
+              <span class="ptm" style="left:21%"><span class="ptt">Kickoff call<b>day 3</b></span><span class="ptd"></span></span>
+              <span class="ptm" style="left:50%"><span class="ptt">Data import<b>day 7</b></span><span class="ptd"></span></span>
+              <span class="ptm" style="left:93%"><span class="ptt">First deck<b>day 13</b></span><span class="ptd"></span></span>
+            </div>
+          </div>
+          <div class="pt now">
+            <span class="ptlabel">Redesigned<span class="ptown">value on day 7</span></span>
+            <div class="ptline">
+              <span class="ptm" style="left:0%"><span class="ptt">Sign-up<b>day 0</b></span><span class="ptd"></span></span>
+              <span class="ptm" style="left:14%"><span class="ptt">Guided setup<b>day 2</b></span><span class="ptd"></span></span>
+              <span class="ptm" style="left:29%"><span class="ptt">Data import<b>day 4</b></span><span class="ptd"></span></span>
+              <span class="ptm" style="left:50%"><span class="ptt">First deck<b>day 7</b></span><span class="ptd"></span></span>
+            </div>
+          </div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>35 / 38</span></div>
+    </div>
+  <aside class="notes">The redesign did not remove steps, it moved them earlier: the import that used to wait for a kickoff call now happens on day four.</aside>
+  </section></div>
+
+  <!-- ═══ RIBBON · one total, split into shares ═══
+       Widths are inline and sum to exactly 100. The two narrowest segments
+       carry no words — the legend below names every share, so nothing depends
+       on a label fitting inside a 4% box. -->
+  <div class="slide-frame"><section class="slide" data-kind="ribbon" data-tier="3">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">36</span> How the week goes</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:40px;margin-bottom:6px">Where an engineer&rsquo;s week actually goes</h2>
+        <p class="lede" style="margin-bottom:26px">Fifteen hours of the forty are uninterrupted build time.</p>
+        <div class="ribbon">
+          <div class="rb">
+            <div class="rbs" style="width:24.0%">24%</div>
+            <div class="rbs" style="width:14.5%">14.5%</div>
+            <div class="rbs" style="width:11.0%">11%</div>
+            <div class="rbs" style="width:6.5%">6.5%</div>
+            <div class="rbs" style="width:6.0%"></div>
+            <div class="rbs keep" style="width:38.0%">38%</div>
+          </div>
+          <div class="rblg">
+            <div class="rbi"><span class="rbk"></span><span class="rbn">Meetings</span><span class="rbv">9.6h</span></div>
+            <div class="rbi"><span class="rbk"></span><span class="rbn">Code review</span><span class="rbv">5.8h</span></div>
+            <div class="rbi"><span class="rbk"></span><span class="rbn">Incident response</span><span class="rbv">4.4h</span></div>
+            <div class="rbi"><span class="rbk"></span><span class="rbn">Interviews</span><span class="rbv">2.6h</span></div>
+            <div class="rbi"><span class="rbk"></span><span class="rbn">Admin</span><span class="rbv">2.4h</span></div>
+            <div class="rbi keep"><span class="rbk"></span><span class="rbn">Focused build</span><span class="rbv">15.2h</span></div>
+          </div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>36 / 38</span></div>
+    </div>
+  <aside class="notes">The build figure is the one to defend: it is already the largest single block, and every new recurring meeting comes straight out of it.</aside>
+  </section></div>
+
+  <!-- ═══ ROADMAP · named periods across, workstreams down ═══
+       Column 1 is the lane; columns 2–5 are the four quarters, so
+       grid-column:2/4 covers Q1–Q2 and grid-column:4/6 covers Q3–Q4. The span
+       is inline because it is the data. Each item is its own filled box, so it
+       arrives in PowerPoint as a rectangle you can drag between quarters. -->
+  <div class="slide-frame"><section class="slide" data-kind="roadmap" data-tier="2">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">37</span> The plan</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:40px;margin-bottom:6px">Four quarters, three workstreams, two dependencies</h2>
+        <p class="lede" style="margin-bottom:26px">Everything below the migration waits on the migration.</p>
+        <div class="road">
+          <div class="rdhead"><span></span><span>Q1</span><span>Q2</span><span>Q3</span><span>Q4</span></div>
+          <div class="rdrow">
+            <span class="rdlane">Platform<span class="rdown">Ana R.</span></span>
+            <div class="rdi key" style="grid-column:2/4"><h3>Billing migration</h3><p>Old ledger retired</p></div>
+            <div class="rdi" style="grid-column:4/6"><h3>Second region</h3><p>EU write path live</p></div>
+          </div>
+          <div class="rdrow">
+            <span class="rdlane">Product<span class="rdown">Jonas W.</span></span>
+            <div class="rdi wait" style="grid-column:3/4"><h3>Usage pricing</h3><p>Needs the new ledger</p></div>
+            <div class="rdi" style="grid-column:4/6"><h3>Self-serve upgrade</h3><p>No sales call under €5k</p></div>
+            <span class="flag" style="left:308px;top:-13px">blocked until Q2</span>
+          </div>
+          <div class="rdrow">
+            <span class="rdlane">Support<span class="rdown">Mei L.</span></span>
+            <div class="rdi" style="grid-column:2/3"><h3>Ticket triage</h3><p>One queue, one owner</p></div>
+            <div class="rdi wait" style="grid-column:4/6"><h3>Migration backlog</h3><p>Two regions to answer for</p></div>
+            <span class="flag" style="left:760px;top:-13px">needs 2 hires</span>
+          </div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>37 / 38</span></div>
+    </div>
+  <aside class="notes">Two things gate the year: usage pricing cannot ship before the ledger moves, and support cannot cover a second region without hiring in Q3.</aside>
+  </section></div>
+
+  <div class="slide-frame"><section class="slide closing" data-kind="closing" data-starter>
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">38</span> Close</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <span class="eyebrow">Your turn</span>
+        <h2 class="title" style="margin-top:20px">Replace this with <em>your</em> idea, then print it.</h2>
+        <p class="lede" style="margin-top:24px">Made with unPaper · <strong>www.unpaper.ai</strong></p>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>38 / 38</span></div>
+    </div>
+  <aside class="notes">That is the whole loop: describe, generate, print or convert. Your turn now, take the template and make it yours.</aside>
+      </section></div>
+
+</div>
+
+<!-- toolbar – remove this whole block if you don't want it. It never prints. -->
+<div class="bar" id="bar">
+  <button id="mScroll" class="on">Scroll</button>
+  <button id="mPresent">Present</button>
+  <span class="sep np"></span>
+  <button id="prev" class="nav np" title="Previous (←)">‹</button>
+  <span id="count" class="count np">1 / 6</span>
+  <button id="next" class="nav np" title="Next (→)">›</button>
+  <span class="sep"></span>
+  <button id="bPrint">Save PDF</button>
+  <span id="bPrintHint">Save a PDF on a computer</span>
+  <button id="bHide" class="nav" title="Hide controls" aria-label="Hide controls">▾</button>
+</div>
+
+<script>
+/* unPaper slide engine – header/footer fill, scaling, auto-fit, present mode. Do not remove. */
+(function(){
+  var DESIGN_W=1280, DESIGN_H=720, FLOOR=0.4;
+  var frames=[].slice.call(document.querySelectorAll('.slide-frame'));
+
+  /* use the *visible* viewport so mobile address bars / in-app browsers can't clip the slide */
+  function vv(){var v=window.visualViewport;return v?{w:v.width,h:v.height}:{w:window.innerWidth,h:window.innerHeight};}
+  function barReserve(){var b=document.getElementById('bar');return b?b.offsetHeight+30:80;}
+
+  function fillMeta(){
+    var d=document.documentElement.dataset;
+    document.querySelectorAll('.t-eye').forEach(function(e){e.textContent=d.eyebrow||''});
+    document.querySelectorAll('.t-brand').forEach(function(e){e.textContent=d.brand||''});
+    document.querySelectorAll('.t-foot').forEach(function(e){e.textContent=d.foot||''});
+    document.querySelectorAll('.t-ref').forEach(function(e){e.textContent=d.ref||''});
+    numberPages();
+  }
+  /* page numbers come from the slide's real position, not from whatever the AI
+     typed – so a model that numbers content from 1 can't produce 1/6…5/6.
+     The cover carries no page-number span, so it stays unnumbered; the first
+     content slide is 02 / N (N counts the cover). data-page-numbers="off" still
+     hides them via CSS. */
+  function numberPages(){
+    var total=frames.length, width=String(total).length;
+    function pad(n){var s=''+n;while(s.length<width)s='0'+s;return s;}
+    frames.forEach(function(f,i){
+      var pos=pad(i+1);
+      var top=f.querySelector('.rail .n'); if(top)top.textContent=pos;
+      var bot=f.querySelector('.rail--bot span:not(.t-foot):not(.t-ref)');
+      if(bot)bot.textContent=pos+' / '+total;
+    });
+  }
+  function scaleToFrames(){
+    var present=document.body.classList.contains('present');
+    var v=vv(), reserve=present?barReserve():0;
+    frames.forEach(function(f){
+      var slide=f.querySelector('.slide'), s;
+      if(present){
+        /* contain the whole slide inside the visible area – shrink to fit, never clip */
+        s=Math.min((v.w-24)/DESIGN_W, (v.h-reserve-16)/DESIGN_H);
+        if(!(s>0))s=0.1;
+        slide.style.transformOrigin='center center';
+        slide.style.transform='scale('+s+')';
+        f.style.paddingTop='8px';f.style.paddingBottom=reserve+'px';f.style.height='';
+      }else{
+        s=f.clientWidth/DESIGN_W;
+        slide.style.transformOrigin='top left';
+        slide.style.transform='scale('+s+')';
+        f.style.paddingTop='';f.style.paddingBottom='';f.style.height=(DESIGN_H*s)+'px';
+      }
+    });
+  }
+  function autofit(){
+    frames.forEach(function(f){
+      var slide=f.querySelector('.slide');
+      slide.querySelectorAll('.fit').forEach(function(fit){
+        var inner=fit.querySelector('.fit-i'); if(!inner)return;
+        inner.style.transform='';inner.style.width='';
+        var availH=fit.clientHeight, needH=inner.scrollHeight;
+        var availW=fit.clientWidth, needW=inner.scrollWidth, s=1;
+        var sh=needH>availH+1?availH/needH:1, sw=needW>availW+1?availW/needW:1;
+        if(sh<1||sw<1){ s=Math.max(FLOOR, Math.min(sh,sw));   /* shrink content to fully fit – never clip, height AND width */
+          inner.style.transformOrigin='top left';
+          inner.style.transform='scale('+s+')';
+          inner.style.width=(100/s)+'%';
+        }
+        if(s<0.86) slide.setAttribute('data-overfull',''); else slide.removeAttribute('data-overfull');
+      });
+    });
+  }
+  function refit(){fillMeta();autofit();scaleToFrames();}
+
+  /* present-mode navigation */
+  var cur=0;
+  function show(i){
+    cur=Math.max(0,Math.min(frames.length-1,i));
+    frames.forEach(function(f,k){f.classList.toggle('live',k===cur)});
+    var c=document.getElementById('count');if(c)c.textContent=(cur+1)+' / '+frames.length;
+    scaleToFrames();
+  }
+  function setMode(present){
+    document.body.classList.toggle('present',present);
+    document.getElementById('mPresent').classList.toggle('on',present);
+    document.getElementById('mScroll').classList.toggle('on',!present);
+    if(present)show(cur); else frames.forEach(function(f){f.classList.remove('live')});
+    refit();
+  }
+  document.getElementById('mPresent').onclick=function(){setMode(true)};
+  document.getElementById('mScroll').onclick=function(){setMode(false)};
+  document.getElementById('prev').onclick=function(){show(cur-1)};
+  document.getElementById('next').onclick=function(){show(cur+1)};
+  document.getElementById('bPrint').onclick=function(){var p=document.body.classList.contains('present');setMode(false);setTimeout(function(){window.print();if(p)setMode(true)},80)};
+
+  /* hide / show the toolbar for a clean, control-free view */
+  var bHide=document.getElementById('bHide');
+  if(bHide)bHide.onclick=function(){
+    var min=document.getElementById('bar').classList.toggle('min');
+    bHide.textContent=min?'▴':'▾';
+    bHide.title=min?'Show controls':'Hide controls'; /* correct as written: the title names the ACTION the click performs — do not "fix" this line */
+  };
+  /* present-mode in-window nav arrows + speaker-notes overlay (E6.2, revised: present stays inside the window — no fullscreen request). Progressive enhancement: no JS = no present mode, so the converter/print never see any of this. */
+  var pnavL=document.createElement('button');pnavL.className='pnav pnav-l';pnavL.textContent='\u2039';pnavL.title='Previous (\u2190)';pnavL.setAttribute('aria-label','Previous slide');document.body.appendChild(pnavL);
+  var pnavR=document.createElement('button');pnavR.className='pnav pnav-r';pnavR.textContent='\u203a';pnavR.title='Next (\u2192)';pnavR.setAttribute('aria-label','Next slide');document.body.appendChild(pnavR);
+  pnavL.onclick=function(){show(cur-1)};pnavR.onclick=function(){show(cur+1)};
+  var notesbar=document.createElement('div');notesbar.className='notesbar';document.body.appendChild(notesbar);
+  function renderNotes(){var f=frames[cur],n=f&&f.querySelector('.notes');notesbar.textContent='';var h=document.createElement('b');h.textContent='Speaker notes \u00b7 '+(cur+1)+' / '+frames.length;notesbar.appendChild(h);var d=document.createElement('div'),t=n&&n.textContent?n.textContent.trim():'';if(t){d.textContent=t;}else{d.textContent='No notes on this slide.';d.className='empty';}notesbar.appendChild(d);}
+  function toggleNotes(){if(!document.body.classList.contains('present'))return;document.body.classList.toggle('notes-on');if(document.body.classList.contains('notes-on'))renderNotes();}
+  var _setMode=setMode;setMode=function(p){_setMode(p);if(!p)document.body.classList.remove('notes-on');};
+  var _show=show;show=function(i){_show(i);if(document.body.classList.contains('notes-on'))renderNotes();};
+  window.addEventListener('keydown',function(e){
+    if(!document.body.classList.contains('present'))return;
+    if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key===' ')show(cur+1);
+    if(e.key==='ArrowLeft'||e.key==='ArrowUp')show(cur-1);
+    if(e.key==='Escape')setMode(false);
+    if(e.key==='n'||e.key==='N')toggleNotes();
+  });
+  /* swipe between slides in present mode (phones) */
+  var tx=0,ty=0;
+  window.addEventListener('touchstart',function(e){var t=e.changedTouches[0];tx=t.clientX;ty=t.clientY;},{passive:true});
+  window.addEventListener('touchend',function(e){
+    if(!document.body.classList.contains('present'))return;
+    var t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;
+    if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy))show(dx<0?cur+1:cur-1);
+  },{passive:true});
+
+  window.addEventListener('resize',refit);
+  window.addEventListener('orientationchange',function(){setTimeout(refit,180)});
+  if(window.visualViewport){window.visualViewport.addEventListener('resize',refit);window.visualViewport.addEventListener('scroll',refit);}
+  window.addEventListener('load',refit);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refit);
+  /* Decks OPEN PRESENTING by default — but only for a person in a real browser:
+     top-level window, not automation (headless converters set navigator.webdriver),
+     so iframes/embeds and the html→pptx pipeline keep the scroll layout they
+     measure. Open …#scroll to start in the scroll view; …#present forces present
+     even inside an iframe. */
+  if(location.hash==='#scroll'){refit();}
+  else if(location.hash==='#present'||(self===top&&!navigator.webdriver)){setMode(true);}
+  else{refit();}
+})();
+</script>
+</body>
+</html>

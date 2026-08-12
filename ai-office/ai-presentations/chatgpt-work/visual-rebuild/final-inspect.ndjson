@@ -1,0 +1,334 @@
+{"kind":"slide","id":"sl/na5cl7","slide":1,"title":"AI-IO · MOOC","textShapes":7}
+{"kind":"shape","id":"sh/l0b6pwfe","slide":1,"bbox":[0,0,555,720]}
+{"kind":"shape","id":"sh/0z25wryt","slide":1,"bbox":[72,62,38,4]}
+{"kind":"textbox","id":"sh/ru94z2xc","slide":1,"text":"AI-IO · MOOC","textPreview":"AI-IO · MOOC","textChars":12,"textLines":1,"bbox":[126,52,220,20]}
+{"kind":"textbox","id":"sh/qt0nqxgr","slide":1,"text":"Come generano\nimmagini e video\ngli agenti AI","textPreview":"Come generano | immagini e video | gli agenti AI","textChars":44,"textLines":3,"bbox":[72,152,520,220]}
+{"kind":"textbox","id":"sh/dwbm1cfi","slide":1,"text":"Un percorso visivo per capire diffusion,\ntransformer e workflow degli agenti.","textPreview":"Un percorso visivo per capire diffusion, | transformer e workflow degli agenti.","textChars":77,"textLines":2,"bbox":[72,412,440,72]}
+{"kind":"shape","id":"sh/cv25s7yx","slide":1,"bbox":[72,548,9,9]}
+{"kind":"textbox","id":"sh/3694v2x0","slide":1,"text":"Introduzione per chi inizia","textPreview":"Introduzione per chi inizia","textChars":27,"textLines":1,"bbox":[96,540,300,24]}
+{"kind":"textbox","id":"sh/250nmxgv","slide":1,"text":"Dai prompt ai pixel, senza scatole nere.","textPreview":"Dai prompt ai pixel, senza scatole nere.","textChars":40,"textLines":1,"bbox":[72,578,350,22]}
+{"kind":"shape","id":"sh/gz2xgzy9","slide":1,"bbox":[72,670,1136,0]}
+{"kind":"textbox","id":"sh/h0be94fu","slide":1,"text":"AI-IO · GENERAZIONE VISIVA","textPreview":"AI-IO · GENERAZIONE VISIVA","textChars":26,"textLines":1,"bbox":[72,682,300,18]}
+{"kind":"textbox","id":"sh/ud0fe9g3","slide":1,"text":"01 / 12","textPreview":"01 / 12","textChars":7,"textLines":1,"bbox":[1110,682,98,18]}
+{"kind":"image","id":"im/z254ralc","slide":1,"name":"","geometry":"rect","alt":"Illustrazione astratta della trasformazione da particelle a fotogrammi video","bbox":[420,0,860,720]}
+{"kind":"notes","id":"nt/na5cl7","slide":1,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Illustrazione della slide 1: immagine generata per questo deck; è una metafora visiva, non evidenza fattuale.\n- Slide 01 di 12.\n[/Sources]"}
+{"kind":"slide","id":"sl/1m87l7","slide":2,"title":"IDEA CHIAVE","textShapes":15}
+{"kind":"shape","id":"sh/8vi5w3q1","slide":2,"bbox":[72,58,34,4]}
+{"kind":"textbox","id":"sh/nu94ny9g","slide":2,"text":"IDEA CHIAVE","textPreview":"IDEA CHIAVE","textChars":11,"textLines":1,"bbox":[120,48,260,20]}
+{"kind":"textbox","id":"sh/m90nud8v","slide":2,"text":"Un agente non “disegna”: orchestra un workflow","textPreview":"Un agente non “disegna”: orchestra un workflow","textChars":46,"textLines":1,"bbox":[72,92,950,72]}
+{"kind":"textbox","id":"sh/h0bmtsry","slide":2,"text":"La richiesta attraversa specialisti diversi prima di diventare un file.","textPreview":"La richiesta attraversa specialisti diversi prima di diventare un file.","textChars":71,"textLines":1,"bbox":[72,170,930,42]}
+{"kind":"shape","id":"sh/wz250nqd","slide":2,"bbox":[276,345,42,18]}
+{"kind":"shape","id":"sh/vyt4ri9s","slide":2,"bbox":[549,345,42,18]}
+{"kind":"shape","id":"sh/uxknyd87","slide":2,"bbox":[822,345,42,18]}
+{"kind":"shape","id":"sh/54vmxsru","slide":2,"bbox":[72,300,230,142]}
+{"kind":"shape","id":"sh/43254nq9","slide":2,"bbox":[90,318,12,12]}
+{"kind":"textbox","id":"sh/mtgjqpk7","slide":2,"text":"RICHIESTA","textPreview":"RICHIESTA","textChars":9,"textLines":1,"bbox":[114,316,172,24]}
+{"kind":"textbox","id":"sh/7up0zu1s","slide":2,"text":"Obiettivo, vincoli\ne formato desiderato","textPreview":"Obiettivo, vincoli | e formato desiderato","textChars":39,"textLines":2,"bbox":[92,354,190,76]}
+{"kind":"shape","id":"sh/8vy1sz2d","slide":2,"bbox":[345,300,230,142]}
+{"kind":"shape","id":"sh/9g7i14jy","slide":2,"bbox":[363,318,12,12]}
+{"kind":"textbox","id":"sh/uh0ju9kj","slide":2,"text":"PROMPT","textPreview":"PROMPT","textChars":6,"textLines":1,"bbox":[387,316,172,24]}
+{"kind":"textbox","id":"sh/vi903u14","slide":2,"text":"L’LLM chiarisce\ne arricchisce l’istruzione","textPreview":"L’LLM chiarisce | e arricchisce l’istruzione","textChars":42,"textLines":2,"bbox":[365,354,190,76]}
+{"kind":"shape","id":"sh/wji1wzip","slide":2,"bbox":[618,300,230,142]}
+{"kind":"shape","id":"sh/hkri54ju","slide":2,"bbox":[636,318,12,12]}
+{"kind":"textbox","id":"sh/qlwzi5kf","slide":2,"text":"MODELLO","textPreview":"MODELLO","textChars":7,"textLines":1,"bbox":[660,316,172,24]}
+{"kind":"textbox","id":"sh/bm50ra1k","slide":2,"text":"Un generatore crea\nimmagine o video","textPreview":"Un generatore crea | immagine o video","textChars":35,"textLines":2,"bbox":[638,354,190,76]}
+{"kind":"shape","id":"sh/f61gz6hc","slide":2,"bbox":[891,300,230,142]}
+{"kind":"shape","id":"sh/e5sfq107","slide":2,"bbox":[909,318,12,12]}
+{"kind":"textbox","id":"sh/1s3y1gzi","slide":2,"text":"ASSET","textPreview":"ASSET","textChars":5,"textLines":1,"bbox":[933,316,172,24]}
+{"kind":"textbox","id":"sh/gruxsbix","slide":2,"text":"Il risultato viene\nsalvato e restituito","textPreview":"Il risultato viene | salvato e restituito","textChars":39,"textLines":2,"bbox":[911,354,190,76]}
+{"kind":"textbox","id":"sh/r21gvmhg","slide":2,"text":"Il punto didattico","textPreview":"Il punto didattico","textChars":18,"textLines":1,"bbox":[72,504,260,24]}
+{"kind":"textbox","id":"sh/61sfm10v","slide":2,"text":"L’agente sceglie lo strumento e coordina il passaggio di informazioni; il modello generativo è uno dei suoi strumenti.","textPreview":"L’agente sceglie lo strumento e coordina il passaggio di informazioni; il modello generativo è uno dei suoi strumenti.","textChars":118,"textLines":1,"bbox":[72,536,1000,42]}
+{"kind":"shape","id":"sh/t4jyxwzm","slide":2,"bbox":[72,670,1136,0]}
+{"kind":"textbox","id":"sh/s3axori1","slide":2,"text":"AI-IO · GENERAZIONE VISIVA","textPreview":"AI-IO · GENERAZIONE VISIVA","textChars":26,"textLines":1,"bbox":[72,682,300,18]}
+{"kind":"textbox","id":"sh/by5g7qhk","slide":2,"text":"02 / 12","textPreview":"02 / 12","textChars":7,"textLines":1,"bbox":[1110,682,98,18]}
+{"kind":"notes","id":"nt/1m87l7","slide":2,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Illustrazione della slide 1: immagine generata per questo deck; è una metafora visiva, non evidenza fattuale.\n- Slide 02 di 12.\n[/Sources]"}
+{"kind":"slide","id":"sl/of509g","slide":3,"title":"DUE PARADIGMI","textShapes":14}
+{"kind":"shape","id":"sh/6x4ni90n","slide":3,"bbox":[72,58,34,4]}
+{"kind":"textbox","id":"sh/t0vmtoze","slide":3,"text":"DUE PARADIGMI","textPreview":"DUE PARADIGMI","textChars":13,"textLines":1,"bbox":[120,48,260,20]}
+{"kind":"textbox","id":"sh/szm5kjit","slide":3,"text":"Testo e immagini hanno una grammatica diversa","textPreview":"Testo e immagini hanno una grammatica diversa","textChars":45,"textLines":1,"bbox":[72,92,950,72]}
+{"kind":"textbox","id":"sh/f2x4vyhk","slide":3,"text":"Per questo i modelli non generano tutto nello stesso modo.","textPreview":"Per questo i modelli non generano tutto nello stesso modo.","textChars":58,"textLines":1,"bbox":[72,170,930,42]}
+{"kind":"shape","id":"sh/e14nmt0z","slide":3,"bbox":[72,244,510,310]}
+{"kind":"textbox","id":"sh/14fmxoza","slide":3,"text":"TESTO","textPreview":"TESTO","textChars":5,"textLines":1,"bbox":[108,280,180,20]}
+{"kind":"textbox","id":"sh/g365o3i5","slide":3,"text":"1 token\nalla volta","textPreview":"1 token | alla volta","textChars":18,"textLines":2,"bbox":[108,324,300,94]}
+{"kind":"shape","id":"sh/v6t4juh0","slide":3,"bbox":[110,468,78,40]}
+{"kind":"textbox","id":"sh/a5k3ap0f","slide":3,"text":"Il","textPreview":"Il","textChars":2,"textLines":1,"bbox":[110,478,78,18]}
+{"kind":"shape","id":"sh/8va54z61","slide":3,"bbox":[190,480,20,14]}
+{"kind":"shape","id":"sh/9wjmd4nm","slide":3,"bbox":[215,468,78,40]}
+{"kind":"textbox","id":"sh/mtsn2pob","slide":3,"text":"cielo","textPreview":"cielo","textChars":5,"textLines":1,"bbox":[215,478,78,18]}
+{"kind":"shape","id":"sh/nu14bu5w","slide":3,"bbox":[295,480,20,14]}
+{"kind":"shape","id":"sh/wja58z6d","slide":3,"bbox":[320,468,78,40]}
+{"kind":"textbox","id":"sh/xk3mh4ny","slide":3,"text":"è","textPreview":"è","textChars":1,"textLines":1,"bbox":[320,478,78,18]}
+{"kind":"shape","id":"sh/ahsn69o7","slide":3,"bbox":[400,480,20,14]}
+{"kind":"shape","id":"sh/vi14fe5s","slide":3,"bbox":[425,468,78,40]}
+{"kind":"textbox","id":"sh/cnqlwf69","slide":3,"text":"azzurro","textPreview":"azzurro","textChars":7,"textLines":1,"bbox":[425,478,78,18]}
+{"kind":"shape","id":"sh/dozm5kne","slide":3,"bbox":[626,244,582,310]}
+{"kind":"textbox","id":"sh/tkr29gzi","slide":3,"text":"IMMAGINE","textPreview":"IMMAGINE","textChars":8,"textLines":1,"bbox":[662,280,220,20]}
+{"kind":"textbox","id":"sh/sji10byx","slide":3,"text":"una griglia\ndi valori","textPreview":"una griglia | di valori","textChars":21,"textLines":2,"bbox":[662,324,300,94]}
+{"kind":"shape","id":"sh/ri9k76hc","slide":3,"bbox":[938,330,24,24]}
+{"kind":"shape","id":"sh/6h0jy1gr","slide":3,"bbox":[970,330,24,24]}
+{"kind":"shape","id":"sh/1or2dgfe","slide":3,"bbox":[1002,330,24,24]}
+{"kind":"shape","id":"sh/gnil4byt","slide":3,"bbox":[1034,330,24,24]}
+{"kind":"shape","id":"sh/fm9kb6ho","slide":3,"bbox":[1066,330,24,24]}
+{"kind":"shape","id":"sh/el0j21g3","slide":3,"bbox":[1098,330,24,24]}
+{"kind":"shape","id":"sh/pcb2h0fq","slide":3,"bbox":[1130,330,24,24]}
+{"kind":"shape","id":"sh/ob2l8vy5","slide":3,"bbox":[938,362,24,24]}
+{"kind":"shape","id":"sh/mxcz2xwn","slide":3,"bbox":[970,362,24,24]}
+{"kind":"shape","id":"sh/7y5gvix8","slide":3,"bbox":[1002,362,24,24]}
+{"kind":"shape","id":"sh/8zeh4ned","slide":3,"bbox":[1034,362,24,24]}
+{"kind":"shape","id":"sh/90nixsfy","slide":3,"bbox":[1066,362,24,24]}
+{"kind":"shape","id":"sh/ulwz6xwj","slide":3,"bbox":[1098,362,24,24]}
+{"kind":"shape","id":"sh/vm50z2x4","slide":3,"bbox":[1130,362,24,24]}
+{"kind":"shape","id":"sh/wneh87ep","slide":3,"bbox":[938,394,24,24]}
+{"kind":"shape","id":"sh/honi1cfa","slide":3,"bbox":[970,394,24,24]}
+{"kind":"shape","id":"sh/ipwzahwv","slide":3,"bbox":[1002,394,24,24]}
+{"kind":"shape","id":"sh/jqp032dg","slide":3,"bbox":[1034,394,24,24]}
+{"kind":"shape","id":"sh/ru187i18","slide":3,"bbox":[1066,394,24,24]}
+{"kind":"shape","id":"sh/69s7ydkn","slide":3,"bbox":[1098,394,24,24]}
+{"kind":"shape","id":"sh/twjq98je","slide":3,"bbox":[1130,394,24,24]}
+{"kind":"shape","id":"sh/svap0n2t","slide":3,"bbox":[938,426,24,24]}
+{"kind":"shape","id":"sh/fy18bi14","slide":3,"bbox":[970,426,24,24]}
+{"kind":"shape","id":"sh/exsr2dkj","slide":3,"bbox":[1002,426,24,24]}
+{"kind":"shape","id":"sh/103qdsja","slide":3,"bbox":[1034,426,24,24]}
+{"kind":"shape","id":"sh/gzu94n2p","slide":3,"bbox":[1066,426,24,24]}
+{"kind":"shape","id":"sh/v2h8zyl0","slide":3,"bbox":[1098,426,24,24]}
+{"kind":"shape","id":"sh/u187qtkf","slide":3,"bbox":[1130,426,24,24]}
+{"kind":"textbox","id":"sh/k7m50zid","slide":3,"text":"La diffusion aggiorna l’intera rappresentazione in più passaggi: è una strategia più naturale per dati visivi continui.","textPreview":"La diffusion aggiorna l’intera rappresentazione in più passaggi: è una strategia più naturale per dati visivi continui.","textChars":119,"textLines":1,"bbox":[72,596,1010,44]}
+{"kind":"shape","id":"sh/l8fm9kzy","slide":3,"bbox":[72,670,1136,0]}
+{"kind":"textbox","id":"sh/y54nyp07","slide":3,"text":"AI-IO · GENERAZIONE VISIVA","textPreview":"AI-IO · GENERAZIONE VISIVA","textChars":26,"textLines":1,"bbox":[72,682,300,18]}
+{"kind":"textbox","id":"sh/z6d47uhs","slide":3,"text":"03 / 12","textPreview":"03 / 12","textChars":7,"textLines":1,"bbox":[1110,682,98,18]}
+{"kind":"notes","id":"nt/of509g","slide":3,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Illustrazione della slide 1: immagine generata per questo deck; è una metafora visiva, non evidenza fattuale.\n- Slide 03 di 12.\n[/Sources]"}
+{"kind":"slide","id":"sl/0vnhbg","slide":4,"title":"DIFFUSION","textShapes":18}
+{"kind":"shape","id":"sh/bilczydc","slide":4,"bbox":[72,58,34,4]}
+{"kind":"textbox","id":"sh/cjet83ux","slide":4,"text":"DIFFUSION","textPreview":"DIFFUSION","textChars":9,"textLines":1,"bbox":[120,48,260,20]}
+{"kind":"textbox","id":"sh/xknu18vi","slide":4,"text":"La diffusion è un percorso, non un singolo gesto","textPreview":"La diffusion è un percorso, non un singolo gesto","textChars":48,"textLines":1,"bbox":[72,92,950,72]}
+{"kind":"textbox","id":"sh/ylwbadc3","slide":4,"text":"Si parte dal rumore e lo si ripulisce, guidati dal prompt.","textPreview":"Si parte dal rumore e lo si ripulisce, guidati dal prompt.","textChars":58,"textLines":1,"bbox":[72,170,930,42]}
+{"kind":"shape","id":"sh/zm5c3id8","slide":4,"bbox":[72,282,204,204]}
+{"kind":"textbox","id":"sh/knetc3ut","slide":4,"text":"t = 1","textPreview":"t = 1","textChars":5,"textLines":1,"bbox":[92,304,120,20]}
+{"kind":"textbox","id":"sh/lonu58ve","slide":4,"text":"RUMORE","textPreview":"RUMORE","textChars":6,"textLines":1,"bbox":[92,354,170,30]}
+{"kind":"textbox","id":"sh/epsby9wj","slide":4,"text":"nessuna struttura","textPreview":"nessuna struttura","textChars":17,"textLines":1,"bbox":[92,412,160,30]}
+{"kind":"shape","id":"sh/fq1sred4","slide":4,"bbox":[286,374,46,20]}
+{"kind":"shape","id":"sh/z61wvux8","slide":4,"bbox":[358,282,204,204]}
+{"kind":"textbox","id":"sh/y58vmpw3","slide":4,"text":"t = 0,7","textPreview":"t = 0,7","textChars":7,"textLines":1,"bbox":[378,304,120,20]}
+{"kind":"textbox","id":"sh/l8jexkve","slide":4,"text":"FORME","textPreview":"FORME","textChars":5,"textLines":1,"bbox":[378,354,170,30]}
+{"kind":"textbox","id":"sh/k7adofet","slide":4,"text":"composizione","textPreview":"composizione","textChars":12,"textLines":1,"bbox":[378,412,160,30]}
+{"kind":"shape","id":"sh/bihwraxc","slide":4,"bbox":[572,374,46,20]}
+{"kind":"shape","id":"sh/ah8vi5wr","slide":4,"bbox":[644,282,204,204]}
+{"kind":"textbox","id":"sh/xkzetkfi","slide":4,"text":"t = 0,3","textPreview":"t = 0,3","textChars":7,"textLines":1,"bbox":[664,304,120,20]}
+{"kind":"textbox","id":"sh/cjqdkfex","slide":4,"text":"DETTAGLI","textPreview":"DETTAGLI","textChars":8,"textLines":1,"bbox":[664,354,170,30]}
+{"kind":"textbox","id":"sh/nexwnaxg","slide":4,"text":"soggetti e luce","textPreview":"soggetti e luce","textChars":15,"textLines":1,"bbox":[664,412,160,30]}
+{"kind":"shape","id":"sh/2dove5wv","slide":4,"bbox":[858,374,46,20]}
+{"kind":"shape","id":"sh/q9of65gn","slide":4,"bbox":[930,282,204,204]}
+{"kind":"textbox","id":"sh/raxwzqh8","slide":4,"text":"t = 0","textPreview":"t = 0","textChars":5,"textLines":1,"bbox":[950,304,120,20]}
+{"kind":"textbox","id":"sh/sb6xsvyt","slide":4,"text":"IMMAGINE","textPreview":"IMMAGINE","textChars":8,"textLines":1,"bbox":[950,354,170,30]}
+{"kind":"textbox","id":"sh/dcfe10zy","slide":4,"text":"pixel finali","textPreview":"pixel finali","textChars":12,"textLines":1,"bbox":[950,412,160,30]}
+{"kind":"shape","id":"sh/edofu5gj","slide":4,"bbox":[72,546,10,10]}
+{"kind":"textbox","id":"sh/fexw3ah4","slide":4,"text":"Il prompt non “disegna” direttamente: condiziona ogni passo di denoising verso una soluzione coerente.","textPreview":"Il prompt non “disegna” direttamente: condiziona ogni passo di denoising verso una soluzione coerente.","textChars":102,"textLines":1,"bbox":[100,536,1000,38]}
+{"kind":"shape","id":"sh/0fqxwfyp","slide":4,"bbox":[72,670,1136,0]}
+{"kind":"textbox","id":"sh/1gzy5kza","slide":4,"text":"AI-IO · GENERAZIONE VISIVA","textPreview":"AI-IO · GENERAZIONE VISIVA","textChars":26,"textLines":1,"bbox":[72,682,300,18]}
+{"kind":"textbox","id":"sh/2h8fypgv","slide":4,"text":"04 / 12","textPreview":"04 / 12","textChars":7,"textLines":1,"bbox":[1110,682,98,18]}
+{"kind":"notes","id":"nt/0vnhbg","slide":4,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Illustrazione della slide 1: immagine generata per questo deck; è una metafora visiva, non evidenza fattuale.\n- Slide 04 di 12.\n[/Sources]"}
+{"kind":"slide","id":"sl/zhflrp","slide":5,"title":"PIPELINE","textShapes":15}
+{"kind":"shape","id":"sh/kvahsj6x","slide":5,"bbox":[72,58,34,4]}
+{"kind":"textbox","id":"sh/zu10ze5c","slide":5,"text":"PIPELINE","textPreview":"PIPELINE","textChars":8,"textLines":1,"bbox":[120,48,260,20]}
+{"kind":"textbox","id":"sh/ytszq9or","slide":5,"text":"Un sistema text-to-image è una catena di componenti","textPreview":"Un sistema text-to-image è una catena di componenti","textChars":51,"textLines":1,"bbox":[72,92,950,72]}
+{"kind":"textbox","id":"sh/xszixon6","slide":5,"text":"Ogni blocco risolve un problema diverso: linguaggio, calcolo, immagine.","textPreview":"Ogni blocco risolve un problema diverso: linguaggio, calcolo, immagine.","textChars":71,"textLines":1,"bbox":[72,170,930,42]}
+{"kind":"shape","id":"sh/c7qhoj6l","slide":5,"bbox":[72,290,200,126]}
+{"kind":"shape","id":"sh/b6h0ve50","slide":5,"bbox":[90,308,12,12]}
+{"kind":"textbox","id":"sh/a58zm9of","slide":5,"text":"PROMPT","textPreview":"PROMPT","textChars":6,"textLines":1,"bbox":[114,306,142,24]}
+{"kind":"textbox","id":"sh/p4zit4na","slide":5,"text":"“Un gatto samurai\na inchiostro”","textPreview":"“Un gatto samurai | a inchiostro”","textChars":31,"textLines":2,"bbox":[92,344,160,60]}
+{"kind":"shape","id":"sh/o3qhkz6p","slide":5,"bbox":[316,290,200,126]}
+{"kind":"shape","id":"sh/a10rehcf","slide":5,"bbox":[334,308,12,12]}
+{"kind":"textbox","id":"sh/bm987md0","slide":5,"text":"TEXT ENCODER","textPreview":"TEXT ENCODER","textChars":12,"textLines":1,"bbox":[358,306,142,24]}
+{"kind":"textbox","id":"sh/cni9grul","slide":5,"text":"parole → vettori","textPreview":"parole → vettori","textChars":16,"textLines":1,"bbox":[336,344,160,60]}
+{"kind":"shape","id":"sh/xorq9wv6","slide":5,"bbox":[560,260,340,186]}
+{"kind":"shape","id":"sh/2xg7ahcj","slide":5,"bbox":[578,278,12,12]}
+{"kind":"textbox","id":"sh/nyp83md4","slide":5,"text":"DENOISER + SCHEDULER","textPreview":"DENOISER + SCHEDULER","textChars":20,"textLines":1,"bbox":[602,276,282,24]}
+{"kind":"textbox","id":"sh/ozipcru9","slide":5,"text":"latent rumoroso\n→ latent pulito\n(ripetuto per N passi)","textPreview":"latent rumoroso | → latent pulito | (ripetuto per N passi)","textChars":54,"textLines":3,"bbox":[580,314,300,120]}
+{"kind":"shape","id":"sh/p0rq5cvu","slide":5,"bbox":[944,290,200,126]}
+{"kind":"shape","id":"sh/etg76xc7","slide":5,"bbox":[962,308,12,12]}
+{"kind":"textbox","id":"sh/fup8z2ds","slide":5,"text":"VAE DECODER","textPreview":"VAE DECODER","textChars":11,"textLines":1,"bbox":[986,306,142,24]}
+{"kind":"textbox","id":"sh/3ylo7ytk","slide":5,"text":"latent → pixel","textPreview":"latent → pixel","textChars":14,"textLines":1,"bbox":[964,344,160,60]}
+{"kind":"shape","id":"sh/ixcnytsz","slide":5,"bbox":[272,342,30,16]}
+{"kind":"shape","id":"sh/50n698bq","slide":5,"bbox":[516,342,30,16]}
+{"kind":"shape","id":"sh/4zu503a5","slide":5,"bbox":[900,342,30,16]}
+{"kind":"shape","id":"sh/r25obitw","slide":5,"bbox":[683,472,14,14]}
+{"kind":"textbox","id":"sh/q1wn2dsb","slide":5,"text":"LATENT","textPreview":"LATENT","textChars":6,"textLines":1,"bbox":[706,465,110,20]}
+{"kind":"textbox","id":"sh/d4n6dsbm","slide":5,"text":"Il denoiser è il motore visivo: guarda il latent e il significato del prompt, poi stima cosa rimuovere.","textPreview":"Il denoiser è il motore visivo: guarda il latent e il significato del prompt, poi stima cosa rimuovere.","textChars":103,"textLines":1,"bbox":[72,534,1000,46]}
+{"kind":"shape","id":"sh/s3e54na1","slide":5,"bbox":[72,670,1136,0]}
+{"kind":"textbox","id":"sh/7614zetc","slide":5,"text":"AI-IO · GENERAZIONE VISIVA","textPreview":"AI-IO · GENERAZIONE VISIVA","textChars":26,"textLines":1,"bbox":[72,682,300,18]}
+{"kind":"textbox","id":"sh/65snq9cr","slide":5,"text":"05 / 12","textPreview":"05 / 12","textChars":7,"textLines":1,"bbox":[1110,682,98,18]}
+{"kind":"notes","id":"nt/zhflrp","slide":5,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Illustrazione della slide 1: immagine generata per questo deck; è una metafora visiva, non evidenza fattuale.\n- Slide 05 di 12.\n[/Sources]"}
+{"kind":"slide","id":"sl/zb1xp5","slide":6,"title":"EFFICIENZA","textShapes":14}
+{"kind":"shape","id":"sh/83itczm9","slide":6,"bbox":[72,58,34,4]}
+{"kind":"textbox","id":"sh/72ps3ulo","slide":6,"text":"EFFICIENZA","textPreview":"EFFICIENZA","textChars":10,"textLines":1,"bbox":[120,48,240,20]}
+{"kind":"textbox","id":"sh/6hgba943","slide":6,"text":"Il latent rende la diffusion praticabile","textPreview":"Il latent rende la diffusion praticabile","textChars":40,"textLines":1,"bbox":[72,96,930,54]}
+{"kind":"textbox","id":"sh/h8ra9o3q","slide":6,"text":"Il modello non lavora sui pixel finali per la maggior parte del tempo.","textPreview":"Il modello non lavora sui pixel finali per la maggior parte del tempo.","textChars":70,"textLines":1,"bbox":[72,160,820,30]}
+{"kind":"shape","id":"sh/g7itgjm5","slide":6,"bbox":[100,260,230,230]}
+{"kind":"textbox","id":"sh/v69s7elk","slide":6,"text":"PIXEL","textPreview":"PIXEL","textChars":5,"textLines":1,"bbox":[126,282,150,22]}
+{"kind":"textbox","id":"sh/u50be94z","slide":6,"text":"1024 × 1024\nimmagine","textPreview":"1024 × 1024 | immagine","textChars":20,"textLines":2,"bbox":[126,342,170,66]}
+{"kind":"shape","id":"sh/xc7axk3m","slide":6,"bbox":[356,354,100,34]}
+{"kind":"textbox","id":"sh/wby94fm1","slide":6,"text":"VAE encoder","textPreview":"VAE encoder","textChars":11,"textLines":1,"bbox":[350,420,120,18]}
+{"kind":"shape","id":"sh/2d0vulwz","slide":6,"bbox":[504,310,126,126]}
+{"kind":"textbox","id":"sh/ne9cnqdk","slide":6,"text":"LATENT","textPreview":"LATENT","textChars":6,"textLines":1,"bbox":[520,334,100,18]}
+{"kind":"textbox","id":"sh/of2dwve5","slide":6,"text":"spazio\ncompresso","textPreview":"spazio | compresso","textChars":16,"textLines":2,"bbox":[518,368,100,46]}
+{"kind":"shape","id":"sh/pgbup0vq","slide":6,"bbox":[670,354,100,34]}
+{"kind":"textbox","id":"sh/ahkvy5wv","slide":6,"text":"VAE decoder","textPreview":"VAE decoder","textChars":11,"textLines":1,"bbox":[665,420,120,18]}
+{"kind":"shape","id":"sh/bitcradg","slide":6,"bbox":[812,260,260,230]}
+{"kind":"textbox","id":"sh/cj2d0fe1","slide":6,"text":"OUTPUT","textPreview":"OUTPUT","textChars":6,"textLines":1,"bbox":[840,282,150,22]}
+{"kind":"textbox","id":"sh/xkbutkvm","slide":6,"text":"immagine\nvisibile","textPreview":"immagine | visibile","textChars":17,"textLines":2,"bbox":[840,342,170,66]}
+{"kind":"textbox","id":"sh/y5kv25w7","slide":6,"text":"Meno dimensioni da aggiornare = meno calcolo e VRAM, senza rinunciare alla risoluzione finale.","textPreview":"Meno dimensioni da aggiornare = meno calcolo e VRAM, senza rinunciare alla risoluzione finale.","textChars":94,"textLines":1,"bbox":[72,558,1030,44]}
+{"kind":"shape","id":"sh/z6dwvads","slide":6,"bbox":[72,670,1136,0]}
+{"kind":"textbox","id":"sh/vadcjat0","slide":6,"text":"AI-IO · GENERAZIONE VISIVA","textPreview":"AI-IO · GENERAZIONE VISIVA","textChars":26,"textLines":1,"bbox":[72,682,300,18]}
+{"kind":"textbox","id":"sh/u94bapcf","slide":6,"text":"06 / 12","textPreview":"06 / 12","textChars":7,"textLines":1,"bbox":[1110,682,98,18]}
+{"kind":"notes","id":"nt/zb1xp5","slide":6,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Illustrazione della slide 1: immagine generata per questo deck; è una metafora visiva, non evidenza fattuale.\n- Slide 06 di 12.\n[/Sources]"}
+{"kind":"slide","id":"sl/97kdm9","slide":7,"title":"CONTROLLO","textShapes":15}
+{"kind":"shape","id":"sh/9w7udwr2","slide":7,"bbox":[72,58,34,4]}
+{"kind":"textbox","id":"sh/mtgbihsr","slide":7,"text":"CONTROLLO","textPreview":"CONTROLLO","textChars":9,"textLines":1,"bbox":[120,48,260,20]}
+{"kind":"textbox","id":"sh/7upcbm9c","slide":7,"text":"Non solo prompt: i segnali rendono l’output modificabile","textPreview":"Non solo prompt: i segnali rendono l’output modificabile","textChars":56,"textLines":1,"bbox":[72,92,950,72]}
+{"kind":"textbox","id":"sh/krytgral","slide":7,"text":"La stessa generazione può essere guidata da immagini, maschere, pose e riferimenti.","textPreview":"La stessa generazione può essere guidata da immagini, maschere, pose e riferimenti.","textChars":83,"textLines":1,"bbox":[72,170,930,42]}
+{"kind":"shape","id":"sh/ls7u9wr6","slide":7,"bbox":[497,302,286,126]}
+{"kind":"textbox","id":"sh/ypwbehsf","slide":7,"text":"GENERAZIONE\nCONDIZIONATA","textPreview":"GENERAZIONE | CONDIZIONATA","textChars":24,"textLines":2,"bbox":[520,330,240,54]}
+{"kind":"shape","id":"sh/zqpc7m90","slide":7,"bbox":[92,274,250,100]}
+{"kind":"textbox","id":"sh/c3etc7ap","slide":7,"text":"img2img","textPreview":"img2img","textChars":7,"textLines":1,"bbox":[112,292,180,22]}
+{"kind":"textbox","id":"sh/x4nu5cra","slide":7,"text":"conserva una base","textPreview":"conserva una base","textChars":17,"textLines":1,"bbox":[112,326,200,18]}
+{"kind":"shape","id":"sh/9czipgf2","slide":7,"bbox":[350,315,38,16]}
+{"kind":"shape","id":"sh/8bq1wbeh","slide":7,"bbox":[92,444,250,100]}
+{"kind":"textbox","id":"sh/nah0n6xw","slide":7,"text":"inpainting","textPreview":"inpainting","textChars":10,"textLines":1,"bbox":[112,462,180,22]}
+{"kind":"textbox","id":"sh/mp8julwb","slide":7,"text":"cambia una zona","textPreview":"cambia una zona","textChars":15,"textLines":1,"bbox":[112,496,200,18]}
+{"kind":"shape","id":"sh/lozilgfq","slide":7,"bbox":[350,485,38,16]}
+{"kind":"shape","id":"sh/0nq1sbe5","slide":7,"bbox":[886,274,250,100]}
+{"kind":"textbox","id":"sh/zmx0j6x0","slide":7,"text":"ControlNet","textPreview":"ControlNet","textChars":10,"textLines":1,"bbox":[906,292,180,22]}
+{"kind":"textbox","id":"sh/ylojq1wf","slide":7,"text":"impone struttura","textPreview":"impone struttura","textChars":16,"textLines":1,"bbox":[906,326,200,18]}
+{"kind":"shape","id":"sh/dkfihwfu","slide":7,"bbox":[834,315,38,16]}
+{"kind":"shape","id":"sh/cj61ore9","slide":7,"bbox":[886,444,250,100]}
+{"kind":"textbox","id":"sh/43a14bm5","slide":7,"text":"IP-Adapter","textPreview":"IP-Adapter","textChars":10,"textLines":1,"bbox":[906,462,180,22]}
+{"kind":"textbox","id":"sh/p4jidwnq","slide":7,"text":"porta un riferimento","textPreview":"porta un riferimento","textChars":20,"textLines":1,"bbox":[906,496,200,18]}
+{"kind":"shape","id":"sh/21sj214z","slide":7,"bbox":[834,485,38,16]}
+{"kind":"textbox","id":"sh/3210b65k","slide":7,"text":"Il controllo non sostituisce la creatività: rende il processo ripetibile e più vicino all’intenzione dell’utente.","textPreview":"Il controllo non sostituisce la creatività: rende il processo ripetibile e più vicino all’intenzione dell’utente.","textChars":113,"textLines":1,"bbox":[72,584,1050,38]}
+{"kind":"shape","id":"sh/gzq10rmt","slide":7,"bbox":[72,670,1136,0]}
+{"kind":"textbox","id":"sh/h0zi9wne","slide":7,"text":"AI-IO · GENERAZIONE VISIVA","textPreview":"AI-IO · GENERAZIONE VISIVA","textChars":26,"textLines":1,"bbox":[72,682,300,18]}
+{"kind":"textbox","id":"sh/ux8jyh43","slide":7,"text":"07 / 12","textPreview":"07 / 12","textChars":7,"textLines":1,"bbox":[1110,682,98,18]}
+{"kind":"notes","id":"nt/97kdm9","slide":7,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Illustrazione della slide 1: immagine generata per questo deck; è una metafora visiva, non evidenza fattuale.\n- Slide 07 di 12.\n[/Sources]"}
+{"kind":"slide","id":"sl/1giwrw","slide":8,"title":"VIDEO","textShapes":12}
+{"kind":"shape","id":"sh/7yt4fi5g","slide":8,"bbox":[72,58,34,4]}
+{"kind":"textbox","id":"sh/sz2l8nm1","slide":8,"text":"VIDEO","textPreview":"VIDEO","textChars":5,"textLines":1,"bbox":[120,48,260,20]}
+{"kind":"textbox","id":"sh/t0bmhsnm","slide":8,"text":"Per il video serve coerenza lungo il tempo","textPreview":"Per il video serve coerenza lungo il tempo","textChars":42,"textLines":1,"bbox":[72,92,950,72]}
+{"kind":"textbox","id":"sh/it032d4z","slide":8,"text":"Ogni frame deve essere plausibile; la sequenza intera deve sembrare la stessa scena.","textPreview":"Ogni frame deve essere plausibile; la sequenza intera deve sembrare la stessa scena.","textChars":84,"textLines":1,"bbox":[72,170,930,42]}
+{"kind":"shape","id":"sh/ju94bi5k","slide":8,"bbox":[88,288,160,136]}
+{"kind":"shape","id":"sh/kvil4nm5","slide":8,"bbox":[110,389,116,0]}
+{"kind":"shape","id":"sh/5wrmdsnq","slide":8,"bbox":[124,340,26,26]}
+{"kind":"textbox","id":"sh/a5g3yt43","slide":8,"text":"t0","textPreview":"t0","textChars":2,"textLines":1,"bbox":[108,442,40,18]}
+{"kind":"shape","id":"sh/v6947y58","slide":8,"bbox":[258,350,40,15]}
+{"kind":"shape","id":"sh/32ds76dc","slide":8,"bbox":[314,288,160,136]}
+{"kind":"shape","id":"sh/i1kby1cr","slide":8,"bbox":[336,389,116,0]}
+{"kind":"shape","id":"sh/54va9gv2","slide":8,"bbox":[361,340,26,26]}
+{"kind":"textbox","id":"sh/43mt0bux","slide":8,"text":"t1","textPreview":"t1","textChars":2,"textLines":1,"bbox":[334,442,40,18]}
+{"kind":"shape","id":"sh/r6dsbqd8","slide":8,"bbox":[484,350,40,15]}
+{"kind":"shape","id":"sh/q54b2lcn","slide":8,"bbox":[540,288,160,136]}
+{"kind":"shape","id":"sh/d8vadgve","slide":8,"bbox":[562,389,116,0]}
+{"kind":"shape","id":"sh/s7mt4but","slide":8,"bbox":[598,340,26,26]}
+{"kind":"textbox","id":"sh/7a9szmd4","slide":8,"text":"t2","textPreview":"t2","textChars":2,"textLines":1,"bbox":[560,442,40,18]}
+{"kind":"shape","id":"sh/690rqhcj","slide":8,"bbox":[710,350,40,15]}
+{"kind":"shape","id":"sh/a1snut03","slide":8,"bbox":[766,288,160,136]}
+{"kind":"shape","id":"sh/v214ny1o","slide":8,"bbox":[788,389,116,0]}
+{"kind":"shape","id":"sh/w3a5wji9","slide":8,"bbox":[835,340,26,26]}
+{"kind":"textbox","id":"sh/x4jmpoju","slide":8,"text":"t3","textPreview":"t3","textChars":2,"textLines":1,"bbox":[786,442,40,18]}
+{"kind":"shape","id":"sh/md8nq907","slide":8,"bbox":[936,350,40,15]}
+{"kind":"shape","id":"sh/neh4je1s","slide":8,"bbox":[992,288,160,136]}
+{"kind":"shape","id":"sh/8fa5sjid","slide":8,"bbox":[1014,389,116,0]}
+{"kind":"shape","id":"sh/9gjmlojy","slide":8,"bbox":[1072,340,26,26]}
+{"kind":"textbox","id":"sh/y983m90b","slide":8,"text":"t4","textPreview":"t4","textChars":2,"textLines":1,"bbox":[1012,442,40,18]}
+{"kind":"textbox","id":"sh/zah4fe1g","slide":8,"text":"Temporal attention","textPreview":"Temporal attention","textChars":18,"textLines":1,"bbox":[72,522,240,24]}
+{"kind":"textbox","id":"sh/h4nqlcjy","slide":8,"text":"Collega ciò che cambia e ciò che deve restare uguale: soggetti, luce, stile e movimento.","textPreview":"Collega ciò che cambia e ciò che deve restare uguale: soggetti, luce, stile e movimento.","textChars":88,"textLines":1,"bbox":[72,554,1000,38]}
+{"kind":"shape","id":"sh/g3eps72t","slide":8,"bbox":[72,670,1136,0]}
+{"kind":"textbox","id":"sh/f258j2l8","slide":8,"text":"AI-IO · GENERAZIONE VISIVA","textPreview":"AI-IO · GENERAZIONE VISIVA","textChars":26,"textLines":1,"bbox":[72,682,300,18]}
+{"kind":"textbox","id":"sh/u1w7qxkn","slide":8,"text":"08 / 12","textPreview":"08 / 12","textChars":7,"textLines":1,"bbox":[1110,682,98,18]}
+{"kind":"notes","id":"nt/1giwrw","slide":8,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Illustrazione della slide 1: immagine generata per questo deck; è una metafora visiva, non evidenza fattuale.\n- Slide 08 di 12.\n[/Sources]"}
+{"kind":"slide","id":"sl/pay17e","slide":9,"title":"FAMIGLIE DI MODELLI","textShapes":14}
+{"kind":"shape","id":"sh/50zudgbi","slide":9,"bbox":[72,58,34,4]}
+{"kind":"textbox","id":"sh/ix8bi1s7","slide":9,"text":"FAMIGLIE DI MODELLI","textPreview":"FAMIGLIE DI MODELLI","textChars":19,"textLines":1,"bbox":[120,48,260,20]}
+{"kind":"textbox","id":"sh/jyhcb6tc","slide":9,"text":"Diffusion, autoregressivo e unified: non sono sinonimi","textPreview":"Diffusion, autoregressivo e unified: non sono sinonimi","textChars":54,"textLines":1,"bbox":[72,96,1050,54]}
+{"kind":"shape","id":"sh/wv6tgba1","slide":9,"bbox":[72,228,12,78]}
+{"kind":"textbox","id":"sh/xwzu9wbm","slide":9,"text":"AUTOREGRESSIVO","textPreview":"AUTOREGRESSIVO","textChars":14,"textLines":1,"bbox":[110,232,230,20]}
+{"kind":"textbox","id":"sh/atobe1sv","slide":9,"text":"token → token → token","textPreview":"token → token → token","textChars":21,"textLines":1,"bbox":[365,228,540,32]}
+{"kind":"textbox","id":"sh/vuxc76tg","slide":9,"text":"sequenze discrete","textPreview":"sequenze discrete","textChars":17,"textLines":1,"bbox":[365,268,400,20]}
+{"kind":"shape","id":"sh/gratsva5","slide":9,"bbox":[72,325,1064,0]}
+{"kind":"shape","id":"sh/hsjul0bq","slide":9,"bbox":[72,344,12,78]}
+{"kind":"textbox","id":"sh/9sjyds3i","slide":9,"text":"DIFFUSION","textPreview":"DIFFUSION","textChars":9,"textLines":1,"bbox":[110,348,230,20]}
+{"kind":"textbox","id":"sh/o7axk7mx","slide":9,"text":"rumore → denoising → immagine","textPreview":"rumore → denoising → immagine","textChars":29,"textLines":1,"bbox":[365,344,540,32]}
+{"kind":"textbox","id":"sh/n6hgb2lc","slide":9,"text":"spazi continui / latent","textPreview":"spazi continui / latent","textChars":23,"textLines":1,"bbox":[365,384,400,20]}
+{"kind":"shape","id":"sh/m58fix4r","slide":9,"bbox":[72,441,1064,0]}
+{"kind":"shape","id":"sh/14zy9s36","slide":9,"bbox":[72,460,12,78]}
+{"kind":"textbox","id":"sh/03qxgnm1","slide":9,"text":"UNIFIED","textPreview":"UNIFIED","textChars":7,"textLines":1,"bbox":[110,464,230,20]}
+{"kind":"textbox","id":"sh/z2hg7ilg","slide":9,"text":"testo + immagini nello stesso sistema","textPreview":"testo + immagini nello stesso sistema","textChars":37,"textLines":1,"bbox":[365,460,540,32]}
+{"kind":"textbox","id":"sh/e18fed4v","slide":9,"text":"integrazione multimodale","textPreview":"integrazione multimodale","textChars":24,"textLines":1,"bbox":[365,500,400,20]}
+{"kind":"shape","id":"sh/503ylc3q","slide":9,"bbox":[72,557,1064,0]}
+{"kind":"textbox","id":"sh/kzuhsrm5","slide":9,"text":"Per una prima scelta pratica: testo → autoregressivo; immagini/video → diffusion; esperienze integrate → unified.","textPreview":"Per una prima scelta pratica: testo → autoregressivo; immagini/video → diffusion; esperienze integrate → unified.","textChars":113,"textLines":1,"bbox":[72,602,1060,36]}
+{"kind":"shape","id":"sh/432hovah","slide":9,"bbox":[72,670,1136,0]}
+{"kind":"textbox","id":"sh/54bih0bm","slide":9,"text":"AI-IO · GENERAZIONE VISIVA","textPreview":"AI-IO · GENERAZIONE VISIVA","textChars":26,"textLines":1,"bbox":[72,682,300,18]}
+{"kind":"textbox","id":"sh/i10zmlsb","slide":9,"text":"09 / 12","textPreview":"09 / 12","textChars":7,"textLines":1,"bbox":[1110,682,98,18]}
+{"kind":"notes","id":"nt/pay17e","slide":9,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Illustrazione della slide 1: immagine generata per questo deck; è una metafora visiva, non evidenza fattuale.\n- Slide 09 di 12.\n[/Sources]"}
+{"kind":"slide","id":"sl/8l1nwc","slide":10,"title":"SCELTA","textShapes":16}
+{"kind":"shape","id":"sh/lkj298n6","slide":10,"bbox":[72,58,34,4]}
+{"kind":"textbox","id":"sh/yh8jytov","slide":10,"text":"SCELTA","textPreview":"SCELTA","textChars":6,"textLines":1,"bbox":[120,48,260,20]}
+{"kind":"textbox","id":"sh/jihk7y5g","slide":10,"text":"L’agente sceglie il modello in base al compito","textPreview":"L’agente sceglie il modello in base al compito","textChars":46,"textLines":1,"bbox":[72,92,950,72]}
+{"kind":"textbox","id":"sh/sna1436x","slide":10,"text":"Non esiste un “migliore” assoluto: conta il vincolo dominante.","textPreview":"Non esiste un “migliore” assoluto: conta il vincolo dominante.","textChars":62,"textLines":1,"bbox":[72,170,930,42]}
+{"kind":"textbox","id":"sh/t8j2d8ni","slide":10,"text":"Che cosa conta di più?","textPreview":"Che cosa conta di più?","textChars":22,"textLines":1,"bbox":[72,250,350,30]}
+{"kind":"shape","id":"sh/6lsj2dor","slide":10,"bbox":[72,312,300,122]}
+{"kind":"textbox","id":"sh/7m1kby5c","slide":10,"text":"RAPIDITÀ","textPreview":"RAPIDITÀ","textChars":8,"textLines":1,"bbox":[96,334,220,22]}
+{"kind":"textbox","id":"sh/or61sj6t","slide":10,"text":"bozza o anteprima","textPreview":"bozza o anteprima","textChars":17,"textLines":1,"bbox":[96,368,240,18]}
+{"kind":"shape","id":"sh/9cz21ony","slide":10,"bbox":[188,454,70,18]}
+{"kind":"textbox","id":"sh/xovitwr2","slide":10,"text":"cloud o modello distillato","textPreview":"cloud o modello distillato","textChars":26,"textLines":1,"bbox":[80,500,284,36]}
+{"kind":"shape","id":"sh/wnm10rqx","slide":10,"bbox":[435,312,300,122]}
+{"kind":"textbox","id":"sh/bmd0rm9c","slide":10,"text":"CONTROLLO","textPreview":"CONTROLLO","textChars":9,"textLines":1,"bbox":[459,334,220,22]}
+{"kind":"textbox","id":"sh/a1kjyh8r","slide":10,"text":"privacy + riproducibilità","textPreview":"privacy + riproducibilità","textChars":25,"textLines":1,"bbox":[459,368,240,18]}
+{"kind":"shape","id":"sh/lsvixwre","slide":10,"bbox":[551,454,70,18]}
+{"kind":"textbox","id":"sh/krm14rqt","slide":10,"text":"locale + seed fissato","textPreview":"locale + seed fissato","textChars":21,"textLines":1,"bbox":[443,500,284,36]}
+{"kind":"shape","id":"sh/jqd0v698","slide":10,"bbox":[798,312,300,122]}
+{"kind":"textbox","id":"sh/yp4j218n","slide":10,"text":"VIDEO","textPreview":"VIDEO","textChars":5,"textLines":1,"bbox":[822,334,220,22]}
+{"kind":"textbox","id":"sh/twfi1gra","slide":10,"text":"durata + VRAM","textPreview":"durata + VRAM","textChars":13,"textLines":1,"bbox":[822,368,240,18]}
+{"kind":"shape","id":"sh/sv618bqp","slide":10,"bbox":[914,454,70,18]}
+{"kind":"textbox","id":"sh/szel4fy1","slide":10,"text":"cloud o GPU potente","textPreview":"cloud o GPU potente","textChars":19,"textLines":1,"bbox":[806,500,284,36]}
+{"kind":"textbox","id":"sh/d0n2xkfm","slide":10,"text":"Un workflow robusto esplicita sempre formato, qualità desiderata, budget di latenza e livello di controllo richiesto.","textPreview":"Un workflow robusto esplicita sempre formato, qualità desiderata, budget di latenza e livello di controllo richiesto.","textChars":117,"textLines":1,"bbox":[72,590,1060,38]}
+{"kind":"shape","id":"sh/qxc325gv","slide":10,"bbox":[72,670,1136,0]}
+{"kind":"textbox","id":"sh/ry5kvaxg","slide":10,"text":"AI-IO · GENERAZIONE VISIVA","textPreview":"AI-IO · GENERAZIONE VISIVA","textChars":26,"textLines":1,"bbox":[72,682,300,18]}
+{"kind":"textbox","id":"sh/03el8zyd","slide":10,"text":"10 / 12","textPreview":"10 / 12","textChars":7,"textLines":1,"bbox":[1110,682,98,18]}
+{"kind":"notes","id":"nt/8l1nwc","slide":10,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Illustrazione della slide 1: immagine generata per questo deck; è una metafora visiva, non evidenza fattuale.\n- Slide 10 di 12.\n[/Sources]"}
+{"kind":"slide","id":"sl/3lmnwi","slide":11,"title":"TRADE-OFF","textShapes":12}
+{"kind":"shape","id":"sh/exw3e5sz","slide":11,"bbox":[72,58,34,4]}
+{"kind":"textbox","id":"sh/10nm9krq","slide":11,"text":"TRADE-OFF","textPreview":"TRADE-OFF","textChars":9,"textLines":1,"bbox":[120,48,260,20]}
+{"kind":"textbox","id":"sh/gzelgfa5","slide":11,"text":"Qualità, latenza e controllo si muovono insieme","textPreview":"Qualità, latenza e controllo si muovono insieme","textChars":47,"textLines":1,"bbox":[72,92,950,72]}
+{"kind":"textbox","id":"sh/ru543ato","slide":11,"text":"Ogni scelta tecnica sposta l’equilibrio: non è un dettaglio d’implementazione.","textPreview":"Ogni scelta tecnica sposta l’equilibrio: non è un dettaglio d’implementazione.","textChars":78,"textLines":1,"bbox":[72,170,930,42]}
+{"kind":"shape","id":"sh/6tw3a5s3","slide":11,"bbox":[222,320,180,180]}
+{"kind":"shape","id":"sh/twnm50bu","slide":11,"bbox":[520,320,180,180]}
+{"kind":"shape","id":"sh/svelcva9","slide":11,"bbox":[818,320,180,180]}
+{"kind":"textbox","id":"sh/j6l4zqtc","slide":11,"text":"QUALITÀ","textPreview":"QUALITÀ","textChars":7,"textLines":1,"bbox":[230,368,164,22]}
+{"kind":"textbox","id":"sh/i5c36ls7","slide":11,"text":"LATENZA","textPreview":"LATENZA","textChars":7,"textLines":1,"bbox":[528,368,164,22]}
+{"kind":"textbox","id":"sh/wbq1cbyx","slide":11,"text":"CONTROLLO","textPreview":"CONTROLLO","textChars":9,"textLines":1,"bbox":[826,368,164,22]}
+{"kind":"textbox","id":"sh/xczi5gfi","slide":11,"text":"più passi\npiù dettaglio","textPreview":"più passi | più dettaglio","textChars":23,"textLines":2,"bbox":[230,402,164,44]}
+{"kind":"textbox","id":"sh/a98ja1gr","slide":11,"text":"più passi\npiù attesa","textPreview":"più passi | più attesa","textChars":20,"textLines":2,"bbox":[528,402,164,44]}
+{"kind":"textbox","id":"sh/vah036xc","slide":11,"text":"seed, maschere\ne riferimenti","textPreview":"seed, maschere | e riferimenti","textChars":28,"textLines":2,"bbox":[826,402,164,44]}
+{"kind":"textbox","id":"sh/8n6h8ryl","slide":11,"text":"La competenza dell’agente è rendere esplicito questo compromesso prima di generare.","textPreview":"La competenza dell’agente è rendere esplicito questo compromesso prima di generare.","textChars":83,"textLines":1,"bbox":[72,568,1050,38]}
+{"kind":"shape","id":"sh/9ozi1wf6","slide":11,"bbox":[72,670,1136,0]}
+{"kind":"textbox","id":"sh/mloz61gv","slide":11,"text":"AI-IO · GENERAZIONE VISIVA","textPreview":"AI-IO · GENERAZIONE VISIVA","textChars":26,"textLines":1,"bbox":[72,682,300,18]}
+{"kind":"textbox","id":"sh/nmx0zmx0","slide":11,"text":"11 / 12","textPreview":"11 / 12","textChars":7,"textLines":1,"bbox":[1110,682,98,18]}
+{"kind":"notes","id":"nt/3lmnwi","slide":11,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Illustrazione della slide 1: immagine generata per questo deck; è una metafora visiva, non evidenza fattuale.\n- Slide 11 di 12.\n[/Sources]"}
+{"kind":"slide","id":"sl/ulcqhf","slide":12,"title":"IN PRATICA","textShapes":12}
+{"kind":"shape","id":"sh/be143yls","slide":12,"bbox":[72,58,34,4]}
+{"kind":"textbox","id":"sh/wfa5w32x","slide":12,"text":"IN PRATICA","textPreview":"IN PRATICA","textChars":10,"textLines":1,"bbox":[120,48,220,20]}
+{"kind":"textbox","id":"sh/xg3m583i","slide":12,"text":"La domanda giusta non è\n“quale modello è migliore?”","textPreview":"La domanda giusta non è | “quale modello è migliore?”","textChars":51,"textLines":2,"bbox":[72,118,810,110]}
+{"kind":"textbox","id":"sh/m9snqtkv","slide":12,"text":"È: quale combinazione di modello, controllo e budget\nrisolve il compito dell’utente?","textPreview":"È: quale combinazione di modello, controllo e budget | risolve il compito dell’utente?","textChars":84,"textLines":2,"bbox":[72,262,830,68]}
+{"kind":"textbox","id":"sh/na14zylg","slide":12,"text":"01","textPreview":"01","textChars":2,"textLines":1,"bbox":[72,420,78,50]}
+{"kind":"shape","id":"sh/oba5s321","slide":12,"bbox":[168,446,190,0]}
+{"kind":"textbox","id":"sh/9cjm183m","slide":12,"text":"Definisci il risultato","textPreview":"Definisci il risultato","textChars":22,"textLines":1,"bbox":[72,490,300,26]}
+{"kind":"textbox","id":"sh/el8nmtkz","slide":12,"text":"02","textPreview":"02","textChars":2,"textLines":1,"bbox":[438,420,78,50]}
+{"kind":"shape","id":"sh/zmh4velk","slide":12,"bbox":[534,446,190,0]}
+{"kind":"textbox","id":"sh/r61kjm14","slide":12,"text":"Scegli il workflow","textPreview":"Scegli il workflow","textChars":18,"textLines":1,"bbox":[438,490,300,26]}
+{"kind":"textbox","id":"sh/q5s3q1kj","slide":12,"text":"03","textPreview":"03","textChars":2,"textLines":1,"bbox":[804,420,78,50]}
+{"kind":"shape","id":"sh/d8j2lwju","slide":12,"bbox":[900,446,190,0]}
+{"kind":"textbox","id":"sh/s7alsr2p","slide":12,"text":"Verifica l’output","textPreview":"Verifica l’output","textChars":17,"textLines":1,"bbox":[804,490,300,26]}
+{"kind":"textbox","id":"sh/falkn610","slide":12,"text":"Capire la pipeline rende le richieste più realistiche e le scelte dell’agente più affidabili.","textPreview":"Capire la pipeline rende le richieste più realistiche e le scelte dell’agente più affidabili.","textChars":93,"textLines":1,"bbox":[72,592,1020,34]}
+{"kind":"shape","id":"sh/e9s3u1kf","slide":12,"bbox":[72,670,1136,0]}
+{"kind":"textbox","id":"sh/1c32pgj6","slide":12,"text":"AI-IO · GENERAZIONE VISIVA","textPreview":"AI-IO · GENERAZIONE VISIVA","textChars":26,"textLines":1,"bbox":[72,682,300,18]}
+{"kind":"textbox","id":"sh/0bulwb2l","slide":12,"text":"12 / 12","textPreview":"12 / 12","textChars":7,"textLines":1,"bbox":[1110,682,98,18]}
+{"kind":"notes","id":"nt/ulcqhf","slide":12,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Illustrazione della slide 1: immagine generata per questo deck; è una metafora visiva, non evidenza fattuale.\n- Slide 12 di 12.\n[/Sources]"}

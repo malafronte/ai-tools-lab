@@ -1,0 +1,1691 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper" data-bg="plain" data-accent="default" data-header="on" data-footer="on" data-footer-rule="on" data-page-numbers="on" data-canvas="auto" data-font="default" data-logo="off" data-eyebrow="Field report" data-brand="The Quarterly" data-foot="Working Hours" data-ref="No. 04 · 2026">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Untitled deck – unPaper Editorial</title>
+
+<!--
+═══════════════════════════════════════════════════════════════════════════
+  unPaper · EDITORIAL  ·  self-contained, print-ready 16:9 HTML  ·  www.unpaper.ai
+═══════════════════════════════════════════════════════════════════════════
+
+  A TEXT-FIRST, PUBLICATION design language — built like a printed journal, NOT
+  a slideware deck. Its structure is deliberately different from the Standard
+  template:
+    • a full-height LEFT MASTHEAD RAIL (running head + a big serif folio numeral),
+      divided from the main column by a hairline — not a top/bottom rail.
+    • article structure in the main column: a heavy rule, a small-caps kicker, a
+      large SERIF headline, a STANDFIRST, then SERIF body (not sans).
+    • signature devices: the drop cap, the crossing-rule 2×2 (one cross, not four
+      boxes), financial-page stat figures, full-bleed numeral plates, huge italic
+      pull quotes. The recurring motif is the RULE + the oversized serif numeral.
+
+  KEEP INTACT, NEVER CHANGE: the @page rule, the .slide 1280×720 sizing, and the
+  <script> at the bottom. They are the convertible skeleton shared with every
+  unPaper template. EDIT the slide content; reuse these layouts.
+
+  LOOK: options live on the <html> tag — data-theme (midnight·paper·slate·white),
+  data-bg (plain·grid·dots·gradient), data-accent. Running head / folio / brand
+  come from data-eyebrow / data-foot / data-ref / data-brand. Advanced chrome
+  options live on data-header / data-footer / data-footer-rule / data-page-numbers
+  and data-canvas (auto·white·custom; custom uses --custom-* vars) plus data-font.
+═══════════════════════════════════════════════════════════════════════════
+-->
+
+<style>
+  /* ════════════════════════════════════════════════════════════════
+     SKIN TOKENS — palette · fonts · accent (shared token contract).
+     ════════════════════════════════════════════════════════════════ */
+  :root{
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --label:var(--sans);  /* letterspaced sans small-caps — magazine labels, not terminal mono */
+  --pos:#2f7d55;--neg:#b4453a;--warn:#b8791f;}
+  html[data-font="modern"]{--sans:Aptos,"Segoe UI",system-ui,-apple-system,sans-serif;--serif:Georgia,"Times New Roman",serif;--mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;--label:var(--sans)}
+  html[data-font="classic"]{--sans:"Gill Sans","Trebuchet MS","Segoe UI",system-ui,sans-serif;--serif:Georgia,"Times New Roman",serif;--label:var(--sans)}
+  html[data-font="technical"]{--sans:"SF Pro Text","Segoe UI",system-ui,sans-serif;--serif:"Iowan Old Style",Georgia,serif;--mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;--label:var(--mono)}
+  html[data-font="humanist"]{--sans:"Avenir Next","Trebuchet MS","Segoe UI",system-ui,sans-serif;--serif:"Iowan Old Style",Georgia,serif;--label:var(--sans)}
+  /* Each theme keeps a clear gap between --bg (the slide) and --bg-2 (the deck
+     page the slide floats on), so slides never blend into the background. */
+  html[data-theme="paper"]{          /* warm cream + oxblood */
+    --bg:#f6f3ec; --bg-2:#d8d0bf; --panel:#ffffff; --ink:#211e18; --ink-soft:#4d493f;
+    --ink-dim:#928c7d; --ink-faint:#bcb6a7; --line:rgba(33,30,24,.14); --line-soft:rgba(33,30,24,.06);
+    --accent:#7c2f33; --accent-ink:#ffffff; --grid:rgba(33,30,24,.035);
+  }
+  html[data-theme="slate"]{          /* cool stone-grey + slate blue */
+    --bg:#eef0f1; --bg-2:#c7ccd0; --panel:#ffffff; --ink:#1c2228; --ink-soft:#474e55;
+    --ink-dim:#828a91; --ink-faint:#aab0b6; --line:rgba(28,34,40,.15); --line-soft:rgba(28,34,40,.06);
+    --accent:#3d5a78; --accent-ink:#ffffff; --grid:rgba(28,34,40,.035);
+  }
+  html[data-theme="white"]{          /* crisp press: pure white + a single red, unwashed */
+    --bg:#ffffff; --bg-2:#d6d6d0; --panel:#ffffff; --ink:#15151a; --ink-soft:#43434b;
+    --ink-dim:#86868d; --ink-faint:#b6b6bc; --line:rgba(20,20,26,.16); --line-soft:rgba(20,20,26,.07);
+    --accent:#b3221b; --accent-ink:#ffffff; --grid:rgba(20,20,26,.04);
+  }
+  html[data-theme="midnight"]{       /* espresso slide on near-black + warm gold */
+    --bg:#211c16; --bg-2:#0a0907; --panel:#2a2419; --ink:#f5f0e6; --ink-soft:#d6cebd;
+    --ink-dim:#aaa28f; --ink-faint:#7e7765; --line:rgba(214,202,174,.28); --line-soft:rgba(214,202,174,.11);
+    --accent:#dca548; --accent-ink:#211c16; --grid:rgba(214,202,174,.05);
+  }
+  html[data-accent="gold"]{--accent:#b8860b;--accent-ink:#ffffff}
+  html[data-accent="teal"]{--accent:#0f7a6b;--accent-ink:#ffffff}
+  html[data-accent="blue"]{--accent:#1f4e79;--accent-ink:#ffffff}
+  html[data-accent="coral"]{--accent:#a8362a;--accent-ink:#ffffff}
+  html[data-accent="violet"]{--accent:#5b3f9c;--accent-ink:#ffffff}
+  html[data-theme="midnight"][data-accent="gold"]{--accent:#d8a24a;--accent-ink:#14110c}
+  html[data-theme="midnight"][data-accent="teal"]{--accent:#5cc2ad;--accent-ink:#14110c}
+  html[data-theme="midnight"][data-accent="blue"]{--accent:#7fb3ef;--accent-ink:#14110c}
+  html[data-theme="midnight"][data-accent="coral"]{--accent:#e8836f;--accent-ink:#14110c}
+  html[data-theme="midnight"][data-accent="violet"]{--accent:#b3a4f7;--accent-ink:#14110c}
+
+  /* ─── ADVANCED TEMPLATE SETTINGS (data-* on <html>) ───────────────── */
+  html[data-canvas="custom"]{
+    --bg:var(--custom-bg,#ffffff);
+    --bg-2:color-mix(in srgb,var(--custom-bg,#ffffff) 78%,#000 22%);
+    --panel:var(--custom-panel,#ffffff);
+    --ink:var(--custom-ink,#111827);
+    --ink-soft:var(--custom-ink-soft,#4b5563);
+    --ink-dim:color-mix(in srgb,var(--custom-ink-soft,#4b5563) 78%,transparent);
+    --ink-faint:color-mix(in srgb,var(--custom-ink-soft,#4b5563) 52%,transparent);
+    --line:var(--custom-line,#cbd5e1);
+    --line-soft:color-mix(in srgb,var(--custom-line,#cbd5e1) 45%,transparent);
+    --accent:var(--custom-accent,#2563a8);
+    --accent-ink:var(--custom-accent-ink,#ffffff);
+    --grid:color-mix(in srgb,var(--custom-line,#cbd5e1) 32%,transparent);
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+     SKELETON — geometry, page flow, print/present, the engine script.
+     Shared verbatim with every unPaper template.
+     ════════════════════════════════════════════════════════════════ */
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg-2);color:var(--ink);font-family:var(--serif);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  aside.notes{display:none}
+
+  .deck{display:flex;flex-direction:column;align-items:center;gap:30px;padding:46px 24px 120px}
+  .slide-frame{width:min(100%,1280px);flex-shrink:0}
+  .slide{
+    width:1280px;height:720px;position:relative;overflow:hidden;
+    transform-origin:top left;
+    background:var(--bg);color:var(--ink);
+    box-shadow:0 24px 60px -42px rgba(0,0,0,.55);border-radius:0;
+  }
+  .slide::before{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+    background:radial-gradient(circle at 88% 6%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 34%);
+  }
+  /* The white theme is PURE: no default glow. (Placed before the data-bg rules,
+     so an explicitly chosen grid/dots/gradient background still renders.) */
+  html[data-theme="white"] .slide::before{background:none}
+  html[data-bg="grid"] .slide::before{
+    background:
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:44px 44px,44px 44px;
+  }
+  html[data-bg="dots"] .slide::before{
+    background:radial-gradient(color-mix(in srgb, var(--ink-dim) 22%, transparent) 1.4px, transparent 1.5px);
+    background-size:30px 30px;
+  }
+  html[data-bg="gradient"] .slide::before{
+    background:linear-gradient(160deg, color-mix(in srgb, var(--accent) 9%, transparent), transparent 52%);
+  }
+  html[data-canvas="custom"][data-bg="gradient"] .slide::before{
+    background:
+      radial-gradient(circle at 88% 6%, color-mix(in srgb,var(--custom-gradient-glow,var(--custom-accent,#2563a8)) 18%,transparent), transparent 36%),
+      linear-gradient(var(--custom-gradient-angle,160deg), color-mix(in srgb,var(--custom-gradient-from,var(--custom-bg,#ffffff)) 36%,transparent), transparent 54%),
+      linear-gradient(330deg, color-mix(in srgb,var(--custom-gradient-to,var(--custom-accent,#2563a8)) 20%,transparent), transparent 48%);
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+     EDITORIAL LANGUAGE — masthead rail + article column.
+     ════════════════════════════════════════════════════════════════ */
+  /* The page: a full-height LEFT RAIL divided from the MAIN column by a hairline. */
+  .pad{position:relative;z-index:1;height:100%;display:grid;grid-template-columns:190px 1fr;padding:52px 60px 48px}
+  .rail{display:flex;flex-direction:column;justify-content:space-between;
+    border-right:1px solid var(--line);padding-right:28px;min-height:0}
+  .rail .sec{font-family:var(--label);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim);line-height:1.7}
+  .rail .sec b{display:block;color:var(--accent);font-weight:700}
+  .rail .foot{font-family:var(--label);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint)}
+  .rail .folio{font-family:var(--serif);font-weight:400;font-size:60px;line-height:1;color:var(--ink);letter-spacing:-.02em}
+  .rail .folio small{display:block;font-family:var(--label);font-size:11px;letter-spacing:.16em;color:var(--ink-dim);margin-top:10px;font-weight:400}
+  .main{display:flex;flex-direction:column;min-height:0;padding-left:54px}
+  html[data-header="off"] .rail .sec,
+  html[data-header="off"] .runhead{display:none!important}
+  html[data-footer="off"] .rail .foot,
+  html[data-footer="off"] .cover-date{display:none!important}
+  html[data-footer-rule="off"] .rail{border-right-color:transparent!important}
+  html[data-footer-rule="off"] .runhead{border-bottom-color:transparent!important}
+  html[data-page-numbers="off"] .rail .folio,
+  html[data-page-numbers="off"] .pnum{display:none!important}
+
+  /* the auto-fit operates on this middle region */
+  .fit{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start}
+  .fit-i{width:100%;margin:auto 0}
+
+  /* ── article furniture ─────────────────────────────────────────── */
+  .kicker{font-family:var(--label);font-size:12px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);
+    padding-top:13px;border-top:1px solid var(--ink);display:block}
+  .headline{font-family:var(--serif);font-weight:400;font-size:50px;line-height:1.04;letter-spacing:-.018em;color:var(--ink);margin-top:16px;max-width:24ch}
+  .headline em{font-style:italic;color:var(--accent)}
+  .standfirst{font-family:var(--serif);font-weight:400;font-size:23px;line-height:1.5;color:var(--ink-soft);margin-top:18px;max-width:60ch}
+  .standfirst em{font-style:italic;color:var(--accent)}
+  .standfirst strong{font-weight:600;color:var(--ink)}
+  .body{font-family:var(--serif);font-size:19px;line-height:1.62;color:var(--ink-soft);max-width:64ch}
+  .body p{margin-top:14px}
+  .body p:first-child{margin-top:0}
+  .body em{font-style:italic;color:var(--accent)}
+  /* drop cap — an explicit element so it converts as its own native run */
+  .dropcap{float:left;font-family:var(--serif);font-weight:400;font-size:60px;line-height:.84;
+    padding:3px 12px 0 0;color:var(--accent)}
+
+  /* ── contents / numbered editorial list (big hanging serif numerals) ── */
+  .contents{display:flex;flex-direction:column}
+  .contents .entry{display:grid;grid-template-columns:96px 1fr;gap:28px;align-items:baseline;
+    padding:20px 0;border-top:1px solid var(--line)}
+  .contents .entry:last-child{border-bottom:1px solid var(--line)}
+  .contents .en{font-family:var(--serif);font-weight:400;font-size:46px;line-height:.9;color:var(--ink);text-align:right;letter-spacing:-.02em}
+  .contents h3{font-family:var(--serif);font-weight:500;font-size:25px;line-height:1.16;color:var(--ink)}
+  .contents p{font-family:var(--serif);font-size:17px;line-height:1.45;color:var(--ink-dim);margin-top:3px}
+
+  /* ── financial-page stat figures (no boxes; hairline + vertical rules) ── */
+  .figs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+  .fig{padding:0 30px}
+  .fig:first-child{padding-left:0}
+  .fig + .fig{border-left:1px solid var(--line)}
+  .fig .v{font-family:var(--serif);font-weight:400;font-size:80px;line-height:.92;color:var(--ink);letter-spacing:-.03em}
+  .fig .v sup{font-size:.42em;vertical-align:super;color:var(--accent)}
+  .fig .k{font-family:var(--label);font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-dim);
+    margin-top:16px;padding-top:14px;border-top:1px solid var(--ink);line-height:1.5}
+
+  /* ── the big single number ─────────────────────────────────────── */
+  .bignum .v{font-family:var(--serif);font-weight:400;font-size:210px;line-height:.84;color:var(--ink);letter-spacing:-.04em}
+  .bignum .v em{font-style:italic;color:var(--accent)}
+  .bignum .k{font-family:var(--serif);font-size:24px;line-height:1.45;color:var(--ink-soft);max-width:34ch;margin-top:20px}
+
+  /* ── two serif columns split by a hairline (newspaper) ───────────── */
+  .columns{column-count:2;column-gap:46px;column-rule:1px solid var(--line);
+    font-family:var(--serif);font-size:18px;line-height:1.62;color:var(--ink-soft)}
+  .columns h4{font-family:var(--label);font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+  .columns p{margin-bottom:12px;break-inside:avoid}
+
+  /* ── crossing-rule 2×2 (ONE cross, not four boxes) ──────────────── */
+  .cross{position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;height:404px;margin:46px 58px 44px}
+  .cross::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--ink);transform:translateY(-50%)}
+  .cross::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--ink);transform:translateX(-50%)}
+  /* content hugs each quadrant's OUTER corner so it never touches the central
+     cross (the overlap bug); the axes stay clear in the middle. */
+  .cq{padding:30px 40px;display:flex;flex-direction:column;gap:5px}
+  .cq.tl{align-items:flex-start;justify-content:flex-start;text-align:left}
+  .cq.tr{align-items:flex-end;justify-content:flex-start;text-align:right}
+  .cq.bl{align-items:flex-start;justify-content:flex-end;text-align:left}
+  .cq.br{align-items:flex-end;justify-content:flex-end;text-align:right}
+  .cq .ql{font-family:var(--label);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+  .cq h4{font-family:var(--serif);font-weight:500;font-size:24px;line-height:1.1;color:var(--ink);margin-bottom:6px}
+  .cq p{font-family:var(--serif);font-size:16px;line-height:1.4;color:var(--ink-dim);max-width:26ch}
+  .axlabel{position:absolute;font-family:var(--label);font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim);white-space:nowrap;background:var(--bg);padding:0 8px}
+  .axlabel.top{left:50%;top:-26px;transform:translateX(-50%)}
+  .axlabel.bot{left:50%;bottom:-26px;transform:translateX(-50%)}
+  .axlabel.lft{left:0;top:50%;transform:translate(-150%,-50%);padding:6px 0;writing-mode:vertical-rl;rotate:180deg}
+  .axlabel.rgt{right:0;top:50%;transform:translate(150%,-50%);padding:6px 0;writing-mode:vertical-rl}
+
+  /* ── huge pull quote ───────────────────────────────────────────── */
+  .bigquote{font-family:var(--serif);font-weight:400;font-style:italic;font-size:50px;line-height:1.2;letter-spacing:-.012em;
+    color:var(--ink);max-width:24ch;padding-top:30px;border-top:1.5px solid var(--ink)}
+  .bigquote em{font-style:normal;color:var(--accent)}
+  .byline{font-family:var(--label);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);margin-top:30px}
+
+  /* ── editorial table (heavy top/bottom rules; serif figures) ─────── */
+  .tbl{width:100%;border-collapse:collapse;font-family:var(--serif)}
+  .tbl caption{text-align:left;font-family:var(--label);font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+  .tbl th,.tbl td{text-align:left;padding:14px 22px;border-bottom:1px solid var(--line);font-size:18px;line-height:1.35;color:var(--ink-soft)}
+  .tbl thead th{font-family:var(--serif);font-weight:600;font-size:19px;color:var(--ink);border-bottom:1.5px solid var(--ink)}
+  .tbl tbody tr:last-child td{border-bottom:1.5px solid var(--ink)}
+  .tbl th:first-child,.tbl td:first-child{font-weight:600;color:var(--ink)}
+  .tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+
+  /* ── chart (kept native via data-unpaper-chart) ─────────────────── */
+  .chart{max-width:760px}
+  .chart svg{width:100%;height:auto;display:block;overflow:visible}
+  .chart .clabel{font-family:var(--label);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:12px}
+  .chart .cbar{fill:var(--accent)}
+  .chart .cgrid{stroke:var(--line-soft)}
+  .chart .ctick{fill:var(--ink-dim);font-family:var(--label);font-size:13px}
+
+  /* ── layout grammar (shared contract) ───────────────────────────── */
+  [data-unpaper-lay]{display:grid;gap:42px;align-items:start;width:100%}
+  [data-unpaper-lay="2"]{grid-template-columns:1fr 1fr}
+  [data-unpaper-lay="2l"]{grid-template-columns:7fr 5fr}
+  [data-unpaper-lay="2r"]{grid-template-columns:5fr 7fr}
+  [data-unpaper-lay="3"]{grid-template-columns:repeat(3,1fr)}
+  [data-unpaper-lay="rail"]{grid-template-columns:4fr 8fr}
+  [data-unpaper-lay="quad"]{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:16px}
+  [data-unpaper-lay] > *{min-width:0}
+
+  /* ════════════════════════════════════════════════════════════════
+     SPECIAL PAGES — cover & full-bleed plate drop the rail entirely.
+     ════════════════════════════════════════════════════════════════ */
+  .cover .pad,.plate .pad{grid-template-columns:1fr;padding:56px 76px 52px}
+  .cover .main,.plate .main{padding-left:0}
+
+  /* full-bleed spread — data/table/chart pages drop the rail and run wide, with
+     the running head on a top line instead (a magazine data spread). */
+  .spread .pad{grid-template-columns:1fr;padding:50px 76px 46px}
+  .spread .rail{display:none}
+  .spread .main{padding-left:0}
+  .spread .runhead{display:flex;justify-content:space-between;align-items:baseline;
+    font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;
+    color:var(--ink-dim);padding-bottom:14px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+  .spread .runhead b{color:var(--accent)}
+
+  /* cover — a magazine cover */
+  .masthead{display:flex;justify-content:space-between;align-items:baseline;
+    padding-bottom:16px;border-bottom:1.5px solid var(--ink)}
+  .masthead .pub{font-family:var(--label);font-size:14px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--ink)}
+  .masthead .iss{font-family:var(--label);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim)}
+  .cover-title{font-family:var(--serif);font-weight:300;font-size:128px;line-height:.92;letter-spacing:-.035em;color:var(--ink);max-width:15ch}
+  .cover-title em{font-style:italic;color:var(--accent);font-weight:400}
+  .cover-stand{font-family:var(--serif);font-weight:400;font-size:26px;line-height:1.45;color:var(--ink-soft);max-width:54ch}
+  .cover-date{font-family:var(--label);font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim)}
+
+  /* plate — full-bleed section divider built on a giant numeral */
+  .plate .pnum{font-family:var(--serif);font-weight:300;font-size:300px;line-height:.78;color:var(--accent);letter-spacing:-.04em}
+  .plate .ptitle{font-family:var(--serif);font-weight:400;font-size:64px;line-height:1.02;letter-spacing:-.02em;color:var(--ink);margin-top:6px;max-width:22ch}
+  .plate .psub{font-family:var(--label);font-size:13px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim);margin-top:24px}
+
+  /* ─── floating toolbar (never prints) ──────────────────────────── */
+  .bar{position:fixed;z-index:60;left:50%;bottom:18px;transform:translateX(-50%);
+    display:flex;flex-wrap:nowrap;align-items:center;gap:3px;
+    max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;padding:6px 7px;border-radius:999px;
+    background:rgba(20,17,12,.88);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12)}
+  .bar::-webkit-scrollbar{display:none}
+  .bar > *{flex:0 0 auto}
+  .bar button{font-family:var(--label);font-size:12px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;
+    color:#e9e2d4;background:transparent;border:0;border-radius:999px;padding:7px 11px;cursor:pointer;transition:background .15s}
+  .bar button:hover{background:rgba(255,255,255,.12)}
+  .bar button.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
+  .bar .sep{width:1px;height:18px;background:rgba(255,255,255,.16)}
+  /* theme dots — each carries its theme's accent as a ring so the light shades
+     (paper · ink · slate · sepia) stay distinguishable; the active gets a halo. */
+  .bar .nav{font-size:16px;line-height:1;padding:4px 9px}
+  .bar .count{font-family:var(--label);font-size:11px;color:#b9b0a0;letter-spacing:.08em;min-width:40px;text-align:center}
+  /* collapsed (clean view): hide everything except the show/hide toggle */
+  .bar.min{padding:5px}
+  .bar.min > *:not(#bHide){display:none}
+  @media (max-width:480px){ .bar{gap:2px} .bar .sep{display:none} .bar button{padding:6px 9px} }
+  /* Touch devices: browser print letterboxes the fixed 16:9 page (iOS forces paper sizes),
+     so hide "Save PDF" and point to a computer. The unPaper app's PDF export stays mobile-safe. */
+  #bPrintHint{display:none}
+  @media (hover:none) and (pointer:coarse){ #bPrint{display:none} #bPrintHint{display:inline;font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.04em;color:#9fb0c4;white-space:nowrap;padding:0 6px} }
+  @media (max-width:640px){ #bPrint{display:none} }
+
+  .np{display:none}
+  body.present .bar .np{display:inline-flex;align-items:center}
+  body.present .bar span.np{display:inline-block}
+
+  /* ─── PRESENT MODE ─────────────────────────────────────────────── */
+  body.present{overflow:hidden}
+  /* speaker-notes overlay for present mode (E6.2) — inert unless body.present.notes-on, so scripts-off/print/convert never see it */
+  .notesbar{display:none}
+  /* in-window present nav (buttons exist only when the script builds them) */
+  .pnav{display:none}
+  body.present .pnav{display:flex;position:fixed;top:50%;transform:translateY(-50%);z-index:60;width:44px;height:44px;align-items:center;justify-content:center;border:0;border-radius:999px;background:rgba(17,19,25,.5);color:#fff;font:400 26px/1 ui-sans-serif,system-ui,sans-serif;cursor:pointer;opacity:.4;transition:opacity .15s}
+  body.present .pnav:hover{opacity:.95}
+  .pnav-l{left:14px}.pnav-r{right:14px}
+  body.present.notes-on .notesbar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:70;max-height:36vh;overflow:auto;padding:16px 26px;background:#14161c;color:#fff;font:400 16px/1.55 ui-sans-serif,system-ui,sans-serif;box-shadow:0 -8px 30px rgba(0,0,0,.4)}
+  .notesbar b{display:block;font:700 11px/1 ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;opacity:.55;margin-bottom:7px}
+  .notesbar .empty{opacity:.5;font-style:italic}
+  body.present .deck{padding:0;gap:0}
+  body.present .slide-frame{display:none}
+  body.present .slide-frame.live{display:flex;position:fixed;top:0;left:0;width:100%;height:100dvh;
+    align-items:center;justify-content:center;overflow:hidden;z-index:40;background:var(--bg-2)}
+  body.present .slide-frame.live .slide{flex:0 0 auto}
+
+  /* ─── PRINT – every slide is exactly one 16:9 page ─────────────── */
+  @page{size:338.67mm 190.5mm;margin:0}
+  @media print{
+    html,body{background:#fff}
+    .deck{display:block;padding:0;gap:0}
+    .slide-frame{width:auto;display:block!important}
+    .slide{transform:none!important;width:1280px;height:720px;box-shadow:none;border-radius:0;
+      break-after:page;page-break-after:always}
+    .slide-frame:last-child .slide{break-after:auto;page-break-after:auto}
+    .bar{display:none!important}
+    *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  }
+  /* E5.2 running brand logo: painted once from --brand-logo, shown when data-logo=on (replaces the masthead brand) */
+  html[data-logo="on"] .slide::after{content:"";position:absolute;top:46px;right:60px;width:150px;height:24px;background:var(--brand-logo) no-repeat right center;background-size:contain;z-index:6;pointer-events:none}
+  html[data-logo="on"] .t-brand{display:none}
+  /* ══ harvested elements — ported from slides.html, do not hand-edit ══ */
+
+  /* meter — a labelled progress bar. THE most common idiom in the native model
+     decks (10 of 12 build one unprompted) and the one thing the template had no
+     answer for, so every model that wanted a completion or share figure either
+     invented its own or fell back to a number.
+     Two nested blocks on purpose: the track and the fill are both plain boxes,
+     so the converter lifts each as its OWN native rectangle and the fill stays
+     draggable in PowerPoint. Set the width inline — `style="width:72%"` — which
+     is the one place an inline style is expected, because it is data, not
+     styling. Width in % of the track keeps it correct at any slide scale. */
+  .meters{display:flex;flex-direction:column;gap:22px}
+
+  .meter .mhead{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}
+
+  .meter .mlabel{font-size:18px;line-height:1.3;color:var(--ink)}
+
+  /* the value is pushed to the far end, so label · chip · value reads left to right */
+  .meter .mval{margin-left:auto;font-family:var(--sans);font-weight:700;font-size:18px;color:var(--accent);font-variant-numeric:tabular-nums}
+
+  .meter .mtrack{height:12px;border-radius:7px;background:var(--panel);border:1px solid var(--line-soft);overflow:hidden}
+
+  .meter .mfill{height:100%;border-radius:6px;background:var(--accent)}
+
+  .meter .mnote{margin-top:8px;font-size:15px;line-height:1.4;color:var(--ink-dim)}
+
+  /* the muted voice, for a comparison bar that is context rather than the point */
+  .meter.quiet .mfill{background:var(--ink-dim)}
+
+  .meter.quiet .mval{color:var(--ink-dim)}
+
+  /* Tracks — span bars on one shared scale. A .meter fills from zero; a track
+     carries an OFFSET, so it can say "days 3 to 7" or "Q2 to Q3": elapsed time,
+     a phase, a quarter range, a handoff. Three of the harvested native slides
+     hand-built this because the template had no name for it. Track, span and
+     marker are SEPARATE boxes so each lifts as its own native PPTX rectangle.
+     Put left+width inline on .trspan — that is data, not styling. Never put
+     text inside a .trspan: the converter folds inline text into its PARENT's
+     text box, so a labelled span would convert to an empty coloured bar.
+     .wait tints with --bg (never transparent — alpha is dropped on convert).
+     .trmark is the dashed marker (a target, a cut-off, today): drawn as a
+     dashed BORDER, which converts to a native shape carrying a real prstDash —
+     an SVG stroke-dasharray would flatten to a picture instead. */
+  .tracks{display:flex;flex-direction:column;gap:18px}
+
+  .tracks .tr{display:grid;grid-template-columns:252px 1fr 62px;gap:18px;align-items:center}
+
+  .tracks .trlabel{font-size:17px;line-height:1.3;color:var(--ink)}
+
+  .tracks .trlabel .trown{display:block;font-family:var(--sans);font-size:13px;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--ink-faint);margin-top:3px}
+
+  .tracks .trbar{position:relative;height:22px;border-radius:5px;background:var(--panel);
+    border:1px solid var(--line-soft)}
+
+  .tracks .trspan{position:absolute;top:3px;bottom:3px;border-radius:4px;background:var(--accent)}
+
+  .tracks .trspan.wait{background:color-mix(in srgb,var(--warn) 45%,var(--bg))}
+
+  .tracks .trmark{position:absolute;top:-7px;bottom:-7px;width:0;
+    border:2px dashed var(--neg)}
+
+  .tracks .trval{font-family:var(--sans);font-weight:700;font-size:16px;color:var(--ink-soft);
+    text-align:right;font-variant-numeric:tabular-nums}
+
+  /* Cascade — a waterfall. The single strongest signal in the shape harvest:
+     asked where the money goes, the model built one three times out of three,
+     and built it again by hand on the contract because the template had no
+     name for it. Each column is ONE absolutely positioned box inside a fixed
+     plot area, so it lifts as its own native rectangle at its measured height.
+     bottom + height go inline on .cb because they are the data. .cb.down and
+     .cb.up carry the sign; .cb.total is the opening or closing column, which
+     always sits on the floor. The connector is a zero-height box with dashes
+     on ALL FOUR sides — a single-side dashed border is emitted as the engine's
+     thin filled rule and loses its dash. */
+  .cascade{position:relative}
+
+  .cascade .cplot{position:relative;height:320px;display:grid;grid-auto-flow:column;
+    grid-auto-columns:1fr;gap:14px;border-bottom:1px solid var(--line)}
+
+  .cascade .cc{position:relative}
+
+  .cascade .cb{position:absolute;left:0;right:0;border-radius:3px;background:var(--ink-dim)}
+
+  .cascade .cb.down{background:color-mix(in srgb,var(--neg) 72%,var(--bg))}
+
+  .cascade .cb.up{background:color-mix(in srgb,var(--pos) 72%,var(--bg))}
+
+  .cascade .cb.total{background:var(--accent)}
+
+  .cascade .clink{position:absolute;left:-14px;right:0;height:0;border:1px dashed var(--line)}
+
+  /* Stack — tiers read top-down onto a foundation. Both channels of the shape
+     harvest hand-built this for "how the platform is put together", neither had
+     a name for it. One filled box per tier → one native rectangle; the text
+     inside each tier folds into that tier's own text box, which is why the
+     index and the meta line are plain spans and NOT chips — an INLINE chip
+     nested in a filled box converts to a coloured pill with no words in it.
+     A BLOCK box with its own paint is the exception and the reason .slcp
+     works: it earns a native rectangle of its own and keeps its words. */
+  /* Plot — points on two real axes. The template's .matrix/.quad is a 2x2 GRID:
+     four boxes you drop text into. Both harvest channels needed something else
+     for "place us against four competitors on the two dimensions buyers care
+     about" — an actual coordinate plot — and hand-built it twice, once with a
+     dashed SVG frontier that flattened to a picture. Here every point is a
+     zero-size anchor carrying left + bottom inline (the data); the dot hangs off
+     it as its own small round box → a native ellipse, and the label is ordinary
+     text beside it → a native text box. No transforms, so the measured position
+     IS the authored position. */
+  /* Graph — a system map: nodes joined by REAL PowerPoint connectors. The one
+     form every probed model family builds (7 of 7) and the one the template had
+     no word for: `flow` is a linear chain, a tree is strictly parent-child
+     tree, and neither expresses a graph with arbitrary positions and one edge
+     that matters more than the others.
+     THE GRAMMAR: each node is an absolute div tagged data-unpaper-cx="id". Each
+     edge is an inline <svg> tagged data-unpaper-connect="from to [straight]
+     [arrow]". The authored polyline is ONLY the print rendering — the converter
+     hides it and emits a native cxnSp bound to the two node shapes, so the arrow
+     STAYS ATTACHED and re-routes when someone drags a box in PowerPoint. Author
+     the polyline edge-midpoint to edge-midpoint or the print and the PPTX drift.
+     Note the exception to the usual rule: a dashed stroke here is safe, because
+     this svg never converts as a drawing — the dash rides along on the native
+     connector's line spec. Anywhere else, dashes belong on a CSS border. */
+  /* Loop — a cycle that returns to its first node. Built by 6 of 6 probed model
+     families, and distinct from `flow`, which ENDS. The defining move is the
+     curve back to the start, drawn with quadratic segments so it converts as
+     native geometry (arcs and smooth curves became native in SH9 — before that
+     the prompt forbade them and models retreated to straight lines).
+     Arrowheads are separate filled polygons, so each is its own native shape. */
+  .loop{position:relative;height:330px}
+
+  .loop .lx{position:absolute;left:0;top:0;overflow:visible}
+
+  .loop .lx path{fill:none;stroke:var(--accent);stroke-width:3}
+
+  .loop .lx polygon{fill:var(--accent)}
+
+  .loop .ln{position:absolute;width:200px;padding:11px 15px;border-radius:10px;
+    background:var(--panel);border:1.5px solid var(--line)}
+
+  .loop .ln h3{font-family:var(--serif);font-weight:500;font-size:19px;line-height:1.2;color:var(--ink)}
+
+  .loop .ln p{font-size:13px;line-height:1.35;color:var(--ink-dim);margin-top:2px}
+
+  .loop .lc{position:absolute;font-family:var(--sans);font-size:13px;color:var(--ink-faint)}
+
+  .loop .lhub{position:absolute;text-align:center;font-family:var(--sans);font-size:14px;
+    line-height:1.4;color:var(--ink-soft);width:190px}
+
+  /* Flag — an exception pinned to a STEP, carrying a magnitude. Also 6 of 6:
+     every model marked where a process hurts and how much, and none of them had
+     an idiom for it. It is not a `callout` (which floats free) and not a bare
+     `badge` (which carries no number). Keep it STANDALONE — never nested inside
+     another text element — or the converter folds its words into the parent and
+     you get a coloured pill with nothing in it. Attaches to any step: a flow, a
+     track, a loop node. */
+  .flag{position:absolute;padding:3px 11px;border-radius:6px;font-family:var(--sans);
+    font-size:13px;font-weight:700;white-space:nowrap;
+    background:color-mix(in srgb,var(--neg) 14%,var(--bg));color:var(--neg)}
+
+  .flag.warn{background:color-mix(in srgb,var(--warn) 16%,var(--bg));color:var(--warn)}
+
+  .graph{position:relative;height:340px}
+
+  .graph .gn{position:absolute;width:250px;height:78px;padding:11px 16px;border-radius:10px;
+    background:var(--panel);border:1.5px solid var(--line)}
+
+  .graph .gn.key{border-color:var(--accent);border-width:2px}
+
+  .graph .gn .gk{font-family:var(--mono);font-size:11px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--ink-faint)}
+
+  .graph .gn h3{font-family:var(--serif);font-weight:500;font-size:20px;line-height:1.2;
+    color:var(--ink);margin-top:3px}
+
+  .graph .gn p{font-size:13px;line-height:1.35;color:var(--ink-dim);margin-top:2px}
+
+  .graph .gx{position:absolute;overflow:visible}
+
+  .graph .gx polyline{fill:none;stroke:var(--line);stroke-width:2}
+
+  .graph .gx.crit polyline{stroke:var(--neg);stroke-width:4}
+
+  .graph .gx.opt polyline{stroke:var(--ink-faint);stroke-width:2;stroke-dasharray:6 6}
+
+  .graph .gl{position:absolute;font-family:var(--sans);font-size:13px;line-height:1.3;
+    color:var(--ink-faint);background:var(--bg);padding:0 7px}
+
+  .plot .parea{position:relative;height:352px;margin-left:22px;
+    border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
+
+  .plot .pq{position:absolute;border-radius:8px;background:color-mix(in srgb,var(--accent) 9%,var(--bg))}
+
+  .plot .pp{position:absolute;width:0;height:0}
+
+  .plot .pdot{position:absolute;left:-7px;bottom:-7px;width:14px;height:14px;border-radius:50%;
+    background:var(--ink-dim)}
+
+  .plot .plab{position:absolute;left:15px;bottom:-11px;white-space:nowrap;font-size:16px;color:var(--ink-soft)}
+
+  .plot .pp.key .pdot{left:-10px;bottom:-10px;width:20px;height:20px;background:var(--accent)}
+
+  .plot .pp.key .plab{left:19px;color:var(--accent);font-family:var(--sans);font-weight:700}
+
+  .plot .pcapy{font-family:var(--sans);font-size:14px;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--ink-faint);margin-bottom:8px}
+
+  .plot .pcapx{margin-left:22px;margin-top:10px;text-align:right;font-family:var(--sans);font-size:14px;
+    letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}
+
+  .stack{display:flex;flex-direction:column;gap:10px}
+
+  .stack .sl{display:grid;grid-template-columns:54px 1fr auto;gap:20px;align-items:center;
+    padding:16px 22px;border-radius:8px;background:var(--panel);border:1px solid var(--line-soft)}
+
+  .stack .sl .sln{font-family:var(--mono);font-size:14px;letter-spacing:.08em;color:var(--ink-faint)}
+
+  .stack .sl h3{font-family:var(--serif);font-weight:500;font-size:22px;line-height:1.25;color:var(--ink)}
+
+  .stack .sl p{margin-top:3px;font-size:16px;line-height:1.4;color:var(--ink-dim)}
+
+  .stack .sl .slmeta{font-family:var(--mono);font-size:13px;color:var(--ink-faint);text-align:right}
+
+  .stack .sl.base{background:color-mix(in srgb,var(--accent) 12%,var(--bg));
+    border-color:color-mix(in srgb,var(--accent) 30%,var(--bg))}
+
+  .stack .sl.base h3{color:var(--accent)}
+
+  /* what a tier is MADE OF. Five of six probed model families list the parts
+     inside each tier rather than labelling the tier as one band, so a tier
+     without them is the element one layer short. Each part is a BLOCK box with
+     its own paint — that is what earns it a native rectangle of its own with
+     its own words in it. An inline chip here would fold into the tier's text
+     box and arrive as a coloured pill with nothing in it. */
+  .stack .sl .slc{display:flex;gap:8px;justify-content:flex-end}
+
+  .stack .sl .slcp{padding:5px 12px;border-radius:6px;font-family:var(--sans);font-size:13px;
+    line-height:1.2;color:var(--ink-soft);background:var(--bg);border:1px solid var(--line-soft)}
+
+  .stack .sl.base .slcp{border-color:color-mix(in srgb,var(--accent) 26%,var(--bg))}
+
+  .cascade .clabels{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:14px;margin-top:12px}
+
+  .cascade .cl{text-align:center;font-size:15px;line-height:1.35;color:var(--ink-soft)}
+
+  .cascade .cl strong{display:block;font-family:var(--sans);font-weight:700;font-size:16px;color:var(--ink)}
+
+  .tracks .trscale{display:grid;grid-template-columns:252px 1fr 62px;gap:18px;margin-top:4px}
+
+  .tracks .trscale .ts{grid-column:2;display:flex;justify-content:space-between;
+    font-family:var(--sans);font-size:13px;color:var(--ink-faint)}
+
+  /* Ring — one share, drawn as an arc around its own number. The oldest item on
+     the harvest backlog and the one that was BLOCKED BY OUR OWN RULES until the
+     arc unlock: rule 10 told every model that `A` flattens to a picture, so the
+     primitive a ring is made of was forbidden, and models answering "where does
+     the money go" with a donut had to be answering it some other way. Now an
+     arc is a real a:arcTo, so this is the whole element.
+     Distinct from `chart-doughnut`, which is a CHART with a data series; a ring
+     is ONE number wearing its own proportion. Distinct from `meter`, which says
+     the same thing in a straight line — use a ring when the figure is the hero
+     of the slide, a meter when several figures are being compared.
+     The track and the value are separate stroked paths, so each converts to its
+     own native freeform; the value arc's `d` IS the data (sweep from 12 o'clock,
+     clockwise). Percentages, not pixels: keep the viewBox at 0 0 120 120 and
+     change only the arc's end point. The number sits over the ring as ordinary
+     centred text — never inside the svg as <text>, which would send the whole
+     drawing to a picture. */
+  .rings{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:34px}
+
+  .ring{position:relative;text-align:center}
+
+  .ring svg{width:172px;height:172px;overflow:visible}
+
+  .ring .rgtrack{fill:none;stroke:var(--line-soft);stroke-width:11}
+
+  .ring .rgarc{fill:none;stroke:var(--ink-dim);stroke-width:11}
+
+  .ring.key .rgarc{stroke:var(--accent)}
+
+  .ring .rgv{position:absolute;left:0;right:0;top:60px;font-family:var(--serif);font-weight:400;
+    font-size:38px;line-height:1;color:var(--ink);letter-spacing:-.02em}
+
+  .ring.key .rgv{color:var(--accent)}
+
+  .ring .rgl{display:block;margin-top:10px;font-size:16px;line-height:1.4;color:var(--ink-soft)}
+
+  .ring .rgn{display:block;margin-top:4px;font-family:var(--sans);font-size:13px;
+    letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}
+
+  /* Paths — two journeys on ONE shared scale. Four of six probed model families
+     built this for "how a customer's first two weeks change between the old
+     onboarding and the redesigned one", and the contract version collapsed the
+     shared axis into a header row, which is precisely what destroys the point:
+     the comparison IS the axis. Two lanes, one scale, the same milestone
+     appearing at two different positions.
+     Distinct from `tracks`, which fills a SPAN between two points — a path
+     marks INSTANTS on a line. Each milestone is a zero-width anchor carrying
+     left inline (the data); the dot hangs off it as its own round box → a
+     native ellipse, and the caption is ordinary text above it → a native text
+     box. No transforms, so the measured position IS the authored position. */
+  .paths{display:flex;flex-direction:column;gap:52px}
+
+  .paths .ptscale,.paths .pt{display:grid;grid-template-columns:190px 1fr;gap:20px;align-items:center}
+
+  .paths .ptscale .ps{grid-column:2;display:flex;justify-content:space-between;
+    font-family:var(--sans);font-size:13px;color:var(--ink-faint)}
+
+  .paths .ptlabel{font-size:17px;line-height:1.3;color:var(--ink)}
+
+  .paths .ptlabel .ptown{display:block;font-family:var(--sans);font-size:13px;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--ink-faint);margin-top:3px}
+
+  .paths .ptline{position:relative;height:3px;border-radius:2px;background:var(--line)}
+
+  .paths .ptm{position:absolute;top:0;width:0}
+
+  .paths .ptd{position:absolute;left:-6px;top:-5px;width:13px;height:13px;border-radius:50%;
+    background:var(--ink-dim)}
+
+  .paths .ptt{position:absolute;left:-7px;bottom:16px;white-space:nowrap;font-size:15px;
+    line-height:1.3;color:var(--ink-soft)}
+
+  .paths .ptt b{display:block;font-family:var(--sans);font-size:13px;font-weight:700;
+    color:var(--ink-faint)}
+
+  /* the lane that is the point wears the accent; the other is context */
+  .paths .pt.now .ptline{background:color-mix(in srgb,var(--accent) 40%,var(--bg))}
+
+  .paths .pt.now .ptd{background:var(--accent)}
+
+  .paths .pt.now .ptt{color:var(--ink)}
+
+  .paths .pt.now .ptt b{color:var(--accent)}
+
+  /* Ribbon — ONE bar, segments summing to the whole. Four of six probed model
+     families answered "where every euro of the price goes" with this, and it is
+     NOT the cascade: a cascade walks a total DOWN to another total and every
+     column starts where the last ended; a ribbon splits ONE total into its
+     shares and always adds to 100%. Reach for the cascade when the story is a
+     bridge, the ribbon when it is a split.
+     Each segment is its own filled BLOCK box, so it lifts as a native rectangle
+     carrying its own share text — set the width inline, that is the data, and
+     let the widths sum to exactly 100. A segment too narrow for words leaves
+     them out; the legend under the bar names every share anyway, so nothing
+     depends on a label fitting. */
+  .ribbon .rb{display:flex;height:76px;border-radius:8px;overflow:hidden}
+
+  .ribbon .rbs{display:flex;align-items:center;justify-content:center;
+    font-family:var(--sans);font-weight:700;font-size:15px;color:var(--ink);
+    background:color-mix(in srgb,var(--ink-dim) 14%,var(--bg))}
+
+  /* a graded ramp, not two alternating greys: the legend key has to be readable
+     as a KEY, and five steps down one scale are told apart at a glance where an
+     odd/even flip is not. Segment 6+ falls back to the lightest step. */
+  .ribbon .rbs:nth-child(1){background:color-mix(in srgb,var(--ink-dim) 42%,var(--bg))}
+
+  .ribbon .rbs:nth-child(2){background:color-mix(in srgb,var(--ink-dim) 33%,var(--bg))}
+
+  .ribbon .rbs:nth-child(3){background:color-mix(in srgb,var(--ink-dim) 25%,var(--bg))}
+
+  .ribbon .rbs:nth-child(4){background:color-mix(in srgb,var(--ink-dim) 18%,var(--bg))}
+
+  .ribbon .rbs:nth-child(5){background:color-mix(in srgb,var(--ink-dim) 12%,var(--bg))}
+
+  .ribbon .rbs.keep{background:var(--accent);color:var(--bg)}
+
+  .ribbon .rblg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 26px;margin-top:22px}
+
+  .ribbon .rbi{display:grid;grid-template-columns:14px 1fr auto;gap:12px;align-items:baseline;
+    padding-bottom:9px;border-bottom:1px solid var(--line-soft)}
+
+  .ribbon .rbk{width:14px;height:14px;border-radius:4px;
+    background:color-mix(in srgb,var(--ink-dim) 12%,var(--bg))}
+
+  .ribbon .rbi:nth-child(1) .rbk{background:color-mix(in srgb,var(--ink-dim) 42%,var(--bg))}
+
+  .ribbon .rbi:nth-child(2) .rbk{background:color-mix(in srgb,var(--ink-dim) 33%,var(--bg))}
+
+  .ribbon .rbi:nth-child(3) .rbk{background:color-mix(in srgb,var(--ink-dim) 25%,var(--bg))}
+
+  .ribbon .rbi:nth-child(4) .rbk{background:color-mix(in srgb,var(--ink-dim) 18%,var(--bg))}
+
+  .ribbon .rbi:nth-child(5) .rbk{background:color-mix(in srgb,var(--ink-dim) 12%,var(--bg))}
+
+  .ribbon .rbi.keep .rbk{background:var(--accent)}
+
+  .ribbon .rbn{font-size:16px;line-height:1.3;color:var(--ink)}
+
+  .ribbon .rbv{font-family:var(--sans);font-weight:700;font-size:16px;color:var(--ink-soft);
+    font-variant-numeric:tabular-nums}
+
+  .ribbon .rbi.keep .rbv{color:var(--accent)}
+
+  /* Roadmap — periods across the top, workstreams down the side, each item
+     sitting on the periods it actually covers. Five of the six probed model
+     families answered "the plan for the next four quarters across three
+     workstreams" with a GRID, and not one of them drew spanning bars on a
+     continuous scale — which is exactly where `tracks` stops and this starts:
+     a track measures elapsed time on one shared scale, a roadmap allocates
+     NAMED periods.
+     Every row is its own grid, so a cell only has to name its COLUMNS: column
+     1 is the lane label and columns 2…5 are the periods, so grid-column:2/4
+     means "Q1 through Q2". That span goes inline because it is the data.
+     Each .rdi is a filled block box → its own native PPTX rectangle carrying
+     its own text. Keep an item's words as block children (h3 + p) and never
+     nest a .badge inside one: an inline chip's words fold into the parent's
+     text box and it converts to a coloured pill with nothing in it. Pin a
+     dependency or a slip with a standalone .flag — .rdrow is its positioning
+     context. */
+  .road{display:flex;flex-direction:column;gap:12px}
+
+  .road .rdhead,.road .rdrow{display:grid;grid-template-columns:150px repeat(4,1fr);gap:10px}
+
+  .road .rdhead{font-family:var(--sans);font-size:14px;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--ink-faint)}
+
+  .road .rdrow{position:relative;align-items:center;padding-top:12px;
+    border-top:1px solid var(--line-soft)}
+
+  .road .rdlane{font-size:17px;line-height:1.3;color:var(--ink)}
+
+  .road .rdlane .rdown{display:block;font-family:var(--sans);font-size:13px;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--ink-faint);margin-top:3px}
+
+  .road .rdi{padding:10px 14px;border-radius:6px;background:var(--panel);
+    border:1px solid var(--line-soft)}
+
+  .road .rdi h3{font-family:var(--sans);font-weight:700;font-size:15px;line-height:1.25;color:var(--ink)}
+
+  .road .rdi p{margin-top:3px;font-size:13px;line-height:1.35;color:var(--ink-dim)}
+
+  .road .rdi.key{background:color-mix(in srgb,var(--accent) 14%,var(--bg));
+    border-color:color-mix(in srgb,var(--accent) 32%,var(--bg))}
+
+  .road .rdi.wait{background:color-mix(in srgb,var(--warn) 14%,var(--bg));
+    border-color:color-mix(in srgb,var(--warn) 32%,var(--bg))}
+
+  /* badge — a small status chip. Five of the twelve native decks reach for one,
+     and a consulting table without a RAG column is missing its point. A chip is
+     a filled rounded box plus a text run, which is exactly two native PPTX
+     objects; the colours are the template's own semantic tokens, so a badge
+     recolours with the theme like everything else.
+     KEEP A BADGE STANDALONE — its own element beside the text, never nested
+     inside another text element. The converter lifts the chip's background as a
+     shape and folds inline text into its PARENT's text box, so a nested badge
+     converts to a coloured pill with no words in it.
+     Tint with var(--bg), never with `transparent`: a half-transparent fill
+     converts to a SOLID one (the alpha is dropped), and a chip whose background
+     lands on the same colour as its own text is a blank pill in PowerPoint. */
+  .badge{display:inline-block;padding:4px 12px;border-radius:999px;
+    font-family:var(--sans);font-size:13px;font-weight:700;letter-spacing:.04em;
+    background:color-mix(in srgb,var(--ink-dim) 18%,var(--bg));color:var(--ink-soft);white-space:nowrap}
+
+  .badge.good{background:color-mix(in srgb,var(--pos) 16%,var(--bg));color:var(--pos)}
+
+  .badge.warn{background:color-mix(in srgb,var(--warn) 18%,var(--bg));color:var(--warn)}
+
+  .badge.risk{background:color-mix(in srgb,var(--neg) 16%,var(--bg));color:var(--neg)}
+
+  .badge.key{background:color-mix(in srgb,var(--accent) 16%,var(--bg));color:var(--accent)}
+
+  /* header band — a full-bleed tinted strip carrying the slide's title. Four of
+     the twelve native decks open a section this way, and it is the cheapest way
+     to give a run of slides a spine without touching the page frame. It escapes
+     .pad's padding with negative margins rather than absolute positioning, so
+     the rest of the slide still flows underneath it and the auto-fitter still
+     measures the block honestly. One filled box → one native PPTX rectangle. */
+  .band{margin:-54px -72px 34px;padding:30px 72px 26px;background:var(--panel);border-bottom:1px solid var(--line)}
+
+  .band.key{background:color-mix(in srgb,var(--accent) 12%,var(--bg));border-bottom-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+
+  .band .title,.band .kicker{margin-bottom:0}
+
+  .band .eyebrow{margin-bottom:10px}
+/* ══ end harvested elements ══ */
+  </style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- ═══ COVER · magazine cover, full bleed, no rail ═══ -->
+  <div class="slide-frame"><section class="slide cover" data-kind="cover" data-starter>
+    <div class="pad">
+      <main class="main">
+        <div class="masthead">
+          <span class="pub t-brand"></span>
+          <span class="iss t-ref"></span>
+        </div>
+        <div class="fit"><div class="fit-i">
+          <h1 class="cover-title">Working <em>Hours</em></h1>
+          <p class="cover-stand" style="margin-top:34px">A field report on how the workday came apart, and the quiet new shape it is settling into.</p>
+        </div></div>
+        <div class="cover-date t-foot"></div>
+      </main>
+    </div>
+  <aside class="notes">Welcome to the report. Working Hours is a field study of how the workday came apart and what is settling in its place.</aside>
+      </section></div>
+
+  <!-- ═══ CONTENTS · big hanging serif numerals ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="contents" data-tier="1">
+    <div class="pad">
+      <aside class="rail">
+        <div class="sec"><b>Contents</b></div>
+        <div>
+          <div class="foot t-foot" style="margin-bottom:18px"></div>
+          <div class="folio">02<small class="t-ref"></small></div>
+        </div>
+      </aside>
+      <main class="main">
+        <div class="fit"><div class="fit-i">
+          <span class="kicker">In this issue</span>
+          <div class="contents" style="margin-top:26px">
+            <div class="entry"><div class="en">01</div><div><h3>The empty Tuesday</h3><p>Attendance stopped following the calendar.</p></div></div>
+            <div class="entry"><div class="en">02</div><div><h3>Two forces, one week</h3><p>Why presence and focus keep pulling apart.</p></div></div>
+            <div class="entry"><div class="en">03</div><div><h3>The numbers, plainly</h3><p>Occupancy, days in, and what people say they want.</p></div></div>
+            <div class="entry"><div class="en">04</div><div><h3>Four offices in one</h3><p>The archetypes a single floor now has to hold.</p></div></div>
+          </div>
+        </div></div>
+      </main>
+    </div>
+  </section></div>
+
+  <!-- ═══ PLATE · full-bleed section divider on a giant numeral ═══ -->
+  <div class="slide-frame"><section class="slide plate" data-kind="divider" data-tier="2">
+    <div class="pad">
+      <main class="main">
+        <div class="fit"><div class="fit-i">
+          <div class="pnum">01</div>
+          <h2 class="ptitle">The empty Tuesday</h2>
+          <div class="psub">Part one · The week loses its centre</div>
+        </div></div>
+      </main>
+    </div>
+  </section></div>
+
+  <!-- ═══ FEATURE · drop cap, standfirst, serif body ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="feature" data-tier="1">
+    <div class="pad">
+      <aside class="rail">
+        <div class="sec">The empty Tuesday<b>01</b></div>
+        <div>
+          <div class="foot t-foot" style="margin-bottom:18px"></div>
+          <div class="folio">04<small class="t-ref"></small></div>
+        </div>
+      </aside>
+      <main class="main">
+        <div class="fit"><div class="fit-i">
+          <span class="kicker">Attendance</span>
+          <h2 class="headline">The office no longer fills on a <em>schedule</em></h2>
+          <div class="body" style="margin-top:34px">
+            <p><span class="dropcap">F</span>or a century the workday had a rhythm you could set a clock by: five mornings in, five evenings out. That rhythm is gone. Badge data now shows a building that breathes unevenly, swelling mid-week and emptying at the edges.</p>
+            <p>The change is not less work. It is work that has come loose from <em>place and hour</em>, and a calendar that used to organise everyone at once now organises no one in particular.</p>
+          </div>
+        </div></div>
+      </main>
+    </div>
+  </section></div>
+
+  <!-- ═══ TWO COLUMNS · newspaper, hairline rule between ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="split" data-tier="1">
+    <div class="pad">
+      <aside class="rail">
+        <div class="sec">Two forces<b>02</b></div>
+        <div>
+          <div class="foot t-foot" style="margin-bottom:18px"></div>
+          <div class="folio">05<small class="t-ref"></small></div>
+        </div>
+      </aside>
+      <main class="main">
+        <div class="fit"><div class="fit-i">
+          <span class="kicker">The tension</span>
+          <h2 class="headline" style="font-size:40px;margin-bottom:26px">Two forces are pulling the week apart</h2>
+          <div class="columns">
+            <h4>Presence</h4>
+            <p>Teams still need the unplanned hour: the corridor question, the whiteboard nobody booked, the new hire who learns by overhearing. None of it survives a calendar.</p>
+            <p>So presence clusters. Tuesday and Wednesday now carry the social load the whole week used to share.</p>
+            <h4 style="margin-top:6px">Focus</h4>
+            <p>The deep work that presence interrupts has fled the other way, into the quiet days at home where the meetings are not.</p>
+            <p>The office did not lose its purpose. It split into two purposes that no longer fit the same day.</p>
+          </div>
+        </div></div>
+      </main>
+    </div>
+  </section></div>
+
+  <!-- ═══ FIGURES · financial-page stats, no boxes ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="stats" data-tier="2">
+    <div class="pad">
+      <aside class="rail">
+        <div class="sec">The numbers<b>03</b></div>
+        <div>
+          <div class="foot t-foot" style="margin-bottom:18px"></div>
+          <div class="folio">06<small class="t-ref"></small></div>
+        </div>
+      </aside>
+      <main class="main">
+        <div class="fit"><div class="fit-i">
+          <span class="kicker">Occupancy, plainly</span>
+          <h2 class="headline" style="font-size:38px;margin-bottom:40px">What a year of badge data actually shows</h2>
+          <div class="figs">
+            <div class="fig"><div class="v">47<sup>%</sup></div><div class="k">Average desk occupancy, down from 64% in 2019</div></div>
+            <div class="fig"><div class="v">2.4</div><div class="k">Median days a week in the office</div></div>
+            <div class="fig"><div class="v">71<sup>%</sup></div><div class="k">Of staff want to keep a hybrid week</div></div>
+          </div>
+        </div></div>
+      </main>
+    </div>
+  </section></div>
+
+  <!-- ═══ CHART · native via data-unpaper-chart ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="chart" data-tier="2">
+    <div class="pad">
+      <aside class="rail">
+        <div class="sec">The numbers<b>03</b></div>
+        <div>
+          <div class="foot t-foot" style="margin-bottom:18px"></div>
+          <div class="folio">07<small class="t-ref"></small></div>
+        </div>
+      </aside>
+      <main class="main">
+        <div class="fit"><div class="fit-i">
+          <span class="kicker">Attendance by day</span>
+          <h2 class="headline" style="font-size:38px;margin-bottom:8px">The week now peaks in the middle</h2>
+          <p class="standfirst" style="font-size:19px;margin-bottom:24px">Share of staff in the building, averaged across the quarter.</p>
+          <div class="chart" data-unpaper-chart='{"type":"bar","categories":["Mon","Tue","Wed","Thu","Fri"],"series":[{"name":"In office","values":[38,72,78,61,24],"color":"8A2B22"}],"axis":{"min":0,"max":100}}'>
+            <svg viewBox="0 0 760 300" role="img" aria-label="Share in office by weekday">
+              <line class="cgrid" x1="0" y1="252" x2="760" y2="252" stroke-width="1.5"/>
+              <rect class="cbar" x="20"  y="156" width="108" height="96"  rx="0"/>
+              <rect class="cbar" x="168" y="70"  width="108" height="182" rx="0"/>
+              <rect class="cbar" x="316" y="55"  width="108" height="197" rx="0"/>
+              <rect class="cbar" x="464" y="98"  width="108" height="154" rx="0"/>
+              <rect class="cbar" x="612" y="191" width="108" height="61"  rx="0"/>
+              <text class="ctick" x="74"  y="278" text-anchor="middle">Mon</text>
+              <text class="ctick" x="222" y="278" text-anchor="middle">Tue</text>
+              <text class="ctick" x="370" y="278" text-anchor="middle">Wed</text>
+              <text class="ctick" x="518" y="278" text-anchor="middle">Thu</text>
+              <text class="ctick" x="666" y="278" text-anchor="middle">Fri</text>
+            </svg>
+          </div>
+        </div></div>
+      </main>
+    </div>
+  </section></div>
+
+  <!-- ═══ TABLE · full-bleed data spread (no rail, runs wide) ═══ -->
+  <div class="slide-frame"><section class="slide spread" data-kind="table" data-tier="3">
+    <div class="pad">
+      <main class="main">
+        <div class="runhead"><span>The numbers <b>03</b></span><span>08 &middot; <span class="t-ref"></span></span></div>
+        <div class="fit"><div class="fit-i">
+          <span class="kicker">Policy in practice</span>
+          <h2 class="headline" style="font-size:38px;margin-bottom:24px">Three answers to the same empty floor</h2>
+          <table class="tbl">
+            <caption>How firms set the week, 2026</caption>
+            <thead><tr><th>Approach</th><th>Days set</th><th class="num">Occupancy</th><th>Trade-off</th></tr></thead>
+            <tbody>
+              <tr><td>Anchor days</td><td>Tue, Wed, Thu</td><td class="num">68%</td><td>Crowded midweek, dead edges</td></tr>
+              <tr><td>Team's choice</td><td>Set by manager</td><td class="num">44%</td><td>Flexible, harder to plan</td></tr>
+              <tr><td>Fully open</td><td>None</td><td class="num">29%</td><td>Quiet, but the room goes unused</td></tr>
+            </tbody>
+          </table>
+        </div></div>
+      </main>
+    </div>
+  </section></div>
+
+  <!-- ═══ CROSS · 2×2 as one crossing rule, not four boxes ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="framework" data-tier="3">
+    <div class="pad">
+      <aside class="rail">
+        <div class="sec">Four offices<b>04</b></div>
+        <div>
+          <div class="foot t-foot" style="margin-bottom:18px"></div>
+          <div class="folio">09<small class="t-ref"></small></div>
+        </div>
+      </aside>
+      <main class="main">
+        <div class="fit"><div class="fit-i">
+          <span class="kicker">Archetypes</span>
+          <h2 class="headline" style="font-size:34px;margin-bottom:6px">Four offices the same floor must now hold</h2>
+          <div class="cross">
+            <div class="cq tl"><div class="ql">High focus · Low contact</div><h4>The library</h4><p>Heads-down work that fled the meeting days.</p></div>
+            <div class="cq tr"><div class="ql">High focus · High contact</div><h4>The studio</h4><p>Makers who need both quiet and a quick huddle.</p></div>
+            <div class="cq bl"><div class="ql">Low focus · Low contact</div><h4>The waystation</h4><p>A desk between trains; barely used, rarely missed.</p></div>
+            <div class="cq br"><div class="ql">Low focus · High contact</div><h4>The forum</h4><p>The reason the building still exists at all.</p></div>
+            <div class="axlabel top">More focus &uarr;</div>
+            <div class="axlabel bot">Less focus</div>
+          </div>
+        </div></div>
+      </main>
+    </div>
+  </section></div>
+
+  <!-- ═══ LINE CHART · a trend over weeks ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="chart-line" data-tier="2">
+    <div class="pad">
+      <aside class="rail">
+        <div class="sec">The numbers<b>03</b></div>
+        <div>
+          <div class="foot t-foot" style="margin-bottom:18px"></div>
+          <div class="folio">10<small class="t-ref"></small></div>
+        </div>
+      </aside>
+      <main class="main">
+        <div class="fit"><div class="fit-i">
+          <span class="kicker">Week by week</span>
+          <h2 class="headline" style="font-size:38px;margin-bottom:8px">The middle of the week pulled away from the edges</h2>
+          <p class="standfirst" style="font-size:19px;margin-bottom:24px">Average attendance, first five weeks of the quarter.</p>
+          <div class="chart" data-unpaper-chart='{"type":"line","categories":["W1","W2","W3","W4","W5"],"series":[{"name":"Midweek","values":[58,66,72,75,78],"color":"8A2B22"},{"name":"Edge days","values":[40,36,32,29,26],"color":"B08A3E"}],"axis":{"min":0,"max":100}}'>
+            <svg viewBox="0 0 760 300" role="img" aria-label="Midweek versus edge-day attendance by week">
+              <line class="cgrid" x1="0" y1="252" x2="760" y2="252" stroke-width="1.5"/>
+              <polyline fill="none" stroke="#8A2B22" stroke-width="3" points="74,105 222,85 370,70 518,62 666,55"/>
+              <polyline fill="none" stroke="#B08A3E" stroke-width="3" points="74,151 222,161 370,171 518,179 666,186"/>
+              <text class="ctick" x="74"  y="278" text-anchor="middle">W1</text>
+              <text class="ctick" x="222" y="278" text-anchor="middle">W2</text>
+              <text class="ctick" x="370" y="278" text-anchor="middle">W3</text>
+              <text class="ctick" x="518" y="278" text-anchor="middle">W4</text>
+              <text class="ctick" x="666" y="278" text-anchor="middle">W5</text>
+            </svg>
+          </div>
+        </div></div>
+      </main>
+    </div>
+  </section></div>
+
+  <!-- ═══ DOUGHNUT · share of a whole ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="chart-pie" data-tier="3">
+    <div class="pad">
+      <aside class="rail">
+        <div class="sec">The numbers<b>03</b></div>
+        <div>
+          <div class="foot t-foot" style="margin-bottom:18px"></div>
+          <div class="folio">11<small class="t-ref"></small></div>
+        </div>
+      </aside>
+      <main class="main">
+        <div class="fit"><div class="fit-i">
+          <span class="kicker">How the week is spent</span>
+          <h2 class="headline" style="font-size:38px;margin-bottom:28px">Three ways of working, one workforce</h2>
+          <div style="display:flex;align-items:center;gap:54px">
+            <div class="chart" data-unpaper-chart='{"type":"doughnut","categories":["In office","Hybrid","Remote"],"series":[{"name":"Share","values":[47,33,20]}],"colors":["8A2B22","B08A3E","6B6256"]}' style="flex:none;width:220px">
+              <svg viewBox="0 0 42 42" role="img" aria-label="Share by working pattern">
+                <circle cx="21" cy="21" r="15.9" fill="none" stroke="#6B6256" stroke-width="6"/>
+                <circle cx="21" cy="21" r="15.9" fill="none" stroke="#B08A3E" stroke-width="6" stroke-dasharray="33 67" stroke-dashoffset="-47" transform="rotate(-90 21 21)"/>
+                <circle cx="21" cy="21" r="15.9" fill="none" stroke="#8A2B22" stroke-width="6" stroke-dasharray="47 53" transform="rotate(-90 21 21)"/>
+              </svg>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:16px;font-size:20px">
+              <span style="display:flex;align-items:center;gap:13px"><span style="width:14px;height:14px;background:#8A2B22;display:inline-block"></span>In office &middot; 47%</span>
+              <span style="display:flex;align-items:center;gap:13px"><span style="width:14px;height:14px;background:#B08A3E;display:inline-block"></span>Hybrid &middot; 33%</span>
+              <span style="display:flex;align-items:center;gap:13px"><span style="width:14px;height:14px;background:#6B6256;display:inline-block"></span>Remote &middot; 20%</span>
+            </div>
+          </div>
+        </div></div>
+      </main>
+    </div>
+  </section></div>
+
+  <!-- ═══ SMALL MULTIPLES · full-bleed data spread, one scale ═══ -->
+  <div class="slide-frame"><section class="slide spread" data-kind="chart-multi" data-tier="3">
+    <div class="pad">
+      <main class="main">
+        <div class="runhead"><span>The numbers <b>03</b></span><span>12 &middot; <span class="t-ref"></span></span></div>
+        <div class="fit"><div class="fit-i">
+          <span class="kicker">By floor, on one scale</span>
+          <h2 class="headline" style="font-size:36px;margin-bottom:22px">The same week reads differently floor by floor</h2>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:48px">
+            <div>
+              <div class="kicker" style="margin-bottom:8px">Engineering</div>
+              <div class="chart" data-unpaper-chart='{"type":"bar","categories":["Mon","Wed","Fri"],"series":[{"name":"Engineering","values":[30,74,22],"color":"8A2B22"}],"axis":{"min":0,"max":100}}'>
+                <svg viewBox="0 0 300 200"><line class="cgrid" x1="0" y1="170" x2="300" y2="170" stroke-width="1.5"/><rect class="cbar" x="24" y="119" width="64" height="51" rx="0"/><rect class="cbar" x="118" y="44" width="64" height="126" rx="0"/><rect class="cbar" x="212" y="133" width="64" height="37" rx="0"/></svg>
+              </div>
+            </div>
+            <div>
+              <div class="kicker" style="margin-bottom:8px">Sales</div>
+              <div class="chart" data-unpaper-chart='{"type":"bar","categories":["Mon","Wed","Fri"],"series":[{"name":"Sales","values":[64,70,58],"color":"8A2B22"}],"axis":{"min":0,"max":100}}'>
+                <svg viewBox="0 0 300 200"><line class="cgrid" x1="0" y1="170" x2="300" y2="170" stroke-width="1.5"/><rect class="cbar" x="24" y="61" width="64" height="109" rx="0"/><rect class="cbar" x="118" y="51" width="64" height="119" rx="0"/><rect class="cbar" x="212" y="71" width="64" height="99" rx="0"/></svg>
+              </div>
+            </div>
+            <div>
+              <div class="kicker" style="margin-bottom:8px">Design</div>
+              <div class="chart" data-unpaper-chart='{"type":"bar","categories":["Mon","Wed","Fri"],"series":[{"name":"Design","values":[20,52,40],"color":"8A2B22"}],"axis":{"min":0,"max":100}}'>
+                <svg viewBox="0 0 300 200"><line class="cgrid" x1="0" y1="170" x2="300" y2="170" stroke-width="1.5"/><rect class="cbar" x="24" y="136" width="64" height="34" rx="0"/><rect class="cbar" x="118" y="82" width="64" height="88" rx="0"/><rect class="cbar" x="212" y="102" width="64" height="68" rx="0"/></svg>
+              </div>
+            </div>
+          </div>
+        </div></div>
+      </main>
+    </div>
+  </section></div>
+
+  <!-- ═══ FIGURE PLATE · one number, full bleed ═══ -->
+  <div class="slide-frame"><section class="slide plate" data-kind="bigfigure" data-tier="1">
+    <div class="pad">
+      <main class="main">
+        <div class="fit"><div class="fit-i">
+          <div class="pnum">47%</div>
+          <h2 class="ptitle">of desks sit empty on an average day</h2>
+          <div class="psub">Down from 64% before the week lost its centre</div>
+        </div></div>
+      </main>
+    </div>
+  </section></div>
+
+  <!-- ═══ CHRONOLOGY · a dated sequence ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="chronology" data-tier="2">
+    <div class="pad">
+      <aside class="rail">
+        <div class="sec">How we got here<b>05</b></div>
+        <div>
+          <div class="foot t-foot" style="margin-bottom:18px"></div>
+          <div class="folio">14<small class="t-ref"></small></div>
+        </div>
+      </aside>
+      <main class="main">
+        <div class="fit"><div class="fit-i">
+          <span class="kicker">A short chronology</span>
+          <h2 class="headline" style="font-size:38px;margin-bottom:30px">How a fixed week came undone</h2>
+          <div style="display:flex;flex-direction:column;gap:24px">
+            <div style="display:grid;grid-template-columns:120px 1fr;gap:28px;align-items:baseline"><span class="kicker" style="font-size:20px">2019</span><p style="font-size:20px;line-height:1.5;color:var(--ink-soft,inherit)">Five days in was simply the week. No one thought to measure it.</p></div>
+            <div style="display:grid;grid-template-columns:120px 1fr;gap:28px;align-items:baseline"><span class="kicker" style="font-size:20px">2020</span><p style="font-size:20px;line-height:1.5;color:var(--ink-soft,inherit)">The building emptied overnight, and the work carried on anyway.</p></div>
+            <div style="display:grid;grid-template-columns:120px 1fr;gap:28px;align-items:baseline"><span class="kicker" style="font-size:20px">2022</span><p style="font-size:20px;line-height:1.5;color:var(--ink-soft,inherit)">Hybrid policies arrived, written for a week that no longer existed.</p></div>
+            <div style="display:grid;grid-template-columns:120px 1fr;gap:28px;align-items:baseline"><span class="kicker" style="font-size:20px">2026</span><p style="font-size:20px;line-height:1.5;color:var(--ink-soft,inherit)">Attendance follows the work, not the calendar — and the floor must keep up.</p></div>
+          </div>
+        </div></div>
+      </main>
+    </div>
+  </section></div>
+
+  <!-- ═══ PLATE · second chapter divider ═══ -->
+  <div class="slide-frame"><section class="slide plate" data-kind="divider2" data-tier="2">
+    <div class="pad">
+      <main class="main">
+        <div class="fit"><div class="fit-i">
+          <div class="pnum">05</div>
+          <h2 class="ptitle">What a floor must now hold</h2>
+          <div class="psub">Part two · Designing for four offices at once</div>
+        </div></div>
+      </main>
+    </div>
+  </section></div>
+
+  <!-- ═══ FEATURE · second essay, drop cap ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="feature2" data-tier="1">
+    <div class="pad">
+      <aside class="rail">
+        <div class="sec">What a floor holds<b>05</b></div>
+        <div>
+          <div class="foot t-foot" style="margin-bottom:18px"></div>
+          <div class="folio">16<small class="t-ref"></small></div>
+        </div>
+      </aside>
+      <main class="main">
+        <div class="fit"><div class="fit-i">
+          <span class="kicker">The redesign</span>
+          <h2 class="headline">A single floor, asked to be <em>four rooms</em></h2>
+          <div class="body" style="margin-top:34px">
+            <p><span class="dropcap">T</span>he answer is not more desks or fewer. It is a floor that can be quiet and loud in the same hour: a library for the deep days, a forum for the crowded ones, and the grace to switch between them without a memo.</p>
+            <p>The firms getting this right stopped counting heads and started counting <em>purposes</em>, then built a room for each. Attendance, oddly, recovered once the building stopped pretending the week was still flat.</p>
+          </div>
+        </div></div>
+      </main>
+    </div>
+  </section></div>
+
+  <!-- ═══ ENDNOTE · notes on method ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="methodology" data-tier="3">
+    <div class="pad">
+      <aside class="rail">
+        <div class="sec">Endnotes<b>—</b></div>
+        <div>
+          <div class="foot t-foot" style="margin-bottom:18px"></div>
+          <div class="folio">17<small class="t-ref"></small></div>
+        </div>
+      </aside>
+      <main class="main">
+        <div class="fit"><div class="fit-i">
+          <span class="kicker">Notes on method</span>
+          <h2 class="headline" style="font-size:36px;margin-bottom:24px">How this was put together</h2>
+          <div class="body">
+            <p>Figures draw on anonymised badge-entry counts across twelve buildings over four quarters, normalised to each floor's pre-2020 baseline. Attitudes come from a survey of 1,400 staff in the same firms.</p>
+            <p style="font-size:15px;margin-top:18px;opacity:.8">Sources: building access logs (2025–26); internal hybrid-work survey, Q1 2026. Illustrative figures throughout.</p>
+          </div>
+        </div></div>
+      </main>
+    </div>
+  </section></div>
+
+  <!-- ═══ PULL QUOTE · huge italic display ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="quote" data-tier="2">
+    <div class="pad">
+      <aside class="rail">
+        <div class="sec">In a line<b>—</b></div>
+        <div>
+          <div class="foot t-foot" style="margin-bottom:18px"></div>
+          <div class="folio">18<small class="t-ref"></small></div>
+        </div>
+      </aside>
+      <main class="main">
+        <div class="fit"><div class="fit-i">
+          <p class="bigquote">The office did not empty. It <em>specialised</em>, and the calendar was the last to find out.</p>
+          <p class="byline">&mdash; Field notes, Q1</p>
+        </div></div>
+      </main>
+    </div>
+  </section></div>
+
+  <!-- ═══ FREE CANVAS · blank page, set in this type ═══ -->
+  <div class="slide-frame"><section class="slide" data-kind="canvas" data-tier="3">
+    <div class="pad">
+      <aside class="rail">
+        <div class="sec">Open page<b>—</b></div>
+        <div>
+          <div class="foot t-foot" style="margin-bottom:18px"></div>
+          <div class="folio">19<small class="t-ref"></small></div>
+        </div>
+      </aside>
+      <main class="main">
+        <div class="fit"><div class="fit-i">
+          <span class="kicker">Free canvas</span>
+          <h2 class="headline" style="font-size:34px;margin-bottom:24px">A blank page, set in this type</h2>
+          <!-- FREE CANVAS: keep the masthead rail and folio; compose any layout in this column using convertible primitives. -->
+          <div style="border:1.5px dashed var(--line);min-height:300px;display:flex;align-items:center;justify-content:center;text-align:center;padding:40px">
+            <p style="font-size:19px;line-height:1.5;color:var(--ink-dim);max-width:46ch">Keep the masthead rail and folio; compose any layout you like in this column — serif text, a hairline rule, an inline SVG, a table or a chart all convert to native, editable objects.</p>
+          </div>
+        </div></div>
+      </main>
+    </div>
+  </section></div>
+
+  <!-- ═══ CLOSING · colophon ═══ -->
+<!-- ══ harvested element demos — ported from slides.html ══ -->
+  <!-- ═══ METERS · labelled progress bars, with status chips ═══
+       The commonest idiom in the native model decks — 10 of the 12 probed
+       models build a progress bar unprompted — and the one thing this template
+       had no answer for. Track and fill are SEPARATE boxes on purpose: the
+       converter lifts each as its own native rectangle, so the fill stays a
+       draggable shape in PowerPoint instead of a picture. Put the value inline
+       on .mfill (style="width:72%") — that is data, not styling, and a
+       percentage stays correct at any slide scale. Chips: .badge + good / warn
+       / risk / key. -->
+  <div class="slide-frame"><section class="slide" data-kind="meters" data-tier="2">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">26</span> Progress</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:40px;margin-bottom:32px">Where the rollout stands</h2>
+        <div class="meters">
+          <div class="meter">
+            <div class="mhead"><span class="mlabel">Teams migrated to the template</span><span class="badge good">on track</span><span class="mval">86%</span></div>
+            <div class="mtrack"><div class="mfill" style="width:86%"></div></div>
+            <div class="mnote">Twelve of fourteen teams have moved; the last two land next sprint.</div>
+          </div>
+          <div class="meter">
+            <div class="mhead"><span class="mlabel">Decks converting without a manual fix</span><span class="badge warn">watching</span><span class="mval">64%</span></div>
+            <div class="mtrack"><div class="mfill" style="width:64%"></div></div>
+            <div class="mnote">Charts are clean; the remaining gap is hand-drawn diagrams.</div>
+          </div>
+          <div class="meter quiet">
+            <div class="mhead"><span class="mlabel">Legacy files still on the old master</span><span class="badge risk">blocked</span><span class="mval">31%</span></div>
+            <div class="mtrack"><div class="mfill" style="width:31%"></div></div>
+            <div class="mnote">Waiting on the brand refresh before we touch them.</div>
+          </div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>20 / 26</span></div>
+    </div>
+  </section></div>
+
+  <!-- ═══ CASCADE · a waterfall from opening total to closing total ═══
+       Each column is one absolutely positioned box (bottom + height inline —
+       that is the data), so every step lifts as its own native rectangle at
+       its measured height. The dashed carry-over links are zero-height boxes
+       with dashes on all four sides. -->
+  <div class="slide-frame"><section class="slide" data-kind="cascade" data-tier="2">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">29</span> Activation</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:40px;margin-bottom:6px">Of 1,000 trials, 163 become paying teams</h2>
+        <p class="lede" style="margin-bottom:22px">Two steps — the first invite and week two — cost more than the other five together.</p>
+        <div class="cascade">
+          <div class="cplot">
+            <div class="cc"><div class="cb total" style="bottom:0;height:100%"></div></div>
+            <div class="cc"><div class="clink" style="bottom:100%"></div><div class="cb down" style="bottom:95.44%;height:4.56%"></div></div>
+            <div class="cc"><div class="clink" style="bottom:95.44%"></div><div class="cb down" style="bottom:82.39%;height:13.06%"></div></div>
+            <div class="cc"><div class="clink" style="bottom:82.39%"></div><div class="cb down" style="bottom:73.78%;height:8.61%"></div></div>
+            <div class="cc"><div class="clink" style="bottom:73.78%"></div><div class="cb down" style="bottom:49.89%;height:23.89%"></div></div>
+            <div class="cc"><div class="clink" style="bottom:49.89%"></div><div class="cb down" style="bottom:28.22%;height:21.67%"></div></div>
+            <div class="cc"><div class="clink" style="bottom:28.22%"></div><div class="cb down" style="bottom:18.78%;height:9.44%"></div></div>
+            <div class="cc"><div class="clink" style="bottom:18.78%"></div><div class="cb down" style="bottom:16.28%;height:2.50%"></div></div>
+            <div class="cc"><div class="clink" style="bottom:16.28%"></div><div class="cb total" style="bottom:0;height:16.28%"></div></div>
+          </div>
+          <div class="clabels">
+            <div class="cl"><strong>1,000</strong>Started a trial</div>
+            <div class="cl"><strong>−46</strong>Never opened it</div>
+            <div class="cl"><strong>−131</strong>No data imported</div>
+            <div class="cl"><strong>−86</strong>Stalled in setup</div>
+            <div class="cl"><strong>−239</strong>Never invited a colleague</div>
+            <div class="cl"><strong>−217</strong>Lapsed in week two</div>
+            <div class="cl"><strong>−94</strong>Budget refused</div>
+            <div class="cl"><strong>−25</strong>Churned in month two</div>
+            <div class="cl"><strong>163</strong>Paying</div>
+          </div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>21 / 26</span></div>
+    </div>
+  <aside class="notes">Fifteen euros and seven cents leave the account every month before margin. Nearly half of that is people, not infrastructure.</aside>
+  </section></div>
+
+  <!-- ═══ STACK · tiers on a foundation ═══
+       One filled box per tier, so each is a native rectangle and its words are
+       live text. Keep the index and meta as plain spans: a chip nested inside a
+       filled box converts to a coloured pill with no words in it. -->
+  <div class="slide-frame"><section class="slide" data-kind="stack" data-tier="2">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">30</span> Architecture</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:40px;margin-bottom:22px">Four tiers, one shared foundation</h2>
+        <div class="stack">
+          <div class="sl">
+            <span class="sln">01</span>
+            <div><h3>What customers touch</h3><p>Everything a person opens, and nothing that stores.</p></div>
+            <div class="slc"><span class="slcp">Web app</span><span class="slcp">Mobile</span><span class="slcp">Partner widget</span></div>
+          </div>
+          <div class="sl">
+            <span class="sln">02</span>
+            <div><h3>The API edge</h3><p>One gateway: auth, rate limits, and every audit record.</p></div>
+            <div class="slc"><span class="slcp">Auth</span><span class="slcp">Rate limits</span><span class="slcp">Audit log</span></div>
+          </div>
+          <div class="sl">
+            <span class="sln">03</span>
+            <div><h3>Domain services</h3><p>Nine services, each owning its own store.</p></div>
+            <div class="slc"><span class="slcp">Billing</span><span class="slcp">Documents</span><span class="slcp">Identity</span></div>
+          </div>
+          <div class="sl base">
+            <span class="sln">04</span>
+            <div><h3>The data foundation</h3><p>One warehouse every tier reads from, and nothing writes around.</p></div>
+            <div class="slc"><span class="slcp">Warehouse</span><span class="slcp">Event bus</span></div>
+          </div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>22 / 26</span></div>
+    </div>
+  <aside class="notes">Read it top down: each tier only talks to the one beneath it, which is why the warehouse at the bottom is the single thing everything depends on.</aside>
+  </section></div>
+
+  <!-- ═══ GRAPH · a system map on real PowerPoint connectors ═══
+       Every node is a native shape; every edge is a native cxnSp bound to two
+       of them, so the arrows follow the boxes when they are dragged. That is
+       something no model produces on its own — they draw static lines. -->
+  <div class="slide-frame"><section class="slide" data-kind="graph" data-tier="2">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">32</span> Data platform</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:40px;margin-bottom:6px">Four systems, and everything crosses one link</h2>
+        <p class="lede" style="margin-bottom:16px">Three of these edges fail loudly. The replication into the warehouse fails quietly.</p>
+        <div class="graph">
+          <div class="gn key" data-unpaper-cx="ingest" style="left:0;top:20px">
+            <div class="gk">01 · Ingest</div><h3>Event stream</h3><p>38 sources, change data capture</p>
+          </div>
+          <div class="gn" data-unpaper-cx="warehouse" style="left:600px;top:20px">
+            <div class="gk">02 · Warehouse</div><h3>Analytics store</h3><p>The only place all four agree</p>
+          </div>
+          <div class="gn" data-unpaper-cx="models" style="left:600px;top:230px">
+            <div class="gk">03 · Models</div><h3>Semantic layer</h3><p>412 metric definitions</p>
+          </div>
+          <div class="gn" data-unpaper-cx="bi" style="left:0;top:230px">
+            <div class="gk">04 · Activation</div><h3>Dashboards and sync</h3><p>What the business acts on</p>
+          </div>
+
+          <svg class="gx crit" data-unpaper-connect="ingest warehouse straight arrow" style="left:250px;top:51px;width:350px;height:16px"><polyline points="0,8 350,8"/><polyline points="340,3 350,8 340,13"/></svg>
+          <svg class="gx" data-unpaper-connect="warehouse models straight arrow" style="left:717px;top:98px;width:16px;height:132px"><polyline points="8,0 8,132"/><polyline points="3,122 8,132 13,122"/></svg>
+          <svg class="gx" data-unpaper-connect="models bi straight arrow" style="left:250px;top:261px;width:350px;height:16px"><polyline points="350,8 0,8"/><polyline points="10,3 0,8 10,13"/></svg>
+          <svg class="gx opt" data-unpaper-connect="bi ingest straight" style="left:117px;top:98px;width:16px;height:132px"><polyline points="8,132 8,0"/></svg>
+
+          <div class="gl" style="left:296px;top:24px">replication · 12 min lag</div>
+          <div class="gl" style="left:742px;top:150px">nightly build</div>
+          <div class="gl" style="left:300px;top:234px">governed metrics only</div>
+          <div class="gl" style="left:24px;top:150px">write-back</div>
+          <span class="badge risk" style="position:absolute;left:296px;top:-14px">single point of failure</span>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>23 / 26</span></div>
+    </div>
+  <aside class="notes">Three of the four edges break loudly and stop. The replication link keeps serving yesterday's data instead, so the failure travels the whole ring before anyone notices.</aside>
+  </section></div>
+
+  <!-- ═══ LOOP + FLAG · a cycle that returns, and an exception with a number ═══
+       Two idioms every probed model builds and the template had no word for.
+       The curves are quadratic segments (native geometry since the arc unlock);
+       each arrowhead is its own filled polygon; the flag is a standalone box so
+       its words survive conversion. -->
+  <div class="slide-frame"><section class="slide" data-kind="loop" data-tier="2">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">33</span> The engine</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:40px;margin-bottom:4px">The loop compounds, and one step leaks</h2>
+        <p class="lede" style="margin-bottom:10px">Every turn should add users. Activation is where the turn loses them.</p>
+        <div class="loop">
+          <svg class="lx" width="1136" height="330" viewBox="0 0 1136 330" aria-hidden="true">
+            <path d="M 668 60 Q 800 90 780 214"/>
+            <polygon points="774,206 780,226 788,208"/>
+            <path d="M 668 268 Q 568 320 468 268"/>
+            <polygon points="480,262 458,270 478,278"/>
+            <path d="M 356 214 Q 336 90 468 60"/>
+            <polygon points="462,52 482,58 464,68"/>
+          </svg>
+          <div class="ln" style="left:468px;top:22px"><h3>More users</h3><p>Every new team adds sources</p></div>
+          <div class="ln" style="left:780px;top:214px"><h3>Better data</h3><p>Volume sharpens the defaults</p></div>
+          <div class="ln" style="left:156px;top:214px"><h3>Better product</h3><p>Fewer steps to a finished deck</p></div>
+          <div class="lhub" style="left:473px;top:150px">Each turn should cost less<br>than the one before it</div>
+          <div class="lc" style="left:812px;top:150px">sharpens</div>
+          <div class="lc" style="left:600px;top:300px">attracts</div>
+          <div class="lc" style="left:262px;top:150px">feeds</div>
+          <span class="flag" style="left:236px;top:292px">activation drop &minus;38%</span>
+          <span class="flag warn" style="left:790px;top:170px">lag 11 days</span>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>24 / 26</span></div>
+    </div>
+  <aside class="notes">The loop is real but it leaks at one point: more than a third of new users never reach a finished deck, so the turn adds far less than it should.</aside>
+  </section></div>
+
+  <!-- ═══ ROADMAP · named periods across, workstreams down ═══
+       Column 1 is the lane; columns 2–5 are the four quarters, so
+       grid-column:2/4 covers Q1–Q2 and grid-column:4/6 covers Q3–Q4. The span
+       is inline because it is the data. Each item is its own filled box, so it
+       arrives in PowerPoint as a rectangle you can drag between quarters. -->
+  <div class="slide-frame"><section class="slide" data-kind="roadmap" data-tier="2">
+    <div class="pad">
+      <div class="rail rail--top"><span><span class="n">37</span> The plan</span><span class="t-brand"></span></div>
+      <div class="fit"><div class="fit-i">
+        <h2 class="title" style="font-size:40px;margin-bottom:6px">Four quarters, three workstreams, two dependencies</h2>
+        <p class="lede" style="margin-bottom:26px">Everything below the migration waits on the migration.</p>
+        <div class="road">
+          <div class="rdhead"><span></span><span>Q1</span><span>Q2</span><span>Q3</span><span>Q4</span></div>
+          <div class="rdrow">
+            <span class="rdlane">Platform<span class="rdown">Ana R.</span></span>
+            <div class="rdi key" style="grid-column:2/4"><h3>Billing migration</h3><p>Old ledger retired</p></div>
+            <div class="rdi" style="grid-column:4/6"><h3>Second region</h3><p>EU write path live</p></div>
+          </div>
+          <div class="rdrow">
+            <span class="rdlane">Product<span class="rdown">Jonas W.</span></span>
+            <div class="rdi wait" style="grid-column:3/4"><h3>Usage pricing</h3><p>Needs the new ledger</p></div>
+            <div class="rdi" style="grid-column:4/6"><h3>Self-serve upgrade</h3><p>No sales call under €5k</p></div>
+            <span class="flag" style="left:308px;top:-13px">blocked until Q2</span>
+          </div>
+          <div class="rdrow">
+            <span class="rdlane">Support<span class="rdown">Mei L.</span></span>
+            <div class="rdi" style="grid-column:2/3"><h3>Ticket triage</h3><p>One queue, one owner</p></div>
+            <div class="rdi wait" style="grid-column:4/6"><h3>Migration backlog</h3><p>Two regions to answer for</p></div>
+            <span class="flag" style="left:760px;top:-13px">needs 2 hires</span>
+          </div>
+        </div>
+      </div></div>
+      <div class="rail rail--bot"><span class="t-foot"></span><span>25 / 26</span></div>
+    </div>
+  <aside class="notes">Two things gate the year: usage pricing cannot ship before the ledger moves, and support cannot cover a second region without hiring in Q3.</aside>
+  </section></div>
+<!-- ══ end harvested element demos ══ -->
+
+  <div class="slide-frame"><section class="slide plate" data-kind="closing" data-starter>
+    <div class="pad">
+      <main class="main">
+        <div class="fit"><div class="fit-i">
+          <span class="kicker" style="display:inline-block">End of report</span>
+          <h2 class="ptitle" style="font-size:56px;margin-top:18px">Replace this with <em style="font-style:italic;color:var(--accent)">your</em> story, then print it.</h2>
+          <p class="cover-stand" style="margin-top:26px">Set in unPaper Editorial &middot; <strong>www.unpaper.ai</strong></p>
+        </div></div>
+      </main>
+    </div>
+    <aside class="notes">This closing plate drops the rail like the cover and dividers. Swap the headline for your own call to action, keep one accent, and let the whitespace carry it.</aside>
+  </section></div>
+
+</div>
+
+<!-- toolbar – remove this whole block if you don't want it. It never prints. -->
+<div class="bar" id="bar">
+  <button id="mScroll" class="on">Scroll</button>
+  <button id="mPresent">Present</button>
+  <span class="sep np"></span>
+  <button id="prev" class="nav np" title="Previous (←)">‹</button>
+  <span id="count" class="count np">1 / 11</span>
+  <button id="next" class="nav np" title="Next (→)">›</button>
+  <span class="sep"></span>
+  <button id="bPrint">Save PDF</button>
+  <span id="bPrintHint">Save a PDF on a computer</span>
+  <button id="bHide" class="nav" title="Hide controls" aria-label="Hide controls">▾</button>
+</div>
+
+<script>
+/* unPaper slide engine – header/footer fill, scaling, auto-fit, present mode. Do not remove. */
+(function(){
+  var DESIGN_W=1280, DESIGN_H=720, FLOOR=0.4;
+  var frames=[].slice.call(document.querySelectorAll('.slide-frame'));
+
+  function vv(){var v=window.visualViewport;return v?{w:v.width,h:v.height}:{w:window.innerWidth,h:window.innerHeight};}
+  function barReserve(){var b=document.getElementById('bar');return b?b.offsetHeight+30:80;}
+
+  function fillMeta(){
+    var d=document.documentElement.dataset;
+    document.querySelectorAll('.t-eye').forEach(function(e){e.textContent=d.eyebrow||''});
+    document.querySelectorAll('.t-brand').forEach(function(e){e.textContent=d.brand||''});
+    document.querySelectorAll('.t-foot').forEach(function(e){e.textContent=d.foot||''});
+    document.querySelectorAll('.t-ref').forEach(function(e){e.textContent=d.ref||''});
+    numberPages();
+  }
+  /* folio numerals come from the slide's real position, not from whatever the
+     AI typed – so a model that numbers content from 1 can't drift. Plate/cover
+     slides carry no .folio (they use the decorative .pnum, left untouched), so
+     they stay unnumbered. data-page-numbers="off" still hides folios via CSS. */
+  function numberPages(){
+    var width=String(frames.length).length;
+    function pad(n){var s=''+n;while(s.length<width)s='0'+s;return s;}
+    frames.forEach(function(f,i){
+      var folio=f.querySelector('.folio'); if(!folio)return;
+      var pos=pad(i+1);
+      /* replace only the leading text node so the <small class="t-ref"> survives */
+      if(folio.firstChild&&folio.firstChild.nodeType===3)folio.firstChild.nodeValue=pos;
+      else folio.insertBefore(document.createTextNode(pos),folio.firstChild);
+    });
+  }
+  function scaleToFrames(){
+    var present=document.body.classList.contains('present');
+    var v=vv(), reserve=present?barReserve():0;
+    frames.forEach(function(f){
+      var slide=f.querySelector('.slide'), s;
+      if(present){
+        s=Math.min((v.w-24)/DESIGN_W, (v.h-reserve-16)/DESIGN_H);
+        if(!(s>0))s=0.1;
+        slide.style.transformOrigin='center center';
+        slide.style.transform='scale('+s+')';
+        f.style.paddingTop='8px';f.style.paddingBottom=reserve+'px';f.style.height='';
+      }else{
+        s=f.clientWidth/DESIGN_W;
+        slide.style.transformOrigin='top left';
+        slide.style.transform='scale('+s+')';
+        f.style.paddingTop='';f.style.paddingBottom='';f.style.height=(DESIGN_H*s)+'px';
+      }
+    });
+  }
+  function autofit(){
+    frames.forEach(function(f){
+      var slide=f.querySelector('.slide');
+      slide.querySelectorAll('.fit').forEach(function(fit){
+        var inner=fit.querySelector('.fit-i'); if(!inner)return;
+        inner.style.transform='';inner.style.width='';
+        var availH=fit.clientHeight, needH=inner.scrollHeight;
+        var availW=fit.clientWidth, needW=inner.scrollWidth, s=1;
+        var sh=needH>availH+1?availH/needH:1, sw=needW>availW+1?availW/needW:1;
+        if(sh<1||sw<1){ s=Math.max(FLOOR, Math.min(sh,sw));   /* shrink content to fully fit – never clip, height AND width */
+          inner.style.transformOrigin='top left';
+          inner.style.transform='scale('+s+')';
+          inner.style.width=(100/s)+'%';
+        }
+        if(s<0.86) slide.setAttribute('data-overfull',''); else slide.removeAttribute('data-overfull');
+      });
+    });
+  }
+  function refit(){fillMeta();autofit();scaleToFrames();}
+
+  var cur=0;
+  function show(i){
+    cur=Math.max(0,Math.min(frames.length-1,i));
+    frames.forEach(function(f,k){f.classList.toggle('live',k===cur)});
+    var c=document.getElementById('count');if(c)c.textContent=(cur+1)+' / '+frames.length;
+    scaleToFrames();
+  }
+  function setMode(present){
+    document.body.classList.toggle('present',present);
+    document.getElementById('mPresent').classList.toggle('on',present);
+    document.getElementById('mScroll').classList.toggle('on',!present);
+    if(present)show(cur); else frames.forEach(function(f){f.classList.remove('live')});
+    refit();
+  }
+  document.getElementById('mPresent').onclick=function(){setMode(true)};
+  document.getElementById('mScroll').onclick=function(){setMode(false)};
+  document.getElementById('prev').onclick=function(){show(cur-1)};
+  document.getElementById('next').onclick=function(){show(cur+1)};
+  document.getElementById('bPrint').onclick=function(){var p=document.body.classList.contains('present');setMode(false);setTimeout(function(){window.print();if(p)setMode(true)},80)};
+
+  /* hide / show the toolbar for a clean, control-free view */
+  var bHide=document.getElementById('bHide');
+  if(bHide)bHide.onclick=function(){
+    var min=document.getElementById('bar').classList.toggle('min');
+    bHide.textContent=min?'▴':'▾';
+    bHide.title=min?'Show controls':'Hide controls'; /* correct as written: the title names the ACTION the click performs — do not "fix" this line */
+  };
+  /* present-mode in-window nav arrows + speaker-notes overlay (E6.2, revised: present stays inside the window — no fullscreen request). Progressive enhancement: no JS = no present mode, so the converter/print never see any of this. */
+  var pnavL=document.createElement('button');pnavL.className='pnav pnav-l';pnavL.textContent='\u2039';pnavL.title='Previous (\u2190)';pnavL.setAttribute('aria-label','Previous slide');document.body.appendChild(pnavL);
+  var pnavR=document.createElement('button');pnavR.className='pnav pnav-r';pnavR.textContent='\u203a';pnavR.title='Next (\u2192)';pnavR.setAttribute('aria-label','Next slide');document.body.appendChild(pnavR);
+  pnavL.onclick=function(){show(cur-1)};pnavR.onclick=function(){show(cur+1)};
+  var notesbar=document.createElement('div');notesbar.className='notesbar';document.body.appendChild(notesbar);
+  function renderNotes(){var f=frames[cur],n=f&&f.querySelector('.notes');notesbar.textContent='';var h=document.createElement('b');h.textContent='Speaker notes \u00b7 '+(cur+1)+' / '+frames.length;notesbar.appendChild(h);var d=document.createElement('div'),t=n&&n.textContent?n.textContent.trim():'';if(t){d.textContent=t;}else{d.textContent='No notes on this slide.';d.className='empty';}notesbar.appendChild(d);}
+  function toggleNotes(){if(!document.body.classList.contains('present'))return;document.body.classList.toggle('notes-on');if(document.body.classList.contains('notes-on'))renderNotes();}
+  var _setMode=setMode;setMode=function(p){_setMode(p);if(!p)document.body.classList.remove('notes-on');};
+  var _show=show;show=function(i){_show(i);if(document.body.classList.contains('notes-on'))renderNotes();};
+  window.addEventListener('keydown',function(e){
+    if(!document.body.classList.contains('present'))return;
+    if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key===' ')show(cur+1);
+    if(e.key==='ArrowLeft'||e.key==='ArrowUp')show(cur-1);
+    if(e.key==='Escape')setMode(false);
+    if(e.key==='n'||e.key==='N')toggleNotes();
+  });
+  var tx=0,ty=0;
+  window.addEventListener('touchstart',function(e){var t=e.changedTouches[0];tx=t.clientX;ty=t.clientY;},{passive:true});
+  window.addEventListener('touchend',function(e){
+    if(!document.body.classList.contains('present'))return;
+    var t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;
+    if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy))show(dx<0?cur+1:cur-1);
+  },{passive:true});
+
+  window.addEventListener('resize',refit);
+  window.addEventListener('orientationchange',function(){setTimeout(refit,180)});
+  if(window.visualViewport){window.visualViewport.addEventListener('resize',refit);window.visualViewport.addEventListener('scroll',refit);}
+  window.addEventListener('load',refit);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refit);
+  /* Decks OPEN PRESENTING by default — but only for a person in a real browser:
+     top-level window, not automation (headless converters set navigator.webdriver),
+     so iframes/embeds and the html→pptx pipeline keep the scroll layout they
+     measure. Open …#scroll to start in the scroll view; …#present forces present
+     even inside an iframe. */
+  if(location.hash==='#scroll'){refit();}
+  else if(location.hash==='#present'||(self===top&&!navigator.webdriver)){setMode(true);}
+  else{refit();}
+})();
+</script>
+</body>
+</html>

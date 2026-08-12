@@ -1,0 +1,11 @@
+Content source
+- User-provided document: C:\Users\genna\source\repos\ai-tools-lab\ai-io\come-generano-immagini-e-video-gli-agenti.md
+- The deck condenses the sections on autoregressive models, diffusion, latent spaces, U-Net/DiT, control techniques, video generation and agent orchestration for a first-time MOOC audience.
+
+Brand reference
+- User-provided reference deck: C:\Users\genna\source\repos\ai-tools-lab\ai-office\ai-presentations\unPaper\output\my-template.pptx
+- Used only for the brand vocabulary: ice-white ground, electric cyan-blue accent, deep green support color, sparing orange highlight, editorial type contrast and compact course footer.
+
+External visual asset
+- hero-diffusion.png — generated with OpenAI image generation for this deck; abstract concept illustration, not a factual source or real-world evidence.
+

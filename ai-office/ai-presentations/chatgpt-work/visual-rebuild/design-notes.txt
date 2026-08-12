@@ -1,0 +1,17 @@
+Communication job
+By the end, people new to Agentic AI should understand that an agent orchestrates specialist models to turn a request into an image or video, because diffusion, controls and runtime choices determine quality, latency and control.
+
+Narrative arc
+1. Reframe the agent as an orchestrator.
+2. Contrast text generation with visual generation.
+3. Explain diffusion and the text-to-image pipeline.
+4. Show where latent space and controls provide leverage.
+5. Extend the mental model to video and architecture choices.
+6. End with the agent workflow and practical decision criteria.
+
+Visual system
+- Not a cloned template: every slide uses a layout selected for its information type.
+- Technical diagrams are restrained: process arrows, architecture tracks, sequence frames and a decision tree.
+- Brand colors are semantic: blue = visual representation, green = model/runtime action, orange = decision/attention.
+- One generated abstract hero supports the opening; no generated evidence or fake product UI is used.
+

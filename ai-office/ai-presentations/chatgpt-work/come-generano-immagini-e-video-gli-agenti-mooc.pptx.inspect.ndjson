@@ -1,0 +1,146 @@
+{"kind":"deck","id":"pr/g7tfin","name":"Deck"}
+{"kind":"layout","layoutId":"/ppt/slideMasters/slideMaster1.xml","name":"","type":"master","placeholders":[{"name":"slideNumber","type":"slideNumber","textPreview":"‹#›"}]}
+{"kind":"layout","layoutId":"/ppt/slideLayouts/slideLayout1.xml","name":"DEFAULT"}
+{"kind":"layout","layoutId":"/ppt/slideLayouts/slideLayout2.xml","name":"Title","placeholders":[{"name":"title","type":"title","textPreview":"Presentation title"},{"name":"body","type":"body","textPreview":"Subtitle or date"}]}
+{"kind":"layout","layoutId":"/ppt/slideLayouts/slideLayout3.xml","name":"Title (dark)","placeholders":[{"name":"title","type":"title","textPreview":"Presentation title"},{"name":"body","type":"body","textPreview":"Subtitle or date"}]}
+{"kind":"layout","layoutId":"/ppt/slideLayouts/slideLayout4.xml","name":"Section divider","placeholders":[{"name":"body","type":"body","textPreview":"SECTION"},{"name":"title","type":"title","textPreview":"Section title"},{"name":"slideNumber","type":"slideNumber","textPreview":"‹#›"}]}
+{"kind":"layout","layoutId":"/ppt/slideLayouts/slideLayout5.xml","name":"Section divider (dark)","placeholders":[{"name":"body","type":"body","textPreview":"SECTION"},{"name":"title","type":"title","textPreview":"Section title"},{"name":"slideNumber","type":"slideNumber","textPreview":"‹#›"}]}
+{"kind":"layout","layoutId":"/ppt/slideLayouts/slideLayout6.xml","name":"Title and content","placeholders":[{"name":"title","type":"title","textPreview":"Slide title states the takeaway"},{"name":"body","type":"body","textPreview":"Content"},{"name":"slideNumber","type":"slideNumber","textPreview":"‹#›"}]}
+{"kind":"layout","layoutId":"/ppt/slideLayouts/slideLayout7.xml","name":"Blank","placeholders":[{"name":"slideNumber","type":"slideNumber","textPreview":"‹#›"}]}
+{"kind":"layout","layoutId":"/ppt/slideLayouts/slideLayout8.xml","name":"Closing","placeholders":[{"name":"title","type":"title","textPreview":"Thank you"},{"name":"body","type":"body","textPreview":"Contact · next step"}]}
+{"kind":"slide","id":"sl/y90nupkv","slide":1,"title":"AI-IO · MOOC","textShapes":7}
+{"kind":"shape","id":"sh/k3yl0zql","slide":1,"name":"Shape 0","bbox":[72,64.03,29.95,2.02]}
+{"kind":"shape","id":"sh/7qp4be9c","slide":1,"name":"Shape 1","bbox":[1176,53.95,21.98,21.98]}
+{"kind":"shape","id":"sh/ts7md4r2","slide":1,"name":"Shape 2","bbox":[72,645.98,1135.97,1]}
+{"kind":"textbox","id":"sh/sryl4zqx","slide":1,"name":"Text 3","text":"AI-IO · MOOC","textPreview":"AI-IO · MOOC","textChars":12,"textLines":1,"bbox":[113.95,55.97,230.69,19.97]}
+{"kind":"textbox","id":"sh/fu94fe98","slide":1,"name":"Text 4","text":"Come generano\nimmagini e video gli \nagenti AI","textPreview":"Come generano | immagini e video gli  | agenti AI","textChars":45,"textLines":3,"bbox":[72,175.39,697.82,279.55]}
+{"kind":"textbox","id":"sh/utg3698n","slide":1,"name":"Text 5","text":"Un’introduzione a diffusion, transformer e workflow degli agenti.","textPreview":"Un’introduzione a diffusion, transformer e workflow degli agenti.","textChars":65,"textLines":1,"bbox":[72,457.15,968.64,82.66]}
+{"kind":"textbox","id":"sh/wn6dc7eh","slide":1,"name":"Text 6","text":"MOOC · Agenti AI","textPreview":"MOOC · Agenti AI","textChars":16,"textLines":1,"bbox":[72,548.93,258.34,30.24]}
+{"kind":"textbox","id":"sh/hofulsf2","slide":1,"name":"Text 7","text":"Introduzione alla generazione visiva","textPreview":"Introduzione alla generazione visiva","textChars":36,"textLines":1,"bbox":[72,580.22,244.32,24]}
+{"kind":"textbox","id":"sh/ul4vaxgb","slide":1,"name":"Text 8","text":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textPreview":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textChars":41,"textLines":1,"bbox":[72,660.96,398.69,16.99]}
+{"kind":"textbox","id":"sh/vmdcj2xw","slide":1,"name":"Text 9","text":"2026","textPreview":"2026","textChars":4,"textLines":1,"bbox":[1170.05,660.96,40.99,16.99]}
+{"kind":"image","id":"im/bmxw3ido","slide":1,"name":"Image 0","bbox":[72,115.78,999.65,51.65]}
+{"kind":"notes","id":"nt/y90nupkv","slide":1,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Le spiegazioni sono volutamente introduttive per un MOOC rivolto a chi inizia.\n- Slide 01 di 15.\n[/Sources]"}
+{"kind":"slide","id":"sl/hwbqtkby","slide":2,"title":"02 L’IDEA CHIAVE","textShapes":5}
+{"kind":"shape","id":"sh/ozy1ofad","slide":2,"name":"Shape 0","bbox":[72,253.73,29.95,2.02]}
+{"kind":"shape","id":"sh/b29kza94","slide":2,"name":"Shape 1","bbox":[72,645.98,1135.97,1]}
+{"kind":"textbox","id":"sh/a10jqpsj","slide":2,"name":"Text 2","text":"02 L’IDEA CHIAVE","textPreview":"02 L’IDEA CHIAVE","textChars":16,"textLines":1,"bbox":[72,53.95,155.62,16.99]}
+{"kind":"textbox","id":"sh/x4r21kru","slide":2,"name":"Text 3","text":"IL PUNTO","textPreview":"IL PUNTO","textChars":8,"textLines":1,"bbox":[113.95,245.66,97.82,19.97]}
+{"kind":"textbox","id":"sh/w3i1sfa9","slide":2,"name":"Text 4","text":"Un agente interpreta la richiesta\ne chiama un modello generativo.\nPrompt e controlli guidano\nla creazione di immagini\no video.","textPreview":"Un agente interpreta la richiesta | e chiama un modello generativo. | Prompt e controlli guidano | la creazione di immagini | o video.","textChars":126,"textLines":5,"bbox":[72,280.7,581.09,208.32]}
+{"kind":"textbox","id":"sh/r65knqtk","slide":2,"name":"Text 5","text":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textPreview":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textChars":41,"textLines":1,"bbox":[72,660.96,398.69,16.99]}
+{"kind":"textbox","id":"sh/q5wjelsz","slide":2,"name":"Text 6","text":"02 / 15","textPreview":"02 / 15","textChars":7,"textLines":1,"bbox":[1141.54,660.96,69.41,16.99]}
+{"kind":"notes","id":"nt/hwbqtkby","slide":2,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Le spiegazioni sono volutamente introduttive per un MOOC rivolto a chi inizia.\n- Slide 02 di 15.\n[/Sources]"}
+{"kind":"slide","id":"sl/ofy9wn61","slide":3,"title":"03 PARTE UNO","textShapes":6}
+{"kind":"shape","id":"sh/d0jax03i","slide":3,"name":"Shape 0","bbox":[72,645.98,1135.97,1]}
+{"kind":"textbox","id":"sh/298ryl4v","slide":3,"name":"Text 1","text":"03 PARTE UNO","textPreview":"03 PARTE UNO","textChars":12,"textLines":1,"bbox":[72,53.95,116.83,16.99]}
+{"kind":"textbox","id":"sh/3ah8rqlg","slide":3,"name":"Text 2","text":"PARTE UNO","textPreview":"PARTE UNO","textChars":9,"textLines":1,"bbox":[72,220.51,100.03,19.01]}
+{"kind":"textbox","id":"sh/obq90bml","slide":3,"name":"Text 3","text":"Dal testo ai pixel","textPreview":"Dal testo ai pixel","textChars":18,"textLines":1,"bbox":[72,243.55,803.62,186.72]}
+{"kind":"textbox","id":"sh/pcjqtg36","slide":3,"name":"Text 4","text":"Tre modi di generare contenuti e perché\nla diffusion è centrale per le immagini.","textPreview":"Tre modi di generare contenuti e perché | la diffusion è centrale per le immagini.","textChars":80,"textLines":2,"bbox":[72,427.3,669.7,70.85]}
+{"kind":"textbox","id":"sh/m5cra54z","slide":3,"name":"Text 5","text":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textPreview":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textChars":41,"textLines":1,"bbox":[72,660.96,398.69,16.99]}
+{"kind":"textbox","id":"sh/n6ls3alk","slide":3,"name":"Text 6","text":"03 / 15","textPreview":"03 / 15","textChars":7,"textLines":1,"bbox":[1141.54,660.96,69.41,16.99]}
+{"kind":"notes","id":"nt/ofy9wn61","slide":3,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Le spiegazioni sono volutamente introduttive per un MOOC rivolto a chi inizia.\n- Slide 03 di 15.\n[/Sources]"}
+{"kind":"slide","id":"sl/jyx0ra1s","slide":4,"title":"04 I PARADIGMI","textShapes":4}
+{"kind":"shape","id":"sh/0ba143al","slide":4,"name":"Shape 0","bbox":[72,645.98,1135.97,1]}
+{"kind":"textbox","id":"sh/1cj2d8b6","slide":4,"name":"Text 1","text":"04 I PARADIGMI","textPreview":"04 I PARADIGMI","textChars":14,"textLines":1,"bbox":[72,53.95,136.13,16.99]}
+{"kind":"textbox","id":"sh/doj29oba","slide":4,"name":"Text 2","text":"Tre famiglie, tre modi di generare","textPreview":"Tre famiglie, tre modi di generare","textChars":34,"textLines":1,"bbox":[72,199.78,557.28,51.84]}
+{"kind":"textbox","id":"sh/sna103ap","slide":4,"name":"Text 3","text":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textPreview":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textChars":41,"textLines":1,"bbox":[72,660.96,398.69,16.99]}
+{"kind":"textbox","id":"sh/3ihk3et8","slide":4,"name":"Text 4","text":"04 / 15","textPreview":"04 / 15","textChars":7,"textLines":1,"bbox":[1141.54,660.96,69.41,16.99]}
+{"kind":"table","id":"tb/vylcj6do","slide":4,"name":"Table 0","rows":4,"cols":3,"preview":"Paradigma | Come genera | Quando pensarlo","bbox":[72,265.63,1135.97,214.46]}
+{"kind":"notes","id":"nt/jyx0ra1s","slide":4,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Le spiegazioni sono volutamente introduttive per un MOOC rivolto a chi inizia.\n- Slide 04 di 15.\n[/Sources]"}
+{"kind":"slide","id":"sl/i107q5of","slide":5,"title":"05 LA DIFFERENZA","textShapes":5}
+{"kind":"shape","id":"sh/cf2tcr61","slide":5,"name":"Shape 0","bbox":[72,253.73,29.95,2.02]}
+{"kind":"shape","id":"sh/z2tcnm5s","slide":5,"name":"Shape 1","bbox":[72,645.98,1135.97,1]}
+{"kind":"textbox","id":"sh/yhkbe1o7","slide":5,"name":"Text 2","text":"05 LA DIFFERENZA","textPreview":"05 LA DIFFERENZA","textChars":16,"textLines":1,"bbox":[72,53.95,155.62,16.99]}
+{"kind":"textbox","id":"sh/l4bupwny","slide":5,"name":"Text 3","text":"SEQUENZA O GRIGLIA","textPreview":"SEQUENZA O GRIGLIA","textChars":18,"textLines":1,"bbox":[113.95,245.66,97.82,19.97]}
+{"kind":"textbox","id":"sh/032tgr6d","slide":5,"name":"Text 4","text":"Il testo procede token\ndopo token. Un’immagine\ncontiene milioni di valori:\naggiornarli insieme aiuta\nla coerenza globale.","textPreview":"Il testo procede token | dopo token. Un’immagine | contiene milioni di valori: | aggiornarli insieme aiuta | la coerenza globale.","textChars":121,"textLines":5,"bbox":[72,280.7,581.09,208.32]}
+{"kind":"textbox","id":"sh/n6dcr65o","slide":5,"name":"Text 5","text":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textPreview":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textChars":41,"textLines":1,"bbox":[72,660.96,398.69,16.99]}
+{"kind":"textbox","id":"sh/m5kbi1oj","slide":5,"name":"Text 6","text":"05 / 15","textPreview":"05 / 15","textChars":7,"textLines":1,"bbox":[1141.54,660.96,69.41,16.99]}
+{"kind":"notes","id":"nt/i107q5of","slide":5,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Le spiegazioni sono volutamente introduttive per un MOOC rivolto a chi inizia.\n- Slide 05 di 15.\n[/Sources]"}
+{"kind":"slide","id":"sl/x8f69ofe","slide":6,"title":"06 PARTE DUE","textShapes":6}
+{"kind":"shape","id":"sh/zi98nu94","slide":6,"name":"Shape 0","bbox":[72,645.98,1135.97,1]}
+{"kind":"textbox","id":"sh/87ipkzal","slide":6,"name":"Text 1","text":"06 PARTE DUE","textPreview":"06 PARTE DUE","textChars":12,"textLines":1,"bbox":[72,53.95,116.83,16.99]}
+{"kind":"textbox","id":"sh/98rqt4r6","slide":6,"name":"Text 2","text":"PARTE DUE","textPreview":"PARTE DUE","textChars":9,"textLines":1,"bbox":[72,220.51,100.03,19.01]}
+{"kind":"textbox","id":"sh/ml07i9sv","slide":6,"name":"Text 3","text":"Dal rumore all’immagine","textPreview":"Dal rumore all’immagine","textChars":23,"textLines":1,"bbox":[72,243.55,803.62,186.72]}
+{"kind":"textbox","id":"sh/7m98ru9g","slide":6,"name":"Text 4","text":"La diffusion non aggiunge pixel uno alla volta:\nripulisce gradualmente una rappresentazione compressa.","textPreview":"La diffusion non aggiunge pixel uno alla volta: | ripulisce gradualmente una rappresentazione compressa.","textChars":102,"textLines":2,"bbox":[72,427.3,669.7,70.85]}
+{"kind":"textbox","id":"sh/oryp8fah","slide":6,"name":"Text 5","text":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textPreview":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textChars":41,"textLines":1,"bbox":[72,660.96,398.69,16.99]}
+{"kind":"textbox","id":"sh/pc76hkr2","slide":6,"name":"Text 6","text":"06 / 15","textPreview":"06 / 15","textChars":7,"textLines":1,"bbox":[1141.54,660.96,69.41,16.99]}
+{"kind":"notes","id":"nt/x8f69ofe","slide":6,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Le spiegazioni sono volutamente introduttive per un MOOC rivolto a chi inizia.\n- Slide 06 di 15.\n[/Sources]"}
+{"kind":"slide","id":"sl/gnmp4jqx","slide":7,"title":"07 DIFFUSION","textShapes":5}
+{"kind":"shape","id":"sh/dcbud0ra","slide":7,"name":"Shape 0","bbox":[72,253.73,29.95,2.02]}
+{"kind":"shape","id":"sh/ydkbm5sv","slide":7,"name":"Shape 1","bbox":[72,645.98,1135.97,1]}
+{"kind":"textbox","id":"sh/zedcfa9g","slide":7,"name":"Text 2","text":"07 DIFFUSION","textPreview":"07 DIFFUSION","textChars":12,"textLines":1,"bbox":[72,53.95,155.62,16.99]}
+{"kind":"textbox","id":"sh/kzmdova1","slide":7,"name":"Text 3","text":"IN TRE MOSSE","textPreview":"IN TRE MOSSE","textChars":12,"textLines":1,"bbox":[113.95,245.66,97.82,19.97]}
+{"kind":"textbox","id":"sh/l0vuh0rm","slide":7,"name":"Text 4","text":"1. Si parte dal rumore.\n2. Il modello lo rimuove\npasso dopo passo.\n3. Il decoder trasforma\nil risultato in pixel.","textPreview":"1. Si parte dal rumore. | 2. Il modello lo rimuove | passo dopo passo. | 3. Il decoder trasforma | il risultato in pixel.","textChars":113,"textLines":5,"bbox":[72,280.7,581.09,208.32]}
+{"kind":"textbox","id":"sh/eh0ba1sr","slide":7,"name":"Text 5","text":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textPreview":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textChars":41,"textLines":1,"bbox":[72,660.96,398.69,16.99]}
+{"kind":"textbox","id":"sh/fi9c369c","slide":7,"name":"Text 6","text":"07 / 15","textPreview":"07 / 15","textChars":7,"textLines":1,"bbox":[1141.54,660.96,69.41,16.99]}
+{"kind":"notes","id":"nt/gnmp4jqx","slide":7,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Le spiegazioni sono volutamente introduttive per un MOOC rivolto a chi inizia.\n- Slide 07 di 15.\n[/Sources]"}
+{"kind":"slide","id":"sl/fu1gfa1s","slide":8,"title":"08 LA PIPELINE","textShapes":5}
+{"kind":"shape","id":"sh/g72x4zyd","slide":8,"name":"Shape 0","bbox":[72,253.73,29.95,2.02]}
+{"kind":"shape","id":"sh/ri9g7uhw","slide":8,"name":"Shape 1","bbox":[72,645.98,1135.97,1]}
+{"kind":"textbox","id":"sh/6h0fypgb","slide":8,"name":"Text 2","text":"08 LA PIPELINE","textPreview":"08 LA PIPELINE","textChars":14,"textLines":1,"bbox":[72,53.95,155.62,16.99]}
+{"kind":"textbox","id":"sh/tkby9kzm","slide":8,"name":"Text 3","text":"CINQUE COMPONENTI","textPreview":"CINQUE COMPONENTI","textChars":17,"textLines":1,"bbox":[113.95,245.66,97.82,19.97]}
+{"kind":"textbox","id":"sh/sjix0zy1","slide":8,"name":"Text 4","text":"Prompt → encoder → latent\nrumoroso → denoiser + scheduler\n→ VAE decoder → immagine.","textPreview":"Prompt → encoder → latent | rumoroso → denoiser + scheduler | → VAE decoder → immagine.","textChars":83,"textLines":3,"bbox":[72,280.7,581.09,208.32]}
+{"kind":"textbox","id":"sh/je9g3ahk","slide":8,"name":"Text 5","text":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textPreview":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textChars":41,"textLines":1,"bbox":[72,660.96,398.69,16.99]}
+{"kind":"textbox","id":"sh/id0fu50z","slide":8,"name":"Text 6","text":"08 / 15","textPreview":"08 / 15","textChars":7,"textLines":1,"bbox":[1141.54,660.96,69.41,16.99]}
+{"kind":"notes","id":"nt/fu1gfa1s","slide":8,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Le spiegazioni sono volutamente introduttive per un MOOC rivolto a chi inizia.\n- Slide 08 di 15.\n[/Sources]"}
+{"kind":"slide","id":"sl/udsvah03","slide":9,"title":"09 COMPONENTI","textShapes":4}
+{"kind":"shape","id":"sh/0b65obm9","slide":9,"name":"Shape 0","bbox":[72,645.98,1135.97,1]}
+{"kind":"textbox","id":"sh/1cfmhgne","slide":9,"name":"Text 1","text":"09 COMPONENTI","textPreview":"09 COMPONENTI","textChars":13,"textLines":1,"bbox":[72,53.95,136.13,16.99]}
+{"kind":"textbox","id":"sh/9gzml0nq","slide":9,"name":"Text 2","text":"La pipeline, pezzo per pezzo","textPreview":"La pipeline, pezzo per pezzo","textChars":28,"textLines":1,"bbox":[72,199.78,557.28,51.84]}
+{"kind":"textbox","id":"sh/ofq5svm5","slide":9,"name":"Text 3","text":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textPreview":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textChars":41,"textLines":1,"bbox":[72,660.96,398.69,16.99]}
+{"kind":"textbox","id":"sh/bih4na5w","slide":9,"name":"Text 4","text":"09 / 15","textPreview":"09 / 15","textChars":7,"textLines":1,"bbox":[1141.54,660.96,69.41,16.99]}
+{"kind":"table","id":"tb/3a5gnqpk","slide":9,"name":"Table 0","rows":4,"cols":3,"preview":"Componente | Fa cosa | Da ricordare","bbox":[72,265.63,1135.97,214.46]}
+{"kind":"notes","id":"nt/udsvah03","slide":9,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Le spiegazioni sono volutamente introduttive per un MOOC rivolto a chi inizia.\n- Slide 09 di 15.\n[/Sources]"}
+{"kind":"slide","id":"sl/m90b6t0r","slide":10,"title":"10 CONTROLLO","textShapes":5}
+{"kind":"shape","id":"sh/cbu58j2h","slide":10,"name":"Shape 0","bbox":[72,253.73,29.95,2.02]}
+{"kind":"shape","id":"sh/zelojyl8","slide":10,"name":"Shape 1","bbox":[72,645.98,1135.97,1]}
+{"kind":"textbox","id":"sh/ydcnatkn","slide":10,"name":"Text 2","text":"10 CONTROLLO","textPreview":"10 CONTROLLO","textChars":12,"textLines":1,"bbox":[72,53.95,155.62,16.99]}
+{"kind":"textbox","id":"sh/l036l83y","slide":10,"name":"Text 3","text":"PIÙ CONTROLLO","textPreview":"PIÙ CONTROLLO","textChars":13,"textLines":1,"bbox":[113.95,245.66,97.82,19.97]}
+{"kind":"textbox","id":"sh/kzu5c32t","slide":10,"name":"Text 4","text":"Img2img conserva una base.\nInpainting cambia una zona.\nControlNet aggiunge struttura.\nIP-Adapter porta un riferimento.","textPreview":"Img2img conserva una base. | Inpainting cambia una zona. | ControlNet aggiunge struttura. | IP-Adapter porta un riferimento.","textChars":118,"textLines":4,"bbox":[72,280.7,581.09,208.32]}
+{"kind":"textbox","id":"sh/725onyl4","slide":10,"name":"Text 5","text":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textPreview":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textChars":41,"textLines":1,"bbox":[72,660.96,398.69,16.99]}
+{"kind":"textbox","id":"sh/m1cnetkj","slide":10,"name":"Text 6","text":"10 / 15","textPreview":"10 / 15","textChars":7,"textLines":1,"bbox":[1141.54,660.96,69.41,16.99]}
+{"kind":"notes","id":"nt/m90b6t0r","slide":10,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Le spiegazioni sono volutamente introduttive per un MOOC rivolto a chi inizia.\n- Slide 10 di 15.\n[/Sources]"}
+{"kind":"slide","id":"sl/jetc3ut0","slide":11,"title":"11 PARTE TRE","textShapes":6}
+{"kind":"shape","id":"sh/wbih4b6d","slide":11,"name":"Shape 0","bbox":[72,645.98,1135.97,1]}
+{"kind":"textbox","id":"sh/n69grmpw","slide":11,"name":"Text 1","text":"11 PARTE TRE","textPreview":"11 PARTE TRE","textChars":12,"textLines":1,"bbox":[72,53.95,116.83,16.99]}
+{"kind":"textbox","id":"sh/250zy18b","slide":11,"name":"Text 2","text":"PARTE TRE","textPreview":"PARTE TRE","textChars":9,"textLines":1,"bbox":[72,220.51,100.03,19.01]}
+{"kind":"textbox","id":"sh/98rytw72","slide":11,"name":"Text 3","text":"Dal frame al video","textPreview":"Dal frame al video","textChars":18,"textLines":1,"bbox":[72,243.55,803.62,186.72]}
+{"kind":"textbox","id":"sh/o7ih0r6h","slide":11,"name":"Text 4","text":"Un video è una sequenza di immagini:\nserve anche coerenza nel tempo.","textPreview":"Un video è una sequenza di immagini: | serve anche coerenza nel tempo.","textChars":68,"textLines":2,"bbox":[72,427.3,669.7,70.85]}
+{"kind":"textbox","id":"sh/72t03qp0","slide":11,"name":"Text 5","text":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textPreview":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textChars":41,"textLines":1,"bbox":[72,660.96,398.69,16.99]}
+{"kind":"textbox","id":"sh/61kzalof","slide":11,"name":"Text 6","text":"11 / 15","textPreview":"11 / 15","textChars":7,"textLines":1,"bbox":[1141.54,660.96,69.41,16.99]}
+{"kind":"notes","id":"nt/jetc3ut0","slide":11,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Le spiegazioni sono volutamente introduttive per un MOOC rivolto a chi inizia.\n- Slide 11 di 15.\n[/Sources]"}
+{"kind":"slide","id":"sl/8f2psfyx","slide":12,"title":"12 VIDEO","textShapes":5}
+{"kind":"shape","id":"sh/0f2lgnmp","slide":12,"name":"Shape 0","bbox":[72,253.73,29.95,2.02]}
+{"kind":"shape","id":"sh/ra943il8","slide":12,"name":"Shape 1","bbox":[72,645.98,1135.97,1]}
+{"kind":"textbox","id":"sh/q903ad4n","slide":12,"name":"Text 2","text":"12 VIDEO","textPreview":"12 VIDEO","textChars":8,"textLines":1,"bbox":[72,53.95,155.62,16.99]}
+{"kind":"textbox","id":"sh/dcbm583y","slide":12,"name":"Text 3","text":"NEL TEMPO","textPreview":"NEL TEMPO","textChars":9,"textLines":1,"bbox":[113.95,245.66,97.82,19.97]}
+{"kind":"textbox","id":"sh/sb2lcnmd","slide":12,"name":"Text 4","text":"Nel video, soggetti, luce\ne movimento devono restare\ncoerenti da un frame all’altro.\nÈ il lavoro della temporal\nattention.","textPreview":"Nel video, soggetti, luce | e movimento devono restare | coerenti da un frame all’altro. | È il lavoro della temporal | attention.","textChars":122,"textLines":5,"bbox":[72,280.7,581.09,208.32]}
+{"kind":"textbox","id":"sh/b6d4f2lc","slide":12,"name":"Text 5","text":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textPreview":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textChars":41,"textLines":1,"bbox":[72,660.96,398.69,16.99]}
+{"kind":"textbox","id":"sh/a543mx4r","slide":12,"name":"Text 6","text":"12 / 15","textPreview":"12 / 15","textChars":7,"textLines":1,"bbox":[1141.54,660.96,69.41,16.99]}
+{"kind":"notes","id":"nt/8f2psfyx","slide":12,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Le spiegazioni sono volutamente introduttive per un MOOC rivolto a chi inizia.\n- Slide 12 di 15.\n[/Sources]"}
+{"kind":"slide","id":"sl/hgzapcr6","slide":13,"title":"13 L’AGENTE","textShapes":5}
+{"kind":"shape","id":"sh/bq9orito","slide":13,"name":"Shape 0","bbox":[72,253.73,29.95,2.02]}
+{"kind":"shape","id":"sh/o3i5w3ad","slide":13,"name":"Shape 1","bbox":[72,645.98,1135.97,1]}
+{"kind":"textbox","id":"sh/p4r6p8by","slide":13,"name":"Text 2","text":"13 L’AGENTE","textPreview":"13 L’AGENTE","textChars":11,"textLines":1,"bbox":[72,53.95,155.62,16.99]}
+{"kind":"textbox","id":"sh/21gnuts7","slide":13,"name":"Text 3","text":"ORCHESTRA","textPreview":"ORCHESTRA","textChars":9,"textLines":1,"bbox":[113.95,245.66,97.82,19.97]}
+{"kind":"textbox","id":"sh/32ponyts","slide":13,"name":"Text 4","text":"L’LLM riceve la richiesta,\nmigliora il prompt e invoca\nun’API o un modello locale.\nPoi salva il file e lo\nrestituisce all’utente.","textPreview":"L’LLM riceve la richiesta, | migliora il prompt e invoca | un’API o un modello locale. | Poi salva il file e lo | restituisce all’utente.","textChars":129,"textLines":5,"bbox":[72,280.7,581.09,208.32]}
+{"kind":"textbox","id":"sh/gzy5s3a1","slide":13,"name":"Text 5","text":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textPreview":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textChars":41,"textLines":1,"bbox":[72,660.96,398.69,16.99]}
+{"kind":"textbox","id":"sh/1076lobm","slide":13,"name":"Text 6","text":"13 / 15","textPreview":"13 / 15","textChars":7,"textLines":1,"bbox":[1141.54,660.96,69.41,16.99]}
+{"kind":"notes","id":"nt/hgzapcr6","slide":13,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Le spiegazioni sono volutamente introduttive per un MOOC rivolto a chi inizia.\n- Slide 13 di 15.\n[/Sources]"}
+{"kind":"slide","id":"sl/6lsnupw7","slide":14,"title":"14 LA SCELTA","textShapes":4}
+{"kind":"shape","id":"sh/wbydknq1","slide":14,"name":"Shape 0","bbox":[72,645.98,1135.97,1]}
+{"kind":"textbox","id":"sh/xc7eds76","slide":14,"name":"Text 1","text":"14 LA SCELTA","textPreview":"14 LA SCELTA","textChars":12,"textLines":1,"bbox":[72,53.95,136.13,16.99]}
+{"kind":"textbox","id":"sh/5grehs7i","slide":14,"name":"Text 2","text":"Quale strada sceglie l’agente?","textPreview":"Quale strada sceglie l’agente?","textChars":30,"textLines":1,"bbox":[72,199.78,557.28,51.84]}
+{"kind":"textbox","id":"sh/kfidonqx","slide":14,"name":"Text 3","text":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textPreview":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textChars":41,"textLines":1,"bbox":[72,660.96,398.69,16.99]}
+{"kind":"textbox","id":"sh/zi5c3y98","slide":14,"name":"Text 4","text":"14 / 15","textPreview":"14 / 15","textChars":7,"textLines":1,"bbox":[1141.54,660.96,69.41,16.99]}
+{"kind":"table","id":"tb/7utonm9g","slide":14,"name":"Table 0","rows":4,"cols":3,"preview":"Situazione | Scelta iniziale | Perché","bbox":[72,265.63,1135.97,214.46]}
+{"kind":"notes","id":"nt/6lsnupw7","slide":14,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Le spiegazioni sono volutamente introduttive per un MOOC rivolto a chi inizia.\n- Slide 14 di 15.\n[/Sources]"}
+{"kind":"slide","id":"sl/vaxsvy10","slide":15,"title":"15 IN PRATICA","textShapes":5}
+{"kind":"shape","id":"sh/k3y5ov21","slide":15,"name":"Shape 0","bbox":[72,253.73,29.95,2.02]}
+{"kind":"shape","id":"sh/76p4jqls","slide":15,"name":"Shape 1","bbox":[72,645.98,1135.97,1]}
+{"kind":"textbox","id":"sh/65gnqlk7","slide":15,"name":"Text 2","text":"15 IN PRATICA","textPreview":"15 IN PRATICA","textChars":13,"textLines":1,"bbox":[72,53.95,155.62,16.99]}
+{"kind":"textbox","id":"sh/t87ml0ji","slide":15,"name":"Text 3","text":"DA RICORDARE","textPreview":"DA RICORDARE","textChars":12,"textLines":1,"bbox":[113.95,245.66,97.82,19.97]}
+{"kind":"textbox","id":"sh/s7y5sv2x","slide":15,"name":"Text 4","text":"La diffusion ripulisce il rumore.\nPiù passi: qualità e latenza.\nIl video richiede coerenza\nnel tempo. L’agente sceglie\ne orchestra.","textPreview":"La diffusion ripulisce il rumore. | Più passi: qualità e latenza. | Il video richiede coerenza | nel tempo. L’agente sceglie | e orchestra.","textChars":131,"textLines":5,"bbox":[72,280.7,581.09,208.32]}
+{"kind":"textbox","id":"sh/na5476l8","slide":15,"name":"Text 5","text":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textPreview":"COME-GENERANO-IMMAGINI-E-VIDEO-GLI-AGENTI","textChars":41,"textLines":1,"bbox":[72,660.96,398.69,16.99]}
+{"kind":"textbox","id":"sh/m9c3e1kn","slide":15,"name":"Text 6","text":"15 / 15","textPreview":"15 / 15","textChars":7,"textLines":1,"bbox":[1141.54,660.96,69.41,16.99]}
+{"kind":"notes","id":"nt/vaxsvy10","slide":15,"text":"[Sources]\n- Contenuti sintetizzati dal documento fornito dall’utente: come-generano-immagini-e-video-gli-agenti.md.\n- Le spiegazioni sono volutamente introduttive per un MOOC rivolto a chi inizia.\n- Slide 15 di 15.\n[/Sources]"}

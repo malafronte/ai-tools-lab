@@ -1,0 +1,16 @@
+<!-- Slide number: 1 -->
+| Regione | Ricavi | Variazione |
+| --- | --- | --- |
+| Nord | 1.200.000 | +30% |
+| Centro | 850.000 | +12% |
+| Sud | 640.000 | -4% |
+# Relazione trimestrale Q3
+La società ha registrato un fatturato in crescita del 25% rispetto al trimestre precedente.
+Andamento per regione
+
+<!-- Slide number: 2 -->
+Sintesi
+Fatturato totale: 2.690.000
+Crescita media ponderata: +12,7%
+Margine operativo: stabile al 18%
+Nota: i dati sono provvisori e saranno consolidati a fine anno.

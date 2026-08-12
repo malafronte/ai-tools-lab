@@ -1,0 +1,345 @@
+{"kind":"deck","id":"pr/fd0c1k","name":"Deck"}
+{"kind":"layout","layoutId":"/ppt/slideMasters/slideMaster1.xml","name":"","type":"master","placeholders":[{"name":"slideNumber","type":"slideNumber","textPreview":"null"}]}
+{"kind":"layout","layoutId":"/ppt/slideLayouts/slideLayout1.xml","name":"DEFAULT"}
+{"kind":"layout","layoutId":"/ppt/slideLayouts/slideLayout2.xml","name":"Title","placeholders":[{"name":"title","type":"title","textPreview":"Presentation title"},{"name":"body","type":"body","textPreview":"Subtitle or date"}]}
+{"kind":"layout","layoutId":"/ppt/slideLayouts/slideLayout3.xml","name":"Title (dark)","placeholders":[{"name":"title","type":"title","textPreview":"Presentation title"},{"name":"body","type":"body","textPreview":"Subtitle or date"}]}
+{"kind":"layout","layoutId":"/ppt/slideLayouts/slideLayout4.xml","name":"Section divider","placeholders":[{"name":"body","type":"body","textPreview":"SECTION"},{"name":"title","type":"title","textPreview":"Section title"},{"name":"slideNumber","type":"slideNumber","textPreview":"1004"}]}
+{"kind":"layout","layoutId":"/ppt/slideLayouts/slideLayout5.xml","name":"Section divider (dark)","placeholders":[{"name":"body","type":"body","textPreview":"SECTION"},{"name":"title","type":"title","textPreview":"Section title"},{"name":"slideNumber","type":"slideNumber","textPreview":"1005"}]}
+{"kind":"layout","layoutId":"/ppt/slideLayouts/slideLayout6.xml","name":"Title and content","placeholders":[{"name":"title","type":"title","textPreview":"Slide title states the takeaway"},{"name":"body","type":"body","textPreview":"Content"},{"name":"slideNumber","type":"slideNumber","textPreview":"1006"}]}
+{"kind":"layout","layoutId":"/ppt/slideLayouts/slideLayout7.xml","name":"Blank","placeholders":[{"name":"slideNumber","type":"slideNumber","textPreview":"1007"}]}
+{"kind":"layout","layoutId":"/ppt/slideLayouts/slideLayout8.xml","name":"Closing","placeholders":[{"name":"title","type":"title","textPreview":"Thank you"},{"name":"body","type":"body","textPreview":"Contact · next step"}]}
+{"kind":"slide","id":"sl/y90nupkv","slide":1,"title":"AI-IO","textShapes":5}
+{"kind":"shape","id":"sh/k3yl0zql","slide":1,"name":"Shape 0","bbox":[72,81.98,1135.98,0.69]}
+{"kind":"shape","id":"sh/7qp4be9c","slide":1,"name":"Shape 1","bbox":[1180.03,53.95,17.95,17.95]}
+{"kind":"shape","id":"sh/65g3298r","slide":1,"name":"Shape 2","bbox":[72,646.75,1135.98,0.69]}
+{"kind":"textbox","id":"sh/ts7md4r2","slide":1,"name":"Text 3","text":"AI-IO","textPreview":"AI-IO","textChars":5,"textLines":1,"bbox":[72,56.06,58.08,15.94]}
+{"kind":"textbox","id":"sh/sryl4zqx","slide":1,"name":"Text 4","text":"Come leggono i\ndocumenti gli agenti\nAI","textPreview":"Come leggono i | documenti gli agenti | AI","textChars":38,"textLines":3,"bbox":[72,120.29,899.52,363.46]}
+{"kind":"textbox","id":"sh/fu94fe98","slide":1,"name":"Text 5","text":"PDF, Office e formati non testuali:\nil file deve diventare testo o immagini\nprima che il modello possa elaborarlo.","textPreview":"PDF, Office e formati non testuali: | il file deve diventare testo o immagini | prima che il modello possa elaborarlo.","textChars":114,"textLines":3,"bbox":[72,476.54,968.26,126.43]}
+{"kind":"textbox","id":"sh/utg3698n","slide":1,"name":"Text 6","text":"AI-IO","textPreview":"AI-IO","textChars":5,"textLines":1,"bbox":[72,661.44,37.44,16.61]}
+{"kind":"textbox","id":"sh/wn6dc7eh","slide":1,"name":"Text 7","text":"2026","textPreview":"2026","textChars":4,"textLines":1,"bbox":[1177.25,661.44,33.79,16.61]}
+{"kind":"notes","id":"nt/y90nupkv","slide":1,"text":"[Sources]\n- Source content: C:/Users/genna/source/repos/ai-tools-lab/ai-io/come-leggono-i-documenti-gli-agenti.md\n- All visible claims, examples, and tool selections are paraphrased or summarized exclusively from the supplied Markdown.\n[/Sources]"}
+{"kind":"slide","id":"sl/hwbqtkby","slide":2,"title":"02 IL PRINCIPIO","textShapes":6}
+{"kind":"shape","id":"sh/ozy1ofad","slide":2,"name":"Shape 0","bbox":[72,78.53,1135.98,0.69]}
+{"kind":"shape","id":"sh/b29kza94","slide":2,"name":"Shape 1","bbox":[72,354.62,509.98,0.69]}
+{"kind":"shape","id":"sh/a10jqpsj","slide":2,"name":"Shape 2","bbox":[72,646.75,1135.98,0.69]}
+{"kind":"textbox","id":"sh/x4r21kru","slide":2,"name":"Text 3","text":"02 IL PRINCIPIO","textPreview":"02 IL PRINCIPIO","textChars":15,"textLines":1,"bbox":[72,53.95,109.34,16.61]}
+{"kind":"textbox","id":"sh/w3i1sfa9","slide":2,"name":"Text 4","text":"IL PONTE","textPreview":"IL PONTE","textChars":8,"textLines":1,"bbox":[72,194.69,52.13,15.94]}
+{"kind":"textbox","id":"sh/r65knqtk","slide":2,"name":"Text 5","text":"Un agente non legge il file:\nlegge il ponte che un tool\ngli consegna.","textPreview":"Un agente non legge il file: | legge il ponte che un tool | gli consegna.","textChars":69,"textLines":3,"bbox":[72,225.7,516.38,128.83]}
+{"kind":"textbox","id":"sh/q5wjelsz","slide":2,"name":"Text 6","text":"Un LLM riceve token o immagini.\nPer il testo il ponte è la decodifica; per PDF, Office e scan va costruito.\nCambiare ponte cambia ciò che il modello può vedere.","textPreview":"Un LLM riceve token o immagini. | Per il testo il ponte è la decodifica; per PDF, Office e scan va costruito. | Cambiare ponte cambia ciò...","textChars":160,"textLines":3,"bbox":[72,382.75,780.1,158.02]}
+{"kind":"textbox","id":"sh/ove9o7yd","slide":2,"name":"Text 7","text":"AI-IO","textPreview":"AI-IO","textChars":5,"textLines":1,"bbox":[72,661.44,37.44,16.61]}
+{"kind":"textbox","id":"sh/9wnqhczy","slide":2,"name":"Text 8","text":"02 / 15","textPreview":"02 / 15","textChars":7,"textLines":1,"bbox":[1161.6,661.44,49.34,16.61]}
+{"kind":"notes","id":"nt/hwbqtkby","slide":2,"text":"[Sources]\n- Source content: C:/Users/genna/source/repos/ai-tools-lab/ai-io/come-leggono-i-documenti-gli-agenti.md\n- All visible claims, examples, and tool selections are paraphrased or summarized exclusively from the supplied Markdown.\n[/Sources]"}
+{"kind":"slide","id":"sl/ofy9wn61","slide":3,"title":"03 L'ESEMPIO","textShapes":13}
+{"kind":"shape","id":"sh/d0jax03i","slide":3,"name":"Shape 0","bbox":[72,78.53,1135.98,0.69]}
+{"kind":"shape","id":"sh/298ryl4v","slide":3,"name":"Shape 1","bbox":[72,185.09,621.84,0.69]}
+{"kind":"shape","id":"sh/3ah8rqlg","slide":3,"name":"Shape 2","bbox":[72,270.43,404.26,349.44]}
+{"kind":"shape","id":"sh/obq90bml","slide":3,"name":"Shape 3","bbox":[508.99,507.07,698.98,112.9]}
+{"kind":"shape","id":"sh/pcjqtg36","slide":3,"name":"Shape 4","bbox":[508.99,507.07,2.77,112.88]}
+{"kind":"shape","id":"sh/m5cra54z","slide":3,"name":"Shape 5","bbox":[72,646.75,1135.98,0.69]}
+{"kind":"textbox","id":"sh/n6ls3alk","slide":3,"name":"Text 6","text":"03 L'ESEMPIO","textPreview":"03 L'ESEMPIO","textChars":12,"textLines":1,"bbox":[72,53.95,117.12,16.61]}
+{"kind":"textbox","id":"sh/n2l4fq98","slide":3,"name":"Text 7","text":"STESSO FILE","textPreview":"STESSO FILE","textChars":11,"textLines":1,"bbox":[72,105.22,94.85,15.36]}
+{"kind":"textbox","id":"sh/m1c3mlsn","slide":3,"name":"Text 8","text":"Stesso PDF, due risultati","textPreview":"Stesso PDF, due risultati","textChars":25,"textLines":1,"bbox":[72,127.39,636.96,52.7]}
+{"kind":"textbox","id":"sh/943mhgre","slide":3,"name":"Text 9","text":"Il Markdown sorgente mostra lo stesso PDF senza text layer letto con due strumenti diversi.","textPreview":"Il Markdown sorgente mostra lo stesso PDF senza text layer letto con due strumenti diversi.","textChars":91,"textLines":1,"bbox":[72,196.03,650.98,53.38]}
+{"kind":"textbox","id":"sh/83ulovat","slide":3,"name":"Text 10","text":"ESTRAZIONE SENZA OCR","textPreview":"ESTRAZIONE SENZA OCR","textChars":20,"textLines":1,"bbox":[99.65,300,208.42,15.36]}
+{"kind":"textbox","id":"sh/v6l4jq94","slide":3,"name":"Text 11","text":"4 byte","textPreview":"4 byte","textChars":6,"textLines":1,"bbox":[99.65,315.84,150.34,160.32]}
+{"kind":"textbox","id":"sh/a5c3ql8z","slide":3,"name":"Text 12","text":"Cerca il testo embedded.\nSe ci sono solo pixel,\nl'output resta quasi vuoto.","textPreview":"Cerca il testo embedded. | Se ci sono solo pixel, | l'output resta quasi vuoto.","textChars":75,"textLines":3,"bbox":[99.65,468.67,332.83,76.13]}
+{"kind":"textbox","id":"sh/x8nml0ra","slide":3,"name":"Text 13","text":"35 KB","textPreview":"35 KB","textChars":5,"textLines":1,"bbox":[508.99,255.74,144.38,122.02]}
+{"kind":"textbox","id":"sh/w7ulsvqp","slide":3,"name":"Text 14","text":"Con OCR, lo stesso file\ndiventa testo trascritto.\nCambia la rappresentazione,\nnon il file.","textPreview":"Con OCR, lo stesso file | diventa testo trascritto. | Cambia la rappresentazione, | non il file.","textChars":90,"textLines":4,"bbox":[508.99,375.74,545.38,118.56]}
+{"kind":"textbox","id":"sh/ja54na9g","slide":3,"name":"Text 15","text":"LA LEZIONE","textPreview":"LA LEZIONE","textChars":10,"textLines":1,"bbox":[534.82,526.94,74.5,15.36]}
+{"kind":"textbox","id":"sh/i9w3u58v","slide":3,"name":"Text 16","text":"L'agente elabora\nil testo o le immagini\nestratti dallo strumento.","textPreview":"L'agente elabora | il testo o le immagini | estratti dallo strumento.","textChars":65,"textLines":3,"bbox":[534.82,548.64,624.96,53.38]}
+{"kind":"textbox","id":"sh/e10f2twf","slide":3,"name":"Text 17","text":"AI-IO","textPreview":"AI-IO","textChars":5,"textLines":1,"bbox":[72,661.44,37.44,16.61]}
+{"kind":"textbox","id":"sh/f29gbyx0","slide":3,"name":"Text 18","text":"03 / 15","textPreview":"03 / 15","textChars":7,"textLines":1,"bbox":[1161.6,661.44,49.34,16.61]}
+{"kind":"notes","id":"nt/ofy9wn61","slide":3,"text":"[Sources]\n- Source content: C:/Users/genna/source/repos/ai-tools-lab/ai-io/come-leggono-i-documenti-gli-agenti.md\n- All visible claims, examples, and tool selections are paraphrased or summarized exclusively from the supplied Markdown.\n[/Sources]"}
+{"kind":"slide","id":"sl/jyx0ra1s","slide":4,"title":"Testo: estrai e passa.","textShapes":6}
+{"kind":"shape","id":"sh/0ba143al","slide":4,"name":"Shape 0","bbox":[72,78.53,1135.98,0.69]}
+{"kind":"shape","id":"sh/rm1k7yt4","slide":4,"name":"Shape 1","bbox":[72,199.1,631.28,0.69]}
+{"kind":"shape","id":"sh/ql8jytsj","slide":4,"name":"Shape 2","bbox":[72,646.75,1135.98,0.69]}
+{"kind":"textbox","id":"sh/sna103ap","slide":4,"name":"h2pl-0","text":"Testo: estrai e passa.\nImmagini: vision oppure OCR.\nAudio/video: trascrivi o estrai frame.","textPreview":"Testo: estrai e passa. | Immagini: vision oppure OCR. | Audio/video: trascrivi o estrai frame.","textChars":90,"textLines":3,"bbox":[95.42,530.98,1179.26,94.27]}
+{"kind":"textbox","id":"sh/3ihk3et8","slide":4,"name":"Text 4","text":"04 L'INPUT","textPreview":"04 L'INPUT","textChars":10,"textLines":1,"bbox":[72,53.95,74.59,16.61]}
+{"kind":"textbox","id":"sh/ih8ju9sn","slide":4,"name":"Text 5","text":"Un LLM consuma token di testo o patch d'immagine","textPreview":"Un LLM consuma token di testo o patch d'immagine","textChars":48,"textLines":1,"bbox":[72,100.51,603.26,96.77]}
+{"kind":"textbox","id":"sh/kbm987y5","slide":4,"name":"Text 6","text":"Primo filtro: solo-testo o multimodale?\nLa risposta decide se un'immagine va vista oppure convertita in testo.","textPreview":"Primo filtro: solo-testo o multimodale? | La risposta decide se un'immagine va vista oppure convertita in testo.","textChars":110,"textLines":2,"bbox":[72,460.99,732.1,57.22]}
+{"kind":"textbox","id":"sh/5cva1cfq","slide":4,"name":"Text 7","text":"AI-IO","textPreview":"AI-IO","textChars":5,"textLines":1,"bbox":[72,661.44,37.44,16.61]}
+{"kind":"textbox","id":"sh/i94r6xgz","slide":4,"name":"Text 8","text":"04 / 15","textPreview":"04 / 15","textChars":7,"textLines":1,"bbox":[1161.6,661.44,49.34,16.61]}
+{"kind":"table","id":"tb/gfadozi9","slide":4,"name":"Table 0","rows":3,"cols":3,"preview":"TIPO DI INPUT | COSA È | ESEMPI","bbox":[72,219.36,959.98,96]}
+{"kind":"notes","id":"nt/jyx0ra1s","slide":4,"text":"[Sources]\n- Source content: C:/Users/genna/source/repos/ai-tools-lab/ai-io/come-leggono-i-documenti-gli-agenti.md\n- All visible claims, examples, and tool selections are paraphrased or summarized exclusively from the supplied Markdown.\n[/Sources]"}
+{"kind":"slide","id":"sl/i107q5of","slide":5,"title":"05 IL READ NATIVO","textShapes":14}
+{"kind":"shape","id":"sh/cf2tcr61","slide":5,"name":"Shape 0","bbox":[72,78.53,1135.98,0.69]}
+{"kind":"shape","id":"sh/z2tcnm5s","slide":5,"name":"Shape 1","bbox":[72,254.3,645.98,0.69]}
+{"kind":"shape","id":"sh/yhkbe1o7","slide":5,"name":"Shape 2","bbox":[72,278.98,364.03,205.73]}
+{"kind":"shape","id":"sh/l4bupwny","slide":5,"name":"Shape 3","bbox":[458.02,278.98,364.03,205.73]}
+{"kind":"shape","id":"sh/032tgr6d","slide":5,"name":"Shape 4","bbox":[843.94,278.98,364.03,205.73]}
+{"kind":"shape","id":"sh/n6dcr65o","slide":5,"name":"Shape 5","bbox":[72,646.75,1135.98,0.69]}
+{"kind":"textbox","id":"sh/m5kbi1oj","slide":5,"name":"Text 6","text":"05 IL READ NATIVO","textPreview":"05 IL READ NATIVO","textChars":17,"textLines":1,"bbox":[72,53.95,127.87,16.61]}
+{"kind":"textbox","id":"sh/w32dkbuh","slide":5,"name":"Text 7","text":"Il Read gestisce\nsolo input già leggibili","textPreview":"Il Read gestisce | solo input già leggibili","textChars":41,"textLines":2,"bbox":[72,153.41,658.85,99.07]}
+{"kind":"textbox","id":"sh/x4vedgvm","slide":5,"name":"Text 8","text":"TESTO PURO","textPreview":"TESTO PURO","textChars":10,"textLines":1,"bbox":[98.69,307.68,83.04,15.94]}
+{"kind":"textbox","id":"sh/ahkvi1cb","slide":5,"name":"Text 9","text":"Decodifica i byte","textPreview":"Decodifica i byte","textChars":17,"textLines":1,"bbox":[98.69,332.83,215.04,36.77]}
+{"kind":"textbox","id":"sh/v2twb6dw","slide":5,"name":"Text 10","text":".txt, .md, codice,\nJSON, YAML, XML.\nByte → UTF-8.","textPreview":".txt, .md, codice, | JSON, YAML, XML. | Byte → UTF-8.","textChars":49,"textLines":3,"bbox":[98.69,375.74,297.89,84.58]}
+{"kind":"textbox","id":"sh/k7mxovud","slide":5,"name":"Text 11","text":"IMMAGINI RASTER","textPreview":"IMMAGINI RASTER","textChars":15,"textLines":1,"bbox":[484.7,307.68,123.26,15.94]}
+{"kind":"textbox","id":"sh/58vehgvy","slide":5,"name":"Text 12","text":"Le passa al modello","textPreview":"Le passa al modello","textChars":19,"textLines":1,"bbox":[484.7,332.83,259.58,36.77]}
+{"kind":"textbox","id":"sh/i54fmlc7","slide":5,"name":"Text 13","text":".png, .jpg, .webp.\nVision se disponibile;\naltrimenti OCR.","textPreview":".png, .jpg, .webp. | Vision se disponibile; | altrimenti OCR.","textChars":57,"textLines":3,"bbox":[484.7,375.74,276.48,84.58]}
+{"kind":"textbox","id":"sh/j6dwfqds","slide":5,"name":"Text 14","text":"PDF CON TESTO","textPreview":"PDF CON TESTO","textChars":13,"textLines":1,"bbox":[870.62,307.68,141.6,15.94]}
+{"kind":"textbox","id":"sh/sb6xsvu9","slide":5,"name":"Text 15","text":"Estrae il text layer","textPreview":"Estrae il text layer","textChars":20,"textLines":1,"bbox":[870.62,332.83,278.59,36.77]}
+{"kind":"textbox","id":"sh/tcfel0vu","slide":5,"name":"Text 16","text":"PDF digitale: testo\nembedded estraibile.\nScansione: OCR.","textPreview":"PDF digitale: testo | embedded estraibile. | Scansione: OCR.","textChars":56,"textLines":3,"bbox":[870.62,375.74,311.62,84.58]}
+{"kind":"textbox","id":"sh/hgrmpwj2","slide":5,"name":"Text 17","text":"Prima prova: Read. Passa a parser, OCR o VLM soltanto quando il formato lo richiede.","textPreview":"Prima prova: Read. Passa a parser, OCR o VLM soltanto quando il formato lo richiede.","textChars":84,"textLines":1,"bbox":[72,512.16,733.63,58.56]}
+{"kind":"textbox","id":"sh/gfi5grih","slide":5,"name":"Text 18","text":"AI-IO","textPreview":"AI-IO","textChars":5,"textLines":1,"bbox":[72,661.44,37.44,16.61]}
+{"kind":"textbox","id":"sh/fe94nm1w","slide":5,"name":"Text 19","text":"05 / 15","textPreview":"05 / 15","textChars":7,"textLines":1,"bbox":[1161.6,661.44,49.34,16.61]}
+{"kind":"notes","id":"nt/i107q5of","slide":5,"text":"[Sources]\n- Source content: C:/Users/genna/source/repos/ai-tools-lab/ai-io/come-leggono-i-documenti-gli-agenti.md\n- All visible claims, examples, and tool selections are paraphrased or summarized exclusively from the supplied Markdown.\n[/Sources]"}
+{"kind":"slide","id":"sl/x8f69ofe","slide":6,"title":"06 QUANDO IL READ NON BASTA","textShapes":6}
+{"kind":"shape","id":"sh/zi98nu94","slide":6,"name":"Shape 0","bbox":[72,78.53,1135.98,0.69]}
+{"kind":"shape","id":"sh/87ipkzal","slide":6,"name":"Shape 1","bbox":[72,172.32,452.02,0.69]}
+{"kind":"shape","id":"sh/98rqt4r6","slide":6,"name":"Shape 2","bbox":[72,506.21,1135.97,63.17]}
+{"kind":"shape","id":"sh/ml07i9sv","slide":6,"name":"Shape 3","bbox":[72,506.21,2.77,63.16]}
+{"kind":"shape","id":"sh/7m98ru9g","slide":6,"name":"Shape 4","bbox":[72,646.75,1135.98,0.69]}
+{"kind":"textbox","id":"sh/pc76hkr2","slide":6,"name":"Text 5","text":"06 QUANDO IL READ NON BASTA","textPreview":"06 QUANDO IL READ NON BASTA","textChars":27,"textLines":1,"bbox":[72,53.95,141.31,16.61]}
+{"kind":"textbox","id":"sh/h4bupgn6","slide":6,"name":"Text 6","text":"I formati contenitore e binari richiedono un traduttore","textPreview":"I formati contenitore e binari richiedono un traduttore","textChars":55,"textLines":1,"bbox":[72,101.86,403.78,69.31]}
+{"kind":"textbox","id":"sh/w32twb6l","slide":6,"name":"Text 7","text":"ERRORE COMUNE","textPreview":"ERRORE COMUNE","textChars":13,"textLines":1,"bbox":[90.72,520.7,71.9,11.71]}
+{"kind":"textbox","id":"sh/v2tcn650","slide":6,"name":"Text 8","text":"Leggere un .docx come testo grezzo restituisce byte ZIP e XML frammentato: non il contenuto che una persona vede nel documento.","textPreview":"Leggere un .docx come testo grezzo restituisce byte ZIP e XML frammentato: non il contenuto che una persona vede nel documento.","textChars":127,"textLines":1,"bbox":[90.72,536.45,631.39,19.01]}
+{"kind":"textbox","id":"sh/u1kbu1ov","slide":6,"name":"Text 9","text":"AI-IO","textPreview":"AI-IO","textChars":5,"textLines":1,"bbox":[72,661.44,37.44,16.61]}
+{"kind":"textbox","id":"sh/5svutgni","slide":6,"name":"Text 10","text":"06 / 15","textPreview":"06 / 15","textChars":7,"textLines":1,"bbox":[1161.6,661.44,49.34,16.61]}
+{"kind":"table","id":"tb/rmh0zal0","slide":6,"name":"Table 0","rows":8,"cols":2,"preview":"FAMIGLIA | PRIMO PASSO","bbox":[72,185.57,959.98,96]}
+{"kind":"notes","id":"nt/x8f69ofe","slide":6,"text":"[Sources]\n- Source content: C:/Users/genna/source/repos/ai-tools-lab/ai-io/come-leggono-i-documenti-gli-agenti.md\n- All visible claims, examples, and tool selections are paraphrased or summarized exclusively from the supplied Markdown.\n[/Sources]"}
+{"kind":"slide","id":"sl/gnmp4jqx","slide":7,"title":"07 IL CASO PDF","textShapes":18}
+{"kind":"shape","id":"sh/dcbud0ra","slide":7,"name":"Shape 0","bbox":[72,78.53,1135.98,0.69]}
+{"kind":"shape","id":"sh/ydkbm5sv","slide":7,"name":"Shape 1","bbox":[72,190.75,575.58,0.69]}
+{"kind":"shape","id":"sh/zedcfa9g","slide":7,"name":"Shape 2","bbox":[72,209.28,560.83,136.13]}
+{"kind":"shape","id":"sh/kzmdova1","slide":7,"name":"Shape 3","bbox":[647.14,209.28,560.83,136.13]}
+{"kind":"shape","id":"sh/l0vuh0rm","slide":7,"name":"Shape 4","bbox":[72,359.62,560.83,136.13]}
+{"kind":"shape","id":"sh/eh0ba1sr","slide":7,"name":"Shape 5","bbox":[647.14,359.62,560.83,136.13]}
+{"kind":"shape","id":"sh/fi9c369c","slide":7,"name":"Shape 6","bbox":[72,515.33,1135.97,80.45]}
+{"kind":"shape","id":"sh/baxkjqlk","slide":7,"name":"Shape 7","bbox":[72,515.33,2.77,80.43]}
+{"kind":"shape","id":"sh/a9ojq5kz","slide":7,"name":"Shape 8","bbox":[72,646.75,1135.98,0.69]}
+{"kind":"textbox","id":"sh/xcz2l03q","slide":7,"name":"Text 9","text":"07 IL CASO PDF","textPreview":"07 IL CASO PDF","textChars":14,"textLines":1,"bbox":[72,53.95,104.74,16.61]}
+{"kind":"textbox","id":"sh/cbq1sv25","slide":7,"name":"Text 10","text":"Un PDF ha quattro nature","textPreview":"Un PDF ha quattro nature","textChars":24,"textLines":1,"bbox":[72,100.9,539.23,88.22]}
+{"kind":"textbox","id":"sh/n6x0fqlo","slide":7,"name":"Text 11","text":"CASO 1","textPreview":"CASO 1","textChars":6,"textLines":1,"bbox":[90.43,224.16,61.25,14.4]}
+{"kind":"textbox","id":"sh/25ojml43","slide":7,"name":"Text 12","text":"Digitale con text layer","textPreview":"Digitale con text layer","textChars":23,"textLines":1,"bbox":[90.43,246.53,221.09,32.74]}
+{"kind":"textbox","id":"sh/p8fih03e","slide":7,"name":"Text 13","text":"Word o LaTeX:\ntext layer estraibile.","textPreview":"Word o LaTeX: | text layer estraibile.","textChars":36,"textLines":2,"bbox":[90.43,284.83,506.69,23.62]}
+{"kind":"textbox","id":"sh/o761ov2t","slide":7,"name":"Text 14","text":"CASO 2","textPreview":"CASO 2","textChars":6,"textLines":1,"bbox":[665.57,224.16,61.25,14.4]}
+{"kind":"textbox","id":"sh/f2d0b6lc","slide":7,"name":"Text 15","text":"Testo e immagini con testo","textPreview":"Testo e immagini con testo","textChars":26,"textLines":1,"bbox":[665.57,246.53,314.3,32.74]}
+{"kind":"textbox","id":"sh/eh4jil4r","slide":7,"name":"Text 16","text":"Il testo nelle immagini\npuò andare perso.","textPreview":"Il testo nelle immagini | può andare perso.","textChars":41,"textLines":2,"bbox":[665.57,284.83,516.67,49.34]}
+{"kind":"textbox","id":"sh/id4ju1oz","slide":7,"name":"Text 17","text":"CASO 3","textPreview":"CASO 3","textChars":6,"textLines":1,"bbox":[90.43,374.5,61.25,14.4]}
+{"kind":"textbox","id":"sh/jedkn654","slide":7,"name":"Text 18","text":"Scansione senza text layer","textPreview":"Scansione senza text layer","textChars":26,"textLines":1,"bbox":[90.43,396.86,287.71,32.74]}
+{"kind":"textbox","id":"sh/4fm1wb6p","slide":7,"name":"Text 19","text":"Solo pixel:\nOCR o VLM.","textPreview":"Solo pixel: | OCR o VLM.","textChars":22,"textLines":2,"bbox":[90.43,435.17,469.06,23.62]}
+{"kind":"textbox","id":"sh/50v2pgna","slide":7,"name":"Text 20","text":"CASO 4","textPreview":"CASO 4","textChars":6,"textLines":1,"bbox":[665.57,374.5,61.25,14.4]}
+{"kind":"textbox","id":"sh/q143ylov","slide":7,"name":"Text 21","text":"PDF misto o di bassa qualità","textPreview":"PDF misto o di bassa qualità","textChars":28,"textLines":1,"bbox":[665.57,396.86,199.87,32.74]}
+{"kind":"textbox","id":"sh/r2dkrq5g","slide":7,"name":"Text 22","text":"Text layer sporco + scan:\nOCR mirato, anche --ocr-only.","textPreview":"Text layer sporco + scan: | OCR mirato, anche --ocr-only.","textChars":55,"textLines":2,"bbox":[665.57,435.17,486.14,49.34]}
+{"kind":"textbox","id":"sh/s3ml0v61","slide":7,"name":"Text 23","text":"SINTOMO","textPreview":"SINTOMO","textChars":7,"textLines":1,"bbox":[95.81,533.76,100.7,14.4]}
+{"kind":"textbox","id":"sh/d4f2t0nm","slide":7,"name":"Text 24","text":"Se un PDF grande restituisce poche decine di byte, non è necessariamente un bug: probabilmente non contiene testo selezionabile.","textPreview":"Se un PDF grande restituisce poche decine di byte, non è necessariamente un bug: probabilmente non contiene testo selezionabile.","textChars":128,"textLines":1,"bbox":[95.81,553.92,1005.98,23.62]}
+{"kind":"textbox","id":"sh/e5o32lor","slide":7,"name":"Text 25","text":"AI-IO","textPreview":"AI-IO","textChars":5,"textLines":1,"bbox":[72,661.44,37.44,16.61]}
+{"kind":"textbox","id":"sh/f6xkvq5c","slide":7,"name":"Text 26","text":"07 / 15","textPreview":"07 / 15","textChars":7,"textLines":1,"bbox":[1161.6,661.44,49.34,16.61]}
+{"kind":"notes","id":"nt/gnmp4jqx","slide":7,"text":"[Sources]\n- Source content: C:/Users/genna/source/repos/ai-tools-lab/ai-io/come-leggono-i-documenti-gli-agenti.md\n- All visible claims, examples, and tool selections are paraphrased or summarized exclusively from the supplied Markdown.\n[/Sources]"}
+{"kind":"slide","id":"sl/fu1gfa1s","slide":8,"title":"08 LE STRATEGIE","textShapes":21}
+{"kind":"shape","id":"sh/g72x4zyd","slide":8,"name":"Shape 0","bbox":[72,78.53,1135.98,0.69]}
+{"kind":"shape","id":"sh/ri9g7uhw","slide":8,"name":"Shape 1","bbox":[72,205.63,523.91,0.69]}
+{"kind":"shape","id":"sh/6h0fypgb","slide":8,"name":"h2pe-7-0","bbox":[394.75,271.2,275.71,63.26]}
+{"kind":"shape","id":"sh/tkby9kzm","slide":8,"name":"h2pe-7-1","bbox":[104.45,392.83,202.75,63.26]}
+{"kind":"shape","id":"sh/sjix0zy1","slide":8,"name":"h2pe-7-2","bbox":[431.23,392.83,202.75,63.26]}
+{"kind":"shape","id":"sh/je9g3ahk","slide":8,"name":"h2pe-7-3","bbox":[758.11,392.83,202.75,63.26]}
+{"kind":"shape","id":"sh/id0fu50z","slide":8,"name":"h2pe-7-4","bbox":[394.75,538.85,275.71,63.26]}
+{"kind":"shape","id":"sh/up872987","slide":8,"name":"h2px-0","bbox":[307.2,302.88,87.55,121.63]}
+{"kind":"shape","id":"sh/hsjqd47y","slide":8,"name":"h2px-1","bbox":[532.61,334.46,0,58.37]}
+{"kind":"shape","id":"sh/grap4zqd","slide":8,"name":"h2px-2","bbox":[670.46,302.88,87.55,121.63]}
+{"kind":"shape","id":"sh/72ho7upg","slide":8,"name":"h2px-3","bbox":[307.2,424.51,87.55,146.02]}
+{"kind":"shape","id":"sh/6187yp8b","slide":8,"name":"h2px-4","bbox":[532.61,456.1,0,82.75]}
+{"kind":"shape","id":"sh/cvmdsb2h","slide":8,"name":"h2px-5","bbox":[670.46,424.51,87.55,146.02]}
+{"kind":"shape","id":"sh/ehgvihwr","slide":8,"name":"Shape 13","bbox":[72,646.75,1135.98,0.69]}
+{"kind":"textbox","id":"sh/zipwbmdc","slide":8,"name":"Text 14","text":"08 LE STRATEGIE","textPreview":"08 LE STRATEGIE","textChars":15,"textLines":1,"bbox":[72,53.95,131.14,16.61]}
+{"kind":"textbox","id":"sh/kfixwbe1","slide":8,"name":"Text 15","text":"QUATTRO APPROCCI","textPreview":"QUATTRO APPROCCI","textChars":16,"textLines":1,"bbox":[72,105.22,74.59,13.25]}
+{"kind":"textbox","id":"sh/lgbepgvm","slide":8,"name":"Text 16","text":"Ogni formato chiede il suo ponte","textPreview":"Ogni formato chiede il suo ponte","textChars":32,"textLines":1,"bbox":[72,123.94,515.62,80.35]}
+{"kind":"textbox","id":"sh/tw7e9gnq","slide":8,"name":"Text 17","text":"Parser, OCR, VLM e pipeline ibride trasformano formati non testuali in input che un agente può effettivamente usare.","textPreview":"Parser, OCR, VLM e pipeline ibride trasformano formati non testuali in input che un agente può effettivamente usare.","textChars":116,"textLines":1,"bbox":[72,213.41,585.98,44.93]}
+{"kind":"textbox","id":"sh/svydgb65","slide":8,"name":"Text 18","text":"IN INPUT","textPreview":"IN INPUT","textChars":8,"textLines":1,"bbox":[408.86,281.28,52.22,12.67]}
+{"kind":"textbox","id":"sh/7u5w765k","slide":8,"name":"Text 19","text":"Formato non testuale","textPreview":"Formato non testuale","textChars":20,"textLines":1,"bbox":[408.86,293.28,140.54,21.7]}
+{"kind":"textbox","id":"sh/6twve1oz","slide":8,"name":"Text 20","text":"PDF · Office · immagini · scan","textPreview":"PDF · Office · immagini · scan","textChars":30,"textLines":1,"bbox":[408.86,313.54,126.91,14.98]}
+{"kind":"textbox","id":"sh/5sne5wne","slide":8,"name":"Text 21","text":"NESSUNA AI","textPreview":"NESSUNA AI","textChars":10,"textLines":1,"bbox":[118.56,402.91,64.51,12.67]}
+{"kind":"textbox","id":"sh/kredcr6t","slide":8,"name":"Text 22","text":"Parser strutturale","textPreview":"Parser strutturale","textChars":18,"textLines":1,"bbox":[118.56,414.91,114.72,21.7]}
+{"kind":"textbox","id":"sh/jq5w365o","slide":8,"name":"Text 23","text":"legge il formato nativo","textPreview":"legge il formato nativo","textChars":23,"textLines":1,"bbox":[118.56,435.17,100.61,14.98]}
+{"kind":"textbox","id":"sh/i5wva1o3","slide":8,"name":"Text 24","text":"AI SPECIALIZZATA","textPreview":"AI SPECIALIZZATA","textChars":16,"textLines":1,"bbox":[445.34,402.91,101.47,12.67]}
+{"kind":"textbox","id":"sh/x4ne1wni","slide":8,"name":"Text 25","text":"OCR engine","textPreview":"OCR engine","textChars":10,"textLines":1,"bbox":[445.34,414.91,81.6,21.7]}
+{"kind":"textbox","id":"sh/w3ed8r6x","slide":8,"name":"Text 26","text":"trasforma pixel in testo","textPreview":"trasforma pixel in testo","textChars":24,"textLines":1,"bbox":[445.34,435.17,62.88,14.98]}
+{"kind":"textbox","id":"sh/m9sb2x4v","slide":8,"name":"Text 27","text":"MODELLO MULTIMODALE","textPreview":"MODELLO MULTIMODALE","textChars":19,"textLines":1,"bbox":[772.22,402.91,119.9,12.67]}
+{"kind":"textbox","id":"sh/na1sb2lg","slide":8,"name":"Text 28","text":"VLM / LLM vision","textPreview":"VLM / LLM vision","textChars":16,"textLines":1,"bbox":[772.22,414.91,122.98,21.7]}
+{"kind":"textbox","id":"sh/8bat47ml","slide":8,"name":"Text 29","text":"guarda e interpreta la pagina","textPreview":"guarda e interpreta la pagina","textChars":29,"textLines":1,"bbox":[772.22,435.17,120.48,14.98]}
+{"kind":"textbox","id":"sh/9w3uds36","slide":8,"name":"Text 30","text":"SOLUZIONE OPERATIVA","textPreview":"SOLUZIONE OPERATIVA","textChars":19,"textLines":1,"bbox":[408.86,548.93,113.76,12.67]}
+{"kind":"textbox","id":"sh/y5sbed4j","slide":8,"name":"Text 31","text":"Pipeline ibrida","textPreview":"Pipeline ibrida","textChars":15,"textLines":1,"bbox":[408.86,560.93,98.02,21.7]}
+{"kind":"textbox","id":"sh/z61s7il4","slide":8,"name":"Text 32","text":"combina parser, OCR e VLM","textPreview":"combina parser, OCR e VLM","textChars":25,"textLines":1,"bbox":[408.86,581.18,196.8,14.98]}
+{"kind":"textbox","id":"sh/07atgnmp","slide":8,"name":"Text 33","text":"AI-IO","textPreview":"AI-IO","textChars":5,"textLines":1,"bbox":[72,661.44,37.44,16.61]}
+{"kind":"textbox","id":"sh/l8ja9s3a","slide":8,"name":"Text 34","text":"08 / 15","textPreview":"08 / 15","textChars":7,"textLines":1,"bbox":[1161.6,661.44,49.34,16.61]}
+{"kind":"notes","id":"nt/fu1gfa1s","slide":8,"text":"[Sources]\n- Source content: C:/Users/genna/source/repos/ai-tools-lab/ai-io/come-leggono-i-documenti-gli-agenti.md\n- All visible claims, examples, and tool selections are paraphrased or summarized exclusively from the supplied Markdown.\n[/Sources]"}
+{"kind":"slide","id":"sl/udsvah03","slide":9,"title":"09 I PARSER","textShapes":16}
+{"kind":"shape","id":"sh/0b65obm9","slide":9,"name":"Shape 0","bbox":[72,78.53,1135.98,0.69]}
+{"kind":"shape","id":"sh/nex4jq5k","slide":9,"name":"Shape 1","bbox":[72,191.71,581.62,0.69]}
+{"kind":"shape","id":"sh/mdonql4z","slide":9,"name":"Shape 2","bbox":[72,269.76,365.47,209.57]}
+{"kind":"shape","id":"sh/9gzml0nq","slide":9,"name":"Shape 3","bbox":[457.25,269.76,365.47,209.57]}
+{"kind":"shape","id":"sh/ofq5svm5","slide":9,"name":"Shape 4","bbox":[842.5,269.76,365.47,209.57]}
+{"kind":"shape","id":"sh/bih4na5w","slide":9,"name":"Shape 5","bbox":[72,646.75,1135.98,0.69]}
+{"kind":"textbox","id":"sh/ah8nu54b","slide":9,"name":"Text 6","text":"09 I PARSER","textPreview":"09 I PARSER","textChars":11,"textLines":1,"bbox":[72,53.95,99.74,16.61]}
+{"kind":"textbox","id":"sh/oza1gfyh","slide":9,"name":"Text 7","text":"Parser: veloce sul testo digitale","textPreview":"Parser: veloce sul testo digitale","textChars":33,"textLines":1,"bbox":[72,100.9,585.02,89.18]}
+{"kind":"textbox","id":"sh/p0ji9kf2","slide":9,"name":"Text 8","text":"Parser strutturali: niente AI, ma testo e struttura estratti in modo veloce e deterministico.","textPreview":"Parser strutturali: niente AI, ma testo e struttura estratti in modo veloce e deterministico.","textChars":93,"textLines":1,"bbox":[72,201.98,634.75,49.92]}
+{"kind":"textbox","id":"sh/2xsjepgb","slide":9,"name":"Text 9","text":"PDF DIGITALE","textPreview":"PDF DIGITALE","textChars":12,"textLines":1,"bbox":[96,295.58,105.98,14.5]}
+{"kind":"textbox","id":"sh/3y107axw","slide":9,"name":"Text 10","text":"pdfplumber · PyMuPDF","textPreview":"pdfplumber · PyMuPDF","textChars":20,"textLines":1,"bbox":[96,318.24,127.49,33.12]}
+{"kind":"textbox","id":"sh/cnu1kzyd","slide":9,"name":"Text 11","text":"Testo, tabelle, immagini\ne posizioni.\nNo OCR.","textPreview":"Testo, tabelle, immagini | e posizioni. | No OCR.","textChars":45,"textLines":3,"bbox":[96,356.93,315.17,102.43]}
+{"kind":"textbox","id":"sh/do3id4fy","slide":9,"name":"Text 12","text":"OFFICE","textPreview":"OFFICE","textChars":6,"textLines":1,"bbox":[481.25,295.58,144.58,14.5]}
+{"kind":"textbox","id":"sh/qlcjipgn","slide":9,"name":"Text 13","text":"python-docx · openpyxl","textPreview":"python-docx · openpyxl","textChars":22,"textLines":1,"bbox":[481.25,318.24,81.12,33.12]}
+{"kind":"textbox","id":"sh/bml0buxs","slide":9,"name":"Text 14","text":"Paragrafi, slide, celle\ne formule.\nOffice moderno.","textPreview":"Paragrafi, slide, celle | e formule. | Office moderno.","textChars":50,"textLines":3,"bbox":[481.25,356.93,309.22,102.43]}
+{"kind":"textbox","id":"sh/0ru1ozyp","slide":9,"name":"Text 15","text":"EPUB E CONVERSIONE","textPreview":"EPUB E CONVERSIONE","textChars":18,"textLines":1,"bbox":[866.59,295.58,60.77,14.5]}
+{"kind":"textbox","id":"sh/lsn2h4fa","slide":9,"name":"Text 16","text":"pandoc · LibreOffice","textPreview":"pandoc · LibreOffice","textChars":20,"textLines":1,"bbox":[866.59,318.24,77.76,33.12]}
+{"kind":"textbox","id":"sh/98ji147e","slide":9,"name":"Text 17","text":"Conversione fra formati.\nFallback per\nlegacy e ODF.","textPreview":"Conversione fra formati. | Fallback per | legacy e ODF.","textChars":51,"textLines":3,"bbox":[866.59,356.93,322.27,102.43]}
+{"kind":"textbox","id":"sh/87a18zqt","slide":9,"name":"Text 18","text":"HTML, XML, JSON e CSV sono già testo. EPUB: XHTML in un archivio ZIP, oppure pandoc.","textPreview":"HTML, XML, JSON e CSV sono già testo. EPUB: XHTML in un archivio ZIP, oppure pandoc.","textChars":84,"textLines":1,"bbox":[72,500.35,583.3,71.23]}
+{"kind":"textbox","id":"sh/76h0zup8","slide":9,"name":"Text 19","text":"Output: Markdown o testo strutturato.","textPreview":"Output: Markdown o testo strutturato.","textChars":37,"textLines":1,"bbox":[72,580.61,667.68,16.99]}
+{"kind":"textbox","id":"sh/ml8j6p8n","slide":9,"name":"Text 20","text":"AI-IO","textPreview":"AI-IO","textChars":5,"textLines":1,"bbox":[72,661.44,37.44,16.61]}
+{"kind":"textbox","id":"sh/hcji5o7a","slide":9,"name":"Text 21","text":"09 / 15","textPreview":"09 / 15","textChars":7,"textLines":1,"bbox":[1161.6,661.44,49.34,16.61]}
+{"kind":"notes","id":"nt/udsvah03","slide":9,"text":"[Sources]\n- Source content: C:/Users/genna/source/repos/ai-tools-lab/ai-io/come-leggono-i-documenti-gli-agenti.md\n- All visible claims, examples, and tool selections are paraphrased or summarized exclusively from the supplied Markdown.\n[/Sources]"}
+{"kind":"slide","id":"sl/m90b6t0r","slide":10,"title":"10 L'OCR","textShapes":18}
+{"kind":"shape","id":"sh/cbu58j2h","slide":10,"name":"Shape 0","bbox":[72,78.53,1135.98,0.69]}
+{"kind":"shape","id":"sh/zelojyl8","slide":10,"name":"Shape 1","bbox":[72,237.6,645.98,0.69]}
+{"kind":"shape","id":"sh/ydcnatkn","slide":10,"name":"Shape 2","bbox":[72,324.29,222.53,138.14]}
+{"kind":"shape","id":"sh/l036l83y","slide":10,"name":"h2pc-0","bbox":[308.45,382.37,53.95,21.98]}
+{"kind":"shape","id":"sh/kzu5c32t","slide":10,"name":"Shape 4","bbox":[376.51,324.29,222.53,138.14]}
+{"kind":"shape","id":"sh/725onyl4","slide":10,"name":"h2pc-1","bbox":[612.96,382.37,53.95,21.98]}
+{"kind":"shape","id":"sh/m1cnetkj","slide":10,"name":"Shape 6","bbox":[681.02,324.29,222.53,138.14]}
+{"kind":"shape","id":"sh/s7yt4b21","slide":10,"name":"h2pc-2","bbox":[917.47,382.37,53.95,21.98]}
+{"kind":"shape","id":"sh/d87uxg3m","slide":10,"name":"Shape 8","bbox":[985.44,324.29,222.53,138.14]}
+{"kind":"shape","id":"sh/q5gb21kb","slide":10,"name":"Shape 9","bbox":[72,646.75,1135.98,0.69]}
+{"kind":"textbox","id":"sh/r6pcv6lw","slide":10,"name":"Text 10","text":"10 L'OCR","textPreview":"10 L'OCR","textChars":8,"textLines":1,"bbox":[72,53.95,62.11,16.61]}
+{"kind":"textbox","id":"sh/0bit8b2d","slide":10,"name":"Text 11","text":"OCR: riconoscere testo dai pixel","textPreview":"OCR: riconoscere testo dai pixel","textChars":32,"textLines":1,"bbox":[72,136.7,605.47,99.07]}
+{"kind":"textbox","id":"sh/1cru1g3y","slide":10,"name":"Text 12","text":"È la risposta a PDF scansionati e immagini con testo: su stampa pulita è in genere più veloce dei VLM generalisti.","textPreview":"È la risposta a PDF scansionati e immagini con testo: su stampa pulita è in genere più veloce dei VLM generalisti.","textChars":114,"textLines":1,"bbox":[72,249.02,687.94,55.39]}
+{"kind":"textbox","id":"sh/e9gb61k7","slide":10,"name":"Text 13","text":"STEP 1","textPreview":"STEP 1","textChars":6,"textLines":1,"bbox":[92.64,347.04,54.14,15.94]}
+{"kind":"textbox","id":"sh/fapcz6ls","slide":10,"name":"Text 14","text":"Preprocessing","textPreview":"Preprocessing","textChars":13,"textLines":1,"bbox":[92.64,368.93,133.92,30.72]}
+{"kind":"textbox","id":"sh/ozitcv29","slide":10,"name":"Text 15","text":"Binarizza, raddrizza, rimuove rumore","textPreview":"Binarizza, raddrizza, rimuove rumore","textChars":36,"textLines":1,"bbox":[92.64,403.39,136.61,38.4]}
+{"kind":"textbox","id":"sh/p0ru503u","slide":10,"name":"Text 16","text":"STEP 2","textPreview":"STEP 2","textChars":6,"textLines":1,"bbox":[397.15,347.04,54.14,15.94]}
+{"kind":"textbox","id":"sh/xwnupgvy","slide":10,"name":"Text 17","text":"Text detection","textPreview":"Text detection","textChars":14,"textLines":1,"bbox":[397.15,368.93,133.44,30.72]}
+{"kind":"textbox","id":"sh/wvetgbud","slide":10,"name":"Text 18","text":"Trova le regioni che contengono testo","textPreview":"Trova le regioni che contengono testo","textChars":37,"textLines":1,"bbox":[397.15,403.39,151.3,38.4]}
+{"kind":"textbox","id":"sh/bu5cnqd8","slide":10,"name":"Text 19","text":"STEP 3","textPreview":"STEP 3","textChars":6,"textLines":1,"bbox":[701.66,347.04,54.14,15.94]}
+{"kind":"textbox","id":"sh/atwbelcn","slide":10,"name":"Text 20","text":"Text recognition","textPreview":"Text recognition","textChars":16,"textLines":1,"bbox":[701.66,368.93,153.98,30.72]}
+{"kind":"textbox","id":"sh/lk7ut0va","slide":10,"name":"Text 21","text":"Riconosce i caratteri in ogni regione","textPreview":"Riconosce i caratteri in ogni regione","textChars":37,"textLines":1,"bbox":[701.66,403.39,163.78,38.4]}
+{"kind":"textbox","id":"sh/kjytkvup","slide":10,"name":"Text 22","text":"STEP 4","textPreview":"STEP 4","textChars":6,"textLines":1,"bbox":[1006.18,347.04,54.14,15.94]}
+{"kind":"textbox","id":"sh/jypcrqd4","slide":10,"name":"Text 23","text":"Layout analysis","textPreview":"Layout analysis","textChars":15,"textLines":1,"bbox":[1006.18,368.93,149.86,30.72]}
+{"kind":"textbox","id":"sh/yxgbilcj","slide":10,"name":"Text 24","text":"Ricostruisce paragrafi, colonne e tabelle","textPreview":"Ricostruisce paragrafi, colonne e tabelle","textChars":41,"textLines":1,"bbox":[1006.18,403.39,138.72,38.4]}
+{"kind":"textbox","id":"sh/1o3ahwvq","slide":10,"name":"Text 25","text":"Tesseract è diffuso; PaddleOCR gestisce struttura, tabelle e formule.\nGLM-OCR punta alla stampa. Sui manoscritti, verifica sempre l'originale.","textPreview":"Tesseract è diffuso; PaddleOCR gestisce struttura, tabelle e formule. | GLM-OCR punta alla stampa. Sui manoscritti, verifica sempre l'ori...","textChars":142,"textLines":2,"bbox":[72,483.84,689.66,106.66]}
+{"kind":"textbox","id":"sh/0nut8rul","slide":10,"name":"Text 26","text":"AI-IO","textPreview":"AI-IO","textChars":5,"textLines":1,"bbox":[72,661.44,37.44,16.61]}
+{"kind":"textbox","id":"sh/q9srixs3","slide":10,"name":"Text 27","text":"10 / 15","textPreview":"10 / 15","textChars":7,"textLines":1,"bbox":[1161.6,661.44,49.34,16.61]}
+{"kind":"notes","id":"nt/m90b6t0r","slide":10,"text":"[Sources]\n- Source content: C:/Users/genna/source/repos/ai-tools-lab/ai-io/come-leggono-i-documenti-gli-agenti.md\n- All visible claims, examples, and tool selections are paraphrased or summarized exclusively from the supplied Markdown.\n[/Sources]"}
+{"kind":"slide","id":"sl/jetc3ut0","slide":11,"title":"11 I VLM","textShapes":17}
+{"kind":"shape","id":"sh/wbih4b6d","slide":11,"name":"Shape 0","bbox":[72,78.53,1135.98,0.69]}
+{"kind":"shape","id":"sh/n69grmpw","slide":11,"name":"Shape 1","bbox":[72,194.69,601.59,0.69]}
+{"kind":"shape","id":"sh/250zy18b","slide":11,"name":"Shape 2","bbox":[72,275.42,327.74,111.65]}
+{"kind":"shape","id":"sh/98rytw72","slide":11,"name":"h2pc-3","bbox":[412.8,321.02,50.3,20.45]}
+{"kind":"shape","id":"sh/o7ih0r6h","slide":11,"name":"Shape 4","bbox":[476.06,275.42,327.74,111.65]}
+{"kind":"shape","id":"sh/72t03qp0","slide":11,"name":"h2pc-4","bbox":[816.86,321.02,50.3,20.45]}
+{"kind":"shape","id":"sh/61kzalof","slide":11,"name":"Shape 6","bbox":[880.22,275.42,327.74,111.65]}
+{"kind":"shape","id":"sh/ofqtgnyt","slide":11,"name":"Shape 7","bbox":[72,493.73,1135.97,109.25]}
+{"kind":"shape","id":"sh/9gza9sze","slide":11,"name":"Shape 8","bbox":[72,493.73,2.77,109.2]}
+{"kind":"shape","id":"sh/mdobedg3","slide":11,"name":"Shape 9","bbox":[72,646.75,1135.98,0.69]}
+{"kind":"textbox","id":"sh/nehs7iho","slide":11,"name":"Text 10","text":"11 I VLM","textPreview":"11 I VLM","textChars":8,"textLines":1,"bbox":[72,53.95,60.58,16.61]}
+{"kind":"textbox","id":"sh/0b6tc3yx","slide":11,"name":"Text 11","text":"Il VLM legge una pagina rendendola immagine","textPreview":"Il VLM legge una pagina rendendola immagine","textChars":43,"textLines":1,"bbox":[72,100.7,594.24,92.26]}
+{"kind":"textbox","id":"sh/1cfa58zi","slide":11,"name":"Text 12","text":"I modelli multimodali usano il contesto visivo: possono interpretare manoscritti, figure, formule, rotazioni e layout complessi.","textPreview":"I modelli multimodali usano il contesto visivo: possono interpretare manoscritti, figure, formule, rotazioni e layout complessi.","textChars":128,"textLines":1,"bbox":[72,205.34,684.86,51.55]}
+{"kind":"textbox","id":"sh/epobatgr","slide":11,"name":"Text 13","text":"STEP 1","textPreview":"STEP 1","textChars":6,"textLines":1,"bbox":[91.3,296.54,50.59,14.98]}
+{"kind":"textbox","id":"sh/zaxs3yhc","slide":11,"name":"Text 14","text":"Render della pagina","textPreview":"Render della pagina","textChars":19,"textLines":1,"bbox":[91.3,316.99,178.75,28.61]}
+{"kind":"textbox","id":"sh/cn6t83y1","slide":11,"name":"Text 15","text":"Trasforma ogni pagina in immagine a 200–300 DPI","textPreview":"Trasforma ogni pagina in immagine a 200–300 DPI","textChars":47,"textLines":1,"bbox":[91.3,349.06,296.26,18.14]}
+{"kind":"textbox","id":"sh/dofa18z6","slide":11,"name":"Text 16","text":"STEP 2","textPreview":"STEP 2","textChars":6,"textLines":1,"bbox":[495.36,296.54,50.59,14.98]}
+{"kind":"textbox","id":"sh/tsnip0ny","slide":11,"name":"Text 17","text":"Prompt al VLM","textPreview":"Prompt al VLM","textChars":13,"textLines":1,"bbox":[495.36,316.99,138.82,28.61]}
+{"kind":"textbox","id":"sh/87ehgv6d","slide":11,"name":"Text 18","text":"Chiedi una trascrizione fedele o una descrizione","textPreview":"Chiedi una trascrizione fedele o una descrizione","textChars":48,"textLines":1,"bbox":[495.36,349.06,197.18,18.14]}
+{"kind":"textbox","id":"sh/7650nq5s","slide":11,"name":"Text 19","text":"STEP 3","textPreview":"STEP 3","textChars":6,"textLines":1,"bbox":[899.52,296.54,50.59,14.98]}
+{"kind":"textbox","id":"sh/65wzelo7","slide":11,"name":"Text 20","text":"Concatenazione","textPreview":"Concatenazione","textChars":14,"textLines":1,"bbox":[899.52,316.99,220.7,28.61]}
+{"kind":"textbox","id":"sh/l43ilgn2","slide":11,"name":"Text 21","text":"Unisci le risposte in Markdown","textPreview":"Unisci le risposte in Markdown","textChars":30,"textLines":1,"bbox":[899.52,349.06,197.76,18.14]}
+{"kind":"textbox","id":"sh/k3uhcb6h","slide":11,"name":"Text 22","text":"markitdown-ocr usa questo schema. OCR per stampa; VLM per\nmanoscritti, figure e formule.","textPreview":"markitdown-ocr usa questo schema. OCR per stampa; VLM per | manoscritti, figure e formule.","textChars":88,"textLines":2,"bbox":[72,407.04,628.42,73.63]}
+{"kind":"textbox","id":"sh/j2lgjq5w","slide":11,"name":"Text 23","text":"NOTA OPERATIVA","textPreview":"NOTA OPERATIVA","textChars":14,"textLines":1,"bbox":[96.96,513.02,164.64,14.98]}
+{"kind":"textbox","id":"sh/y1czalob","slide":11,"name":"Text 24","text":"Con thinking su Ollama, usa l'API nativa con think:false.\nL'endpoint OpenAI-compatibile può causare timeout.","textPreview":"Con thinking su Ollama, usa l'API nativa con think:false. | L'endpoint OpenAI-compatibile può causare timeout.","textChars":108,"textLines":2,"bbox":[96.96,534.05,1102.37,51.55]}
+{"kind":"textbox","id":"sh/p07ixkn6","slide":11,"name":"Text 25","text":"AI-IO","textPreview":"AI-IO","textChars":5,"textLines":1,"bbox":[72,661.44,37.44,16.61]}
+{"kind":"textbox","id":"sh/4zyhofml","slide":11,"name":"Text 26","text":"11 / 15","textPreview":"11 / 15","textChars":7,"textLines":1,"bbox":[1161.6,661.44,49.34,16.61]}
+{"kind":"notes","id":"nt/jetc3ut0","slide":11,"text":"[Sources]\n- Source content: C:/Users/genna/source/repos/ai-tools-lab/ai-io/come-leggono-i-documenti-gli-agenti.md\n- All visible claims, examples, and tool selections are paraphrased or summarized exclusively from the supplied Markdown.\n[/Sources]"}
+{"kind":"slide","id":"sl/8f2psfyx","slide":12,"title":"12 LA SCELTA","textShapes":4}
+{"kind":"shape","id":"sh/0f2lgnmp","slide":12,"name":"Shape 0","bbox":[72,78.53,1135.98,0.69]}
+{"kind":"shape","id":"sh/ra943il8","slide":12,"name":"Shape 1","bbox":[72,190.94,576.58,0.69]}
+{"kind":"shape","id":"sh/q903ad4n","slide":12,"name":"Shape 2","bbox":[72,646.75,1135.98,0.69]}
+{"kind":"textbox","id":"sh/sb2lcnmd","slide":12,"name":"Text 3","text":"12 LA SCELTA","textPreview":"12 LA SCELTA","textChars":12,"textLines":1,"bbox":[72,53.95,90.14,16.61]}
+{"kind":"textbox","id":"sh/b6d4f2lc","slide":12,"name":"Text 4","text":"OCR o VLM: dipende dal tipo di documento","textPreview":"OCR o VLM: dipende dal tipo di documento","textChars":40,"textLines":1,"bbox":[72,100.9,559.3,88.42]}
+{"kind":"textbox","id":"sh/a543mx4r","slide":12,"name":"Text 5","text":"AI-IO","textPreview":"AI-IO","textChars":5,"textLines":1,"bbox":[72,661.44,37.44,16.61]}
+{"kind":"textbox","id":"sh/wvupgz6t","slide":12,"name":"Text 6","text":"12 / 15","textPreview":"12 / 15","textChars":7,"textLines":1,"bbox":[1161.6,661.44,49.34,16.61]}
+{"kind":"table","id":"tb/2hcz69w7","slide":12,"name":"Table 0","rows":8,"cols":2,"preview":"SCENARIO | SCELTA INDICATA","bbox":[72,207.65,959.98,96]}
+{"kind":"notes","id":"nt/8f2psfyx","slide":12,"text":"[Sources]\n- Source content: C:/Users/genna/source/repos/ai-tools-lab/ai-io/come-leggono-i-documenti-gli-agenti.md\n- All visible claims, examples, and tool selections are paraphrased or summarized exclusively from the supplied Markdown.\n[/Sources]"}
+{"kind":"slide","id":"sl/hgzapcr6","slide":13,"title":"13 LE PIPELINE IBRIDE","textShapes":16}
+{"kind":"shape","id":"sh/bq9orito","slide":13,"name":"Shape 0","bbox":[72,78.53,1135.98,0.69]}
+{"kind":"shape","id":"sh/o3i5w3ad","slide":13,"name":"Shape 1","bbox":[72,191.71,581.62,0.69]}
+{"kind":"shape","id":"sh/p4r6p8by","slide":13,"name":"Shape 2","bbox":[72,269.76,365.47,209.57]}
+{"kind":"shape","id":"sh/21gnuts7","slide":13,"name":"Shape 3","bbox":[457.25,269.76,365.47,209.57]}
+{"kind":"shape","id":"sh/32ponyts","slide":13,"name":"Shape 4","bbox":[842.5,269.76,365.47,209.57]}
+{"kind":"shape","id":"sh/gzy5s3a1","slide":13,"name":"Shape 5","bbox":[72,646.75,1135.98,0.69]}
+{"kind":"textbox","id":"sh/1076lobm","slide":13,"name":"Text 6","text":"13 LE PIPELINE IBRIDE","textPreview":"13 LE PIPELINE IBRIDE","textChars":21,"textLines":1,"bbox":[72,53.95,99.74,16.61]}
+{"kind":"textbox","id":"sh/hcfy9k3u","slide":13,"name":"Text 7","text":"Pipeline ibride: il metodo giusto\nper ogni elemento","textPreview":"Pipeline ibride: il metodo giusto | per ogni elemento","textChars":51,"textLines":2,"bbox":[72,100.9,585.02,89.18]}
+{"kind":"textbox","id":"sh/gb6x0zm9","slide":13,"name":"Text 8","text":"Combinano parser, OCR e VLM.\nOutput: Markdown o struttura per RAG.","textPreview":"Combinano parser, OCR e VLM. | Output: Markdown o struttura per RAG.","textChars":66,"textLines":2,"bbox":[72,201.98,634.75,49.92]}
+{"kind":"textbox","id":"sh/vaxg7ulo","slide":13,"name":"Text 9","text":"MICROSOFT · OSS","textPreview":"MICROSOFT · OSS","textChars":15,"textLines":1,"bbox":[96,295.58,105.98,14.5]}
+{"kind":"textbox","id":"sh/u9ofyp43","slide":13,"name":"Text 10","text":"markitdown","textPreview":"markitdown","textChars":10,"textLines":1,"bbox":[96,318.24,127.49,33.12]}
+{"kind":"textbox","id":"sh/t8fy5k3i","slide":13,"name":"Text 11","text":"Molti formati, plugin OCR\nvia vision.\nOutput: Markdown pulito.","textPreview":"Molti formati, plugin OCR | via vision. | Output: Markdown pulito.","textChars":62,"textLines":3,"bbox":[96,356.93,315.17,102.43]}
+{"kind":"textbox","id":"sh/876xwfmx","slide":13,"name":"Text 12","text":"SHANGHAI AI LAB · OSS","textPreview":"SHANGHAI AI LAB · OSS","textChars":21,"textLines":1,"bbox":[481.25,295.58,144.58,14.5]}
+{"kind":"textbox","id":"sh/7mdg3als","slide":13,"name":"Text 13","text":"MinerU","textPreview":"MinerU","textChars":6,"textLines":1,"bbox":[481.25,318.24,81.12,33.12]}
+{"kind":"textbox","id":"sh/6l4fu547","slide":13,"name":"Text 14","text":"VLM dedicato:\ntesto, immagini, tabelle\ne formule.","textPreview":"VLM dedicato: | testo, immagini, tabelle | e formule.","textChars":49,"textLines":3,"bbox":[481.25,356.93,309.22,102.43]}
+{"kind":"textbox","id":"sh/lkvy103m","slide":13,"name":"Text 15","text":"IBM · OSS","textPreview":"IBM · OSS","textChars":9,"textLines":1,"bbox":[866.59,295.58,60.77,14.5]}
+{"kind":"textbox","id":"sh/kjmxsfm1","slide":13,"name":"Text 16","text":"docling","textPreview":"docling","textChars":7,"textLines":1,"bbox":[866.59,318.24,77.76,33.12]}
+{"kind":"textbox","id":"sh/cnqh8fux","slide":13,"name":"Text 17","text":"Layout-aware:\nstruttura, tabelle, figure\ne chunk per RAG.","textPreview":"Layout-aware: | struttura, tabelle, figure | e chunk per RAG.","textChars":57,"textLines":3,"bbox":[866.59,356.93,322.27,102.43]}
+{"kind":"textbox","id":"sh/xozyhkbi","slide":13,"name":"Text 18","text":"Unstructured aggiunge formati e chunking; LlamaParse e i servizi cloud coprono documenti complessi.","textPreview":"Unstructured aggiunge formati e chunking; LlamaParse e i servizi cloud coprono documenti complessi.","textChars":99,"textLines":1,"bbox":[72,500.35,583.3,71.23]}
+{"kind":"textbox","id":"sh/q18f65cr","slide":13,"name":"Text 19","text":"Lettura singola: markitdown + Read. RAG: pipeline layout-aware.","textPreview":"Lettura singola: markitdown + Read. RAG: pipeline layout-aware.","textChars":63,"textLines":1,"bbox":[72,580.61,667.68,16.99]}
+{"kind":"textbox","id":"sh/bmhgfatc","slide":13,"name":"Text 20","text":"AI-IO","textPreview":"AI-IO","textChars":5,"textLines":1,"bbox":[72,661.44,37.44,16.61]}
+{"kind":"textbox","id":"sh/oz6x4vul","slide":13,"name":"Text 21","text":"13 / 15","textPreview":"13 / 15","textChars":7,"textLines":1,"bbox":[1161.6,661.44,49.34,16.61]}
+{"kind":"notes","id":"nt/hgzapcr6","slide":13,"text":"[Sources]\n- Source content: C:/Users/genna/source/repos/ai-tools-lab/ai-io/come-leggono-i-documenti-gli-agenti.md\n- All visible claims, examples, and tool selections are paraphrased or summarized exclusively from the supplied Markdown.\n[/Sources]"}
+{"kind":"slide","id":"sl/6lsnupw7","slide":14,"title":"14 L'ALBERO DI DECISIONE","textShapes":30}
+{"kind":"shape","id":"sh/wbydknq1","slide":14,"name":"Shape 0","bbox":[72,78.53,1135.98,0.69]}
+{"kind":"shape","id":"sh/jepwf2pc","slide":14,"name":"Shape 1","bbox":[72,216.19,578.57,0.69]}
+{"kind":"shape","id":"sh/idgvmx8r","slide":14,"name":"h2pe-14-0","bbox":[428.45,286.75,304.51,69.89]}
+{"kind":"shape","id":"sh/5grehs7i","slide":14,"name":"h2pe-14-1","bbox":[107.81,403.2,223.87,69.89]}
+{"kind":"shape","id":"sh/kfidonqx","slide":14,"name":"h2pe-14-2","bbox":[468.77,403.2,223.87,69.89]}
+{"kind":"shape","id":"sh/zi5c3y98","slide":14,"name":"h2pe-14-3","bbox":[829.73,403.2,223.87,69.89]}
+{"kind":"shape","id":"sh/ehwvat8n","slide":14,"name":"h2pe-14-4","bbox":[107.81,521.38,223.87,69.89]}
+{"kind":"shape","id":"sh/c3e1gjyd","slide":14,"name":"h2pe-14-5","bbox":[356.83,521.38,223.87,69.89]}
+{"kind":"shape","id":"sh/x4ni9ofy","slide":14,"name":"h2pe-14-6","bbox":[605.76,521.38,223.87,69.89]}
+{"kind":"shape","id":"sh/a1wze9g7","slide":14,"name":"h2pe-14-7","bbox":[854.78,521.38,223.87,69.89]}
+{"kind":"shape","id":"sh/s3q1oj2l","slide":14,"name":"h2px-6","bbox":[331.68,321.7,96.77,116.45]}
+{"kind":"shape","id":"sh/r2h0vy10","slide":14,"name":"h2px-7","bbox":[580.7,356.64,0,46.56]}
+{"kind":"shape","id":"sh/61ojmtkv","slide":14,"name":"h2px-8","bbox":[732.96,321.7,96.77,116.45]}
+{"kind":"shape","id":"sh/50fitoja","slide":14,"name":"h2px-9","bbox":[331.68,438.14,136.99,118.18]}
+{"kind":"shape","id":"sh/kz61kj2p","slide":14,"name":"h2px-10","bbox":[468.77,472.99,111.94,48.38]}
+{"kind":"shape","id":"sh/jex0re14","slide":14,"name":"h2px-11","bbox":[580.7,472.99,136.99,48.38]}
+{"kind":"shape","id":"sh/idoji9kj","slide":14,"name":"h2px-12","bbox":[692.64,438.14,162.14,118.18]}
+{"kind":"shape","id":"sh/hsvy50re","slide":14,"name":"Shape 17","bbox":[72,646.75,1135.98,0.69]}
+{"kind":"textbox","id":"sh/grmxwvqt","slide":14,"name":"Text 18","text":"14 L'ALBERO DI DECISIONE","textPreview":"14 L'ALBERO DI DECISIONE","textChars":24,"textLines":1,"bbox":[72,53.95,114.53,16.61]}
+{"kind":"textbox","id":"sh/fqdg3q98","slide":14,"name":"Text 19","text":"PARTIRE DAL SEMPLICE","textPreview":"PARTIRE DAL SEMPLICE","textChars":20,"textLines":1,"bbox":[72,105.22,132,14.4]}
+{"kind":"textbox","id":"sh/up4fal83","slide":14,"name":"Text 20","text":"Un agente può scegliere il ponte con poche domande","textPreview":"Un agente può scegliere il ponte con poche domande","textChars":50,"textLines":1,"bbox":[72,125.86,567.46,88.7]}
+{"kind":"textbox","id":"sh/pwvy90rq","slide":14,"name":"Text 21","text":"Si parte dall'input meno costoso: Read per il testo, parser per il digitale, OCR o VLM soltanto quando il contenuto lo richiede.","textPreview":"Si parte dall'input meno costoso: Read per il testo, parser per il digitale, OCR o VLM soltanto quando il contenuto lo richiede.","textChars":128,"textLines":1,"bbox":[72,224.74,624.29,49.63]}
+{"kind":"textbox","id":"sh/4vmh0vq5","slide":14,"name":"Text 22","text":"IN INPUT","textPreview":"IN INPUT","textChars":8,"textLines":1,"bbox":[444,297.79,57.41,13.82]}
+{"kind":"textbox","id":"sh/3udg7q9k","slide":14,"name":"Text 23","text":"File da leggere","textPreview":"File da leggere","textChars":15,"textLines":1,"bbox":[444,311.14,120,23.81]}
+{"kind":"textbox","id":"sh/2t4fyl8z","slide":14,"name":"Text 24","text":"identifica formato e contenuto","textPreview":"identifica formato e contenuto","textChars":30,"textLines":1,"bbox":[444,333.5,113.66,16.32]}
+{"kind":"textbox","id":"sh/d0fydk7m","slide":14,"name":"Text 25","text":"PNG · JPG · WEBP","textPreview":"PNG · JPG · WEBP","textChars":16,"textLines":1,"bbox":[123.36,414.24,104.93,13.82]}
+{"kind":"textbox","id":"sh/cz6h4fq1","slide":14,"name":"Text 26","text":"Immagini raster","textPreview":"Immagini raster","textChars":15,"textLines":1,"bbox":[123.36,427.49,117.31,23.81]}
+{"kind":"textbox","id":"sh/atg3idk7","slide":14,"name":"Text 27","text":"Vision se disponibile, altrimenti OCR","textPreview":"Vision se disponibile, altrimenti OCR","textChars":37,"textLines":1,"bbox":[123.36,449.86,145.06,16.32]}
+{"kind":"textbox","id":"sh/bup4rils","slide":14,"name":"Text 28","text":"IL CASO PDF","textPreview":"IL CASO PDF","textChars":11,"textLines":1,"bbox":[484.32,414.24,132.38,13.82]}
+{"kind":"textbox","id":"sh/cvylkn2d","slide":14,"name":"Text 29","text":"PDF","textPreview":"PDF","textChars":3,"textLines":1,"bbox":[484.32,427.49,34.18,23.81]}
+{"kind":"textbox","id":"sh/xw7mts3y","slide":14,"name":"Text 30","text":"prima: verifica se esiste un text layer","textPreview":"prima: verifica se esiste un text layer","textChars":39,"textLines":1,"bbox":[484.32,449.86,153.31,16.32]}
+{"kind":"textbox","id":"sh/yxgnmxkj","slide":14,"name":"Text 31","text":"OFFICE · EPUB · AUDIO","textPreview":"OFFICE · EPUB · AUDIO","textChars":21,"textLines":1,"bbox":[845.28,414.24,146.3,13.82]}
+{"kind":"textbox","id":"sh/jyp4fil4","slide":14,"name":"Text 32","text":"Altri formati","textPreview":"Altri formati","textChars":13,"textLines":1,"bbox":[845.28,427.49,91.78,23.81]}
+{"kind":"textbox","id":"sh/kzy5on2p","slide":14,"name":"Text 33","text":"parser, pandoc, whisper o convertitori","textPreview":"parser, pandoc, whisper o convertitori","textChars":38,"textLines":1,"bbox":[845.28,449.86,148.7,16.32]}
+{"kind":"textbox","id":"sh/lkrmhsju","slide":14,"name":"Text 34","text":"TEXT LAYER PRESENTE","textPreview":"TEXT LAYER PRESENTE","textChars":19,"textLines":1,"bbox":[123.36,532.51,132.38,13.82]}
+{"kind":"textbox","id":"sh/6l0nqxkf","slide":14,"name":"Text 35","text":"markitdown base","textPreview":"markitdown base","textChars":15,"textLines":1,"bbox":[123.36,545.76,127.78,23.81]}
+{"kind":"textbox","id":"sh/7m94j210","slide":14,"name":"Text 36","text":"se l'output è quasi vuoto: è una scansione","textPreview":"se l'output è quasi vuoto: è una scansione","textChars":42,"textLines":1,"bbox":[123.36,568.13,142.18,16.32]}
+{"kind":"textbox","id":"sh/fi5432t4","slide":14,"name":"Text 37","text":"SCANSIONE DI STAMPA","textPreview":"SCANSIONE DI STAMPA","textChars":19,"textLines":1,"bbox":[372.38,532.51,132.38,13.82]}
+{"kind":"textbox","id":"sh/uhw3axcj","slide":14,"name":"Text 38","text":"glm-ocr / PaddleOCR","textPreview":"glm-ocr / PaddleOCR","textChars":19,"textLines":1,"bbox":[372.38,545.76,58.56,23.81]}
+{"kind":"textbox","id":"sh/h4nm5sba","slide":14,"name":"Text 39","text":"OCR mirato, anche --ocr-only","textPreview":"OCR mirato, anche --ocr-only","textChars":28,"textLines":1,"bbox":[372.38,568.13,129.98,16.32]}
+{"kind":"textbox","id":"sh/gjelc7up","slide":14,"name":"Text 40","text":"MANOSCRITTO","textPreview":"MANOSCRITTO","textChars":11,"textLines":1,"bbox":[621.31,532.51,77.76,13.82]}
+{"kind":"textbox","id":"sh/365472tg","slide":14,"name":"Text 41","text":"VLM potente","textPreview":"VLM potente","textChars":11,"textLines":1,"bbox":[621.31,545.76,91.49,23.81]}
+{"kind":"textbox","id":"sh/25w3excv","slide":14,"name":"Text 42","text":"confrontare sempre con l'originale","textPreview":"confrontare sempre con l'originale","textChars":34,"textLines":1,"bbox":[621.31,568.13,129.98,16.32]}
+{"kind":"textbox","id":"sh/p87m9cb6","slide":14,"name":"Text 43","text":"FIGURE E TABELLE","textPreview":"FIGURE E TABELLE","textChars":16,"textLines":1,"bbox":[870.34,532.51,111.74,13.82]}
+{"kind":"textbox","id":"sh/47y5g7u1","slide":14,"name":"Text 44","text":"MinerU o docling","textPreview":"MinerU o docling","textChars":16,"textLines":1,"bbox":[870.34,545.76,129.5,23.81]}
+{"kind":"textbox","id":"sh/jal4vidw","slide":14,"name":"Text 45","text":"layout-aware, formule e chunk coerenti","textPreview":"layout-aware, formule e chunk coerenti","textChars":38,"textLines":1,"bbox":[870.34,568.13,137.28,16.32]}
+{"kind":"textbox","id":"sh/i9c32dcr","slide":14,"name":"Text 46","text":"AI-IO","textPreview":"AI-IO","textChars":5,"textLines":1,"bbox":[72,661.44,37.44,16.61]}
+{"kind":"textbox","id":"sh/ofq1cja9","slide":14,"name":"Text 47","text":"14 / 15","textPreview":"14 / 15","textChars":7,"textLines":1,"bbox":[1161.6,661.44,49.34,16.61]}
+{"kind":"notes","id":"nt/6lsnupw7","slide":14,"text":"[Sources]\n- Source content: C:/Users/genna/source/repos/ai-tools-lab/ai-io/come-leggono-i-documenti-gli-agenti.md\n- All visible claims, examples, and tool selections are paraphrased or summarized exclusively from the supplied Markdown.\n[/Sources]"}
+{"kind":"slide","id":"sl/vaxsvy10","slide":15,"title":"15 IN SINTESI","textShapes":7}
+{"kind":"shape","id":"sh/k3y5ov21","slide":15,"name":"Shape 0","bbox":[72,78.53,1135.98,0.69]}
+{"kind":"shape","id":"sh/76p4jqls","slide":15,"name":"Shape 1","bbox":[72,317.18,917.97,0.69]}
+{"kind":"shape","id":"sh/65gnqlk7","slide":15,"name":"Shape 2","bbox":[72,646.75,1135.98,0.69]}
+{"kind":"textbox","id":"sh/t87ml0ji","slide":15,"name":"Text 3","text":"15 IN SINTESI","textPreview":"15 IN SINTESI","textChars":13,"textLines":1,"bbox":[72,53.95,121.06,16.61]}
+{"kind":"textbox","id":"sh/s7y5sv2x","slide":15,"name":"Text 4","text":"PER RICORDARE","textPreview":"PER RICORDARE","textChars":13,"textLines":1,"bbox":[72,211.01,102.14,15.94]}
+{"kind":"textbox","id":"sh/na5476l8","slide":15,"name":"Text 5","text":"Scegli il ponte giusto","textPreview":"Scegli il ponte giusto","textChars":22,"textLines":1,"bbox":[72,237.31,776.35,78.72]}
+{"kind":"textbox","id":"sh/m9c3e1kn","slide":15,"name":"Text 6","text":"1. Parti dal più semplice.  2. Distingui digitale e scansione.\n3. Su manoscritti verifica l'originale.  4. Privilegia il locale.\n5. Progetta l'output: lettura singola o RAG.","textPreview":"1. Parti dal più semplice.  2. Distingui digitale e scansione. | 3. Su manoscritti verifica l'originale.  4. Privilegia il locale. | 5. P...","textChars":173,"textLines":3,"bbox":[72,343.97,1021.73,117.02]}
+{"kind":"textbox","id":"sh/wrm9kvep","slide":15,"name":"Text 7","text":"Fonte dei contenuti: ai-io/come-leggono-i-documenti-gli-agenti.md · agosto 2026","textPreview":"Fonte dei contenuti: ai-io/come-leggono-i-documenti-gli-agenti.md · agosto 2026","textChars":79,"textLines":1,"bbox":[72,484.42,1113.6,33.02]}
+{"kind":"textbox","id":"sh/hsvat0fa","slide":15,"name":"Text 8","text":"AI-IO","textPreview":"AI-IO","textChars":5,"textLines":1,"bbox":[72,661.44,37.44,16.61]}
+{"kind":"textbox","id":"sh/upkrilwj","slide":15,"name":"Text 9","text":"15 / 15","textPreview":"15 / 15","textChars":7,"textLines":1,"bbox":[1161.6,661.44,49.34,16.61]}
+{"kind":"notes","id":"nt/vaxsvy10","slide":15,"text":"[Sources]\n- Source content: C:/Users/genna/source/repos/ai-tools-lab/ai-io/come-leggono-i-documenti-gli-agenti.md\n- All visible claims, examples, and tool selections are paraphrased or summarized exclusively from the supplied Markdown.\n[/Sources]"}

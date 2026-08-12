@@ -1,0 +1,27 @@
+I imported an old PowerPoint ("Slides template", 1 slides) into rough unPaper HTML.
+It is a plain content dump — one <section class="slide"> per source slide, with the
+largest text as the title and everything else stacked below. The layout is throwaway;
+the words, tables, charts and speaker notes are what matter.
+
+Please REDESIGN it into a proper, print-ready unPaper deck:
+
+- Keep every slide's real content (titles, body text, tables, the 0 chart
+  figures, and the <aside class="notes">).
+- IMAGES: this deck carries 1 image placeholder as
+  <figure data-unpaper-image="img_N" ...>. KEEP each placeholder element exactly where
+  its image belongs in your redesign. NEVER invent a src or an <img> — the real bytes
+  are spliced back afterward by "rehydrate" using the id. You may move a placeholder to
+  fit the layout; you may not delete or duplicate one.
+- CHARTS: keep each <figure data-unpaper-chart='...'> — the JSON already holds the real
+  series data, so it converts back to an editable PowerPoint chart. Restyle freely; do
+  not change the numbers.
+- Give each slide the layout it deserves — pick the right element per idea (statement,
+  two-column split, comparison table, KPI stats, chart, matrix, process flow, quote,
+  cards) instead of a flat stack. Split any overloaded slide into two.
+- Rewrite weak titles as full-sentence takeaways; tighten body copy to unPaper's budgets
+  (~8-word titles, ~40-60 words of body, up to ~5 bullets, 2-3 cards).
+- Return ONE self-contained .html file that follows the unPaper format rules (fixed
+  1280x720 slides, self-contained <style>/@page/<script>, renders without JavaScript).
+
+Use the current unPaper template and format rules as your target (see unPaper's "Copy the
+prompt" output, or the /create page). The imported HTML follows.
