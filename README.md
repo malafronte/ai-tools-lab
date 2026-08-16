@@ -2,7 +2,7 @@
 
 # AI Tools Lab
 
-Laboratorio personale di confronto, guide operative e ricette su strumenti per agenti AI: memoria e knowledge layer, knowledge graph, agent skills, conversione libri→skill e workflow di integrazione in Claude Code e OpenCode.
+Laboratorio personale di confronto, guide operative e ricette su strumenti per agenti AI: memoria e knowledge layer, knowledge graph, agent skills, conversione libri→skill e workflow di integrazione in Claude Code, OpenCode e Codex.
 
 [![Memory tools](https://img.shields.io/badge/memory--tools-11%20confrontati-2563EB)](memory-tools/)
 [![gbrain](https://img.shields.io/badge/gbrain-ricette%20%7C%20Postgres%20%7C%20dream-512BD4)](gbrain/)
@@ -16,6 +16,8 @@ Laboratorio personale di confronto, guide operative e ricette su strumenti per a
 [![paddle-ocr](https://img.shields.io/badge/paddle--ocr-OCR%20benchmark%20%7C%20MinerU-E11D48)](ocr-tools/paddle-ocr/README.md)
 [![glm-ocr](https://img.shields.io/badge/glm--ocr-OCR%201%2C1B%20%7C%20Ollama-DB2777)](ocr-tools/glm-ocr/README.md)
 [![wigolo](https://img.shields.io/badge/wigolo-web%20intelligence%20%7C%20test-8B5CF6)](wigolo/README.md)
+[![omniroute](https://img.shields.io/badge/omniroute-AI%20gateway%20%7C%20free-4C1D95)](omniroute/README.md)
+[![openrouter](https://img.shields.io/badge/openrouter-gateway%20cloud%20%7C%20free-7C3AED)](openrouter/README.md)
 [![mcp-gate](https://img.shields.io/badge/mcp--gate-gestione%20server%20MCP%20%7C%20gate-0D9488)](mcps/README.md)
 [![ai-presentations](https://img.shields.io/badge/ai--presentations-unPaper%20%7C%20frontend--slides%20%7C%20OfficeCLI-DB2777)](ai-office/ai-presentations/README.md)
 [![pandoc](https://img.shields.io/badge/pandoc-convertitore%20universale-4C566A)](pandoc/guida-pandoc-completa.md)
@@ -289,6 +291,39 @@ Laboratorio su [GLM-OCR](https://github.com/zai-org/GLM-OCR) (zai-org, modello O
 | [`wigolo/confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md`](wigolo/confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md) | Benchmark A/B su 5 query: wigolo vs curl, WebFetch, Jina, Firecrawl, Tavily, Exa |
 | [`wigolo/output/batch-2026-08-05/context7-docs-benchmark/REPORT-context7.md`](wigolo/output/batch-2026-08-05/context7-docs-benchmark/REPORT-context7.md) | Benchmark dedicato "coding docs": wigolo vs Context7 su 5 domande di librerie |
 
+### omniroute — AI gateway gratuito per agenti (analisi, installazione e integrazione)
+
+[OmniRoute](https://github.com/diegosouzapw/OmniRoute) (MIT) è un **AI gateway self-hosted**: un server locale che espone **un solo endpoint OpenAI-compatible** (`http://localhost:20128/v1`) dietro cui girano **340 provider e 1.200+ modelli documentati** (90+ con tier gratuito, 56 gratuiti per sempre), con **zero-config** (la combo `auto` risponde subito senza chiavi, grazie ai provider gratuiti pre-collegati), **fallback automatico** su quota esaurita, **19 strategie di routing** e compressione del contesto (RTK + Caveman, 15–95% di token risparmiati). La cartella contiene l'**analisi** del progetto (architettura, funzionalità, limiti e rischi), la **guida all'installazione su Windows** (incluso **spegnimento/riavvio del server**), e le **guide di integrazione per il setup di questo repo** — OpenCode (provider `omniroute` in `opencode.json`, comando `setup-opencode`), Claude Code (`omniroute launch`, profili `CLAUDE_CONFIG_DIR`, variabili `ANTHROPIC_*`), Codex CLI (`config.toml`, profili, `launch-codex`) e **Antigravity** (IDE via AgentBridge MITM, provider OAuth, stato della CLI `agy`) — più una **checklist di test** per la validazione.
+
+| Documento | Scopo |
+| --- | --- |
+| [`omniroute/README.md`](omniroute/README.md) | Cos'è OmniRoute, quick start e verdetto onesto |
+| [`omniroute/ANALISI.md`](omniroute/ANALISI.md) | Analisi dettagliata: architettura, 19 strategie, compressione, limiti e rischi |
+| [`omniroute/GUIDA-INSTALLAZIONE.md`](omniroute/GUIDA-INSTALLAZIONE.md) | Installazione su Windows, avvio, verifica zero-config, aggiornamento, **stop/restart del server** |
+| [`omniroute/INTEGRAZIONE-OPENCODE.md`](omniroute/INTEGRAZIONE-OPENCODE.md) | OpenCode: `setup-opencode`, config manuale per questo repo, modelli consigliati |
+| [`omniroute/INTEGRAZIONE-CLAUDE-CODE.md`](omniroute/INTEGRAZIONE-CLAUDE-CODE.md) | Claude Code: `launch`, profili per modello, variabili d'ambiente, troubleshooting |
+| [`omniroute/INTEGRAZIONE-CODEX.md`](omniroute/INTEGRAZIONE-CODEX.md) | Codex CLI: `config.toml`, profili, `launch-codex`, sessioni lunghe |
+| [`omniroute/INTEGRAZIONE-ANTIGRAVITY.md`](omniroute/INTEGRAZIONE-ANTIGRAVITY.md) | Antigravity IDE (AgentBridge MITM), provider OAuth, stato della CLI `agy` |
+| [`omniroute/RISCHI-TOS-PROVIDER.md`](omniroute/RISCHI-TOS-PROVIDER.md) | Rischi ToS/ban per provider a subscription e API: Antigravity, ChatGPT Plus/Pro, GLM Coding Plan, Kimi Coding Plan, Z.AI, DeepSeek, OpenRouter, OpenCode Go |
+| [`omniroute/CHECKLIST-TEST.md`](omniroute/CHECKLIST-TEST.md) | Piano di test passo-passo per installazione e integrazioni |
+
+### openrouter — gateway cloud diretto per coding agent
+
+[OpenRouter](https://openrouter.ai/) è un gateway cloud multi-provider: Claude
+Code, OpenCode e Codex possono collegarsi direttamente con una API key, senza
+avviare OmniRoute o un proxy locale. La documentazione mantiene volutamente i
+due percorsi separati: **OmniRoute** è il gateway self-hosted su
+`localhost:20128`; **OpenRouter** usa le API cloud del servizio. La guida
+spiega endpoint e autenticazione specifici di ogni client, il passaggio tra
+profili/provider e l'uso prudente dei modelli gratuiti: un ID `:free` fissato
+per sessioni ripetibili oppure `openrouter/free` per sperimentazioni brevi con
+modello selezionato dinamicamente.
+
+| Documento | Scopo |
+| --- | --- |
+| [`openrouter/README.md`](openrouter/README.md) | Punto di ingresso, scelta rapida del client e distinzione fra modello free fissato e router dinamico |
+| [`openrouter/GUIDA-OPENROUTER.md`](openrouter/GUIDA-OPENROUTER.md) | Configurazione Windows completa per Claude Code, OpenCode e Codex; modelli gratuiti, contesto, sicurezza e troubleshooting |
+
 ### ai-office — presentazioni AI e strumenti documentali
 
 Laboratorio sulla **generazione di presentazioni (slide) con l'AI** (`ai-office/ai-presentations/`,
@@ -423,6 +458,8 @@ Percorso consigliato per orientarsi:
 │   ├── paddle-ocr/               # Benchmark PaddleOCR (OCR + PP-StructureV3 + Ollama)
 │   └── glm-ocr/                  # Benchmark GLM-OCR (modello 1,1B via Ollama)
 ├── wigolo/                       # Test/benchmark wigolo (web intelligence local-first) + guida MCP
+├── omniroute/                    # Analisi + guide integrazione AI gateway OmniRoute (OpenCode/Claude Code)
+├── openrouter/                   # Guida gateway cloud OpenRouter (Claude Code/OpenCode/Codex + modelli free)
 ├── mcps/                         # Gestione centralizzata server MCP (gate) + guide
 ├── ai-office/
 │   ├── ai-presentations/         # Presentazioni AI: unPaper, frontend-slides, OfficeCLI, dom-to-pptx, Marp, ChatGPT/Codex
@@ -511,6 +548,20 @@ Installazione project-local di [`book-to-skill`](https://github.com/virgiliojr94
 
 Committate le **skill modificate** per le presentazioni (frontend-slides, design-system, dom-to-pptx, marp-slides in `.claude/skills/` e `.opencode/skills/`), poi il repo è stato alleggerito con `git filter-repo`: rimossi dalla storia le cartelle temporanee `.tmp-*` (~12 MB di render di QA) e il clone locale di `beautiful-html-templates` (~34 MB, rigenerabile con `git clone`), con pack ridotto da ~201 a ~151,5 MiB, `reflog expire` + `gc` per eliminare gli oggetti orfani e force push. Le guide aggiornate dichiarano che questi artefatti non sono versionati e il `.gitignore` li esclude dalle prossime commit.
 
+### 19. omniroute: analisi e integrazione dell'AI gateway gratuito (agosto 2026)
+
+[`omniroute/`](omniroute/README.md) documenta **OmniRoute** (v3.8.50, MIT): analisi dell'architettura (un endpoint OpenAI-compatible `localhost:20128/v1`, 340 provider, 19 strategie di routing, auto-fallback a 4 livelli, compressione RTK+Caveman, 3 strati di resilienza), guida all'installazione su Windows (npm globale, verifica zero-config, aggiornamento con `--include=optional`, **spegnimento/riavvio del server**) e guide di integrazione per questo setup: **OpenCode** (provider `omniroute` in `opencode.json` via `setup-opencode` o config manuale con `models.auto`), **Claude Code** (`omniroute launch`, profili `CLAUDE_CONFIG_DIR` per modello, variabili `ANTHROPIC_*`, alias di discovery `claude/…`), **Codex CLI** (`config.toml` con `wire_api="responses"`, profili `~/.codex/<nome>.config.toml`, `launch-codex`, tuning per sessioni lunghe) e **Antigravity** (IDE via AgentBridge MITM con trust CA Windows, provider OAuth con helper `npx omniroute login antigravity`, stato onesto della CLI `agy` — a oggi senza integrazione documentata), più la checklist di test per la validazione end-to-end. Il README root e l'indice "Come Leggere" sono stati allineati.
+
+### 20. openrouter: integrazione cloud diretta con coding agent (agosto 2026)
+
+[`openrouter/`](openrouter/README.md) aggiunge una guida distinta per usare
+**OpenRouter** direttamente da Windows con **Claude Code**, **OpenCode** e
+**Codex**. Documenta gli endpoint diversi per client, la gestione sicura delle
+API key, i modelli gratuiti fissati `:free`, il router dinamico
+`openrouter/free`, le context window e il passaggio pulito da/verso OmniRoute.
+L'obiettivo è offrire sia un percorso di apprendimento senza sottoscrizioni dei
+provider sia una configurazione prevedibile per chi usa modelli a pagamento.
+
 </details>
 
 ## Come Leggere
@@ -542,6 +593,8 @@ Percorso consigliato:
 23. [`ai-office/ai-presentations/README.md`](ai-office/ai-presentations/README.md) — panoramica comparativa degli strumenti per **presentazioni AI** (unPaper, frontend-slides, ChatGPT/Codex, OfficeCLI, dom-to-pptx, Marp) + flussi di lavoro consigliati.
 24. [`pandoc/guida-pandoc-completa.md`](pandoc/guida-pandoc-completa.md) — pandoc, il convertitore universale di documenti, in ottica agenti AI.
 25. [`voicebox/voicebox-cuda-install/README.md`](voicebox/voicebox-cuda-install/README.md) — installazione/riparazione del backend CUDA di Voicebox su Windows.
+26. [`omniroute/README.md`](omniroute/README.md) — analisi di **OmniRoute** (AI gateway gratuito: 340 provider, zero-config, fallback automatico) + guida installazione Windows (con stop/restart del server) e integrazione con OpenCode, Claude Code, Codex CLI e Antigravity.
+27. [`openrouter/README.md`](openrouter/README.md) — integrazione diretta con **OpenRouter** per Claude Code, OpenCode e Codex, inclusi modelli gratuiti e distinzione da OmniRoute.
 
 ## Limiti Noti
 
@@ -563,7 +616,7 @@ Percorso consigliato:
 - [mem0 memory-benchmarks](https://github.com/mem0ai/memory-benchmarks) · [Agent Memory Benchmark](https://agentmemorybenchmark.ai) · [MemoryBench (supermemory)](https://supermemory.ai/docs/memorybench/overview) · [LongMemEval](https://github.com/xiaowu0162/LongMemEval)
 
 ### Stack
-- [OpenCode Go](https://opencode.ai/docs/go/) · [DeepSeek API](https://api-docs.deepseek.com/) · [Z.ai](https://z.ai/) · [Ollama](https://ollama.com/)
+- [OpenCode Go](https://opencode.ai/docs/go/) · [DeepSeek API](https://api-docs.deepseek.com/) · [Z.ai](https://z.ai/) · [OpenRouter](https://openrouter.ai/) · [Ollama](https://ollama.com/)
 
 ### Skill e framework
 - [book-to-skill](https://github.com/virgiliojr94/book-to-skill) — virgiliojr94 · [Agent Skills standard](https://github.com/agentskills/agentskills) · [Python Crash Course (No Starch Press)](https://nostarch.com/python-crash-course-3rd-edition)
