@@ -13,12 +13,12 @@ Laboratorio personale di confronto, guide operative e ricette su strumenti per a
 [![llm_wiki](https://img.shields.io/badge/llm__wiki-desktop%20wiki%20builder-3B82F6)](llm_wiki/README.md)
 [![ai-diagrams](https://img.shields.io/badge/ai--diagrams-Excalidraw%20%7C%20draw.io%20%7C%20Excalimate-7C3AED)](ai-diagrams/confronto_excalidraw_vs_drawio.md)
 [![markitdown](https://img.shields.io/badge/markitdown-docs%20%E2%86%92%20Markdown-16A34A)](markitdown/guida-markitdown.md)
+[![anydoc](https://img.shields.io/badge/anydoc-docs%20%E2%86%92%20Markdown%20(Rust)-F97316)](anydoc/guida-anydoc.md)
 [![paddle-ocr](https://img.shields.io/badge/paddle--ocr-OCR%20benchmark%20%7C%20MinerU-E11D48)](ocr-tools/paddle-ocr/README.md)
 [![glm-ocr](https://img.shields.io/badge/glm--ocr-OCR%201%2C1B%20%7C%20Ollama-DB2777)](ocr-tools/glm-ocr/README.md)
 [![wigolo](https://img.shields.io/badge/wigolo-web%20intelligence%20%7C%20test-8B5CF6)](wigolo/README.md)
 [![omniroute](https://img.shields.io/badge/omniroute-AI%20gateway%20%7C%20free-4C1D95)](omniroute/README.md)
 [![openrouter](https://img.shields.io/badge/openrouter-gateway%20cloud%20%7C%20free-7C3AED)](openrouter/README.md)
-[![commandcode](https://img.shields.io/badge/command%20code-coding%20agent%20%7C%20GOAT-2563EB)](commandcode/README.md)
 [![mcp-gate](https://img.shields.io/badge/mcp--gate-gestione%20server%20MCP%20%7C%20gate-0D9488)](mcps/README.md)
 [![ai-presentations](https://img.shields.io/badge/ai--presentations-unPaper%20%7C%20frontend--slides%20%7C%20OfficeCLI-DB2777)](ai-office/ai-presentations/README.md)
 [![pandoc](https://img.shields.io/badge/pandoc-convertitore%20universale-4C566A)](pandoc/guida-pandoc-completa.md)
@@ -241,6 +241,15 @@ Tool Microsoft (CLI + libreria Python, pipx) che converte PDF, DOCX, PPTX, XLSX,
 | [`markitdown/confronto-minerU/CONFRONTO-MINERU-vs-MARKITDOWN.md`](markitdown/confronto-minerU/CONFRONTO-MINERU-vs-MARKITDOWN.md) | Benchmark markitdown vs MinerU sui PDF didattici |
 | [`markitdown/scripts/markitdown-ocr.py`](markitdown/scripts/markitdown-ocr.py) | Wrapper OCR: batch di file con report dei risultati |
 
+### anydoc — documenti → Markdown in Rust (fail-fast + OCR cloud opt-in)
+
+Convertitore **Firecrawl** in Rust nativo (binario npm, zero dipendenze) che trasforma Word, PowerPoint, Excel, OpenDocument, RTF, EPUB, CSV e PDF (testuali) in **GitHub-Flavored Markdown**: mediana dichiarata sotto i 5 ms/documento, formato rilevato **dal contenuto** (le estensioni sbagliate non contano) e **fail-fast onesto** sulle scansioni (`NeedsOcr` → exit 3) invece di file vuoti o spazzatura. L'OCR è solo opt-in via cloud (`--ocr hosted` → Firecrawl Parse, richiede API key su IP flaggati — finding verificato). Testato sugli stessi 4 documenti del corpus markitdown/MinerU: **~10× più veloce** delle conversioni base markitdown (1,6 s vs 16,7 s), zero artefatti `(cid:…)`, gerarchia dei titoli preservata, immagini come testo alt (byte solo via API). Installato anche come **skill agent** per Claude Code, OpenCode e Codex. Verdetto del lab: complementare a markitdown — anydoc per le conversioni base, markitdown-ocr per l'OCR locale privacy-first.
+
+| Documento | Scopo |
+| --- | --- |
+| [`anydoc/guida-anydoc.md`](anydoc/guida-anydoc.md) | Guida completa: CLI + opzioni, skill agent, architettura, comandi testati, confronto con markitdown |
+| [`anydoc/output/batch-2026-09-01/REPORT-elaborazione.md`](anydoc/output/batch-2026-09-01/REPORT-elaborazione.md) | Report batch: tempi, test funzionali (stdin, detection, errori), finding OCR hosted, confronto metrico |
+
 ### ai-io — il ponte tra LLM e mondo esterno (5 documenti orizzontali)
 
 Cinque documenti **orizzontali** (cornice teorica) che coprono i due lati del ponte tra LLM e filesystem/mondo esterno — testo, documenti, immagini, web e generazione multimediale — con tabelle riassuntive per formato e per strumento, alberi di decisione per l'agente, limiti noti e trasparenza metodologica, glossario, riferimenti e cross-reference alle guide operative nelle altre cartelle:
@@ -325,17 +334,6 @@ modello selezionato dinamicamente.
 | --- | --- |
 | [`openrouter/README.md`](openrouter/README.md) | Punto di ingresso, scelta rapida del client e distinzione fra modello free fissato e router dinamico |
 | [`openrouter/GUIDA-OPENROUTER.md`](openrouter/GUIDA-OPENROUTER.md) | Configurazione Windows completa per Claude Code, OpenCode e Codex; modelli gratuiti, contesto, sicurezza e troubleshooting |
-
-### commandcode — coding agent con taste-1 (piani, CLI e Provider API)
-
-[Command Code](https://commandcode.ai/) è un **coding agent da terminale** (con Desktop App in preview) il cui tratto distintivo è **taste-1**: un modello neuro-simbolico che apprende continuamente le preferenze di codifica — ogni accettazione, rifiuto ed edit diventa segnale — e le riapplica nelle sessioni successive (profilo locale, portabile, condivisibile con `npx taste push/pull`). Catalogo 55+ modelli tra frontier e open-weight; piani a crediti mensili da $1 (Go) a $200 (Max 20×), più il piano Provider pay-as-you-go per uso API puro.
-
-Documentato su questo setup (Windows 11, CLI `cmdc` via npm con piano **GOAT** $10/mese → $70 crediti, 37 modelli inclusi): panoramica del servizio, tabella piani, installazione (canale ufficiale npm; **non esiste in winget** — la confusione tipica è con **WezTerm**, il terminale raccomandato dalla loro guida per Windows, `winget install wez.wezterm`), quickstart con i comandi essenziali (`/model`, `-p`, `--plan`, worktree, headless), percorsi di configurazione (`~/.commandcode/` vs `.commandcode/` per progetto, con convenzioni git) e privacy/ZDR. La guida di integrazione collega il **Provider API** (endpoint OpenAI/Anthropic compatibili) a **OpenCode** per usare i modelli GOAT accanto agli altri provider: provider custom in `opencode.json`, tabella dei 37 modelli con ID esatti da `/provider/v1/models`, contesti ufficiali e limiti di output integrati da models.dev, variabile `COMMANDCODE_API_KEY` e troubleshooting. Nota onesta: l'uso main-stream è la loro CLI (taste e harness rendono di più); l'integrazione OpenCode è un caso di comodità.
-
-| Documento | Scopo |
-| --- | --- |
-| [`commandcode/README.md`](commandcode/README.md) | Cos'è Command Code, piani, installazione (npm + WezTerm raccomandato), quickstart CLI, configurazione, privacy |
-| [`commandcode/INTEGRAZIONE-OPENCODE.md`](commandcode/INTEGRAZIONE-OPENCODE.md) | Provider API → OpenCode: config, 37 modelli GOAT con ID/limiti, variabile d'ambiente, troubleshooting |
 
 ### ai-office — presentazioni AI e strumenti documentali
 
@@ -493,6 +491,7 @@ Percorso consigliato per orientarsi:
 │   ├── drawio/                   # Skill drawio-skill + MCP + esempi
 │   └── excalimate/               # Pipeline animazione + video narrato
 ├── markitdown/                   # Guida + confronto MinerU + wrapper OCR
+├── anydoc/                       # Guida anydoc (CLI Rust docs→Markdown) + report batch + confronto markitdown
 ├── notebooklm-py/                # Guida (workflow e casi d'uso) + sperimentazione API/skill NotebookLM
 ├── ai-io/                        # Cornice teorica: input/output documenti, input visivo, web retrieval, generazione multimediale
 ├── ocr-tools/
@@ -501,7 +500,6 @@ Percorso consigliato per orientarsi:
 ├── wigolo/                       # Test/benchmark wigolo (web intelligence local-first) + guida MCP
 ├── omniroute/                    # Analisi + guide integrazione AI gateway OmniRoute (OpenCode/Claude Code)
 ├── openrouter/                   # Guida gateway cloud OpenRouter (Claude Code/OpenCode/Codex + modelli free)
-├── commandcode/                  # Command Code (coding agent con taste-1): piani, CLI, integrazione Provider API → OpenCode
 ├── mcps/                         # Gestione centralizzata server MCP (gate) + guide
 ├── ai-office/
 │   ├── ai-presentations/         # Presentazioni AI: unPaper, frontend-slides, OfficeCLI, dom-to-pptx, Marp, ChatGPT/Codex
@@ -606,23 +604,6 @@ API key, i modelli gratuiti fissati `:free`, il router dinamico
 L'obiettivo è offrire sia un percorso di apprendimento senza sottoscrizioni dei
 provider sia una configurazione prevedibile per chi usa modelli a pagamento.
 
-### 21. commandcode: coding agent con taste-1 e integrazione Provider API (agosto 2026)
-
-[`commandcode/`](commandcode/README.md) documenta **Command Code** verificate sul
-setup reale (CLI `cmdc` via npm, piano GOAT attivo): panoramica del servizio e del
-modello **taste-1** (apprendimento continuo delle preferenze di codifica, profilo
-locale), tabella dei piani (Go/GOAT/Pro/Max/Provider/Teams), installazione con la
-nota di verifica **winget non pubblica il pacchetto** (il terminale raccomandato è
-WezTerm, `winget install wez.wezterm`), quickstart della CLI, percorsi di
-configurazione con convenzioni git e privacy/ZDR.
-[`INTEGRAZIONE-OPENCODE.md`](commandcode/INTEGRAZIONE-OPENCODE.md) collega il
-**Provider API** a OpenCode: provider custom su SDK OpenAI-compatible, tabella dei
-**37 modelli GOAT** con ID esatti da `/provider/v1/models`, contesti dalla pagina
-ufficiale del piano e limiti di output integrati da models.dev (non documentati da
-Command Code), gestione della variabile `COMMANDCODE_API_KEY` e troubleshooting
-degli errori verificati (`Missing key … limit.output`, `Invalid 'Authorization'
-header`, 403 sui Claude con GOAT).
-
 </details>
 
 ## Come Leggere
@@ -656,11 +637,10 @@ Percorso consigliato:
 25. [`voicebox/voicebox-cuda-install/README.md`](voicebox/voicebox-cuda-install/README.md) — installazione/riparazione del backend CUDA di Voicebox su Windows.
 26. [`omniroute/README.md`](omniroute/README.md) — analisi di **OmniRoute** (AI gateway gratuito: 340 provider, zero-config, fallback automatico) + guida installazione Windows (con stop/restart del server) e integrazione con OpenCode, Claude Code, Codex CLI e Antigravity.
 27. [`openrouter/README.md`](openrouter/README.md) — integrazione diretta con **OpenRouter** per Claude Code, OpenCode e Codex, inclusi modelli gratuiti e distinzione da OmniRoute.
-28. [`commandcode/README.md`](commandcode/README.md) — **Command Code** (coding agent con taste-1): piani, installazione CLI, quickstart e integrazione dei modelli GOAT in OpenCode via Provider API.
 
 ## Limiti Noti
 
-- **gbrain, graphify, book-to-skill, llm_wiki, ai-diagrams (Excalidraw/draw.io/Excalimate), markitdown, ocr-tools/paddle-ocr, ocr-tools/glm-ocr, notebooklm-py (login, elenco e flusso chat), wigolo, unPaper, frontend-slides, OfficeCLI, dom-to-pptx, ChatGPT/Codex, pandoc, voicebox, mcpctl e commandcode (CLI installata e autenticata, piano GOAT attivo, integrazione Provider API→OpenCode configurata) sono testati personalmente nel mio ambiente** — con ricette eseguite, artefatti reali (esempi, render, test) e comandi verificati su questa macchina. Per commandcode la verifica dei limiti di output dei modelli si appoggia a models.dev (upstream), non a dati ufficiali del venditore. Gli altri tool di memoria del confronto (mem0, Graphiti, supermemory, Cognee, Letta, hindsight, claude-obsidian, TencentDB, OB1) sono invece analizzati sulla base della documentazione pubblica; le raccomandazioni si basano su feature dichiarate e benchmark pubblicati, non su test diretti. Per wigolo: benchmark su 5 query in una giornata da IP domestico — indicativo, non statistico; parità vs Tavily/Exa verificata solo sul piano `/search` free tier. Per ChatGPT/Codex: gli esperimenti sono relativi alle sessioni documentate nelle cartelle `chatgpt-work/` e `codex-slides/`, non a un benchmark sistematico.
+- **gbrain, graphify, book-to-skill, llm_wiki, ai-diagrams (Excalidraw/draw.io/Excalimate), markitdown, ocr-tools/paddle-ocr, ocr-tools/glm-ocr, notebooklm-py (login, elenco e flusso chat), wigolo, unPaper, frontend-slides, OfficeCLI, dom-to-pptx, ChatGPT/Codex, pandoc, voicebox e mcpctl sono testati personalmente nel mio ambiente** — con ricette eseguite, artefatti reali (esempi, render, test) e comandi verificati su questa macchina. Gli altri tool di memoria del confronto (mem0, Graphiti, supermemory, Cognee, Letta, hindsight, claude-obsidian, TencentDB, OB1) sono invece analizzati sulla base della documentazione pubblica; le raccomandazioni si basano su feature dichiarate e benchmark pubblicati, non su test diretti. Per wigolo: benchmark su 5 query in una giornata da IP domestico — indicativo, non statistico; parità vs Tavily/Exa verificata solo sul piano `/search` free tier. Per ChatGPT/Codex: gli esperimenti sono relativi alle sessioni documentate nelle cartelle `chatgpt-work/` e `codex-slides/`, non a un benchmark sistematico.
 - **Benchmark non confrontabili direttamente** tra tool diversi (LongMemEval vs LongMemEval**S** vs BEAM vs token-reduction di TencentDB). Sono indicativi, non definitivi. La sezione 9 del confronto esplicita fonti e tipo di validazione.
 - **Setup specifico Windows 11** con Opencode Go + Zai. Per use case, OS o provider diversi le raccomandazioni potrebbero cambiare.
 - Le guide privilegiano fonti primarie ma alcuni dettagli operativi (etichette esatte di campo, path di config) sono dedotti da ispezione del codice sorgente e marcati come *"non documentati"* dove è il caso.
