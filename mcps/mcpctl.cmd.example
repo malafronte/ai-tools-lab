@@ -1,6 +1,8 @@
 @echo off
-rem mcpctl.cmd — shim nel PATH per lanciare mcpctl.ps1.
-rem Copiare questo file in una cartella già nel PATH (es. %USERPROFILE%\.local\bin)
+rem mcpctl.cmd - shim nel PATH per lanciare mcpctl.ps1.
+rem Copiare questo file in una cartella nel PATH (es. %USERPROFILE%\.local\bin)
 rem e sostituire il percorso sotto con quello reale della cartella mcp.
-@echo off
+rem Nota: tenere questo file in ASCII puro con fine riga CRLF: un commento con
+rem caratteri accentati o em-dash, unito a fine riga LF, fa stampare a cmd.exe
+rem (codepage UTF-8 o DBCS) errori tipo "m is not recognized" prima dell'output.
 pwsh -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.config\mcp\mcpctl.ps1" %*

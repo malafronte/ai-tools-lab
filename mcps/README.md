@@ -114,6 +114,14 @@ Creare `C:\Users\TUO-UTENTE\.local\bin\mcpctl.cmd` (cartella già nel PATH) con:
 pwsh -NoProfile -ExecutionPolicy Bypass -File "C:\Users\TUO-UTENTE\.config\mcp\mcpctl.ps1" %*
 ```
 
+> ⚠️ **Salvare il file come ASCII con fine riga CRLF** (nessun carattere accentato
+> o em-dash nei commenti). cmd.exe, quando gira con codepage multi-byte (UTF-8 65001
+> o DBCS), può misparsare i file `.cmd`/`.bat` che contengono caratteri non ASCII o
+> fine riga LF: il parser "slitta" e tenta di eseguire un frammento della riga di
+> commento — da qui errori tipo `'m' is not recognized as an internal or external
+> command` prima dell'output. Il comando funziona comunque, ma il warning resta
+> a ogni invocazione.
+
 Aprire un nuovo terminale e verificare con `mcpctl status`.
 
 ### 5. Server http (es. fal-ai)
