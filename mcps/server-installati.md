@@ -1,8 +1,10 @@
 # Server MCP installati su questa macchina
 
-Elenco dei server MCP configurati in **Claude Code** (`~/.claude.json`) e
-**opencode** (`~/.config/opencode/opencode.json`): per ognuno il repo GitHub, cosa
-fa e perché è utile. Tutti i comandi reali sono quelli usati nella configurazione.
+Elenco dei server MCP configurati nei client supportati — **Claude Code**
+(`~/.claude.json`), **opencode** (`~/.config/opencode/opencode.json`), **Codex**
+(`~/.codex/config.toml`) e **DeepSeek Harness**
+(`~/.dsh/profiles/desktop/cordis.patch.yml`) — con repo GitHub, cosa fanno e
+perché sono utili. Tutti i comandi reali sono quelli usati nella configurazione.
 
 Riferimenti utili: [cos'è un server MCP](introduzione-mcp.md) ·
 [quanto pesano in token](CONTEXT-TOKENS.md) ·
@@ -111,8 +113,26 @@ Riferimenti utili: [cos'è un server MCP](introduzione-mcp.md) ·
 - **Perché è utile**: dà all'agente una superficie web completa senza costi né
   cloud: cercare, leggere pagine (anche anti-bot/SPA), estrarre dati strutturati,
   monitorare pagine. Concorrente dichiarato di Firecrawl + Tavily + Exa.
+- **Dove è configurato**: OpenCode, Claude Code, Codex e DeepSeek Harness
+  (profilo `desktop`). In DSH il server si chiama `wigolo` e i tool hanno
+  prefisso `mcp__wigolo__`.
 - **Nota**: ~10 tool + blocco istruzioni (~9.000 token). È il server **attivo di
   default** in questa configurazione.
+
+## open-design
+
+- **Sito**: <https://open-design.ai> · app desktop locale
+- **Tipo**: stdio (locale) — server MCP del daemon OpenDesign
+- **Cos'è**: espone i progetti e gli artifact di OpenDesign a un agente: legge il
+  progetto/file attivo, cerca e legge file, recupera un artifact completo con i
+  suoi asset, crea/modifica file e artifact, elenca skill/plugin/agent e avvia
+  run di design.
+- **Perché è utile**: collega il lavoro visuale di OpenDesign al coding agent:
+  “implementa questo design nel repo” senza export manuale, oppure “genera una
+  schermata coerente con il design system” e poi recuperane i file.
+- **Dove è configurato**: opencode, Codex e DeepSeek Harness (profilo `desktop`);
+  non in Claude Code. In DSH l'entry è `mcp-open-design` e i tool hanno prefisso
+  `mcp__open-design__`.
 
 ---
 
@@ -128,6 +148,8 @@ Riferimenti utili: [cos'è un server MCP](introduzione-mcp.md) ·
 | fal-ai | http | 11 | ~2.100 | sì | fal.ai (hosted) |
 | context7 | stdio | 2 | ~1.300 | sì (free) | upstash/context7 |
 | exa | stdio | 2 | ~440 | sì | exa-labs/exa-mcp-server |
+| open-design | stdio | 22 | n.d. | no | open-design.ai |
 
-Stato corrente della macchina: solo **wigolo attivo** (via `mcpctl`); gli altri
-sono configurati ma dietro il gate, quindi a costo zero nel contesto.
+Stato corrente della macchina: **wigolo** e **open-design** sono attivi nei client
+in cui sono configurati; gli altri server sono configurati ma dietro il gate,
+quindi a costo zero nel contesto. Usa `mcpctl status` per la matrice aggiornata.

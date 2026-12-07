@@ -1,5 +1,9 @@
 # Cos'è un server MCP e come si configura (Claude Code + opencode)
 
+> Questa introduzione copre Claude Code e opencode. Per la gestione in Codex e
+> DeepSeek Harness, con i rispettivi meccanismi di attivazione/disattivazione,
+> vedi il [`README.md`](README.md).
+
 ## 1. Il problema che risolve
 
 Un agente AI (Claude Code, opencode, desktop app) sa fare bene una cosa: ragionare

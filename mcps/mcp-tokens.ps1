@@ -2,8 +2,11 @@
 <#
 .SYNOPSIS
   mcp-tokens.ps1 — misura l'occupazione reale di contesto di ogni server MCP
-  (opencode + Claude Code), eseguendo l'handshake MCP e contando i caratteri di
+  configurato in opencode, eseguendo l'handshake MCP e contando i caratteri di
   tool, schema e instructions iniettati nel prompt del modello.
+
+  Nota: misura la configurazione opencode; Codex e DeepSeek Harness hanno
+  runtime e config propri, quindi il loro peso va verificato nel client.
 
   Stima: ~4 caratteri per token (regola comune per JSON/schemi), con variante
   3.5 per confronto. Il costo reale dipende dal tokenizer del modello usato.
