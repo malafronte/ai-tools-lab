@@ -17,6 +17,7 @@ Laboratorio personale di confronto, guide operative e ricette su strumenti per a
 [![paddle-ocr](https://img.shields.io/badge/paddle--ocr-OCR%20benchmark%20%7C%20MinerU-E11D48)](ocr-tools/paddle-ocr/README.md)
 [![glm-ocr](https://img.shields.io/badge/glm--ocr-OCR%201%2C1B%20%7C%20Ollama-DB2777)](ocr-tools/glm-ocr/README.md)
 [![wigolo](https://img.shields.io/badge/wigolo-web%20intelligence%20%7C%20test-8B5CF6)](wigolo/README.md)
+[![playwright](https://img.shields.io/badge/playwright-browser%20%7C%20CLI%20%7C%20agenti-2EAD33)](playwright/README.md)
 [![omniroute](https://img.shields.io/badge/omniroute-AI%20gateway%20%7C%20free-4C1D95)](omniroute/README.md)
 [![openrouter](https://img.shields.io/badge/openrouter-gateway%20cloud%20%7C%20free-7C3AED)](openrouter/README.md)
 [![mcp-gate](https://img.shields.io/badge/mcp--gate-gestione%20server%20MCP%20%7C%20gate-0D9488)](mcps/README.md)
@@ -303,6 +304,24 @@ Laboratorio su [GLM-OCR](https://github.com/zai-org/GLM-OCR) (zai-org, modello O
 | [`wigolo/confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md`](wigolo/confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md) | Benchmark A/B su 5 query: wigolo vs curl, WebFetch, Jina, Firecrawl, Tavily, Exa |
 | [`wigolo/output/batch-2026-08-05/context7-docs-benchmark/REPORT-context7.md`](wigolo/output/batch-2026-08-05/context7-docs-benchmark/REPORT-context7.md) | Benchmark dedicato "coding docs": wigolo vs Context7 su 5 domande di librerie |
 
+### playwright — automazione browser, CLI e agenti AI
+
+[Playwright](https://playwright.dev/) (Microsoft) controlla un browser reale per
+verificare interfacce, compilare form e produrre screenshot. La cartella distingue
+la **CLI globale `playwright-cli` con skill per OpenCode/Codex**, il **runtime
+Python condiviso in un venv isolato** e le suite di test locali ai progetti.
+Include installazione Windows, comandi, discovery verificabile dagli agenti,
+una pagina locale di prova e script per diagnosticare il setup e catturare PNG.
+Il setup documentato usa Python **3.15.0**, Playwright Python **1.64.0** e CLI
+**0.1.22**. Non è un motore di ricerca e non sostituisce il retrieval di Wigolo.
+
+| Documento | Scopo |
+| --- | --- |
+| [`playwright/README.md`](playwright/README.md) | Cos'è Playwright, punti di forza, scelta tra CLI, libreria, test runner e MCP |
+| [`playwright/guida-playwright.md`](playwright/guida-playwright.md) | Installazione Windows, CLI, Python isolato, tutorial e risoluzione problemi |
+| [`playwright/agenti-ai.md`](playwright/agenti-ai.md) | Skill globali per OpenCode/Codex, discovery, prompt e sicurezza |
+| [`playwright/scripts/`](playwright/scripts/) | Verificatore JSON, launcher Python e script di screenshot |
+
 ### omniroute — AI gateway gratuito per agenti (analisi, installazione e integrazione)
 
 [OmniRoute](https://github.com/diegosouzapw/OmniRoute) (MIT) è un **AI gateway self-hosted**: un server locale che espone **un solo endpoint OpenAI-compatible** (`http://localhost:20128/v1`) dietro cui girano **340 provider e 1.200+ modelli documentati** (90+ con tier gratuito, 56 gratuiti per sempre), con **zero-config** (la combo `auto` risponde subito senza chiavi, grazie ai provider gratuiti pre-collegati), **fallback automatico** su quota esaurita, **19 strategie di routing** e compressione del contesto (RTK + Caveman, 15–95% di token risparmiati). La cartella contiene l'**analisi** del progetto (architettura, funzionalità, limiti e rischi), la **guida all'installazione su Windows** (incluso **spegnimento/riavvio del server**), e le **guide di integrazione per il setup di questo repo** — OpenCode (provider `omniroute` in `opencode.json`, comando `setup-opencode`), Claude Code (`omniroute launch`, profili `CLAUDE_CONFIG_DIR`, variabili `ANTHROPIC_*`), Codex CLI (`config.toml`, profili, `launch-codex`) e **Antigravity** (IDE via AgentBridge MITM, provider OAuth, stato della CLI `agy`) — più una **checklist di test** per la validazione.
@@ -512,6 +531,7 @@ Percorso consigliato per orientarsi:
 │   ├── paddle-ocr/               # Benchmark PaddleOCR (OCR + PP-StructureV3 + Ollama)
 │   └── glm-ocr/                  # Benchmark GLM-OCR (modello 1,1B via Ollama)
 ├── wigolo/                       # Test/benchmark wigolo (web intelligence local-first) + guida MCP
+├── playwright/                   # Browser automation: CLI, Python isolato, skill, verifica e screenshot
 ├── omniroute/                    # Analisi + guide integrazione AI gateway OmniRoute (OpenCode/Claude Code)
 ├── openrouter/                   # Guida gateway cloud OpenRouter (Claude Code/OpenCode/Codex + modelli free)
 ├── mcps/                         # Gestione centralizzata server MCP (gate) + guide
@@ -619,6 +639,15 @@ API key, i modelli gratuiti fissati `:free`, il router dinamico
 L'obiettivo è offrire sia un percorso di apprendimento senza sottoscrizioni dei
 provider sia una configurazione prevedibile per chi usa modelli a pagamento.
 
+### 21. playwright: CLI, runtime Python e discovery per agenti (ottobre 2026)
+
+[`playwright/`](playwright/README.md) documenta l'installazione globale della CLI
+Microsoft e della skill condivisa da OpenCode e Codex, affiancata al runtime
+Python in un venv separato. Le guide distinguono le tre componenti, spiegano
+come verificarne la presenza e includono un form locale e script riutilizzabili.
+Python 3.15.0 e Playwright 1.64.0 sono stati verificati con avvio browser e PNG;
+le altre pipeline mantengono runtime precedenti quando i vincoli lo richiedono.
+
 ### 22. agy: plugin orchestratori portatili per Antigravity (dicembre 2026)
 
 [`agy/`](agy/README.md) introduce due plugin esportabili e cross-platform per **Google Antigravity** (**`codex-orchestrator`** e **`opencode-orchestrator`**) costruiti sulle interfacce ufficiali consentite dalla Sezione 6 dei [Termini di servizio di Antigravity](https://antigravity.google/terms/): server MCP locali `stdio` via `uv run --quiet` su `${PLUGIN_ROOT}`, skill operative, subagent proxy (`codex-worker` / `opencode-worker`), rule `AGENTS.md`, controllo di `provider/model#variant` (`#xhigh`), selezione modelli `free`, lavoro parallelo su Git worktree, `marketplace.json`, installer `install.py` e guida `INSTALL.md` per l'installazione assistita da Gemini. Entrambi i plugin passano `agy plugin validate --strict`, i test unitari `pytest` (7+6) e l'handshake MCP `stdio`.
@@ -656,10 +685,12 @@ Percorso consigliato:
 25. [`voicebox/voicebox-cuda-install/README.md`](voicebox/voicebox-cuda-install/README.md) — installazione/riparazione del backend CUDA di Voicebox su Windows.
 26. [`omniroute/README.md`](omniroute/README.md) — analisi di **OmniRoute** (AI gateway gratuito: 340 provider, zero-config, fallback automatico) + guida installazione Windows (con stop/restart del server) e integrazione con OpenCode, Claude Code, Codex CLI e Antigravity.
 27. [`openrouter/README.md`](openrouter/README.md) — integrazione diretta con **OpenRouter** per Claude Code, OpenCode e Codex, inclusi modelli gratuiti e distinzione da OmniRoute.
+28. [`playwright/README.md`](playwright/README.md) — automazione browser, installazione CLI/Python, skill per OpenCode e Codex, discovery e screenshot.
 29. [`agy/README.md`](agy/README.md) — plugin orchestratori portatili per Antigravity (`codex-orchestrator` e `opencode-orchestrator`), interoperabilità ai sensi dei ToS, installazione assistita e guide operative.
 
 ## Limiti Noti
 
+- **Playwright:** verificati runtime, browser, screenshot e un form locale senza autenticazione. Non sono stati eseguiti benchmark CLI/MCP, test CAPTCHA/MFA o collaudi di account personali; i dettagli sono in [`playwright/`](playwright/README.md).
 - **gbrain, graphify, book-to-skill, llm_wiki, ai-diagrams (Excalidraw/draw.io/Excalimate), markitdown, ocr-tools/paddle-ocr, ocr-tools/glm-ocr, notebooklm-py (login, elenco e flusso chat), wigolo, unPaper, frontend-slides, OfficeCLI, dom-to-pptx, ChatGPT/Codex, pandoc, voicebox e mcpctl sono testati personalmente nel mio ambiente** — con ricette eseguite, artefatti reali (esempi, render, test) e comandi verificati su questa macchina. Gli altri tool di memoria del confronto (mem0, Graphiti, supermemory, Cognee, Letta, hindsight, claude-obsidian, TencentDB, OB1) sono invece analizzati sulla base della documentazione pubblica; le raccomandazioni si basano su feature dichiarate e benchmark pubblicati, non su test diretti. Per wigolo: benchmark su 5 query in una giornata da IP domestico — indicativo, non statistico; parità vs Tavily/Exa verificata solo sul piano `/search` free tier. Per ChatGPT/Codex: gli esperimenti sono relativi alle sessioni documentate nelle cartelle `chatgpt-work/` e `codex-slides/`, non a un benchmark sistematico.
 - **Benchmark non confrontabili direttamente** tra tool diversi (LongMemEval vs LongMemEval**S** vs BEAM vs token-reduction di TencentDB). Sono indicativi, non definitivi. La sezione 9 del confronto esplicita fonti e tipo di validazione.
 - **Setup specifico Windows 11** con Opencode Go + Zai. Per use case, OS o provider diversi le raccomandazioni potrebbero cambiare.
@@ -695,6 +726,9 @@ Percorso consigliato:
 ### Web retrieval per agenti
 - [wigolo (KnockOutEZ)](https://github.com/KnockOutEZ/wigolo) — test diretto in [`wigolo/`](wigolo/README.md)
 - [Firecrawl](https://firecrawl.dev) · [Tavily](https://tavily.com) · [Exa](https://exa.ai) · [Context7](https://context7.com) · [Jina Reader](https://jina.ai/reader/)
+
+### Automazione browser
+- [Playwright](https://playwright.dev/) · [CLI ufficiale con skill](https://github.com/microsoft/playwright-cli) · [Playwright Python](https://playwright.dev/python/docs/library) · [Playwright MCP](https://github.com/microsoft/playwright-mcp)
 
 ### Orchestrazione Antigravity
 - [Google Antigravity Terms of Service](https://antigravity.google/terms/) · [Antigravity Build Plugins](https://antigravity.google/docs/build-plugins) · [`agy/`](agy/README.md)

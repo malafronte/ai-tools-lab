@@ -1,0 +1,7 @@
+# Output, profili e stati di autenticazione non vanno pubblicati.
+output/
+.playwright-cli/
+playwright-report/
+test-results/
+*.storage-state.json
+auth.json

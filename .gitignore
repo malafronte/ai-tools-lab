@@ -38,6 +38,10 @@ __pycache__/
 # node_modules/ a qualsiasi profondità (es. ai-diagrams/excalimate/skills/*/tools).
 node_modules/
 
+# ── Playwright — snapshot e log generati dalla CLI ─────────────────────
+# La CLI salva gli artefatti nella directory di lavoro, anche alla radice.
+.playwright-cli/
+
 # ── OS / editor ───────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db

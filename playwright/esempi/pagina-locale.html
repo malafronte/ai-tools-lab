@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playwright - prova locale</title>
+  <style>
+    body { margin: 0; padding: 40px 24px; font-family: system-ui, sans-serif; color: #17212b; background: #f4f6f8; }
+    main { max-width: 640px; margin: auto; padding: 32px; border: 1px solid #b8c4ce; background: white; }
+    h1 { margin-top: 0; font-size: 28px; }
+    p { line-height: 1.6; }
+    label { display: block; margin: 24px 0 8px; font-weight: 600; }
+    input { box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid #627282; font: inherit; }
+    button { margin-top: 16px; padding: 12px 24px; border: 0; color: white; background: #145a80; font: inherit; cursor: pointer; }
+    input:focus-visible, button:focus-visible { outline: 3px solid #a94412; outline-offset: 3px; }
+    [role="status"] { min-height: 26px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Prova locale di Playwright</h1>
+    <p>Un form senza account, cookie o richieste a servizi esterni.
+      Inserisci un nome fittizio e verifica la risposta con la CLI o con Python.</p>
+    <form id="saluto">
+      <label for="nome">Nome</label>
+      <input id="nome" name="nome" required autocomplete="off">
+      <button type="submit">Conferma</button>
+    </form>
+    <p role="status" aria-live="polite"></p>
+  </main>
+  <script>
+    document.querySelector('#saluto').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const nome = document.querySelector('#nome').value.trim();
+      document.querySelector('[role="status"]').textContent = nome ? `Ciao, ${nome}!` : 'Inserisci un nome.';
+    });
+  </script>
+</body>
+</html>
