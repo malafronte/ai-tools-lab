@@ -1,0 +1,22 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "codex-orchestrator",
+  "displayName": "Codex Orchestrator",
+  "version": "1.0.0",
+  "description": "Orchestra OpenAI Codex CLI come subagente tramite server MCP locale, con controllo di modello, reasoning effort, profili, modelli locali e worktree Git.",
+  "author": {
+    "name": "Gennaro Malafronte",
+    "url": "https://github.com/malafronte"
+  },
+  "homepage": "https://github.com/malafronte/agy",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/malafronte/agy"
+  },
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Delega a Codex con preset deep l'implementazione di questa feature e verifica i test",
+    "Dividi il refactoring in due task paralleli su worktree separati tramite codex_start",
+    "Chiedi a Codex una code review indipendente delle modifiche non committate"
+  ]
+}

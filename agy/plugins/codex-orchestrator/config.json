@@ -1,0 +1,28 @@
+{
+  "default_sandbox": "workspace-write",
+  "default_timeout_seconds": 600,
+  "presets": {
+    "fast": {
+      "description": "Task rapidi, modifiche mirate, boilerplate, test semplici",
+      "reasoning_effort": "low"
+    },
+    "standard": {
+      "description": "Implementazione ordinaria, feature, refactoring moderato",
+      "reasoning_effort": "medium"
+    },
+    "deep": {
+      "description": "Bug complessi, architettura, refactoring critico, code review approfondita",
+      "reasoning_effort": "high"
+    },
+    "local-ollama": {
+      "description": "Esecuzione con modello locale tramite Ollama",
+      "oss": true,
+      "local_provider": "ollama"
+    },
+    "local-lmstudio": {
+      "description": "Esecuzione con modello locale tramite LM Studio",
+      "oss": true,
+      "local_provider": "lmstudio"
+    }
+  }
+}

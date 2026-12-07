@@ -1,0 +1,34 @@
+{
+  "name": "agy-orchestrators",
+  "owner": {
+    "name": "Gennaro Malafronte",
+    "url": "https://github.com/malafronte"
+  },
+  "interface": {
+    "displayName": "AGY Orchestrators (Codex & OpenCode)"
+  },
+  "plugins": [
+    {
+      "name": "codex-orchestrator",
+      "source": {
+        "source": "github",
+        "repo": "malafronte/agy",
+        "path": "plugins/codex-orchestrator"
+      },
+      "description": "Orchestra OpenAI Codex CLI come subagente tramite server MCP locale, con controllo di modello, reasoning effort, profili, modelli locali e worktree Git.",
+      "category": "Developer Tools",
+      "version": "1.0.0"
+    },
+    {
+      "name": "opencode-orchestrator",
+      "source": {
+        "source": "github",
+        "repo": "malafronte/agy",
+        "path": "plugins/opencode-orchestrator"
+      },
+      "description": "Orchestra OpenCode CLI come subagente tramite server MCP locale, con selezione di provider, modello, variant/reasoning effort, modelli free e worktree Git.",
+      "category": "Developer Tools",
+      "version": "1.0.0"
+    }
+  ]
+}

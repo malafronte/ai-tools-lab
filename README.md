@@ -24,7 +24,8 @@ Laboratorio personale di confronto, guide operative e ricette su strumenti per a
 [![pandoc](https://img.shields.io/badge/pandoc-convertitore%20universale-4C566A)](pandoc/guida-pandoc-completa.md)
 [![colab](https://img.shields.io/badge/colab-Google%20Colab%20%7C%20agenti-34A853)](colab/README.md)
 [![ai-io](https://img.shields.io/badge/ai--io-docs%20I%2FO%20agenti-0EA5E9)](ai-io/come-leggono-i-documenti-gli-agenti.md)
-[![Platform](https://img.shields.io/badge/Windows-Claude%20Code%20%7C%20OpenCode-111827?logo=windows&logoColor=white)](#stack-di-riferimento)
+[![agy](https://img.shields.io/badge/agy-orchestrator%20plugins%20%7C%20Codex%20%7C%20OpenCode-059669)](agy/README.md)
+<a href="#stack-di-riferimento"><img src="https://img.shields.io/badge/Windows-Claude%20Code%20%7C%20OpenCode%20%7C%20Codex%20%7C%20Antigravity-111827" alt="Platform" height="16"></a>
 [![License](https://img.shields.io/badge/license-MIT-16A34A)](LICENSE)
 
 [Panoramica](#panoramica) ·
@@ -443,6 +444,19 @@ funziona su Windows senza OAuth), CLI community e workaround per Windows (WSL).
 | [`colab/agenti-ai.md`](colab/agenti-ai.md) | Findings su CLI/skill/server MCP per agenti, autenticazione, workaround Windows (WSL) |
 | [`colab/mcp-colab.md`](colab/mcp-colab.md) | Esperimento `colab-mcp` su opencode (da completare) |
 
+### agy — plugin orchestratori per Antigravity (Codex CLI e OpenCode CLI)
+
+Pacchetto esportabile e cross-platform (licenza MIT) di due plugin per **Google Antigravity** — **`codex-orchestrator`** e **`opencode-orchestrator`** — che permettono ad Antigravity (Gemini) di operare da **orchestratore** delegando task tecnici, refactoring paralleli su Git worktree, sessioni multi-turno e code review indipendenti a **OpenAI Codex CLI** e **OpenCode CLI** tramite server MCP locali (`stdio`, avviati con `uv run --quiet` su `${PLUGIN_ROOT}`). Il progetto nasce in linea con i recenti [Termini di servizio di Antigravity](https://antigravity.google/terms/) (Sezione 6), che consentono esplicitamente l'interoperabilità bidirezionale tramite le interfacce ufficiali di estensione senza modificare il runtime né estrarre credenziali. Include selezione per chiamata di `provider`, `model`, `reasoning_effort`/`variant` (es. `#xhigh`), modelli `free` con discovery live, subagent proxy (`codex-worker` / `opencode-worker`), `marketplace.json`, installer Python (`install.py`) e guida `INSTALL.md` per l'installazione assistita da agente.
+
+| Documento | Scopo |
+| --- |
+| [`agy/README.md`](agy/README.md) | Panoramica, riferimento ai Termini di servizio di Antigravity, architettura, confronto e verdetto onesto |
+| [`agy/INSTALL.md`](agy/INSTALL.md) | Runbook deterministico per far installare i plugin a Gemini dentro Antigravity |
+| [`agy/install.py`](agy/install.py) | Installer cross-platform (`uv sync`, `pytest`, `agy plugin validate --strict`) |
+| [`agy/marketplace.json`](agy/marketplace.json) | Catalogo dei due plugin orchestratori |
+| [`agy/docs/codex-orchestrator.md`](agy/docs/codex-orchestrator.md) | Guida completa a `codex-orchestrator` (`config.json`, 9 tool MCP, preset, modelli locali) |
+| [`agy/docs/opencode-orchestrator.md`](agy/docs/opencode-orchestrator.md) | Guida completa a `opencode-orchestrator` (`provider/model#variant`, default, modelli `free`, 12 tool MCP) |
+
 ## Stack di Riferimento
 
 Setup di riferimento per tutte le guide operative:
@@ -508,6 +522,7 @@ Percorso consigliato per orientarsi:
 ├── voicebox/                     # Installazione/riparazione backend CUDA di Voicebox (script PowerShell)
 ├── voicestudio/                  # VoiceStudio: studio vocale local-first (guida + confronto vs Voicebox)
 ├── colab/                        # Google Colab: cos'è, limiti gratuiti, guida, agenti AI (CLI/skill/MCP, WSL)
+├── agy/                          # Plugin Antigravity portatili (codex-orchestrator, opencode-orchestrator) + marketplace.json + installer
 ├── .claudeignore                 # File esclusi dalla prompt cache di Claude Code
 ├── LICENSE
 └── README.md
@@ -604,6 +619,10 @@ API key, i modelli gratuiti fissati `:free`, il router dinamico
 L'obiettivo è offrire sia un percorso di apprendimento senza sottoscrizioni dei
 provider sia una configurazione prevedibile per chi usa modelli a pagamento.
 
+### 22. agy: plugin orchestratori portatili per Antigravity (dicembre 2026)
+
+[`agy/`](agy/README.md) introduce due plugin esportabili e cross-platform per **Google Antigravity** (**`codex-orchestrator`** e **`opencode-orchestrator`**) costruiti sulle interfacce ufficiali consentite dalla Sezione 6 dei [Termini di servizio di Antigravity](https://antigravity.google/terms/): server MCP locali `stdio` via `uv run --quiet` su `${PLUGIN_ROOT}`, skill operative, subagent proxy (`codex-worker` / `opencode-worker`), rule `AGENTS.md`, controllo di `provider/model#variant` (`#xhigh`), selezione modelli `free`, lavoro parallelo su Git worktree, `marketplace.json`, installer `install.py` e guida `INSTALL.md` per l'installazione assistita da Gemini. Entrambi i plugin passano `agy plugin validate --strict`, i test unitari `pytest` (7+6) e l'handshake MCP `stdio`.
+
 </details>
 
 ## Come Leggere
@@ -637,6 +656,7 @@ Percorso consigliato:
 25. [`voicebox/voicebox-cuda-install/README.md`](voicebox/voicebox-cuda-install/README.md) — installazione/riparazione del backend CUDA di Voicebox su Windows.
 26. [`omniroute/README.md`](omniroute/README.md) — analisi di **OmniRoute** (AI gateway gratuito: 340 provider, zero-config, fallback automatico) + guida installazione Windows (con stop/restart del server) e integrazione con OpenCode, Claude Code, Codex CLI e Antigravity.
 27. [`openrouter/README.md`](openrouter/README.md) — integrazione diretta con **OpenRouter** per Claude Code, OpenCode e Codex, inclusi modelli gratuiti e distinzione da OmniRoute.
+29. [`agy/README.md`](agy/README.md) — plugin orchestratori portatili per Antigravity (`codex-orchestrator` e `opencode-orchestrator`), interoperabilità ai sensi dei ToS, installazione assistita e guide operative.
 
 ## Limiti Noti
 
@@ -675,6 +695,9 @@ Percorso consigliato:
 ### Web retrieval per agenti
 - [wigolo (KnockOutEZ)](https://github.com/KnockOutEZ/wigolo) — test diretto in [`wigolo/`](wigolo/README.md)
 - [Firecrawl](https://firecrawl.dev) · [Tavily](https://tavily.com) · [Exa](https://exa.ai) · [Context7](https://context7.com) · [Jina Reader](https://jina.ai/reader/)
+
+### Orchestrazione Antigravity
+- [Google Antigravity Terms of Service](https://antigravity.google/terms/) · [Antigravity Build Plugins](https://antigravity.google/docs/build-plugins) · [`agy/`](agy/README.md)
 
 ### Fonti: coding agent vs agente autonomo
 - [Lost in the Middle (Liu et al. 2023, arXiv)](https://arxiv.org/abs/2307.03172) — degradazione nei contesti lunghi

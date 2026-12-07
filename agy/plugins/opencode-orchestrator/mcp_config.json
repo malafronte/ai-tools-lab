@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "opencode-orchestrator": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--quiet",
+        "--directory",
+        "${PLUGIN_ROOT}/server",
+        "python",
+        "opencode_mcp_server.py"
+      ]
+    }
+  }
+}

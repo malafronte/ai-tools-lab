@@ -1,0 +1,59 @@
+{
+  "default_provider": null,
+  "default_model": null,
+  "default_reasoning_effort": null,
+  "default_agent": null,
+  "default_auto_approve": true,
+  "default_standalone": false,
+  "default_timeout_seconds": 600,
+  "provider_aliases": {
+    "copilot": "github-copilot",
+    "gh-copilot": "github-copilot"
+  },
+  "provider_defaults": {
+    "opencode": "deepseek-v4.1-flash-free"
+  },
+  "free_default_provider": "opencode",
+  "free_providers": [
+    "opencode"
+  ],
+  "free_model_patterns": [
+    "-free",
+    ":free",
+    "/free"
+  ],
+  "free_models": [
+    "opencode/deepseek-v4.1-flash-free",
+    "opencode/mimo-v2.6-flash-free",
+    "opencode/nemotron-3.5-lightning-free",
+    "opencode/flint-40b-free",
+    "opencode/big-pickle"
+  ],
+  "presets": {
+    "fast": {
+      "description": "Task rapidi, modifiche mirate, boilerplate, test semplici",
+      "reasoning_effort": "low"
+    },
+    "standard": {
+      "description": "Implementazione ordinaria, feature, refactoring moderato",
+      "reasoning_effort": "medium"
+    },
+    "deep": {
+      "description": "Bug complessi, architettura, refactoring critico, code review approfondita",
+      "reasoning_effort": "high"
+    },
+    "xhigh": {
+      "description": "Massimo livello di ragionamento (#xhigh)",
+      "reasoning_effort": "xhigh"
+    },
+    "free": {
+      "description": "Seleziona automaticamente un modello gratuito disponibile in OpenCode",
+      "free": true
+    },
+    "local-ollama": {
+      "description": "Esecuzione locale tramite Ollama configurato in OpenCode",
+      "provider": "ollama",
+      "model": "qwen3.5:9b"
+    }
+  }
+}

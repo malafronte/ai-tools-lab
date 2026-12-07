@@ -1,0 +1,14 @@
+[project]
+name = "codex-orchestrator-mcp"
+version = "0.1.0"
+description = "Local stdio MCP wrapper for OpenAI Codex CLI orchestrated by Antigravity"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=1.2.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+]

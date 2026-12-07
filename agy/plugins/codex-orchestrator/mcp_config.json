@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "codex-orchestrator": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--quiet",
+        "--directory",
+        "${PLUGIN_ROOT}/server",
+        "python",
+        "codex_mcp_server.py"
+      ]
+    }
+  }
+}

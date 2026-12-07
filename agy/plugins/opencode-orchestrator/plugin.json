@@ -1,0 +1,22 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "opencode-orchestrator",
+  "displayName": "OpenCode Orchestrator",
+  "version": "1.0.0",
+  "description": "Orchestra OpenCode CLI come subagente tramite server MCP locale, con selezione di provider, modello, reasoning/variant (provider/model#variant), modelli free, sessioni multi-turno e worktree Git.",
+  "author": {
+    "name": "Gennaro Malafronte",
+    "url": "https://github.com/malafronte"
+  },
+  "homepage": "https://github.com/malafronte/agy",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/malafronte/agy"
+  },
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Delega a OpenCode su provider github-copilot con modello gpt-6.2-sol e effort xhigh il refactoring di questo modulo",
+    "Esegui questo task su OpenCode usando un modello free e verifica i test al termine",
+    "Avvia due worker OpenCode in parallelo su worktree separati tramite opencode_start"
+  ]
+}
