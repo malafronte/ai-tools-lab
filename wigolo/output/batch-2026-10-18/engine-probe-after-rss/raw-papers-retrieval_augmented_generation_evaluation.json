@@ -1,0 +1,192 @@
+{
+  "results": [
+    {
+      "title": "Ragas: Automated Evaluation of Retrieval Augmented Generation",
+      "url": "http://arxiv.org/abs/2309.15217v2",
+      "snippet": "We introduce Ragas (Retrieval Augmented Generation Assessment), a framework for reference-free evaluation of Retrieval Augmented Generation (RAG) pipelines. RAG systems are composed of a retrieval and",
+      "relevance_score": 1,
+      "published_date": "2023-09-26T19:23:54.000Z",
+      "freshness_signal": {
+        "published_date": "2023-09-26T19:23:54.000Z",
+        "inferred": false,
+        "confidence": "extracted"
+      },
+      "evidence_score": {
+        "final": 1,
+        "components": {
+          "base_rrf": 0.05129032258064516,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.2666666666666666,
+          "cross_encoder": 1
+        },
+        "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1, xenc=1.00"
+      }
+    },
+    {
+      "title": "Automated Literature Review Using NLP Techniques and LLM-Based Retrieval-Augmented Generation",
+      "url": "http://arxiv.org/abs/2411.18583v1",
+      "snippet": "This research presents and compares multiple approaches to automate the generation of literature reviews using several Natural Language Processing (NLP) techniques and retrieval-augmented generation (",
+      "relevance_score": 0.9164640326650147,
+      "published_date": "2024-11-27T18:27:07.000Z",
+      "freshness_signal": {
+        "published_date": "2024-11-27T18:27:07.000Z",
+        "inferred": false,
+        "confidence": "extracted"
+      },
+      "evidence_score": {
+        "final": 0.9164640326650147,
+        "components": {
+          "base_rrf": 0.05076923076923077,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.75,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.2666666666666666,
+          "cross_encoder": 0.8257194213118354
+        },
+        "explanation": "base=0.051, domain=1.00, lex=0.75, engines=1, xenc=0.83"
+      }
+    },
+    {
+      "title": "AR-RAG: Autoregressive Retrieval Augmentation for Image Generation",
+      "url": "http://arxiv.org/abs/2506.06962v3",
+      "snippet": "We introduce Autoregressive Retrieval Augmentation (AR-RAG), a novel paradigm that enhances image generation by autoregressively incorporating knearest neighbor retrievals at the patch level. Unlike p",
+      "relevance_score": 0.6924547282689539,
+      "published_date": "2025-06-08T01:33:05.000Z",
+      "freshness_signal": {
+        "published_date": "2025-06-08T01:33:05.000Z",
+        "inferred": false,
+        "confidence": "extracted"
+      },
+      "evidence_score": {
+        "final": 0.6924547282689539,
+        "components": {
+          "base_rrf": 0.021475409836065572,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.5,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.667801291825785
+        },
+        "explanation": "base=0.021, domain=1.00, lex=0.50, engines=1, xenc=0.67"
+      }
+    }
+  ],
+  "query": "retrieval augmented generation evaluation",
+  "engines_used": [
+    "arxiv"
+  ],
+  "total_time_ms": 1910,
+  "response_time_ms": 1910,
+  "search_time_ms": 1201,
+  "fetch_time_ms": 708,
+  "query_understanding": {
+    "intent": "papers",
+    "entities": [],
+    "date_hint": null,
+    "language": "en",
+    "is_brand_collision_prone": false,
+    "rewrites": [],
+    "compound_terms": []
+  },
+  "queries_executed": [
+    "retrieval augmented generation evaluation"
+  ],
+  "engine_telemetry": [
+    {
+      "name": "arxiv",
+      "latency_ms": 118,
+      "result_count": 5,
+      "outcome": "ok",
+      "dedup_kept": 5
+    },
+    {
+      "name": "semantic-scholar",
+      "latency_ms": 861,
+      "result_count": 0,
+      "outcome": "error",
+      "dedup_kept": 0,
+      "error": "Semantic Scholar returned 429"
+    }
+  ],
+  "engine_warnings": [
+    {
+      "engine": "semantic-scholar",
+      "code": "http_429",
+      "message": "Semantic Scholar returned 429"
+    }
+  ],
+  "engine_pool": {
+    "healthy": 1,
+    "total": 2,
+    "degraded": true
+  },
+  "evidence": [
+    {
+      "title": "Ragas: Automated Evaluation of Retrieval Augmented Generation",
+      "url": "http://arxiv.org/abs/2309.15217v2",
+      "section_heading": "Title:Ragas: Automated Evaluation of Retrieval Augmented Generation",
+      "excerpt": "> Abstract:We introduce Ragas (Retrieval Augmented Generation Assessment), a framework for reference-free evaluation of Retrieval Augmented Generation (RAG) pipelines. RAG systems are composed of a retrieval and an LLM based generation module, and provide LLMs with knowledge from a reference textual database, which enables them to act as a natural language layer between a user and textual databases, reducing the risk of hallucinations. Evaluating RAG architectures is, however, challenging becaus",
+      "score": 8.674351692199707,
+      "citation_id": "4af8f9737365",
+      "source_span": {
+        "start": 517,
+        "end": 1017
+      }
+    },
+    {
+      "title": "Automated Literature Review Using NLP Techniques and LLM-Based Retrieval-Augmented Generation",
+      "url": "http://arxiv.org/abs/2411.18583v1",
+      "section_heading": "Title:Automated Literature Review Using NLP Techniques and LLM-Based Retrieval-Augmented Generation",
+      "excerpt": "> Abstract:This research presents and compares multiple approaches to automate the generation of literature reviews using several Natural Language Processing (NLP) techniques and retrieval-augmented generation (RAG) with a Large Language Model (LLM). The ever-increasing number of research articles provides a huge challenge for manual literature review. It has resulted in an increased demand for automation. Developing a system capable of automatically generating the literature reviews from only t",
+      "score": 3.330939769744873,
+      "citation_id": "1a1d575e86f1",
+      "source_span": {
+        "start": 152,
+        "end": 652
+      }
+    },
+    {
+      "title": "AR-RAG: Autoregressive Retrieval Augmentation for Image Generation",
+      "url": "http://arxiv.org/abs/2506.06962v3",
+      "section_heading": "Title:AR-RAG: Autoregressive Retrieval Augmentation for Image Generation",
+      "excerpt": "> Abstract:We introduce Autoregressive Retrieval Augmentation (AR-RAG), a novel paradigm that enhances image generation by autoregressively incorporating knearest neighbor retrievals at the patch level. Unlike prior methods that perform a single, static retrieval before generation and condition the entire generation on fixed reference images, AR-RAG performs context-aware retrievals at each generation step, using prior-generated patches as queries to retrieve and incorporate the most relevant pa",
+      "score": 2.1219351291656494,
+      "citation_id": "5fc5c6ec8a64",
+      "source_span": {
+        "start": 490,
+        "end": 990
+      }
+    }
+  ],
+  "citations": [
+    {
+      "index": 1,
+      "url": "http://arxiv.org/abs/2309.15217v2",
+      "title": "Ragas: Automated Evaluation of Retrieval Augmented Generation",
+      "snippet": "We introduce Ragas (Retrieval Augmented Generation Assessment), a framework for reference-free evaluation of Retrieval Augmented Generation (RAG) pipelines. RAG systems are composed of a retrieval and",
+      "citation_id": "4af8f9737365"
+    },
+    {
+      "index": 2,
+      "url": "http://arxiv.org/abs/2411.18583v1",
+      "title": "Automated Literature Review Using NLP Techniques and LLM-Based Retrieval-Augmented Generation",
+      "snippet": "This research presents and compares multiple approaches to automate the generation of literature reviews using several Natural Language Processing (NLP) techniques and retrieval-augmented generation (",
+      "citation_id": "1a1d575e86f1"
+    },
+    {
+      "index": 3,
+      "url": "http://arxiv.org/abs/2506.06962v3",
+      "title": "AR-RAG: Autoregressive Retrieval Augmentation for Image Generation",
+      "snippet": "We introduce Autoregressive Retrieval Augmentation (AR-RAG), a novel paradigm that enhances image generation by autoregressively incorporating knearest neighbor retrievals at the patch level. Unlike p",
+      "citation_id": "5fc5c6ec8a64"
+    }
+  ]
+}

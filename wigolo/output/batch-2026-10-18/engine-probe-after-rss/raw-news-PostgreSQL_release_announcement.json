@@ -1,0 +1,223 @@
+{
+  "results": [
+    {
+      "title": "PostgreSQL Release Announcement Barman 3.11.1 and 3.11.0",
+      "url": "https://www.postgresql.org/about/news/release-announcement-barman-3111-and-3110-2920/",
+      "snippet": "1 points ┬À 0 comments",
+      "relevance_score": 1,
+      "published_date": "2024-08-29T10:19:31.000Z",
+      "freshness_signal": {
+        "published_date": "2024-08-29T10:19:31.000Z",
+        "inferred": false,
+        "confidence": "extracted"
+      },
+      "evidence_score": {
+        "final": 1,
+        "components": {
+          "base_rrf": 0.19147540983612332,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1.0000000000050338,
+          "engine_consensus": 1,
+          "rare_terms": 1.4,
+          "cross_encoder": 1
+        },
+        "explanation": "base=0.191, domain=1.00, lex=1.00, recency=1.00, engines=1, xenc=1.00"
+      }
+    },
+    {
+      "title": "PostgreSQL 19 RC 1 Released!",
+      "url": "https://www.postgresql.org/about/news/postgresql-19-rc-1-released-3409/",
+      "snippet": "<p>The PostgreSQL Global Development Group announces that the first release\ncandidate of PostgreSQL 19 is now available for download. As a release\ncandidate, PostgreSQL 19 RC 1 will be mostly identica",
+      "relevance_score": 0.9593849726243148,
+      "published_date": "2026-10-15T00:00:00.000Z",
+      "freshness_signal": {
+        "published_date": "2026-10-15T00:00:00.000Z",
+        "inferred": false,
+        "confidence": "extracted"
+      },
+      "evidence_score": {
+        "final": 0.9593849726243148,
+        "components": {
+          "base_rrf": 0.20155991515097538,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.6666666666666666,
+          "recency_boost": 1.8787926060135691,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.8826395884721325
+        },
+        "explanation": "base=0.202, domain=1.00, lex=0.67, recency=1.88, engines=1, xenc=0.88"
+      }
+    },
+    {
+      "title": "Postgresql Release Notes - September 2026 Latest Updates - Releasebot",
+      "url": "https://releasebot.io/updates/postgresql",
+      "snippet": "PostgreSQL 19 Beta 4 Released! Postgresql releases PostgreSQL 19 Beta 4 with feature previews, key bug fixes, and several planned features reverted as the project sharpens the path to a stable major release. The PostgreSQL Global Development Group announces that the fourth beta release of PostgreSQL 19 is now available for download.",
+      "relevance_score": 0.9404554044640097,
+      "evidence_score": {
+        "final": 0.9404554044640097,
+        "components": {
+          "base_rrf": 0.05111111111111111,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.6666666666666666,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.2,
+          "cross_encoder": 0.8639502410444446
+        },
+        "explanation": "base=0.051, domain=1.00, lex=0.67, engines=1, xenc=0.86"
+      }
+    }
+  ],
+  "query": "PostgreSQL release announcement",
+  "engines_used": [
+    "hn-algolia",
+    "duckduckgo",
+    "rss-feed"
+  ],
+  "total_time_ms": 2709,
+  "response_time_ms": 2709,
+  "search_time_ms": 1606,
+  "fetch_time_ms": 1101,
+  "query_understanding": {
+    "intent": "news",
+    "entities": [
+      "PostgreSQL"
+    ],
+    "date_hint": null,
+    "language": "en",
+    "is_brand_collision_prone": true,
+    "rewrites": [
+      "\"PostgreSQL\" release announcement"
+    ],
+    "compound_terms": []
+  },
+  "queries_executed": [
+    "PostgreSQL release announcement",
+    "\"PostgreSQL\" release announcement"
+  ],
+  "engine_telemetry": [
+    {
+      "name": "hn-algolia",
+      "latency_ms": 1651,
+      "result_count": 7,
+      "outcome": "ok",
+      "dedup_kept": 4
+    },
+    {
+      "name": "lobsters",
+      "latency_ms": 1627,
+      "result_count": 0,
+      "outcome": "error",
+      "dedup_kept": 0,
+      "error": "Lobsters returned 400"
+    },
+    {
+      "name": "bing_news",
+      "latency_ms": 474,
+      "result_count": 5,
+      "outcome": "ok",
+      "dedup_kept": 0
+    },
+    {
+      "name": "duckduckgo",
+      "latency_ms": 1351,
+      "result_count": 10,
+      "outcome": "ok",
+      "dedup_kept": 6
+    },
+    {
+      "name": "rss-feed",
+      "latency_ms": 7,
+      "result_count": 2,
+      "outcome": "ok",
+      "dedup_kept": 2
+    }
+  ],
+  "engine_warnings": [
+    {
+      "engine": "lobsters",
+      "code": "http_400",
+      "message": "Lobsters returned 400"
+    }
+  ],
+  "engine_pool": {
+    "healthy": 4,
+    "total": 5,
+    "degraded": true
+  },
+  "brand_collision_warning": {
+    "detected": true,
+    "reason": "query \"PostgreSQL release announcement\" pairs the entity \"PostgreSQL\" with a generic term ÔÇö the entity name may collide with an unrelated meaning; results may drift off-entity",
+    "brand_domains_in_top_3": [],
+    "suggested_rewrites": [
+      "\"PostgreSQL\" release announcement",
+      "PostgreSQL (software)",
+      "PostgreSQL official site"
+    ]
+  },
+  "evidence": [
+    {
+      "title": "PostgreSQL 19 RC 1 Released!",
+      "url": "https://www.postgresql.org/about/news/postgresql-19-rc-1-released-3409/",
+      "section_heading": null,
+      "excerpt": "The PostgreSQL Global Development Group announces that the first release candidate of PostgreSQL 19 is now available for download. As a release candidate, PostgreSQL 19 RC 1 will be mostly identical to the initial release of PostgreSQL 19, though some more fixes may be applied prior to the general availability of PostgreSQL 19.",
+      "score": 8.646865844726562,
+      "citation_id": "1df2f276c39b",
+      "source_span": {
+        "start": 85,
+        "end": 414
+      }
+    },
+    {
+      "title": "Postgresql Release Notes - September 2026 Latest Updates - Releasebot",
+      "url": "https://releasebot.io/updates/postgresql",
+      "section_heading": "Postgresql Release Notes",
+      "excerpt": "*   Oct 15, 2026\n    \n    \n    \n    [Postgresql](https://releasebot.io/updates/postgresql)\n    \n    ## PostgreSQL 19 RC 1 Released!\n    \n    Postgresql releases the first candidate of version 19, bringing bug fixes for REPACK, query planning, logical replication, parallel autovacuum, and JSON output. A second candidate is planned for November 12, with general availability targeted for November 19, 2026.\n    \n    ### PostgreSQL Project\n    \n    The PostgreSQL Global Development Group announces th",
+      "score": 7.991152286529541,
+      "citation_id": "0b326f7d0aa9",
+      "source_span": {
+        "start": 257,
+        "end": 757
+      }
+    },
+    {
+      "title": "PostgreSQL 19 RC 1 Released!",
+      "url": "https://www.postgresql.org/about/news/postgresql-19-rc-1-released-3409/",
+      "section_heading": "Release Schedule",
+      "excerpt": "This is the first release candidate for PostgreSQL 19. The release team plans to issue a second release candidate, PostgreSQL 19 RC 2, on November 12, 2026. Unless an issue is discovered that requires a delay or an additional release candidate, PostgreSQL 19 should be made generally available on November 19, 2026.",
+      "score": 7.280211925506592,
+      "citation_id": "7cf523ce0e91",
+      "source_span": {
+        "start": 2725,
+        "end": 3040
+      }
+    }
+  ],
+  "citations": [
+    {
+      "index": 1,
+      "url": "https://www.postgresql.org/about/news/release-announcement-barman-3111-and-3110-2920/",
+      "title": "PostgreSQL Release Announcement Barman 3.11.1 and 3.11.0",
+      "snippet": "1 points ┬À 0 comments"
+    },
+    {
+      "index": 2,
+      "url": "https://www.postgresql.org/about/news/postgresql-19-rc-1-released-3409/",
+      "title": "PostgreSQL 19 RC 1 Released!",
+      "snippet": "<p>The PostgreSQL Global Development Group announces that the first release\ncandidate of PostgreSQL 19 is now available for download. As a release\ncandidate, PostgreSQL 19 RC 1 will be mostly identica",
+      "citation_id": "1df2f276c39b"
+    },
+    {
+      "index": 3,
+      "url": "https://releasebot.io/updates/postgresql",
+      "title": "Postgresql Release Notes - September 2026 Latest Updates - Releasebot",
+      "snippet": "PostgreSQL 19 Beta 4 Released! Postgresql releases PostgreSQL 19 Beta 4 with feature previews, key bug fixes, and several planned features reverted as the project sharpens the path to a stable major release. The PostgreSQL Global Development Group announces that the fourth beta release of PostgreSQL 19 is now available for download.",
+      "citation_id": "0b326f7d0aa9"
+    }
+  ]
+}

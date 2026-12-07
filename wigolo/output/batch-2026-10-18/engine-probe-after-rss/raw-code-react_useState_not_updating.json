@@ -1,0 +1,215 @@
+{
+  "results": [
+    {
+      "title": "useState - React",
+      "url": "https://react.dev/reference/react/useState",
+      "snippet": "This prevents multiple re-renders during a single event. In the rare case that you need to force React to update the screen earlier, for example to access the DOM, you can use flushSync. The set function has a stable identity, so you will often see it omitted from Effect dependencies, but including it will not cause the Effect to fire.",
+      "relevance_score": 0.9556677586716245,
+      "evidence_score": {
+        "final": 0.9556677586716245,
+        "components": {
+          "base_rrf": 0.2107692307692308,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.75,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.8226710346864978
+        },
+        "explanation": "base=0.211, domain=1.00, lex=0.75, engines=1, xenc=0.82"
+      },
+      "fetch_failed": "browserType.launch: spawn EPERM\nCall log:\n\u001b[2m  - <launching> C:\\Users\\genna\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1223\\chrome-headless-shell-win64\\chrome-headless-shell.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=C:\\Users\\genna\\AppData\\Local\\Temp\\dsh-czWgfi\\playwright_chromiumdev_profile-yBYBk2 --remote-debugging-pipe --no-startup-window\u001b[22m\n"
+    },
+    {
+      "title": "react useState not updating value",
+      "url": "https://stackoverflow.com/questions/62790490/react-usestate-not-updating-value",
+      "snippet": "i am working in react typescript, i have used useState to update the value, but that value is not updating in the functions, i have used const [isGameStarted, setIsGameStarted] = React.useState&lt;any",
+      "relevance_score": 0.7505718131314687,
+      "published_date": "2020-07-08T08:21:57.000Z",
+      "freshness_signal": {
+        "published_date": "2020-07-08T08:21:57.000Z",
+        "inferred": false,
+        "confidence": "extracted"
+      },
+      "evidence_score": {
+        "final": 0.7505718131314687,
+        "components": {
+          "base_rrf": 0.01639344262295082,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.4,
+          "cross_encoder": 1
+        },
+        "explanation": "base=0.016, domain=1.00, lex=1.00, engines=1, xenc=1.00"
+      },
+      "fetch_failed": "browserType.launch: spawn EPERM\nCall log:\n\u001b[2m  - <launching> C:\\Users\\genna\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1223\\chrome-headless-shell-win64\\chrome-headless-shell.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --disable-blink-features=AutomationControlled --disable-features=IsolateOrigins,site-per-process --disable-infobars --window-size=1280,800 --lang=en-US --user-data-dir=C:\\Users\\genna\\AppData\\Local\\Temp\\dsh-czWgfi\\playwright_chromiumdev_profile-X2bgL8 --remote-debugging-pipe --no-startup-window\u001b[22m\n"
+    },
+    {
+      "title": "React useState not updating (immediately)",
+      "url": "https://stackoverflow.com/questions/67554315/react-usestate-not-updating-immediately",
+      "snippet": "New to react and hooks, I am trying to do a login module using hooks. However when I am not able to update the state of my Auth state. Read elsewhere that useState do not update immediately and needs ",
+      "relevance_score": 0.7428552214804189,
+      "published_date": "2021-05-16T08:00:36.000Z",
+      "freshness_signal": {
+        "published_date": "2021-05-16T08:00:36.000Z",
+        "inferred": false,
+        "confidence": "extracted"
+      },
+      "evidence_score": {
+        "final": 0.7428552214804189,
+        "components": {
+          "base_rrf": 0.016129032258064516,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.4,
+          "cross_encoder": 0.9714208859216755
+        },
+        "explanation": "base=0.016, domain=1.00, lex=1.00, engines=1, xenc=0.97"
+      },
+      "fetch_failed": "browserType.launch: spawn EPERM\nCall log:\n\u001b[2m  - <launching> C:\\Users\\genna\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1223\\chrome-headless-shell-win64\\chrome-headless-shell.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --disable-blink-features=AutomationControlled --disable-features=IsolateOrigins,site-per-process --disable-infobars --window-size=1280,800 --lang=en-US --user-data-dir=C:\\Users\\genna\\AppData\\Local\\Temp\\dsh-czWgfi\\playwright_chromiumdev_profile-SyG35L --remote-debugging-pipe --no-startup-window\u001b[22m\n"
+    }
+  ],
+  "query": "react useState not updating",
+  "engines_used": [
+    "stackoverflow",
+    "duckduckgo",
+    "mdn"
+  ],
+  "total_time_ms": 1303,
+  "response_time_ms": 1303,
+  "search_time_ms": 1039,
+  "fetch_time_ms": 262,
+  "query_understanding": {
+    "intent": "code",
+    "entities": [
+      "react"
+    ],
+    "date_hint": null,
+    "language": "en",
+    "is_brand_collision_prone": false,
+    "rewrites": [],
+    "compound_terms": []
+  },
+  "queries_executed": [
+    "react useState not updating"
+  ],
+  "engine_telemetry": [
+    {
+      "name": "github-code",
+      "latency_ms": 352,
+      "result_count": 0,
+      "outcome": "error",
+      "dedup_kept": 0,
+      "error": "GitHub code returned 401"
+    },
+    {
+      "name": "stackoverflow",
+      "latency_ms": 289,
+      "result_count": 5,
+      "outcome": "ok",
+      "dedup_kept": 2
+    },
+    {
+      "name": "devdocs",
+      "latency_ms": 4,
+      "result_count": 1,
+      "outcome": "ok",
+      "dedup_kept": 0
+    },
+    {
+      "name": "duckduckgo",
+      "latency_ms": 678,
+      "result_count": 5,
+      "outcome": "ok",
+      "dedup_kept": 1
+    },
+    {
+      "name": "mdn",
+      "latency_ms": 103,
+      "result_count": 10,
+      "outcome": "ok",
+      "dedup_kept": 2
+    }
+  ],
+  "engine_warnings": [
+    {
+      "engine": "github-code",
+      "code": "http_401",
+      "message": "GitHub code returned 401",
+      "hint": "set WIGOLO_GITHUB_TOKEN to lift GitHub API rate limits"
+    }
+  ],
+  "engine_pool": {
+    "healthy": 4,
+    "total": 5,
+    "degraded": true
+  },
+  "evidence": [
+    {
+      "title": "react useState not updating value",
+      "url": "https://stackoverflow.com/questions/62790490/react-usestate-not-updating-value",
+      "section_heading": null,
+      "excerpt": "i am working in react typescript, i have used useState to update the value, but that value is not updating in the functions, i have used const [isGameStarted, setIsGameStarted] = React.useState&lt;any",
+      "score": 7.519531726837158,
+      "citation_id": "c49e865edcf8",
+      "source_span": {
+        "start": 0,
+        "end": 200
+      }
+    },
+    {
+      "title": "React useState not updating (immediately)",
+      "url": "https://stackoverflow.com/questions/67554315/react-usestate-not-updating-immediately",
+      "section_heading": null,
+      "excerpt": "New to react and hooks, I am trying to do a login module using hooks. However when I am not able to update the state of my Auth state. Read elsewhere that useState do not update immediately and needs",
+      "score": 5.71096658706665,
+      "citation_id": "8f092d86dac6",
+      "source_span": {
+        "start": 0,
+        "end": 199
+      }
+    },
+    {
+      "title": "useState - React",
+      "url": "https://react.dev/reference/react/useState",
+      "section_heading": null,
+      "excerpt": "This prevents multiple re-renders during a single event. In the rare case that you need to force React to update the screen earlier, for example to access the DOM, you can use flushSync. The set function has a stable identity, so you will often see it omitted from Effect dependencies, but including it will not cause the Effect to fire.",
+      "score": -0.6530066728591919,
+      "citation_id": "af056013cbb4",
+      "source_span": {
+        "start": 0,
+        "end": 337
+      }
+    }
+  ],
+  "citations": [
+    {
+      "index": 1,
+      "url": "https://react.dev/reference/react/useState",
+      "title": "useState - React",
+      "snippet": "This prevents multiple re-renders during a single event. In the rare case that you need to force React to update the screen earlier, for example to access the DOM, you can use flushSync. The set function has a stable identity, so you will often see it omitted from Effect dependencies, but including it will not cause the Effect to fire.",
+      "citation_id": "af056013cbb4"
+    },
+    {
+      "index": 2,
+      "url": "https://stackoverflow.com/questions/62790490/react-usestate-not-updating-value",
+      "title": "react useState not updating value",
+      "snippet": "i am working in react typescript, i have used useState to update the value, but that value is not updating in the functions, i have used const [isGameStarted, setIsGameStarted] = React.useState&lt;any",
+      "citation_id": "c49e865edcf8"
+    },
+    {
+      "index": 3,
+      "url": "https://stackoverflow.com/questions/67554315/react-usestate-not-updating-immediately",
+      "title": "React useState not updating (immediately)",
+      "snippet": "New to react and hooks, I am trying to do a login module using hooks. However when I am not able to update the state of my Auth state. Read elsewhere that useState do not update immediately and needs ",
+      "citation_id": "8f092d86dac6"
+    }
+  ]
+}

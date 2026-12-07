@@ -1,0 +1,134 @@
+{
+  "results": [
+    {
+      "title": "Mountain Landscape HD Wallpapers - Top Free Mountain Landscape HD ...",
+      "url": "https://wallpaperaccess.com/mountain-landscape-hd",
+      "snippet": "Bing",
+      "relevance_score": 1,
+      "evidence_score": {
+        "final": 1,
+        "components": {
+          "base_rrf": 0.01129032258064516,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.4
+        },
+        "explanation": "base=0.011, domain=1.00, lex=1.00, engines=1"
+      },
+      "image_url": "https://wallpaperaccess.com/full/112711.jpg",
+      "thumbnail_url": "https://tse3.mm.bing.net/th/id/OIP.pK15giNOVhJ8CgeUutHABwHaEo?r=0&pid=Api",
+      "width": 1920,
+      "height": 1200
+    },
+    {
+      "title": "Mountain Landscape Wallpapers - Wallpaper Cave",
+      "url": "https://wallpapercave.com/mountain-landscape-wallpapers",
+      "snippet": "Bing",
+      "relevance_score": 0.9538461538461538,
+      "evidence_score": {
+        "final": 0.9538461538461538,
+        "components": {
+          "base_rrf": 0.010769230769230769,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.4
+        },
+        "explanation": "base=0.011, domain=1.00, lex=1.00, engines=1"
+      },
+      "image_url": "https://wallpapercave.com/wp/wp4291553.jpg",
+      "thumbnail_url": "https://tse2.mm.bing.net/th/id/OIP.Qo6eDX8J52HPe-ZokadDLAHaEo?r=0&pid=Api",
+      "width": 2560,
+      "height": 1600
+    },
+    {
+      "title": "landscape, Mountain, Spring, Earth, Nature, Flower Wallpapers HD ...",
+      "url": "https://wallup.net/landscape-mountain-spring-earth-nature-flower/",
+      "snippet": "Bing",
+      "relevance_score": 0.7259953161592506,
+      "evidence_score": {
+        "final": 0.7259953161592506,
+        "components": {
+          "base_rrf": 0.011475409836065573,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1
+        },
+        "explanation": "base=0.011, domain=1.00, lex=1.00, engines=1"
+      },
+      "image_url": "https://wallup.net/wp-content/uploads/2019/09/720318-landscape-mountain-spring-earth-nature-flower.jpg",
+      "thumbnail_url": "https://tse4.mm.bing.net/th/id/OIP.1t2JExCgzVscuID6uWaiogHaE7?r=0&pid=Api",
+      "width": 3840,
+      "height": 2554
+    }
+  ],
+  "query": "mountain landscape",
+  "engines_used": [
+    "ddg-image"
+  ],
+  "total_time_ms": 548,
+  "response_time_ms": 548,
+  "search_time_ms": 547,
+  "fetch_time_ms": 0,
+  "query_understanding": {
+    "intent": "images",
+    "entities": [],
+    "date_hint": null,
+    "language": "en",
+    "is_brand_collision_prone": false,
+    "rewrites": [],
+    "compound_terms": []
+  },
+  "queries_executed": [
+    "mountain landscape"
+  ],
+  "engine_telemetry": [
+    {
+      "name": "ddg-image",
+      "latency_ms": 540,
+      "result_count": 5,
+      "outcome": "ok",
+      "dedup_kept": 5
+    }
+  ],
+  "engine_warnings": [],
+  "engine_pool": {
+    "healthy": 1,
+    "total": 1,
+    "degraded": false
+  },
+  "images": [
+    {
+      "url": "https://wallpaperaccess.com/full/112711.jpg",
+      "source_url": "https://wallpaperaccess.com/mountain-landscape-hd",
+      "thumbnail_url": "https://tse3.mm.bing.net/th/id/OIP.pK15giNOVhJ8CgeUutHABwHaEo?r=0&pid=Api",
+      "width": 1920,
+      "height": 1200,
+      "title": "Mountain Landscape HD Wallpapers - Top Free Mountain Landscape HD ..."
+    },
+    {
+      "url": "https://wallpapercave.com/wp/wp4291553.jpg",
+      "source_url": "https://wallpapercave.com/mountain-landscape-wallpapers",
+      "thumbnail_url": "https://tse2.mm.bing.net/th/id/OIP.Qo6eDX8J52HPe-ZokadDLAHaEo?r=0&pid=Api",
+      "width": 2560,
+      "height": 1600,
+      "title": "Mountain Landscape Wallpapers - Wallpaper Cave"
+    },
+    {
+      "url": "https://wallup.net/wp-content/uploads/2019/09/720318-landscape-mountain-spring-earth-nature-flower.jpg",
+      "source_url": "https://wallup.net/landscape-mountain-spring-earth-nature-flower/",
+      "thumbnail_url": "https://tse4.mm.bing.net/th/id/OIP.1t2JExCgzVscuID6uWaiogHaE7?r=0&pid=Api",
+      "width": 3840,
+      "height": 2554,
+      "title": "landscape, Mountain, Spring, Earth, Nature, Flower Wallpapers HD ..."
+    }
+  ]
+}

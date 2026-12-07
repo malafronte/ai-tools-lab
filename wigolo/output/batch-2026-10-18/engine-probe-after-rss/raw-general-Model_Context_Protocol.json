@@ -1,0 +1,193 @@
+{
+  "results": [
+    {
+      "title": "Model Context Protocol - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Model_Context_Protocol",
+      "snippet": "The Model Context Protocol (MCP) is an open standard and open-source framework introduced by Anthropic in November 2024 to standardize the way artificial intelligence (AI) systems like large language models (LLMs) integrate and share data with external tools, systems, and data sources. [1]",
+      "relevance_score": 1,
+      "evidence_score": {
+        "final": 1,
+        "components": {
+          "base_rrf": 0.06750455373406193,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 2,
+          "rare_terms": 1.4,
+          "cross_encoder": 1
+        },
+        "explanation": "base=0.068, domain=1.00, lex=1.00, engines=2, xenc=1.00"
+      }
+    },
+    {
+      "title": "What is the Model Context Protocol (MCP)?",
+      "url": "https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro",
+      "snippet": "MCP (Model Context Protocol) is an open-source standard for connecting AI applications to external systems. Using MCP, AI applications like Claude or ChatGPT can connect to data sources (e.g. local files, databases), tools (e.g. search engines, calculators) and workflows (e.g. specialized prompts)ÔÇöenabling them to access key information and perform tasks. Think of MCP like a USB-C port for ...",
+      "relevance_score": 0.8822421091245312,
+      "evidence_score": {
+        "final": 0.8822421091245312,
+        "components": {
+          "base_rrf": 0.05129032258064516,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.4,
+          "cross_encoder": 0.814755672845886
+        },
+        "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1, xenc=0.81"
+      }
+    },
+    {
+      "title": "Architecture overview - Model Context Protocol",
+      "url": "https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture",
+      "snippet": "This overview of the Model Context Protocol (MCP) discusses its scope and core concepts, and provides an example demonstrating each core concept. Because MCP SDKs abstract away many concerns, most developers will likely find the data layer protocol section to be the most useful. It discusses how MCP servers can provide context to an AI application. For specific implementation details, please ...",
+      "relevance_score": 0.7786632349317057,
+      "evidence_score": {
+        "final": 0.7786632349317057,
+        "components": {
+          "base_rrf": 0.0509375,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.4,
+          "cross_encoder": 0.4066589223900651
+        },
+        "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1, xenc=0.41"
+      }
+    }
+  ],
+  "query": "Model Context Protocol",
+  "engines_used": [
+    "duckduckgo",
+    "wikipedia"
+  ],
+  "total_time_ms": 2511,
+  "response_time_ms": 2511,
+  "search_time_ms": 1239,
+  "fetch_time_ms": 1266,
+  "query_understanding": {
+    "intent": "general",
+    "entities": [
+      "Model",
+      "Context",
+      "Protocol"
+    ],
+    "date_hint": null,
+    "language": "en",
+    "is_brand_collision_prone": false,
+    "rewrites": [],
+    "compound_terms": []
+  },
+  "queries_executed": [
+    "Model Context Protocol"
+  ],
+  "engine_telemetry": [
+    {
+      "name": "bing",
+      "latency_ms": 224,
+      "result_count": 0,
+      "outcome": "ok",
+      "dedup_kept": 0
+    },
+    {
+      "name": "duckduckgo",
+      "latency_ms": 729,
+      "result_count": 5,
+      "outcome": "ok",
+      "dedup_kept": 5
+    },
+    {
+      "name": "wikipedia",
+      "latency_ms": 120,
+      "result_count": 1,
+      "outcome": "ok",
+      "dedup_kept": 1
+    },
+    {
+      "name": "marginalia",
+      "latency_ms": 364,
+      "result_count": 0,
+      "outcome": "error",
+      "dedup_kept": 0,
+      "error": "Marginalia returned 429"
+    }
+  ],
+  "engine_warnings": [
+    {
+      "engine": "marginalia",
+      "code": "http_429",
+      "message": "Marginalia returned 429"
+    }
+  ],
+  "engine_pool": {
+    "healthy": 2,
+    "total": 4,
+    "degraded": true
+  },
+  "evidence": [
+    {
+      "title": "What is the Model Context Protocol (MCP)?",
+      "url": "https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro",
+      "section_heading": null,
+      "excerpt": "MCP (Model Context Protocol) is an open-source standard for connecting AI applications to external systems. Using MCP, AI applications like Claude or ChatGPT can connect to data sources (e.g. local files, databases), tools (e.g. search engines, calculators) and workflows (e.g. specialized prompts)ÔÇöenabling them to access key information and perform tasks. Think of MCP like a USB-C port for AI applications. Just as USB-C provides a standardized way to connect electronic devices, MCP provides a st",
+      "score": 9.579228401184082,
+      "citation_id": "0d8ecc5ce8d0",
+      "source_span": {
+        "start": 13,
+        "end": 513
+      }
+    },
+    {
+      "title": "Architecture overview - Model Context Protocol",
+      "url": "https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture",
+      "section_heading": "Scope",
+      "excerpt": "The Model Context Protocol includes the following projects:",
+      "score": 9.385956764221191,
+      "citation_id": "c3caa0c83409",
+      "source_span": {
+        "start": 850,
+        "end": 909
+      }
+    },
+    {
+      "title": "Model Context Protocol - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Model_Context_Protocol",
+      "section_heading": null,
+      "excerpt": "MCP Apps is an official extension to the Model Context Protocol built on mcp-ui. While the base MCP specification is restricted to text and structured data, MCP Apps standardizes the delivery of interactive user interfacesÔÇösuch as dashboards, forms, and data visualizationsÔÇöfrom MCP servers to host applications like [Claude](https://en.wikipedia.org/wiki/Claude_\\(language_model\\) \"Claude (language model)\") and [ChatGPT](https://en.wikipedia.org/wiki/ChatGPT \"ChatGPT\").[\\[13\\]](#cite_note-13)",
+      "score": 7.467414855957031,
+      "citation_id": "654377f32fe5",
+      "source_span": {
+        "start": 7444,
+        "end": 7939
+      }
+    }
+  ],
+  "citations": [
+    {
+      "index": 1,
+      "url": "https://en.wikipedia.org/wiki/Model_Context_Protocol",
+      "title": "Model Context Protocol - Wikipedia",
+      "snippet": "The Model Context Protocol (MCP) is an open standard and open-source framework introduced by Anthropic in November 2024 to standardize the way artificial intelligence (AI) systems like large language models (LLMs) integrate and share data with external tools, systems, and data sources. [1]",
+      "citation_id": "654377f32fe5"
+    },
+    {
+      "index": 2,
+      "url": "https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro",
+      "title": "What is the Model Context Protocol (MCP)?",
+      "snippet": "MCP (Model Context Protocol) is an open-source standard for connecting AI applications to external systems. Using MCP, AI applications like Claude or ChatGPT can connect to data sources (e.g. local files, databases), tools (e.g. search engines, calculators) and workflows (e.g. specialized prompts)ÔÇöenabling them to access key information and perform tasks. Think of MCP like a USB-C port for ...",
+      "citation_id": "0d8ecc5ce8d0"
+    },
+    {
+      "index": 3,
+      "url": "https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture",
+      "title": "Architecture overview - Model Context Protocol",
+      "snippet": "This overview of the Model Context Protocol (MCP) discusses its scope and core concepts, and provides an example demonstrating each core concept. Because MCP SDKs abstract away many concerns, most developers will likely find the data layer protocol section to be the most useful. It discusses how MCP servers can provide context to an AI application. For specific implementation details, please ...",
+      "citation_id": "c3caa0c83409"
+    }
+  ]
+}

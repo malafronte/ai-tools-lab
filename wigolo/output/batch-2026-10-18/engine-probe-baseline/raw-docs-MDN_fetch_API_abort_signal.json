@@ -1,0 +1,184 @@
+{
+  "results": [
+    {
+      "title": "AbortSignal",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal",
+      "snippet": "The AbortSignal interface represents a signal object that allows you to communicate with an asynchronous operation (such as a fetch request) and abort it if required via an AbortController object.",
+      "relevance_score": 0.7886653686862872,
+      "evidence_score": {
+        "final": 0.7886653686862872,
+        "components": {
+          "base_rrf": 0.07286885245901639,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.6,
+          "recency_boost": 1,
+          "engine_consensus": 2,
+          "rare_terms": 1,
+          "cross_encoder": 1
+        },
+        "explanation": "base=0.073, domain=1.00, lex=0.60, engines=2, xenc=1.00"
+      }
+    },
+    {
+      "title": "AbortSignal: any() static method",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/any_static",
+      "snippet": "The AbortSignal.any() static method takes an iterable of abort signals and returns an AbortSignal. The returned abort signal is aborted when any of the input iterable abort signals are aborted. The abort reason will be set to the reason of the first signal that is aborted. If any of the given abort signals are already aborted then so will be the returned AbortSignal.",
+      "relevance_score": 0.306310605363225,
+      "evidence_score": {
+        "final": 0.306310605363225,
+        "components": {
+          "base_rrf": 0.19492537313432834,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.4,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.1,
+          "cross_encoder": 0.22524242145290008
+        },
+        "explanation": "base=0.195, domain=1.00, lex=0.40, engines=1, xenc=0.23"
+      }
+    },
+    {
+      "title": "Using the Fetch API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch",
+      "snippet": "The Fetch API provides a JavaScript interface for making HTTP requests and processing the responses.",
+      "relevance_score": 0.2941745562459412,
+      "evidence_score": {
+        "final": 0.2941745562459412,
+        "components": {
+          "base_rrf": 0.1944927536231884,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.4,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.1,
+          "cross_encoder": 0.17976581168740974
+        },
+        "explanation": "base=0.194, domain=1.00, lex=0.40, engines=1, xenc=0.18"
+      },
+      "content_truncated": true
+    }
+  ],
+  "query": "MDN fetch API abort signal",
+  "engines_used": [
+    "mdn",
+    "duckduckgo"
+  ],
+  "total_time_ms": 1358,
+  "response_time_ms": 1358,
+  "search_time_ms": 997,
+  "fetch_time_ms": 359,
+  "query_understanding": {
+    "intent": "docs",
+    "entities": [
+      "MDN",
+      "API"
+    ],
+    "date_hint": null,
+    "language": "en",
+    "is_brand_collision_prone": false,
+    "rewrites": [],
+    "compound_terms": []
+  },
+  "queries_executed": [
+    "MDN fetch API abort signal"
+  ],
+  "engine_telemetry": [
+    {
+      "name": "mdn",
+      "latency_ms": 82,
+      "result_count": 10,
+      "outcome": "ok",
+      "dedup_kept": 5
+    },
+    {
+      "name": "devdocs",
+      "latency_ms": 5,
+      "result_count": 0,
+      "outcome": "ok",
+      "dedup_kept": 0
+    },
+    {
+      "name": "bing",
+      "latency_ms": 231,
+      "result_count": 5,
+      "outcome": "ok",
+      "dedup_kept": 0
+    },
+    {
+      "name": "duckduckgo",
+      "latency_ms": 646,
+      "result_count": 5,
+      "outcome": "ok",
+      "dedup_kept": 2
+    }
+  ],
+  "engine_warnings": [],
+  "engine_pool": {
+    "healthy": 3,
+    "total": 4,
+    "degraded": true
+  },
+  "evidence": [
+    {
+      "title": "AbortSignal",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal",
+      "section_heading": "[Aborting a fetch operation using an explicit signal](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal#aborting_a_fetch_operation_using_an_explicit_signal)",
+      "excerpt": "When the [fetch request](https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch) is initiated, we pass in the `AbortSignal` as an option inside the request's options object (the `{ signal }` below). This associates the signal and controller with the fetch request and allows us to abort it by calling [`AbortController.abort()`](https://developer.mozilla.org/en-US/docs/Web/API/AbortController/abort), as seen below in the second event listener.",
+      "score": 4.040345668792725,
+      "citation_id": "b55126df7633",
+      "source_span": {
+        "start": 4682,
+        "end": 5134
+      }
+    },
+    {
+      "title": "AbortSignal",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal",
+      "section_heading": "AbortSignal",
+      "excerpt": "The **`AbortSignal`** interface represents a signal object that allows you to communicate with an asynchronous operation (such as a fetch request) and abort it if required via an [`AbortController`](https://developer.mozilla.org/en-US/docs/Web/API/AbortController) object.",
+      "score": 2.93862247467041,
+      "citation_id": "da418dfef84e",
+      "source_span": {
+        "start": 580,
+        "end": 852
+      }
+    },
+    {
+      "title": "AbortSignal",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal",
+      "section_heading": "[Aborting a fetch operation using an explicit signal](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal#aborting_a_fetch_operation_using_an_explicit_signal)",
+      "excerpt": "The following snippet shows how we might use a signal to abort downloading a video using the [Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API).",
+      "score": 2.2452731132507324,
+      "citation_id": "6e32056c5e45",
+      "source_span": {
+        "start": 3874,
+        "end": 4039
+      }
+    }
+  ],
+  "citations": [
+    {
+      "index": 1,
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal",
+      "title": "AbortSignal",
+      "snippet": "The AbortSignal interface represents a signal object that allows you to communicate with an asynchronous operation (such as a fetch request) and abort it if required via an AbortController object.",
+      "citation_id": "b55126df7633"
+    },
+    {
+      "index": 2,
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/any_static",
+      "title": "AbortSignal: any() static method",
+      "snippet": "The AbortSignal.any() static method takes an iterable of abort signals and returns an AbortSignal. The returned abort signal is aborted when any of the input iterable abort signals are aborted. The abort reason will be set to the reason of the first signal that is aborted. If any of the given abort signals are already aborted then so will be the returned AbortSignal."
+    },
+    {
+      "index": 3,
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch",
+      "title": "Using the Fetch API",
+      "snippet": "The Fetch API provides a JavaScript interface for making HTTP requests and processing the responses."
+    }
+  ]
+}

@@ -1,0 +1,189 @@
+{
+  "results": [
+    {
+      "title": "Retrieval Augmented Generation Evaluation in the Era of Large Language Models: A Comprehensive Survey",
+      "url": "https://www.semanticscholar.org/paper/79e57387a664a5d7b128b2790a8f38f827e09124",
+      "snippet": "Recent advancements in Retrieval-Augmented Generation (RAG) have revolutionized natural language processing by integrating Large Language Models (LLMs) with external information retrieval, enabling ac",
+      "relevance_score": 1,
+      "published_date": "2025-01-01T00:00:00.000Z",
+      "freshness_signal": {
+        "published_date": "2025-01-01T00:00:00.000Z",
+        "inferred": false,
+        "confidence": "extracted"
+      },
+      "evidence_score": {
+        "final": 1,
+        "components": {
+          "base_rrf": 0.05147540983606558,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.4,
+          "cross_encoder": 1
+        },
+        "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1, xenc=1.00"
+      },
+      "fetch_failed": "browserType.launch: spawn EPERM\nCall log:\n\u001b[2m  - <launching> C:\\Users\\genna\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1223\\chrome-headless-shell-win64\\chrome-headless-shell.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=C:\\Users\\genna\\AppData\\Local\\Temp\\dsh-czWgfi\\playwright_chromiumdev_profile-A15Je5 --remote-debugging-pipe --no-startup-window\u001b[22m\n"
+    },
+    {
+      "title": "MIRAGE: A Metric-Intensive Benchmark for Retrieval-Augmented Generation Evaluation",
+      "url": "https://www.semanticscholar.org/paper/1f3332443c19238a2799f9f9c7878c97b76b4ad2",
+      "snippet": "Retrieval-Augmented Generation (RAG) has gained prominence as an effective method for enhancing the generative capabilities of Large Language Models (LLMs) through the incorporation of external knowle",
+      "relevance_score": 0.8145115842192008,
+      "published_date": "2025-01-01T00:00:00.000Z",
+      "freshness_signal": {
+        "published_date": "2025-01-01T00:00:00.000Z",
+        "inferred": false,
+        "confidence": "extracted"
+      },
+      "evidence_score": {
+        "final": 0.8145115842192008,
+        "components": {
+          "base_rrf": 0.05129032258064516,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.4,
+          "cross_encoder": 0.29455356381764736
+        },
+        "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1, xenc=0.29"
+      },
+      "fetch_failed": "browserType.launch: spawn EPERM\nCall log:\n\u001b[2m  - <launching> C:\\Users\\genna\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1223\\chrome-headless-shell-win64\\chrome-headless-shell.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=C:\\Users\\genna\\AppData\\Local\\Temp\\dsh-czWgfi\\playwright_chromiumdev_profile-M6ZRd3 --remote-debugging-pipe --no-startup-window\u001b[22m\n"
+    },
+    {
+      "title": "LRAGE: Legal Retrieval Augmented Generation Evaluation Tool",
+      "url": "https://www.semanticscholar.org/paper/5f19d6139a73e4aa6aba1835ed0230c67081f143",
+      "snippet": "Recently, building retrieval-augmented generation (RAG) systems to enhance the capability of large language models (LLMs) has become a common practice. Especially in the legal domain, previous judicia",
+      "relevance_score": 0.7874034384596788,
+      "published_date": "2025-01-01T00:00:00.000Z",
+      "freshness_signal": {
+        "published_date": "2025-01-01T00:00:00.000Z",
+        "inferred": false,
+        "confidence": "extracted"
+      },
+      "evidence_score": {
+        "final": 0.7874034384596788,
+        "components": {
+          "base_rrf": 0.05111111111111111,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1.4,
+          "cross_encoder": 0.2214692481349799
+        },
+        "explanation": "base=0.051, domain=1.00, lex=1.00, engines=1, xenc=0.22"
+      },
+      "fetch_failed": "browserType.launch: spawn EPERM\nCall log:\n\u001b[2m  - <launching> C:\\Users\\genna\\AppData\\Local\\ms-playwright\\chromium_headless_shell-1223\\chrome-headless-shell-win64\\chrome-headless-shell.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,Translate,AutoDeElevate,RenderDocument,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=C:\\Users\\genna\\AppData\\Local\\Temp\\dsh-czWgfi\\playwright_chromiumdev_profile-1DSKEn --remote-debugging-pipe --no-startup-window\u001b[22m\n"
+    }
+  ],
+  "query": "retrieval augmented generation evaluation",
+  "engines_used": [
+    "arxiv",
+    "semantic-scholar"
+  ],
+  "total_time_ms": 2166,
+  "response_time_ms": 2166,
+  "search_time_ms": 2050,
+  "fetch_time_ms": 115,
+  "query_understanding": {
+    "intent": "papers",
+    "entities": [],
+    "date_hint": null,
+    "language": "en",
+    "is_brand_collision_prone": false,
+    "rewrites": [],
+    "compound_terms": []
+  },
+  "queries_executed": [
+    "retrieval augmented generation evaluation"
+  ],
+  "engine_telemetry": [
+    {
+      "name": "arxiv",
+      "latency_ms": 133,
+      "result_count": 5,
+      "outcome": "ok",
+      "dedup_kept": 1
+    },
+    {
+      "name": "semantic-scholar",
+      "latency_ms": 1719,
+      "result_count": 5,
+      "outcome": "ok",
+      "dedup_kept": 4
+    }
+  ],
+  "engine_warnings": [],
+  "engine_pool": {
+    "healthy": 2,
+    "total": 2,
+    "degraded": false
+  },
+  "evidence": [
+    {
+      "title": "MIRAGE: A Metric-Intensive Benchmark for Retrieval-Augmented Generation Evaluation",
+      "url": "https://www.semanticscholar.org/paper/1f3332443c19238a2799f9f9c7878c97b76b4ad2",
+      "section_heading": null,
+      "excerpt": "Retrieval-Augmented Generation (RAG) has gained prominence as an effective method for enhancing the generative capabilities of Large Language Models (LLMs) through the incorporation of external knowle",
+      "score": 6.614304542541504,
+      "citation_id": "57dac4d0e329",
+      "source_span": {
+        "start": 0,
+        "end": 200
+      }
+    },
+    {
+      "title": "Retrieval Augmented Generation Evaluation in the Era of Large Language Models: A Comprehensive Survey",
+      "url": "https://www.semanticscholar.org/paper/79e57387a664a5d7b128b2790a8f38f827e09124",
+      "section_heading": null,
+      "excerpt": "Recent advancements in Retrieval-Augmented Generation (RAG) have revolutionized natural language processing by integrating Large Language Models (LLMs) with external information retrieval, enabling ac",
+      "score": 5.742622375488281,
+      "citation_id": "dd8907a90bb6",
+      "source_span": {
+        "start": 0,
+        "end": 200
+      }
+    },
+    {
+      "title": "LRAGE: Legal Retrieval Augmented Generation Evaluation Tool",
+      "url": "https://www.semanticscholar.org/paper/5f19d6139a73e4aa6aba1835ed0230c67081f143",
+      "section_heading": null,
+      "excerpt": "Recently, building retrieval-augmented generation (RAG) systems to enhance the capability of large language models (LLMs) has become a common practice. Especially in the legal domain, previous judicia",
+      "score": 5.044309616088867,
+      "citation_id": "4cce66a8f400",
+      "source_span": {
+        "start": 0,
+        "end": 200
+      }
+    }
+  ],
+  "citations": [
+    {
+      "index": 1,
+      "url": "https://www.semanticscholar.org/paper/79e57387a664a5d7b128b2790a8f38f827e09124",
+      "title": "Retrieval Augmented Generation Evaluation in the Era of Large Language Models: A Comprehensive Survey",
+      "snippet": "Recent advancements in Retrieval-Augmented Generation (RAG) have revolutionized natural language processing by integrating Large Language Models (LLMs) with external information retrieval, enabling ac",
+      "citation_id": "dd8907a90bb6"
+    },
+    {
+      "index": 2,
+      "url": "https://www.semanticscholar.org/paper/1f3332443c19238a2799f9f9c7878c97b76b4ad2",
+      "title": "MIRAGE: A Metric-Intensive Benchmark for Retrieval-Augmented Generation Evaluation",
+      "snippet": "Retrieval-Augmented Generation (RAG) has gained prominence as an effective method for enhancing the generative capabilities of Large Language Models (LLMs) through the incorporation of external knowle",
+      "citation_id": "57dac4d0e329"
+    },
+    {
+      "index": 3,
+      "url": "https://www.semanticscholar.org/paper/5f19d6139a73e4aa6aba1835ed0230c67081f143",
+      "title": "LRAGE: Legal Retrieval Augmented Generation Evaluation Tool",
+      "snippet": "Recently, building retrieval-augmented generation (RAG) systems to enhance the capability of large language models (LLMs) has become a common practice. Especially in the legal domain, previous judicia",
+      "citation_id": "4cce66a8f400"
+    }
+  ]
+}

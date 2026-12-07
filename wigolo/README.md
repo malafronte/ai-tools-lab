@@ -52,12 +52,15 @@ contiene quel test.
 | Documento | Contenuto |
 |---|---|
 | [`installazione.md`](installazione.md) | Log di installazione commentati (`init` → `warmup` → `doctor`), workaround per Windows, ingombro su disco |
+| [`pool-motori.md`](pool-motori.md) | Pool dei motori di ricerca: quali consegnano risultati davvero (non solo quali sono registrati), le tre leve testate — chiave Brave, PAT GitHub, feed RSS — e i bug trovati (18 ottobre 2026) |
 | [`output/batch-2026-08-05/REPORT-elaborazione.md`](output/batch-2026-08-05/REPORT-elaborazione.md) | Report completo delle claim C1–C7: test eseguiti, risultati, evidenze, sorprese, conclusione |
 | [`confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md`](confronto/CONFRONTO-wigolo-vs-webfetch-vs-jina.md) | Benchmark A/B su 5 query contro curl+parsing, WebFetch-equivalente (markitdown), Jina Reader, Firecrawl, Tavily ed Exa, più il benchmark dedicato vs Context7 |
 | [`output/batch-2026-08-05/context7-docs-benchmark/REPORT-context7.md`](output/batch-2026-08-05/context7-docs-benchmark/REPORT-context7.md) | Benchmark dedicato "coding docs": wigolo vs Context7 su 5 domande di documentazione di librerie |
 | `output/batch-2026-08-05/query-Q*-search/` | Output di ogni tool per le 5 query di confronto |
 | `output/batch-2026-08-05/raw/` | Log grezzi (installazione, 10 tool, research/agent, C7) |
+| [`output/batch-2026-10-18/`](output/batch-2026-10-18/) | Misura del pool dei motori (18 ottobre 2026): report del probe prima e dopo la configurazione dei feed RSS, con confronto dei delta per motore |
 | `scripts/batch-tools.ps1` · `scripts/batch-context7.ps1` | Script riproducibili dei batch |
+| `scripts/wigolo-engine-probe.ps1` · `scripts/wigolo-rss-poll.mjs` · `scripts/wigolo-set-engine-keys.ps1` | Probe di liveness del pool motori (con confronto su baseline), primer dei feed RSS e utilità per le chiavi motore |
 | `node-test/` | Installazione locale (`npm install wigolo`) usata per i test |
 
 ---
@@ -195,6 +198,15 @@ I runtime MCP (Claude Code e OpenCode) eseguono i command con spawn diretto, sen
 shell: le variabili d'ambiente (`%USERPROFILE%`, `~`) **non vengono espanse dentro
 la config** — vanno usate dentro lo shim, non nel JSON. Se il repository viene
 spostato, si aggiorna solo il percorso dentro lo shim.
+
+**Lo shim è condiviso da tutti gli agenti.** Su questa macchina DSH
+(`~/.dsh/profiles/desktop/cordis.patch.yml`), Codex (`~/.codex/config.toml`), OpenCode
+(`~/.config/opencode/opencode.json`) e Claude Code (`~/.claude.json`) invocano lo stesso
+`wigolo-mcp`, quindi condividono installazione e data dir `~/.wigolo/`. Ne segue una regola
+operativa: **una configurazione scritta in `~/.wigolo/`** (chiavi motore in `config.json`,
+feed RSS in `rss-feeds.json`) **vale per tutti e quattro**, mentre una variabile d'ambiente
+messa nella config di un solo agente vale solo per quello. Formato dei file e vincoli
+(BOM, array top-level, denylist dei segreti) in [`pool-motori.md`](pool-motori.md), sez. 6.
 
 Dopo la configurazione, riavviare la sessione dell'agente: i tool appariranno con il
 prefisso `wigolo_*` (es. `wigolo_search`, `wigolo_fetch`, `wigolo_extract`).

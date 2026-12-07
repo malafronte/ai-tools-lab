@@ -1,0 +1,254 @@
+{
+  "timestamp": "2026-10-18T23:01:52.1494757+02:00",
+  "wigoloVersion": "0.2.1",
+  "wigoloIndex": "C:\\Users\\genna\\source\\repos\\ai-tools-lab\\wigolo\\node-test\\node_modules\\wigolo\\dist\\index.js",
+  "usedCache": false,
+  "engines": [
+    {
+      "Motore": "duckduckgo",
+      "Verticali": "code,docs,general,news",
+      "Tentativi": 6,
+      "Ok": 6,
+      "Consegnati": 6,
+      "Resa": "100%",
+      "Errori": "-",
+      "LatMediaMs": "919"
+    },
+    {
+      "Motore": "mdn",
+      "Verticali": "code,docs",
+      "Tentativi": 2,
+      "Ok": 2,
+      "Consegnati": 2,
+      "Resa": "100%",
+      "Errori": "-",
+      "LatMediaMs": "101"
+    },
+    {
+      "Motore": "arxiv",
+      "Verticali": "papers",
+      "Tentativi": 1,
+      "Ok": 1,
+      "Consegnati": 1,
+      "Resa": "100%",
+      "Errori": "-",
+      "LatMediaMs": "118"
+    },
+    {
+      "Motore": "bing",
+      "Verticali": "docs,general",
+      "Tentativi": 3,
+      "Ok": 3,
+      "Consegnati": 1,
+      "Resa": "33%",
+      "Errori": "-",
+      "LatMediaMs": "302"
+    },
+    {
+      "Motore": "bing_news",
+      "Verticali": "news",
+      "Tentativi": 2,
+      "Ok": 2,
+      "Consegnati": 1,
+      "Resa": "50%",
+      "Errori": "-",
+      "LatMediaMs": "362"
+    },
+    {
+      "Motore": "ddg-image",
+      "Verticali": "images",
+      "Tentativi": 1,
+      "Ok": 1,
+      "Consegnati": 1,
+      "Resa": "100%",
+      "Errori": "-",
+      "LatMediaMs": "540"
+    },
+    {
+      "Motore": "hn-algolia",
+      "Verticali": "news",
+      "Tentativi": 2,
+      "Ok": 2,
+      "Consegnati": 1,
+      "Resa": "50%",
+      "Errori": "-",
+      "LatMediaMs": "1604"
+    },
+    {
+      "Motore": "rss-feed",
+      "Verticali": "news",
+      "Tentativi": 2,
+      "Ok": 2,
+      "Consegnati": 1,
+      "Resa": "50%",
+      "Errori": "-",
+      "LatMediaMs": "4"
+    },
+    {
+      "Motore": "stackoverflow",
+      "Verticali": "code",
+      "Tentativi": 1,
+      "Ok": 1,
+      "Consegnati": 1,
+      "Resa": "100%",
+      "Errori": "-",
+      "LatMediaMs": "289"
+    },
+    {
+      "Motore": "wikipedia",
+      "Verticali": "general",
+      "Tentativi": 2,
+      "Ok": 2,
+      "Consegnati": 1,
+      "Resa": "50%",
+      "Errori": "-",
+      "LatMediaMs": "155"
+    },
+    {
+      "Motore": "devdocs",
+      "Verticali": "code,docs",
+      "Tentativi": 2,
+      "Ok": 2,
+      "Consegnati": 0,
+      "Resa": "0%",
+      "Errori": "-",
+      "LatMediaMs": "4"
+    },
+    {
+      "Motore": "github-code",
+      "Verticali": "code",
+      "Tentativi": 1,
+      "Ok": 0,
+      "Consegnati": 0,
+      "Resa": "0%",
+      "Errori": "1xGitHub code returned 401",
+      "LatMediaMs": "352"
+    },
+    {
+      "Motore": "lobsters",
+      "Verticali": "news",
+      "Tentativi": 2,
+      "Ok": 0,
+      "Consegnati": 0,
+      "Resa": "0%",
+      "Errori": "2xLobsters returned 400",
+      "LatMediaMs": "1306"
+    },
+    {
+      "Motore": "marginalia",
+      "Verticali": "general",
+      "Tentativi": 2,
+      "Ok": 0,
+      "Consegnati": 0,
+      "Resa": "0%",
+      "Errori": "2xMarginalia returned 429",
+      "LatMediaMs": "348"
+    },
+    {
+      "Motore": "mojeek",
+      "Verticali": "general,news",
+      "Tentativi": 2,
+      "Ok": 2,
+      "Consegnati": 0,
+      "Resa": "0%",
+      "Errori": "-",
+      "LatMediaMs": "158"
+    },
+    {
+      "Motore": "semantic-scholar",
+      "Verticali": "papers",
+      "Tentativi": 1,
+      "Ok": 0,
+      "Consegnati": 0,
+      "Resa": "0%",
+      "Errori": "1xSemantic Scholar returned 429",
+      "LatMediaMs": "861"
+    }
+  ],
+  "probes": [
+    {
+      "vertical": "general",
+      "query": "Model Context Protocol",
+      "parsed": true,
+      "wallMs": 6752.0,
+      "results": 3,
+      "enginesUsed": [
+        "duckduckgo",
+        "wikipedia"
+      ]
+    },
+    {
+      "vertical": "general",
+      "query": "PostgreSQL 18 latest point release",
+      "parsed": true,
+      "wallMs": 6234.0,
+      "results": 3,
+      "enginesUsed": [
+        "bing",
+        "duckduckgo"
+      ]
+    },
+    {
+      "vertical": "code",
+      "query": "react useState not updating",
+      "parsed": true,
+      "wallMs": 3306.0,
+      "results": 3,
+      "enginesUsed": [
+        "stackoverflow",
+        "duckduckgo",
+        "mdn"
+      ]
+    },
+    {
+      "vertical": "docs",
+      "query": "MDN fetch API abort signal",
+      "parsed": true,
+      "wallMs": 6842.0,
+      "results": 3,
+      "enginesUsed": [
+        "mdn",
+        "duckduckgo"
+      ]
+    },
+    {
+      "vertical": "news",
+      "query": "AI regulation Europe",
+      "parsed": true,
+      "wallMs": 5977.0,
+      "results": 3,
+      "enginesUsed": [
+        "bing_news",
+        "duckduckgo"
+      ]
+    },
+    {
+      "vertical": "news",
+      "query": "PostgreSQL release announcement",
+      "parsed": true,
+      "wallMs": 5317.0,
+      "results": 3,
+      "enginesUsed": [
+        "hn-algolia",
+        "duckduckgo",
+        "rss-feed"
+      ]
+    },
+    {
+      "vertical": "papers",
+      "query": "retrieval augmented generation evaluation",
+      "parsed": true,
+      "wallMs": 4184.0,
+      "results": 3,
+      "enginesUsed": "arxiv"
+    },
+    {
+      "vertical": "images",
+      "query": "mountain landscape",
+      "parsed": true,
+      "wallMs": 2511.0,
+      "results": 3,
+      "enginesUsed": "ddg-image"
+    }
+  ]
+}

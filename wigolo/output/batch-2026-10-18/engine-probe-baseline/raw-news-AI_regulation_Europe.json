@@ -1,0 +1,191 @@
+{
+  "results": [
+    {
+      "title": "AI Act - Shaping Europe's digital future",
+      "url": "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai",
+      "snippet": "The AI Act (Regulation (EU) 2024/1689 laying down harmonised rules on artificial intelligence) is the first-ever comprehensive legal framework on AI worldwide. The aim of the rules is to foster trustworthy AI in Europe. For any questions on the AI Act, check out the AI Act Single Information platform. The AI Act sets out a risk-based rules for AI developers and deployers regarding specific ...",
+      "relevance_score": 0.7613209342954188,
+      "evidence_score": {
+        "final": 0.7613209342954188,
+        "components": {
+          "base_rrf": 0.0109375,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 1,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 1
+        },
+        "explanation": "base=0.011, domain=1.00, lex=1.00, engines=1, xenc=1.00"
+      }
+    },
+    {
+      "title": "EU AI Act: first regulation on artificial intelligence",
+      "url": "https://www.europarl.europa.eu/topics/en/article/20230601STO93804/eu-ai-act-first-regulation-on-artificial-intelligence",
+      "snippet": "The use of artificial intelligence in the EU is regulated by the AI Act, the world's first comprehensive AI law. Find out how it protects you.",
+      "relevance_score": 0.7406808491915596,
+      "evidence_score": {
+        "final": 0.7406808491915596,
+        "components": {
+          "base_rrf": 0.011475409836065573,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.6666666666666666,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.9545318784518597
+        },
+        "explanation": "base=0.011, domain=1.00, lex=0.67, engines=1, xenc=0.95"
+      }
+    },
+    {
+      "title": "EU AI Act in 2026: What Applies, What Was Deferred | Regulation AI",
+      "url": "https://www.regulation-ai.eu/en/ai-act/",
+      "snippet": "The EU AI Act (Regulation 2024/1689) is the world's first comprehensive AI law. It applies in tiers: prohibited practices from February 2025, GPAI rules from",
+      "relevance_score": 0.7212282031500526,
+      "evidence_score": {
+        "final": 0.7212282031500526,
+        "components": {
+          "base_rrf": 0.01111111111111111,
+          "context_cosine": 0,
+          "domain_quality": 1,
+          "lexical_alignment": 0.6666666666666666,
+          "recency_boost": 1,
+          "engine_consensus": 1,
+          "rare_terms": 1,
+          "cross_encoder": 0.8849128126002105
+        },
+        "explanation": "base=0.011, domain=1.00, lex=0.67, engines=1, xenc=0.88"
+      }
+    }
+  ],
+  "query": "AI regulation Europe",
+  "engines_used": [
+    "bing_news",
+    "duckduckgo"
+  ],
+  "total_time_ms": 1831,
+  "response_time_ms": 1831,
+  "search_time_ms": 1066,
+  "fetch_time_ms": 764,
+  "query_understanding": {
+    "intent": "news",
+    "entities": [
+      "AI",
+      "Europe"
+    ],
+    "date_hint": null,
+    "language": "en",
+    "is_brand_collision_prone": false,
+    "rewrites": [],
+    "compound_terms": []
+  },
+  "queries_executed": [
+    "AI regulation Europe"
+  ],
+  "engine_telemetry": [
+    {
+      "name": "hn-algolia",
+      "latency_ms": 465,
+      "result_count": 0,
+      "outcome": "ok",
+      "dedup_kept": 0
+    },
+    {
+      "name": "lobsters",
+      "latency_ms": 641,
+      "result_count": 0,
+      "outcome": "error",
+      "dedup_kept": 0,
+      "error": "Lobsters returned 400"
+    },
+    {
+      "name": "bing_news",
+      "latency_ms": 247,
+      "result_count": 5,
+      "outcome": "ok",
+      "dedup_kept": 2
+    },
+    {
+      "name": "duckduckgo",
+      "latency_ms": 733,
+      "result_count": 5,
+      "outcome": "ok",
+      "dedup_kept": 3
+    }
+  ],
+  "engine_warnings": [
+    {
+      "engine": "lobsters",
+      "code": "http_400",
+      "message": "Lobsters returned 400"
+    }
+  ],
+  "engine_pool": {
+    "healthy": 2,
+    "total": 4,
+    "degraded": true
+  },
+  "evidence": [
+    {
+      "title": "AI Act - Shaping Europe's digital future",
+      "url": "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai",
+      "section_heading": null,
+      "excerpt": "The [AI Act](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32024R1689) (Regulation (EU) 2024/1689 laying down harmonised rules on artificial intelligence) is the first-ever comprehensive legal framework on AI worldwide. The aim of the rules is to foster trustworthy AI in Europe. For any **questions on the AI Act**, check out the [**AI Act Single Information platform**](https://ai-act-service-desk.ec.europa.eu/en).",
+      "score": 8.1192045211792,
+      "citation_id": "427fe44c5192",
+      "source_span": {
+        "start": 0,
+        "end": 431
+      }
+    },
+    {
+      "title": "EU AI Act in 2026: What Applies, What Was Deferred | Regulation AI",
+      "url": "https://www.regulation-ai.eu/en/ai-act/",
+      "section_heading": "What is the EU AI Act?",
+      "excerpt": "The EU AI Act (Regulation (EU) 2024/1689) is the world's first comprehensive horizontal legal framework for artificial intelligence. It entered into force on 1 August 2024 and applies progressively across four risk tiers.",
+      "score": 7.435380935668945,
+      "citation_id": "69c3e5ce24ce",
+      "source_span": {
+        "start": 320,
+        "end": 541
+      }
+    },
+    {
+      "title": "EU AI Act in 2026: What Applies, What Was Deferred | Regulation AI",
+      "url": "https://www.regulation-ai.eu/en/ai-act/",
+      "section_heading": null,
+      "excerpt": "The EU AI Act (Regulation 2024/1689) is the world's first comprehensive AI law. It applies in tiers: prohibited practices from February 2025, GPAI rules from August 2025, and high-risk AI obligations from December 2027 (Annex III) and August 2028 (Annex I) after the 2026 omnibus amendments.",
+      "score": 7.341405868530273,
+      "citation_id": "629d77cd3554",
+      "source_span": {
+        "start": 0,
+        "end": 291
+      }
+    }
+  ],
+  "citations": [
+    {
+      "index": 1,
+      "url": "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai",
+      "title": "AI Act - Shaping Europe's digital future",
+      "snippet": "The AI Act (Regulation (EU) 2024/1689 laying down harmonised rules on artificial intelligence) is the first-ever comprehensive legal framework on AI worldwide. The aim of the rules is to foster trustworthy AI in Europe. For any questions on the AI Act, check out the AI Act Single Information platform. The AI Act sets out a risk-based rules for AI developers and deployers regarding specific ...",
+      "citation_id": "427fe44c5192"
+    },
+    {
+      "index": 2,
+      "url": "https://www.europarl.europa.eu/topics/en/article/20230601STO93804/eu-ai-act-first-regulation-on-artificial-intelligence",
+      "title": "EU AI Act: first regulation on artificial intelligence",
+      "snippet": "The use of artificial intelligence in the EU is regulated by the AI Act, the world's first comprehensive AI law. Find out how it protects you."
+    },
+    {
+      "index": 3,
+      "url": "https://www.regulation-ai.eu/en/ai-act/",
+      "title": "EU AI Act in 2026: What Applies, What Was Deferred | Regulation AI",
+      "snippet": "The EU AI Act (Regulation 2024/1689) is the world's first comprehensive AI law. It applies in tiers: prohibited practices from February 2025, GPAI rules from",
+      "citation_id": "69c3e5ce24ce"
+    }
+  ]
+}
