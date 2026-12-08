@@ -20,6 +20,7 @@ import sys
 import tempfile
 import time
 from typing import Any
+from urllib.parse import quote
 import uuid
 
 try:
@@ -588,6 +589,208 @@ def _validate_cwd(cwd: str) -> Path:
     return path
 
 
+def normalize_command_name(command: str) -> str:
+    """Normalize a slash command name (strip whitespace and optional leading `/`)."""
+    cleaned = (command or "").strip()
+    if cleaned.startswith("/"):
+        cleaned = cleaned[1:].strip()
+    if not cleaned:
+        raise ValueError("Il parametro `command` non può essere vuoto.")
+    return cleaned
+
+
+def build_api_location_path(path: str, cwd: Path | None = None) -> str:
+    """Append `location[directory]=<cwd>` as a URL-encoded query parameter."""
+    if cwd is None:
+        return path
+    sep = "&" if "?" in path else "?"
+    encoded_dir = quote(str(cwd), safe="")
+    return f"{path}{sep}location[directory]={encoded_dir}"
+
+
+def build_api_cli_args(
+    method: str,
+    path: str,
+    *,
+    data: dict[str, Any] | None = None,
+    server_url: str | None = None,
+) -> list[str]:
+    """Build CLI arguments for `opencode api` against the shared or explicit server."""
+    args: list[str] = ["api"]
+    if server_url and server_url.strip():
+        args.extend(["--server", server_url.strip()])
+    if data is not None:
+        args.extend(["--data", json.dumps(data, ensure_ascii=False)])
+    args.extend([method.strip().upper(), path])
+    return args
+
+
+def build_session_permissions(*, agent: str | None, auto_approve: bool) -> list[dict[str, str]] | None:
+    """Build non-interactive permission rules for headless API v2 sessions."""
+    if not auto_approve:
+        return None
+    if (agent or "").strip().lower() == "plan":
+        return [
+            {"action": "*", "resource": "*", "effect": "allow"},
+            {"action": "read", "resource": "*.env", "effect": "deny"},
+            {"action": "read", "resource": "*.env.*", "effect": "deny"},
+            {"action": "read", "resource": "*.env.example", "effect": "allow"},
+            {"action": "edit", "resource": "*", "effect": "deny"},
+            {"action": "question", "resource": "*", "effect": "deny"},
+            {"action": "browser", "resource": "*", "effect": "deny"},
+        ]
+    return [
+        {"action": "*", "resource": "*", "effect": "allow"},
+        {"action": "question", "resource": "*", "effect": "deny"},
+    ]
+
+
+def build_model_ref(options: dict[str, Any]) -> dict[str, str] | None:
+    """Convert resolved `provider`/`model`/`variant` into an API v2 `Model.Ref`."""
+    provider = options.get("provider")
+    model = options.get("model")
+    if not (provider and model):
+        return None
+    ref: dict[str, str] = {"providerID": str(provider), "id": str(model)}
+    if options.get("variant"):
+        ref["variant"] = str(options["variant"])
+    return ref
+
+
+def build_api_file_attachments(files: list[str] | None, cwd: Path) -> list[dict[str, str]]:
+    """Convert local file paths into API v2 `PromptInput.FileAttachment` objects."""
+    attachments: list[dict[str, str]] = []
+    for raw in files or []:
+        cleaned = str(raw or "").strip()
+        if not cleaned:
+            continue
+        if cleaned.startswith(("file://", "data:", "media:")):
+            attachments.append({"uri": cleaned})
+            continue
+        candidate = Path(cleaned).expanduser()
+        if not candidate.is_absolute():
+            candidate = cwd / candidate
+        attachments.append({"uri": candidate.resolve().as_uri()})
+    return attachments
+
+
+def parse_opencode_api_messages(
+    messages: list[dict[str, Any]],
+    *,
+    session_info: dict[str, Any] | None = None,
+    ignore_message_ids: set[str] | None = None,
+) -> dict[str, Any]:
+    """Extract final text, reasoning, usage, tool count, outcome, and errors from API v2 messages."""
+    ignored = ignore_message_ids or set()
+    message_texts: list[str] = []
+    reasoning_parts: list[str] = []
+    errors: list[str] = []
+    events_count = 0
+    tool_calls_count = 0
+    last_event_type: str | None = None
+    outcome: str | None = None
+    total_cost = 0.0
+    tokens_total = {"input": 0, "output": 0, "reasoning": 0, "cache_read": 0, "cache_write": 0}
+    has_usage = False
+
+    for msg in messages:
+        if not isinstance(msg, dict):
+            continue
+        msg_id = msg.get("id")
+        if isinstance(msg_id, str) and msg_id in ignored:
+            continue
+
+        events_count += 1
+        msg_type = msg.get("type")
+        if isinstance(msg_type, str):
+            last_event_type = msg_type
+
+        if msg_type == "assistant":
+            content = msg.get("content") if isinstance(msg.get("content"), list) else []
+            per_msg_text: list[str] = []
+            for block in content:
+                if not isinstance(block, dict):
+                    continue
+                btype = block.get("type")
+                if btype == "text":
+                    txt = block.get("text")
+                    if isinstance(txt, str) and txt:
+                        per_msg_text.append(txt)
+                elif btype == "reasoning":
+                    rtxt = block.get("text")
+                    if isinstance(rtxt, str) and rtxt:
+                        reasoning_parts.append(rtxt)
+                elif btype == "tool":
+                    tool_calls_count += 1
+            joined_msg = "".join(per_msg_text).strip()
+            if joined_msg:
+                message_texts.append(joined_msg)
+
+            if isinstance(msg.get("cost"), (int, float)):
+                total_cost += float(msg["cost"])
+                has_usage = True
+            tokens = msg.get("tokens")
+            if isinstance(tokens, dict):
+                has_usage = True
+                tokens_total["input"] += int(tokens.get("input", 0) or 0)
+                tokens_total["output"] += int(tokens.get("output", 0) or 0)
+                tokens_total["reasoning"] += int(tokens.get("reasoning", 0) or 0)
+                cache = tokens.get("cache") if isinstance(tokens.get("cache"), dict) else {}
+                tokens_total["cache_read"] += int(cache.get("read", 0) or 0)
+                tokens_total["cache_write"] += int(cache.get("write", 0) or 0)
+
+            err_obj = msg.get("error")
+            if isinstance(err_obj, dict):
+                err_msg = err_obj.get("message") or json.dumps(err_obj)
+                errors.append(str(err_msg))
+            elif err_obj:
+                errors.append(str(err_obj))
+
+        elif msg_type == "idle":
+            msg_outcome = msg.get("outcome")
+            if isinstance(msg_outcome, str) and msg_outcome:
+                outcome = msg_outcome
+            err_obj = msg.get("error")
+            if isinstance(err_obj, dict):
+                err_msg = err_obj.get("message") or json.dumps(err_obj)
+                errors.append(str(err_msg))
+            elif err_obj:
+                errors.append(str(err_obj))
+
+    if not has_usage and isinstance(session_info, dict):
+        s_cost = session_info.get("cost")
+        s_tokens = session_info.get("tokens")
+        if isinstance(s_cost, (int, float)):
+            total_cost = float(s_cost)
+            has_usage = True
+        if isinstance(s_tokens, dict):
+            has_usage = True
+            tokens_total["input"] = int(s_tokens.get("input", 0) or 0)
+            tokens_total["output"] = int(s_tokens.get("output", 0) or 0)
+            tokens_total["reasoning"] = int(s_tokens.get("reasoning", 0) or 0)
+            cache = s_tokens.get("cache") if isinstance(s_tokens.get("cache"), dict) else {}
+            tokens_total["cache_read"] = int(cache.get("read", 0) or 0)
+            tokens_total["cache_write"] = int(cache.get("write", 0) or 0)
+
+    if outcome is None and isinstance(session_info, dict) and isinstance(session_info.get("outcome"), str):
+        outcome = session_info["outcome"]
+
+    if outcome in {"failed", "interrupted"} and not errors:
+        errors.append(f"Sessione terminata con outcome `{outcome}`.")
+
+    usage = {"cost": round(total_cost, 6), "tokens": tokens_total} if has_usage else None
+    return {
+        "final_message": "\n\n".join(message_texts).strip(),
+        "reasoning": "\n".join(reasoning_parts).strip() or None,
+        "usage": usage,
+        "events_count": events_count,
+        "tool_calls_count": tool_calls_count,
+        "last_event_type": last_event_type,
+        "outcome": outcome,
+        "errors": errors,
+    }
+
+
 def _build_subprocess_env() -> dict[str, str]:
     env = os.environ.copy()
     env.setdefault("NO_COLOR", "1")
@@ -805,6 +1008,498 @@ def _prepare_prompt_and_files(
     )
 
 
+def _extract_api_error_message(payload: Any, stdout_text: str, stderr_text: str, code: int) -> str:
+    if isinstance(payload, dict):
+        if isinstance(payload.get("message"), str) and payload["message"]:
+            return payload["message"]
+        err = payload.get("error")
+        if isinstance(err, dict) and isinstance(err.get("message"), str) and err["message"]:
+            return err["message"]
+        if isinstance(err, str) and err:
+            return err
+    for text in (stdout_text.strip(), stderr_text.strip()):
+        if text:
+            return text.splitlines()[-1]
+    return f"opencode api terminato con codice {code}"
+
+
+async def _run_opencode_api(
+    method: str,
+    path: str,
+    *,
+    cwd: Path | None = None,
+    data: dict[str, Any] | None = None,
+    server_url: str | None = None,
+    timeout_seconds: int = 45,
+) -> tuple[int, Any, str, str]:
+    """Invoke `opencode api` and parse JSON payload if present."""
+    cli_args = build_api_cli_args(method, path, data=data, server_url=server_url)
+    code, stdout_text, stderr_text = await _run_simple_cli(
+        cli_args,
+        cwd=cwd,
+        timeout_seconds=timeout_seconds,
+    )
+    payload: Any = None
+    stripped = stdout_text.strip()
+    if stripped:
+        try:
+            payload = json.loads(stripped)
+        except json.JSONDecodeError:
+            payload = stripped
+    return code, payload, stdout_text, stderr_text
+
+
+async def _list_api_collection_with_warmup(
+    path: str,
+    cwd: Path,
+    *,
+    server_url: str | None = None,
+    attempts: int = 3,
+    delay_seconds: float = 0.6,
+    timeout_seconds: int = 45,
+) -> tuple[int, Any, str, str]:
+    """Query a location-scoped API v2 collection, retrying briefly if cold location returns `[]`."""
+    full_path = build_api_location_path(path, cwd)
+    last_result: tuple[int, Any, str, str] = (1, None, "", "")
+    for attempt in range(max(1, attempts)):
+        last_result = await _run_opencode_api(
+            "GET",
+            full_path,
+            cwd=cwd,
+            server_url=server_url,
+            timeout_seconds=timeout_seconds,
+        )
+        code, payload, _, _ = last_result
+        if code != 0:
+            return last_result
+        items = payload.get("data") if isinstance(payload, dict) else None
+        if isinstance(items, list) and len(items) > 0:
+            return last_result
+        if attempt + 1 < attempts:
+            await asyncio.sleep(delay_seconds)
+    return last_result
+
+
+async def _fetch_session_messages(
+    session_id: str,
+    *,
+    cwd: Path,
+    server_url: str | None = None,
+    timeout_seconds: int = 45,
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Fetch all messages in a session in ascending order, following pagination cursors."""
+    collected: list[dict[str, Any]] = []
+    errors: list[str] = []
+    cursor: str | None = None
+
+    for _ in range(100):
+        if cursor:
+            path = f"/api/session/{session_id}/message?limit=100&cursor={quote(cursor, safe='')}"
+        else:
+            path = f"/api/session/{session_id}/message?limit=100&order=asc"
+        code, payload, stdout_t, stderr_t = await _run_opencode_api(
+            "GET",
+            path,
+            cwd=cwd,
+            server_url=server_url,
+            timeout_seconds=timeout_seconds,
+        )
+        if code != 0 or not isinstance(payload, dict):
+            errors.append(_extract_api_error_message(payload, stdout_t, stderr_t, code))
+            break
+        batch = payload.get("data")
+        if isinstance(batch, list):
+            collected.extend(m for m in batch if isinstance(m, dict))
+        cursor_obj = payload.get("cursor")
+        next_cursor = cursor_obj.get("next") if isinstance(cursor_obj, dict) else None
+        if not isinstance(next_cursor, str) or not next_cursor:
+            break
+        cursor = next_cursor
+
+    return collected, errors
+
+
+async def _resolve_latest_session_id(
+    cwd: Path,
+    *,
+    server_url: str | None = None,
+    timeout_seconds: int = 45,
+) -> str:
+    """Resolve the most recent session ID for `cwd` via `GET /api/session`."""
+    encoded_dir = quote(str(cwd), safe="")
+    path = f"/api/session?directory={encoded_dir}&limit=1&order=desc"
+    code, payload, stdout_t, stderr_t = await _run_opencode_api(
+        "GET",
+        path,
+        cwd=cwd,
+        server_url=server_url,
+        timeout_seconds=timeout_seconds,
+    )
+    if code != 0 or not isinstance(payload, dict):
+        raise RuntimeError(_extract_api_error_message(payload, stdout_t, stderr_t, code))
+    sessions = payload.get("data")
+    if not isinstance(sessions, list) or not sessions:
+        raise ValueError(f"Nessuna sessione recente trovata per `{cwd}`.")
+    sid = sessions[0].get("id") if isinstance(sessions[0], dict) else None
+    if not isinstance(sid, str) or not sid:
+        raise RuntimeError("Risposta `GET /api/session` priva di `id` valido.")
+    return sid
+
+
+async def _execute_opencode_api_turn(
+    *,
+    cwd: Path,
+    options: dict[str, Any],
+    prompt_text: str = "",
+    command: str | None = None,
+    skills: list[str] | None = None,
+    files: list[str] | None = None,
+    session_id: str | None = None,
+    fork: bool = False,
+    title: str | None = None,
+    archived: bool = False,
+    worktree: bool | str = False,
+    server_url: str | None = None,
+    explicit_agent: bool = False,
+    explicit_model: bool = False,
+) -> dict[str, Any]:
+    """Execute a headless command, skill-augmented prompt, or skill activation via OpenCode v2 HTTP API."""
+    if options.get("standalone"):
+        raise ValueError(
+            "L'esecuzione headless di comandi (`/review`, ecc.) e skill via OpenCode v2 API richiede "
+            "`standalone=False` (servizio condiviso) oppure `server_url` esplicito."
+        )
+    if worktree:
+        raise ValueError(
+            "`worktree` non è supportato insieme a `command` o `skills` via API v2; "
+            "usa `opencode_run`/`opencode_start` senza `command`/`skills` oppure crea prima il worktree."
+        )
+
+    cleaned_skills = [str(s).strip() for s in (skills or []) if str(s).strip()]
+    cmd_name = normalize_command_name(command) if command is not None else None
+    if cmd_name is None and not prompt_text.strip() and not cleaned_skills:
+        raise ValueError("Specificare almeno uno tra `prompt`, `command` o `skills`.")
+
+    start_time = time.monotonic()
+    timeout_seconds = int(options["timeout_seconds"])
+    model_ref = build_model_ref(options)
+    permissions = build_session_permissions(
+        agent=options.get("agent"),
+        auto_approve=bool(options.get("auto_approve", True)),
+    )
+    file_attachments = build_api_file_attachments(files, cwd)
+    skill_attachments = [{"id": sid} for sid in cleaned_skills]
+
+    active_session_id = session_id.strip() if isinstance(session_id, str) and session_id.strip() else None
+    ignored_ids: set[str] = set()
+    stderr_parts: list[str] = []
+
+    if active_session_id is None:
+        create_body: dict[str, Any] = {"location": {"directory": str(cwd)}}
+        if title and title.strip():
+            create_body["title"] = title.strip()
+        if options.get("agent"):
+            create_body["agent"] = str(options["agent"])
+        if model_ref is not None:
+            create_body["model"] = model_ref
+        if permissions is not None:
+            create_body["permissions"] = permissions
+
+        code, payload, stdout_t, stderr_t = await _run_opencode_api(
+            "POST",
+            "/api/session",
+            cwd=cwd,
+            data=create_body,
+            server_url=server_url,
+            timeout_seconds=45,
+        )
+        if stderr_t:
+            stderr_parts.append(stderr_t)
+        if code != 0 or not isinstance(payload, dict) or not isinstance(payload.get("data"), dict):
+            err = _extract_api_error_message(payload, stdout_t, stderr_t, code)
+            return {
+                "ok": False,
+                "exit_code": code,
+                "timed_out": False,
+                "duration_seconds": round(time.monotonic() - start_time, 2),
+                "session_id": None,
+                "final_message": "",
+                "reasoning": None,
+                "usage": None,
+                "events_count": 0,
+                "tool_calls_count": 0,
+                "last_event_type": None,
+                "outcome": "failed",
+                "errors": [err],
+                "stderr": _clean_stderr("\n".join(stderr_parts)),
+                "resolved_options": options,
+                "cwd": str(cwd),
+                "transport": "api",
+                "command": cmd_name,
+                "skills": cleaned_skills,
+            }
+        active_session_id = str(payload["data"]["id"])
+    else:
+        if fork:
+            code, payload, stdout_t, stderr_t = await _run_opencode_api(
+                "POST",
+                f"/api/session/{active_session_id}/fork",
+                cwd=cwd,
+                data={},
+                server_url=server_url,
+                timeout_seconds=45,
+            )
+            if stderr_t:
+                stderr_parts.append(stderr_t)
+            if code != 0 or not isinstance(payload, dict) or not isinstance(payload.get("data"), dict):
+                err = _extract_api_error_message(payload, stdout_t, stderr_t, code)
+                return {
+                    "ok": False,
+                    "exit_code": code,
+                    "timed_out": False,
+                    "duration_seconds": round(time.monotonic() - start_time, 2),
+                    "session_id": active_session_id,
+                    "final_message": "",
+                    "reasoning": None,
+                    "usage": None,
+                    "events_count": 0,
+                    "tool_calls_count": 0,
+                    "last_event_type": None,
+                    "outcome": "failed",
+                    "errors": [err],
+                    "stderr": _clean_stderr("\n".join(stderr_parts)),
+                    "resolved_options": options,
+                    "cwd": str(cwd),
+                    "transport": "api",
+                    "command": cmd_name,
+                    "skills": cleaned_skills,
+                }
+            active_session_id = str(payload["data"]["id"])
+
+        prior_msgs, _ = await _fetch_session_messages(
+            active_session_id,
+            cwd=cwd,
+            server_url=server_url,
+            timeout_seconds=45,
+        )
+        ignored_ids = {str(m["id"]) for m in prior_msgs if isinstance(m.get("id"), str)}
+
+        if explicit_agent and options.get("agent"):
+            await _run_opencode_api(
+                "POST",
+                f"/api/session/{active_session_id}/agent",
+                cwd=cwd,
+                data={"agent": str(options["agent"])},
+                server_url=server_url,
+                timeout_seconds=30,
+            )
+        if explicit_model and model_ref is not None:
+            await _run_opencode_api(
+                "POST",
+                f"/api/session/{active_session_id}/model",
+                cwd=cwd,
+                data={"model": model_ref},
+                server_url=server_url,
+                timeout_seconds=30,
+            )
+
+    dispatch_code = 0
+    dispatch_payload: Any = None
+    dispatch_stdout = ""
+    dispatch_stderr = ""
+
+    if cmd_name is not None:
+        cmd_body: dict[str, Any] = {
+            "name": cmd_name,
+            "text": prompt_text.strip(),
+        }
+        if file_attachments:
+            cmd_body["files"] = file_attachments
+        if skill_attachments:
+            cmd_body["skills"] = skill_attachments
+
+        dispatch_code, dispatch_payload, dispatch_stdout, dispatch_stderr = await _run_opencode_api(
+            "POST",
+            f"/api/session/{active_session_id}/command",
+            cwd=cwd,
+            data=cmd_body,
+            server_url=server_url,
+            timeout_seconds=45,
+        )
+        if dispatch_code != 0 and "404" in f"{dispatch_stdout}\n{dispatch_stderr}":
+            await _list_api_collection_with_warmup(
+                "/api/command",
+                cwd,
+                server_url=server_url,
+                attempts=3,
+                delay_seconds=0.5,
+            )
+            dispatch_code, dispatch_payload, dispatch_stdout, dispatch_stderr = await _run_opencode_api(
+                "POST",
+                f"/api/session/{active_session_id}/command",
+                cwd=cwd,
+                data=cmd_body,
+                server_url=server_url,
+                timeout_seconds=45,
+            )
+    elif prompt_text.strip():
+        prompt_body: dict[str, Any] = {"text": prompt_text}
+        if file_attachments:
+            prompt_body["files"] = file_attachments
+        if skill_attachments:
+            prompt_body["skills"] = skill_attachments
+        dispatch_code, dispatch_payload, dispatch_stdout, dispatch_stderr = await _run_opencode_api(
+            "POST",
+            f"/api/session/{active_session_id}/prompt",
+            cwd=cwd,
+            data=prompt_body,
+            server_url=server_url,
+            timeout_seconds=45,
+        )
+    else:
+        for idx, sid in enumerate(cleaned_skills):
+            dispatch_code, dispatch_payload, dispatch_stdout, dispatch_stderr = await _run_opencode_api(
+                "POST",
+                f"/api/experimental/session/{active_session_id}/skill",
+                cwd=cwd,
+                data={"id": sid, "resume": idx == len(cleaned_skills) - 1},
+                server_url=server_url,
+                timeout_seconds=45,
+            )
+            if dispatch_code != 0:
+                break
+
+    if dispatch_stderr:
+        stderr_parts.append(dispatch_stderr)
+
+    if dispatch_code != 0:
+        err = _extract_api_error_message(dispatch_payload, dispatch_stdout, dispatch_stderr, dispatch_code)
+        if archived:
+            await _run_opencode_api(
+                "PATCH",
+                f"/api/session/{active_session_id}",
+                cwd=cwd,
+                data={"archived": True},
+                server_url=server_url,
+                timeout_seconds=15,
+            )
+        return {
+            "ok": False,
+            "exit_code": dispatch_code,
+            "timed_out": False,
+            "duration_seconds": round(time.monotonic() - start_time, 2),
+            "session_id": active_session_id,
+            "final_message": "",
+            "reasoning": None,
+            "usage": None,
+            "events_count": 0,
+            "tool_calls_count": 0,
+            "last_event_type": None,
+            "outcome": "failed",
+            "errors": [err],
+            "stderr": _clean_stderr("\n".join(stderr_parts)),
+            "resolved_options": options,
+            "cwd": str(cwd),
+            "transport": "api",
+            "command": cmd_name,
+            "skills": cleaned_skills,
+        }
+
+    timed_out = False
+    wait_code = 0
+    wait_err: str | None = None
+    try:
+        wait_code, wait_payload, wait_stdout, wait_stderr = await _run_opencode_api(
+            "POST",
+            f"/api/experimental/session/{active_session_id}/wait",
+            cwd=cwd,
+            server_url=server_url,
+            timeout_seconds=timeout_seconds,
+        )
+        if wait_stderr:
+            stderr_parts.append(wait_stderr)
+        if wait_code != 0:
+            wait_err = _extract_api_error_message(wait_payload, wait_stdout, wait_stderr, wait_code)
+    except TimeoutError:
+        timed_out = True
+        try:
+            await _run_opencode_api(
+                "POST",
+                f"/api/session/{active_session_id}/interrupt",
+                cwd=cwd,
+                server_url=server_url,
+                timeout_seconds=15,
+            )
+        except Exception:  # noqa: BLE001
+            pass
+
+    messages, msg_errors = await _fetch_session_messages(
+        active_session_id,
+        cwd=cwd,
+        server_url=server_url,
+        timeout_seconds=45,
+    )
+    _, info_payload, _, _ = await _run_opencode_api(
+        "GET",
+        f"/api/session/{active_session_id}",
+        cwd=cwd,
+        server_url=server_url,
+        timeout_seconds=30,
+    )
+    session_info = info_payload.get("data") if isinstance(info_payload, dict) else None
+
+    parsed = parse_opencode_api_messages(
+        messages,
+        session_info=session_info if isinstance(session_info, dict) else None,
+        ignore_message_ids=ignored_ids,
+    )
+
+    if archived:
+        try:
+            await _run_opencode_api(
+                "PATCH",
+                f"/api/session/{active_session_id}",
+                cwd=cwd,
+                data={"archived": True},
+                server_url=server_url,
+                timeout_seconds=15,
+            )
+        except Exception:  # noqa: BLE001
+            pass
+
+    errors = list(parsed["errors"])
+    errors.extend(msg_errors)
+    if wait_err and wait_err not in errors:
+        errors.append(wait_err)
+    if timed_out:
+        errors.append(f"Timeout raggiunto dopo {timeout_seconds}s.")
+
+    exit_code = 124 if timed_out else (0 if wait_code == 0 and not errors else (wait_code or 1))
+    ok = (not timed_out) and (wait_code == 0) and (len(errors) == 0)
+
+    return {
+        "ok": ok,
+        "exit_code": exit_code,
+        "timed_out": timed_out,
+        "duration_seconds": round(time.monotonic() - start_time, 2),
+        "session_id": active_session_id,
+        "final_message": parsed["final_message"],
+        "reasoning": parsed["reasoning"],
+        "usage": parsed["usage"],
+        "events_count": parsed["events_count"],
+        "tool_calls_count": parsed["tool_calls_count"],
+        "last_event_type": parsed["last_event_type"],
+        "outcome": parsed["outcome"],
+        "errors": errors,
+        "stderr": _clean_stderr("\n".join(stderr_parts)),
+        "resolved_options": options,
+        "cwd": str(cwd),
+        "transport": "api",
+        "command": cmd_name,
+        "skills": cleaned_skills,
+    }
+
+
 @dataclass
 class OpenCodeJob:
     job_id: str
@@ -962,9 +1657,245 @@ async def opencode_sessions(
 
 
 @mcp.tool()
-async def opencode_run(
-    prompt: str,
+async def opencode_commands(
     cwd: str,
+    server_url: str | None = None,
+) -> dict[str, Any]:
+    """Elenca i comandi slash registrati in OpenCode per `cwd` (es. `review`, `init`, `goal`)."""
+    cwd_path = _validate_cwd(cwd)
+    code, payload, stdout_t, stderr_t = await _list_api_collection_with_warmup(
+        "/api/command",
+        cwd_path,
+        server_url=server_url,
+    )
+    if code != 0 or not isinstance(payload, dict):
+        return {
+            "ok": False,
+            "cwd": str(cwd_path),
+            "count": 0,
+            "commands": [],
+            "error": _extract_api_error_message(payload, stdout_t, stderr_t, code),
+            "stderr": stderr_t,
+        }
+    commands = payload.get("data") if isinstance(payload.get("data"), list) else []
+    return {
+        "ok": True,
+        "cwd": str(cwd_path),
+        "count": len(commands),
+        "commands": commands,
+        "stderr": stderr_t,
+    }
+
+
+@mcp.tool()
+async def opencode_skills(
+    cwd: str,
+    include_content: bool = False,
+    search: str | None = None,
+    server_url: str | None = None,
+) -> dict[str, Any]:
+    """Elenca le skill OpenCode disponibili per `cwd`, filtrabili opzionalmente per `search`."""
+    cwd_path = _validate_cwd(cwd)
+    code, payload, stdout_t, stderr_t = await _list_api_collection_with_warmup(
+        "/api/skill",
+        cwd_path,
+        server_url=server_url,
+    )
+    if code != 0 or not isinstance(payload, dict):
+        return {
+            "ok": False,
+            "cwd": str(cwd_path),
+            "count": 0,
+            "skills": [],
+            "error": _extract_api_error_message(payload, stdout_t, stderr_t, code),
+            "stderr": stderr_t,
+        }
+
+    raw_skills = payload.get("data") if isinstance(payload.get("data"), list) else []
+    search_low = search.strip().lower() if search and search.strip() else None
+    filtered: list[dict[str, Any]] = []
+    for item in raw_skills:
+        if not isinstance(item, dict):
+            continue
+        haystack = " ".join(
+            str(item.get(k) or "") for k in ("id", "name", "description", "path")
+        ).lower()
+        if search_low and search_low not in haystack:
+            continue
+        entry: dict[str, Any] = {
+            "id": item.get("id"),
+            "name": item.get("name"),
+            "description": item.get("description"),
+            "autoinvoke": item.get("autoinvoke"),
+            "path": item.get("path"),
+        }
+        if include_content:
+            entry["content"] = item.get("content")
+        filtered.append(entry)
+
+    return {
+        "ok": True,
+        "cwd": str(cwd_path),
+        "count": len(filtered),
+        "skills": filtered,
+        "stderr": stderr_t,
+    }
+
+
+@mcp.tool()
+async def opencode_plugins(
+    cwd: str,
+    server_url: str | None = None,
+) -> dict[str, Any]:
+    """Elenca i plugin OpenCode attivi per `cwd` (`GET /api/plugin`)."""
+    cwd_path = _validate_cwd(cwd)
+    path = build_api_location_path("/api/plugin", cwd_path)
+    code, payload, stdout_t, stderr_t = await _run_opencode_api(
+        "GET",
+        path,
+        cwd=cwd_path,
+        server_url=server_url,
+    )
+    if code != 0 or not isinstance(payload, dict):
+        return {
+            "ok": False,
+            "cwd": str(cwd_path),
+            "count": 0,
+            "plugins": [],
+            "error": _extract_api_error_message(payload, stdout_t, stderr_t, code),
+            "stderr": stderr_t,
+        }
+    plugins = payload.get("data") if isinstance(payload.get("data"), list) else []
+    return {
+        "ok": True,
+        "cwd": str(cwd_path),
+        "count": len(plugins),
+        "plugins": plugins,
+        "stderr": stderr_t,
+    }
+
+
+@mcp.tool()
+async def opencode_plugin_rpc(
+    rpc_id: str,
+    method: str,
+    cwd: str,
+    input_data: Any = None,
+    server_url: str | None = None,
+    timeout_seconds: int | None = None,
+) -> dict[str, Any]:
+    """Invoca un metodo RPC esposto da un plugin OpenCode (`POST /api/rpc/{rpc_id}/{method}`)."""
+    cleaned_rpc = (rpc_id or "").strip()
+    cleaned_method = (method or "").strip()
+    if not cleaned_rpc:
+        raise ValueError("Il parametro `rpc_id` non può essere vuoto.")
+    if not cleaned_method:
+        raise ValueError("Il parametro `method` non può essere vuoto.")
+
+    cwd_path = _validate_cwd(cwd)
+    config = load_orchestrator_config()
+    resolved_timeout = (
+        int(timeout_seconds)
+        if timeout_seconds is not None
+        else int(config.get("default_timeout_seconds", 600))
+    )
+    if resolved_timeout <= 0:
+        raise ValueError("timeout_seconds deve essere maggiore di 0.")
+
+    path = build_api_location_path(
+        f"/api/rpc/{quote(cleaned_rpc, safe='')}/{quote(cleaned_method, safe='')}",
+        cwd_path,
+    )
+    body: dict[str, Any] = {"input": input_data} if input_data is not None else {}
+    code, payload, stdout_t, stderr_t = await _run_opencode_api(
+        "POST",
+        path,
+        cwd=cwd_path,
+        data=body,
+        server_url=server_url,
+        timeout_seconds=resolved_timeout,
+    )
+    if code != 0:
+        return {
+            "ok": False,
+            "cwd": str(cwd_path),
+            "rpc_id": cleaned_rpc,
+            "method": cleaned_method,
+            "output": None,
+            "error": _extract_api_error_message(payload, stdout_t, stderr_t, code),
+            "stderr": stderr_t,
+        }
+    output = payload.get("output") if isinstance(payload, dict) and "output" in payload else payload
+    return {
+        "ok": True,
+        "cwd": str(cwd_path),
+        "rpc_id": cleaned_rpc,
+        "method": cleaned_method,
+        "output": output,
+        "stderr": stderr_t,
+    }
+
+
+@mcp.tool()
+async def opencode_command(
+    command: str,
+    cwd: str,
+    arguments: str = "",
+    session_id: str | None = None,
+    skills: list[str] | None = None,
+    files: list[str] | None = None,
+    preset: str | None = None,
+    provider: str | None = None,
+    model: str | None = None,
+    reasoning_effort: str | None = None,
+    variant: str | None = None,
+    free: bool | None = None,
+    agent: str | None = None,
+    auto_approve: bool | None = None,
+    title: str | None = None,
+    archived: bool = False,
+    server_url: str | None = None,
+    timeout_seconds: int | None = None,
+) -> dict[str, Any]:
+    """Esegue in modalità headless uno slash command OpenCode (es. `review`, `init`, `goal`) via API v2."""
+    cmd_name = normalize_command_name(command)
+    cwd_path = _validate_cwd(cwd)
+    config = load_orchestrator_config()
+    options = await _resolve_options_with_free_discovery(
+        config=config,
+        preset=preset,
+        provider=provider,
+        model=model,
+        reasoning_effort=reasoning_effort,
+        variant=variant,
+        free=free,
+        agent=agent,
+        auto_approve=auto_approve,
+        standalone=False,
+        timeout_seconds=timeout_seconds,
+    )
+    return await _execute_opencode_api_turn(
+        cwd=cwd_path,
+        options=options,
+        prompt_text=arguments,
+        command=cmd_name,
+        skills=skills,
+        files=files,
+        session_id=session_id,
+        title=title,
+        archived=archived,
+        server_url=server_url,
+        explicit_agent=agent is not None,
+        explicit_model=any(x is not None for x in (provider, model, preset, free)),
+    )
+
+
+@mcp.tool()
+async def opencode_run(
+    prompt: str = "",
+    cwd: str = ".",
+    command: str | None = None,
+    skills: list[str] | None = None,
     preset: str | None = None,
     provider: str | None = None,
     model: str | None = None,
@@ -982,9 +1913,14 @@ async def opencode_run(
     server_url: str | None = None,
     timeout_seconds: int | None = None,
 ) -> dict[str, Any]:
-    """Esegue un task non interattivo tramite `opencode run --format json`."""
-    if not prompt or not prompt.strip():
-        raise ValueError("Il parametro `prompt` non può essere vuoto.")
+    """Esegue un task non interattivo (`opencode run`) o un comando/skill headless via API v2."""
+    cleaned_skills = [str(s).strip() for s in (skills or []) if str(s).strip()]
+    has_command = command is not None and bool(command.strip())
+    if not has_command and not cleaned_skills and (not prompt or not prompt.strip()):
+        raise ValueError("Specificare `prompt`, oppure `command` / `skills`.")
+    if command is not None and not has_command:
+        raise ValueError("Il parametro `command` non può essere vuoto.")
+
     cwd_path = _validate_cwd(cwd)
     config = load_orchestrator_config()
     options = await _resolve_options_with_free_discovery(
@@ -1000,6 +1936,22 @@ async def opencode_run(
         standalone=standalone,
         timeout_seconds=timeout_seconds,
     )
+
+    if has_command or cleaned_skills:
+        return await _execute_opencode_api_turn(
+            cwd=cwd_path,
+            options=options,
+            prompt_text=prompt,
+            command=command,
+            skills=cleaned_skills,
+            files=files,
+            title=title,
+            archived=archived,
+            worktree=worktree,
+            server_url=server_url,
+            explicit_agent=agent is not None,
+            explicit_model=any(x is not None for x in (provider, model, preset, free)),
+        )
 
     effective_prompt, effective_files, tmp_prompt_path = _prepare_prompt_and_files(prompt, files)
     try:
@@ -1026,11 +1978,13 @@ async def opencode_run(
 
 @mcp.tool()
 async def opencode_resume(
-    prompt: str,
-    cwd: str,
+    prompt: str = "",
+    cwd: str = ".",
     session_id: str | None = None,
     continue_last: bool = False,
     fork: bool = False,
+    command: str | None = None,
+    skills: list[str] | None = None,
     preset: str | None = None,
     provider: str | None = None,
     model: str | None = None,
@@ -1048,9 +2002,14 @@ async def opencode_resume(
     server_url: str | None = None,
     timeout_seconds: int | None = None,
 ) -> dict[str, Any]:
-    """Riprende o esegue il fork di una sessione OpenCode esistente (`--session` o `--continue`)."""
-    if not prompt or not prompt.strip():
-        raise ValueError("Il parametro `prompt` non può essere vuoto.")
+    """Riprende o esegue il fork di una sessione OpenCode esistente (CLI o comando/skill API v2)."""
+    cleaned_skills = [str(s).strip() for s in (skills or []) if str(s).strip()]
+    has_command = command is not None and bool(command.strip())
+    if not has_command and not cleaned_skills and (not prompt or not prompt.strip()):
+        raise ValueError("Specificare `prompt`, oppure `command` / `skills`.")
+    if command is not None and not has_command:
+        raise ValueError("Il parametro `command` non può essere vuoto.")
+
     cwd_path = _validate_cwd(cwd)
     config = load_orchestrator_config()
     options = await _resolve_options_with_free_discovery(
@@ -1066,6 +2025,33 @@ async def opencode_resume(
         standalone=standalone,
         timeout_seconds=timeout_seconds,
     )
+
+    if has_command or cleaned_skills:
+        if not continue_last and not (session_id and session_id.strip()):
+            raise ValueError("Specificare `session_id` oppure impostare `continue_last=True`.")
+        if continue_last and session_id and session_id.strip():
+            raise ValueError("Specificare `session_id` oppure `continue_last=True`, non entrambi.")
+        target_session_id = (
+            await _resolve_latest_session_id(cwd_path, server_url=server_url)
+            if continue_last
+            else session_id.strip()
+        )
+        return await _execute_opencode_api_turn(
+            cwd=cwd_path,
+            options=options,
+            prompt_text=prompt,
+            command=command,
+            skills=cleaned_skills,
+            files=files,
+            session_id=target_session_id,
+            fork=fork,
+            title=title,
+            archived=archived,
+            worktree=worktree,
+            server_url=server_url,
+            explicit_agent=agent is not None,
+            explicit_model=any(x is not None for x in (provider, model, preset, free)),
+        )
 
     effective_prompt, effective_files, tmp_prompt_path = _prepare_prompt_and_files(prompt, files)
     try:
@@ -1100,6 +2086,10 @@ async def opencode_review(
     uncommitted: bool = True,
     base: str | None = None,
     commit: str | None = None,
+    pr: str | None = None,
+    target: str | None = None,
+    mode: str = "command",
+    skills: list[str] | None = None,
     preset: str | None = None,
     provider: str | None = None,
     model: str | None = None,
@@ -1112,12 +2102,60 @@ async def opencode_review(
     server_url: str | None = None,
     timeout_seconds: int | None = None,
 ) -> dict[str, Any]:
-    """Esegue una code review non distruttiva tramite OpenCode (`agent='plan'` di default)."""
-    if base and commit:
-        raise ValueError("Specificare al più uno tra `base` e `commit`.")
+    """Esegue una code review non distruttiva tramite OpenCode (`mode='command'` usa `/review` nativo; `mode='custom'` usa un prompt)."""
+    norm_mode = (mode or "command").strip().lower()
+    if norm_mode not in {"command", "custom"}:
+        raise ValueError("Il parametro `mode` deve essere `'command'` oppure `'custom'`.")
+
+    explicit_targets = [
+        name
+        for name, val in (("target", target), ("pr", pr), ("base", base), ("commit", commit))
+        if val and str(val).strip()
+    ]
+    if len(explicit_targets) > 1:
+        raise ValueError("Specificare al più uno tra `target`, `pr`, `base` e `commit`.")
+
     cwd_path = _validate_cwd(cwd)
 
-    if commit and commit.strip():
+    if norm_mode == "command":
+        if target and target.strip():
+            review_arg = target.strip()
+        elif pr and pr.strip():
+            review_arg = pr.strip()
+        elif commit and commit.strip():
+            review_arg = commit.strip()
+        elif base and base.strip():
+            review_arg = base.strip()
+        else:
+            review_arg = ""
+
+        if prompt and prompt.strip():
+            review_arg = f"{review_arg}\n\n{prompt.strip()}" if review_arg else prompt.strip()
+
+        return await opencode_run(
+            prompt=review_arg,
+            cwd=str(cwd_path),
+            command="review",
+            skills=skills,
+            preset=preset,
+            provider=provider,
+            model=model,
+            reasoning_effort=reasoning_effort,
+            variant=variant,
+            free=free,
+            agent=agent,
+            auto_approve=auto_approve,
+            archived=True,
+            standalone=standalone,
+            server_url=server_url,
+            timeout_seconds=timeout_seconds,
+        )
+
+    if target and target.strip():
+        target_desc = f"per `{target.strip()}`"
+    elif pr and pr.strip():
+        target_desc = f"della pull request `{pr.strip()}` (`gh pr view {pr.strip()}` e `gh pr diff {pr.strip()}`)"
+    elif commit and commit.strip():
         target_desc = f"del commit `{commit.strip()}` (`git show {commit.strip()}`)"
     elif base and base.strip():
         target_desc = f"rispetto al branch `{base.strip()}` (`git diff {base.strip()}...HEAD`)"
@@ -1136,6 +2174,7 @@ async def opencode_review(
     return await opencode_run(
         prompt=review_prompt,
         cwd=str(cwd_path),
+        skills=skills,
         preset=preset,
         provider=provider,
         model=model,
@@ -1153,8 +2192,10 @@ async def opencode_review(
 
 @mcp.tool()
 async def opencode_start(
-    prompt: str,
-    cwd: str,
+    prompt: str = "",
+    cwd: str = ".",
+    command: str | None = None,
+    skills: list[str] | None = None,
     preset: str | None = None,
     provider: str | None = None,
     model: str | None = None,
@@ -1172,9 +2213,14 @@ async def opencode_start(
     server_url: str | None = None,
     timeout_seconds: int | None = None,
 ) -> dict[str, Any]:
-    """Avvia `opencode run` in background e restituisce subito `job_id` per orchestrazione parallela."""
-    if not prompt or not prompt.strip():
-        raise ValueError("Il parametro `prompt` non può essere vuoto.")
+    """Avvia `opencode run` (o comando/skill API v2) in background e restituisce subito `job_id`."""
+    cleaned_skills = [str(s).strip() for s in (skills or []) if str(s).strip()]
+    has_command = command is not None and bool(command.strip())
+    if not has_command and not cleaned_skills and (not prompt or not prompt.strip()):
+        raise ValueError("Specificare `prompt`, oppure `command` / `skills`.")
+    if command is not None and not has_command:
+        raise ValueError("Il parametro `command` non può essere vuoto.")
+
     cwd_path = _validate_cwd(cwd)
     config = load_orchestrator_config()
     options = await _resolve_options_with_free_discovery(
@@ -1191,9 +2237,65 @@ async def opencode_start(
         timeout_seconds=timeout_seconds,
     )
 
+    if (has_command or cleaned_skills) and options.get("standalone"):
+        raise ValueError(
+            "L'esecuzione headless di comandi (`/review`, ecc.) e skill via OpenCode v2 API richiede "
+            "`standalone=False` (servizio condiviso) oppure `server_url` esplicito."
+        )
+    if (has_command or cleaned_skills) and worktree:
+        raise ValueError(
+            "`worktree` non è supportato insieme a `command` o `skills` via API v2."
+        )
+
     job_id = uuid.uuid4().hex[:12]
     job = OpenCodeJob(job_id=job_id, cwd=str(cwd_path), options=options)
     _JOBS[job_id] = job
+
+    if has_command or cleaned_skills:
+        async def _api_runner() -> None:
+            try:
+                res = await _execute_opencode_api_turn(
+                    cwd=cwd_path,
+                    options=options,
+                    prompt_text=prompt,
+                    command=command,
+                    skills=cleaned_skills,
+                    files=files,
+                    title=title,
+                    archived=archived,
+                    worktree=worktree,
+                    server_url=server_url,
+                    explicit_agent=agent is not None,
+                    explicit_model=any(x is not None for x in (provider, model, preset, free)),
+                )
+                job.result = res
+                if job.status != "cancelled":
+                    if res.get("timed_out"):
+                        job.status = "timed_out"
+                    elif res.get("ok"):
+                        job.status = "completed"
+                    else:
+                        job.status = "failed"
+                if res.get("session_id"):
+                    job.session_id = res["session_id"]
+                job.events_count = int(res.get("events_count") or 0)
+                if res.get("last_event_type"):
+                    job.last_event_type = res["last_event_type"]
+            except asyncio.CancelledError:
+                job.status = "cancelled"
+                raise
+            except Exception as exc:  # noqa: BLE001
+                job.status = "failed"
+                job.result = {"ok": False, "errors": [str(exc)], "resolved_options": options}
+
+        job.task = asyncio.create_task(_api_runner())
+        return {
+            "ok": True,
+            "job_id": job_id,
+            "status": job.status,
+            "cwd": str(cwd_path),
+            "resolved_options": options,
+        }
 
     effective_prompt, effective_files, tmp_prompt_path = _prepare_prompt_and_files(prompt, files)
     cli_args = build_run_args(

@@ -37,7 +37,7 @@ Entrambi i plugin rispettano integralmente queste condizioni: non modificano il 
 | **Selezione modello** | `model`, `reasoning_effort`, `profile`, `--oss` (`ollama` / `lmstudio`) | `provider`, `model`, `reasoning_effort` / `variant` (`provider/model#variant`) |
 | **Modelli gratuiti** | — | `free=true` / `preset="free"` + discovery live (`opencode_models`) |
 | **Default configurabili** | `default_sandbox`, `default_model`, `default_reasoning_effort`, `presets` | `default_provider`, `default_model`, `default_reasoning_effort`, `provider_aliases`, `provider_defaults`, `free_models`, `presets` |
-| **Tool MCP esposti** | **9** (`health`, `run`, `resume`, `review`, `start`, `status`, `result`, `cancel`, `list_jobs`) | **12** (`health`, `models`, `agents`, `sessions`, `run`, `resume`, `review`, `start`, `status`, `result`, `cancel`, `list_jobs`) |
+| **Tool MCP esposti** | **9** (`health`, `run`, `resume`, `review`, `start`, `status`, `result`, `cancel`, `list_jobs`) | **17** (`health`, `models`, `agents`, `sessions`, `commands`, `skills`, `plugins`, `plugin_rpc`, `command`, `run`, `resume`, `review`, `start`, `status`, `result`, `cancel`, `list_jobs`) |
 | **Subagente proxy** | `codex-worker` | `opencode-worker` |
 | **Parallelismo Git** | `worktree=true` | `worktree=true` o `worktree="<nome>"` |
 
@@ -71,10 +71,14 @@ flowchart TD
 | [`INSTALL.md`](INSTALL.md) | Runbook deterministico per l'installazione assistita da Gemini in Antigravity + procedura manuale |
 | [`install.py`](install.py) | Installer cross-platform (`--plugin all\|codex-orchestrator\|opencode-orchestrator`, `--dry-run`, `--overwrite-config`) |
 | [`marketplace.json`](marketplace.json) | Catalogo dei due plugin (`codex-orchestrator`, `opencode-orchestrator`) |
-| [`docs/codex-orchestrator.md`](docs/codex-orchestrator.md) | Guida completa a `codex-orchestrator`: `config.json`, precedenza opzioni, 9 tool MCP e casi d'uso |
-| [`docs/opencode-orchestrator.md`](docs/opencode-orchestrator.md) | Guida completa a `opencode-orchestrator`: `provider/model#variant`, default, modelli `free`, 12 tool MCP e casi d'uso |
+| [`docs/codex-orchestrator.md`](docs/codex-orchestrator.md) | Guida completa a `codex-orchestrator`: `config.json`, precedenza opzioni, 9 tool MCP e workflow |
+| [`docs/codex-casi-d-uso.md`](docs/codex-casi-d-uso.md) | 10 casi d'uso pratici, diagrammi e anti-pattern per `codex-orchestrator` |
+| [`docs/opencode-orchestrator.md`](docs/opencode-orchestrator.md) | Guida completa a `opencode-orchestrator`: `provider/model#variant`, default, modelli `free`, 17 tool MCP (inclusi comandi/skill/plugin headless) |
+| [`docs/opencode-casi-d-uso.md`](docs/opencode-casi-d-uso.md) | 10 casi d'uso pratici, diagrammi e anti-pattern per `opencode-orchestrator` |
+| [`docs/review-skill.md`](docs/review-skill.md) | Guida ed esempi d'uso della skill `/review` con Antigravity nativo, `codex-orchestrator` e `opencode-orchestrator` |
 | [`plugins/codex-orchestrator/`](plugins/codex-orchestrator/) | Sorgenti completi del plugin `codex-orchestrator` (`plugin.json`, `mcp_config.json`, server Python, test, skill, subagent, rule) |
 | [`plugins/opencode-orchestrator/`](plugins/opencode-orchestrator/) | Sorgenti completi del plugin `opencode-orchestrator` (`plugin.json`, `mcp_config.json`, server Python, test, skill, subagent, rule) |
+| [`skills/review/SKILL.md`](skills/review/SKILL.md) | Skill `/review` standalone per Antigravity: code review actionable in stile Codex/OpenCode con delega opzionale a OpenCode o Codex |
 | [`LICENSE`](LICENSE) | Licenza MIT (`Copyright (c) 2026 Gennaro Malafronte`) |
 
 ---
@@ -91,12 +95,13 @@ Clona o scarica la cartella, aprila in **Antigravity** e chiedi a Gemini:
 Prerequisiti: [`uv`](https://docs.astral.sh/uv/) e almeno una tra `codex` CLI (`@openai/codex`) o `opencode` CLI (`@opencode/cli`).
 
 ```powershell
-# Installa entrambi i plugin in ~/.gemini/config/plugins/ + venv uv + pytest + agy validate
-uv run install.py --plugin all
+# Installa plugin e skill /review in ~/.gemini/config/ + venv uv + pytest + agy validate
+uv run install.py --plugin all --skill all
 
-# Oppure installane uno solo
-uv run install.py --plugin codex-orchestrator
-uv run install.py --plugin opencode-orchestrator
+# Oppure installane uno solo (o solo la skill /review)
+uv run install.py --plugin codex-orchestrator --skill none
+uv run install.py --plugin opencode-orchestrator --skill review
+uv run install.py --plugin none --skill review
 ```
 
 ### Permessi consigliati in Antigravity UI
@@ -115,8 +120,9 @@ opencode-orchestrator_opencode-orchestrator/*
 **I due plugin svolgono in modo affidabile il ruolo di ponte MCP tra Antigravity e le CLI locali di Codex e OpenCode.** Su questo setup sono stati verificati:
 
 - **`agy plugin validate --strict`**: superato con `0` errori e `0` warning per entrambi i plugin (`skills 1 · agents 1 · rules 1 · hooks 0 · mcpServers 1 · sidecars 0`).
-- **Suite unit test (`pytest`)**: **7/7** passati per `codex-orchestrator` e **6/6** passati per `opencode-orchestrator`.
-- **Handshake MCP `stdio` via `uv run --quiet --directory`**: verificato (`TOOLS_COUNT: 9`, `HEALTH_OK: True`), confermando che il lancio cross-platform non inquina `stdout`.
+- **Suite unit test (`pytest`)**: **7/7** passati per `codex-orchestrator` e **11/11** passati per `opencode-orchestrator`.
+- **Handshake MCP `stdio` via `uv run --quiet --directory`**: verificato (`TOOLS_COUNT: 9` su `codex-orchestrator`, `TOOLS_COUNT: 17` su `opencode-orchestrator`, `HEALTH_OK: True`), confermando che il lancio cross-platform non inquina `stdout`.
+- **Esecuzione headless `/review` via OpenCode v2 API**: verificati `opencode_commands`, `opencode_skills`, `opencode_plugins` e `opencode_review(mode="command")` su commit `HEAD`.
 - **`install.py --dry-run`**: verificato con uscita `0`.
 
 Le cautele da dichiarare:

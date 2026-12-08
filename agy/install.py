@@ -17,7 +17,9 @@ import sys
 
 REPO_ROOT = Path(__file__).resolve().parent
 PLUGINS_SRC = REPO_ROOT / "plugins"
+SKILLS_SRC = REPO_ROOT / "skills"
 AVAILABLE_PLUGINS = ("codex-orchestrator", "opencode-orchestrator")
+AVAILABLE_SKILLS = ("review",)
 IGNORE_PATTERNS = shutil.ignore_patterns(
     ".venv",
     "__pycache__",
@@ -34,15 +36,27 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--plugin",
-        choices=["all", *AVAILABLE_PLUGINS],
+        choices=["all", "none", *AVAILABLE_PLUGINS],
         default="all",
         help="Plugin to install (default: all).",
+    )
+    parser.add_argument(
+        "--skill",
+        choices=["all", "none", *AVAILABLE_SKILLS],
+        default="all",
+        help="Standalone skill to install into ~/.gemini/config/skills/ (default: all).",
     )
     parser.add_argument(
         "--target",
         type=Path,
         default=Path.home() / ".gemini" / "config" / "plugins",
         help="Target Antigravity plugins directory (default: ~/.gemini/config/plugins).",
+    )
+    parser.add_argument(
+        "--skills-target",
+        type=Path,
+        default=Path.home() / ".gemini" / "config" / "skills",
+        help="Target Antigravity skills directory (default: ~/.gemini/config/skills).",
     )
     parser.add_argument(
         "--overwrite-config",
@@ -158,14 +172,60 @@ def install_plugin(
     return True
 
 
+def install_skill(
+    name: str,
+    *,
+    target_root: Path,
+    dry_run: bool,
+) -> bool:
+    src = SKILLS_SRC / name
+    dst = target_root / name
+    skill_md = src / "SKILL.md"
+    if not src.is_dir() or not skill_md.is_file():
+        print(f"[ERRORE] Sorgente skill non valida: {src}", file=sys.stderr)
+        return False
+
+    print(f"\n=== Installazione skill `{name}` -> {dst} ===")
+    if not dry_run:
+        target_root.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(src, dst, dirs_exist_ok=True, ignore=IGNORE_PATTERNS)
+        installed_md = dst / "SKILL.md"
+        text = installed_md.read_text(encoding="utf-8")
+        if not text.startswith("---") or "name:" not in text or "description:" not in text:
+            print(f"[ERRORE] Frontmatter YAML non valido in {installed_md}", file=sys.stderr)
+            return False
+    else:
+        print(f"  [dry-run] Copierei {src} -> {dst}")
+
+    return True
+
+
 def main() -> int:
     args = parse_args()
-    selected = list(AVAILABLE_PLUGINS) if args.plugin == "all" else [args.plugin]
-    target_root = args.target.expanduser().resolve()
+    if args.plugin == "none":
+        selected_plugins: list[str] = []
+    elif args.plugin == "all":
+        selected_plugins = list(AVAILABLE_PLUGINS)
+    else:
+        selected_plugins = [args.plugin]
 
-    uv_bin = check_prerequisites(selected)
+    if args.skill == "none":
+        selected_skills: list[str] = []
+    elif args.skill == "all":
+        selected_skills = list(AVAILABLE_SKILLS)
+    else:
+        selected_skills = [args.skill]
+
+    target_root = args.target.expanduser().resolve()
+    skills_root = args.skills_target.expanduser().resolve()
+
+    if not selected_plugins and not selected_skills:
+        print("Nessun plugin o skill selezionato da installare.")
+        return 0
+
+    uv_bin = check_prerequisites(selected_plugins) if selected_plugins else ""
     ok_all = True
-    for name in selected:
+    for name in selected_plugins:
         if not install_plugin(
             name,
             target_root=target_root,
@@ -177,14 +237,27 @@ def main() -> int:
         ):
             ok_all = False
 
+    for skill_name in selected_skills:
+        if not install_skill(
+            skill_name,
+            target_root=skills_root,
+            dry_run=args.dry_run,
+        ):
+            ok_all = False
+
     if not ok_all:
         return 1
 
     print("\n=== Installazione completata ===")
-    print("Ricarica Antigravity o avvia una nuova conversazione per usare i plugin.")
-    print("Permessi MCP UI consigliati (Settings > General > Global Permissions > MCP Tools):")
-    for name in selected:
-        print(f"  - {name}_{name}/*")
+    print("Ricarica Antigravity o avvia una nuova conversazione per usare i componenti installati.")
+    if selected_plugins:
+        print("Permessi MCP UI consigliati (Settings > General > Global Permissions > MCP Tools):")
+        for name in selected_plugins:
+            print(f"  - {name}_{name}/*")
+    if selected_skills:
+        print("Skill standalone installate (invocabili in chat con `/<nome>`):")
+        for skill_name in selected_skills:
+            print(f"  - /{skill_name} -> {skills_root / skill_name / 'SKILL.md'}")
     return 0
 
 

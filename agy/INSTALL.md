@@ -9,8 +9,9 @@
 Quando l'utente ti chiede di installare questo pacchetto (o uno dei due plugin):
 
 1. **Determina cosa installare**:
-   - Se l'utente non specifica quale plugin vuole, chiediglielo oppure installa entrambi (`all`) se lo ha richiesto esplicitamente.
-   - Valori supportati: `all`, `codex-orchestrator`, `opencode-orchestrator`.
+   - Se l'utente non specifica quale plugin o skill vuole, chiediglielo oppure installa tutto (`--plugin all --skill all`) se lo ha richiesto esplicitamente.
+   - Valori supportati per `--plugin`: `all`, `none`, `codex-orchestrator`, `opencode-orchestrator`.
+   - Valori supportati per `--skill`: `all`, `none`, `review`.
 2. **Verifica i prerequisiti**:
    - `uv` (obbligatorio per l'ambiente Python isolato dei server MCP);
    - `codex` CLI (se installa `codex-orchestrator`);
@@ -18,14 +19,14 @@ Quando l'utente ti chiede di installare questo pacchetto (o uno dei due plugin):
    - `agy` CLI (consigliato per `agy plugin validate --strict`).
 3. **Esegui l'installer cross-platform** dalla root di questo repository:
    ```bash
-   uv run install.py --plugin all
+   uv run install.py --plugin all --skill all
    ```
-   *(Oppure `--plugin codex-orchestrator` / `--plugin opencode-orchestrator`. Se `uv sync` richiede accesso alla rete e sei in sandbox, esegui il comando con approvazione fuori sandbox).*
+   *(Oppure `--plugin codex-orchestrator` / `--plugin opencode-orchestrator` / `--plugin none` e `--skill review` / `--skill none`. Se `uv sync` richiede accesso alla rete e sei in sandbox, esegui il comando con approvazione fuori sandbox).*
 4. **Verifica post-installazione**:
    - Conferma che `uv sync`, `pytest` e `agy plugin validate --strict` siano terminati con codice `0`.
-   - Verifica con `agy plugin list --json` che il/i plugin compaiano attivi.
+   - Verifica con `agy plugin list --json` che il/i plugin compaiano attivi e controlla che `~/.gemini/config/skills/review/SKILL.md` sia presente se hai installato la skill `/review`.
 5. **Comunica all'utente nella risposta finale**:
-   - Il percorso dove i plugin sono stati installati (`~/.gemini/config/plugins/<nome>/`).
+   - Il percorso dove i plugin sono stati installati (`~/.gemini/config/plugins/<nome>/`) e l'eventuale skill (`~/.gemini/config/skills/review/SKILL.md`, invocabile con `/review`).
    - I link alla pagina Customizations:
      - `[Codex Orchestrator](customization://codex-orchestrator)`
      - `[OpenCode Orchestrator](customization://opencode-orchestrator)`

@@ -26,9 +26,9 @@
         "repo": "malafronte/agy",
         "path": "plugins/opencode-orchestrator"
       },
-      "description": "Orchestra OpenCode CLI come subagente tramite server MCP locale, con selezione di provider, modello, variant/reasoning effort, modelli free e worktree Git.",
+      "description": "Orchestra OpenCode CLI come subagente tramite server MCP locale, con selezione di provider, modello, variant/reasoning effort, modelli free, comandi slash (/review), skill, plugin RPC e worktree Git.",
       "category": "Developer Tools",
-      "version": "1.0.0"
+      "version": "1.1.0"
     }
   ]
 }
