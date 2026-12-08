@@ -25,13 +25,12 @@ Laboratorio personale di confronto, guide operative e ricette su strumenti per a
 [![pandoc](https://img.shields.io/badge/pandoc-convertitore%20universale-4C566A)](pandoc/guida-pandoc-completa.md)
 [![colab](https://img.shields.io/badge/colab-Google%20Colab%20%7C%20agenti-34A853)](colab/README.md)
 [![ai-io](https://img.shields.io/badge/ai--io-docs%20I%2FO%20agenti-0EA5E9)](ai-io/come-leggono-i-documenti-gli-agenti.md)
-[![agy](https://img.shields.io/badge/agy-orchestrator%20plugins%20%7C%20Codex%20%7C%20OpenCode-059669)](agy/README.md)
-<a href="#stack-di-riferimento"><img src="https://img.shields.io/badge/Windows-Claude%20Code%20%7C%20OpenCode%20%7C%20Codex%20%7C%20Antigravity-111827" alt="Platform" height="16"></a>
+[![agy](https://img.shields.io/badge/agy-orchestrator%20plugins%20%7C%20Codex%20%7C%20OpenCode%20%7C%20%2Freview-059669)](agy/README.md)
+<a href="#progetti-trattati"><img src="https://img.shields.io/badge/Windows-Claude%20Code%20%7C%20OpenCode%20%7C%20Codex%20%7C%20Antigravity-111827" alt="Platform" height="16"></a>
 [![License](https://img.shields.io/badge/license-MIT-16A34A)](LICENSE)
 
 [Panoramica](#panoramica) ·
 [Progetti Trattati](#progetti-trattati) ·
-[Stack di Riferimento](#stack-di-riferimento) ·
 [Quick Start](#quick-start-didattico) ·
 [Struttura](#struttura) ·
 [Cronologia](#cronologia) ·
@@ -463,29 +462,22 @@ funziona su Windows senza OAuth), CLI community e workaround per Windows (WSL).
 | [`colab/agenti-ai.md`](colab/agenti-ai.md) | Findings su CLI/skill/server MCP per agenti, autenticazione, workaround Windows (WSL) |
 | [`colab/mcp-colab.md`](colab/mcp-colab.md) | Esperimento `colab-mcp` su opencode (da completare) |
 
-### agy — plugin orchestratori per Antigravity (Codex CLI e OpenCode CLI)
+### agy — plugin orchestratori per Antigravity (Codex CLI, OpenCode CLI e `/review`)
 
-Pacchetto esportabile e cross-platform (licenza MIT) di due plugin per **Google Antigravity** — **`codex-orchestrator`** e **`opencode-orchestrator`** — che permettono ad Antigravity (Gemini) di operare da **orchestratore** delegando task tecnici, refactoring paralleli su Git worktree, sessioni multi-turno e code review indipendenti a **OpenAI Codex CLI** e **OpenCode CLI** tramite server MCP locali (`stdio`, avviati con `uv run --quiet` su `${PLUGIN_ROOT}`). Il progetto nasce in linea con i recenti [Termini di servizio di Antigravity](https://antigravity.google/terms/) (Sezione 6), che consentono esplicitamente l'interoperabilità bidirezionale tramite le interfacce ufficiali di estensione senza modificare il runtime né estrarre credenziali. Include selezione per chiamata di `provider`, `model`, `reasoning_effort`/`variant` (es. `#xhigh`), modelli `free` con discovery live, subagent proxy (`codex-worker` / `opencode-worker`), `marketplace.json`, installer Python (`install.py`) e guida `INSTALL.md` per l'installazione assistita da agente.
+Pacchetto esportabile e cross-platform (licenza MIT) di due plugin per **Google Antigravity** — **`codex-orchestrator`** (9 tool MCP) e **`opencode-orchestrator`** (17 tool MCP, incluso supporto headless a comandi slash `/review`, skill e plugin RPC via OpenCode v2 HTTP API) — più la skill standalone **`/review`** (`agy/skills/review/SKILL.md`), che consente di eseguire code review in sola lettura nativamente in Antigravity o delegando/incrociando su Codex (3 modalità CLI) e OpenCode (2 modalità). Il progetto nasce in linea con i recenti [Termini di servizio di Antigravity](https://antigravity.google/terms/) (Sezione 6), che consentono esplicitamente l'interoperabilità bidirezionale tramite le interfacce ufficiali di estensione senza modificare il runtime né estrarre credenziali. Include selezione per chiamata di `provider`, `model`, `reasoning_effort`/`variant` (es. `#xhigh`), modelli `free` con discovery live, subagent proxy (`codex-worker` / `opencode-worker`), `marketplace.json`, installer Python (`install.py` per plugin e skill), guida `INSTALL.md` e casi d'uso completi in `agy/docs/`.
 
 | Documento | Scopo |
-| --- |
+| --- | --- |
 | [`agy/README.md`](agy/README.md) | Panoramica, riferimento ai Termini di servizio di Antigravity, architettura, confronto e verdetto onesto |
-| [`agy/INSTALL.md`](agy/INSTALL.md) | Runbook deterministico per far installare i plugin a Gemini dentro Antigravity |
-| [`agy/install.py`](agy/install.py) | Installer cross-platform (`uv sync`, `pytest`, `agy plugin validate --strict`) |
+| [`agy/INSTALL.md`](agy/INSTALL.md) | Runbook deterministico per far installare i plugin e la skill `/review` a Gemini dentro Antigravity |
+| [`agy/install.py`](agy/install.py) | Installer cross-platform (`uv sync`, `pytest`, `agy plugin validate --strict`, installazione skill `/review`) |
 | [`agy/marketplace.json`](agy/marketplace.json) | Catalogo dei due plugin orchestratori |
-| [`agy/docs/codex-orchestrator.md`](agy/docs/codex-orchestrator.md) | Guida completa a `codex-orchestrator` (`config.json`, 9 tool MCP, preset, modelli locali) |
-| [`agy/docs/opencode-orchestrator.md`](agy/docs/opencode-orchestrator.md) | Guida completa a `opencode-orchestrator` (`provider/model#variant`, default, modelli `free`, 12 tool MCP) |
-
-## Stack di Riferimento
-
-Setup di riferimento per tutte le guide operative:
-
-| Sottoscrizione | Endpoint | Modello |
-| --- | --- | --- |
-| Opencode Go | `https://opencode.ai/zen/go/v1` | `deepseek-v4-flash` |
-| Zai (GLM) | `https://api.z.ai/api/coding/paas/v4` | `glm-5.2` / `glm-4.5-flash` |
-
-Entrambi sono **OpenAI-compatible**. Le guide preferiscono strumenti 100% locali (PGLite, pg0, SQLite, Ollama per gli embedding) e integrazioni client-side; ricorrono ai tool server-side (WebSearch/Reader) solo se esplicitamente richiesto. Per l'estrazione LLM in background (daemon di memoria, dream cycle) si raccomanda **DeepSeek diretto** (`api.deepseek.com`) e **non** l'endpoint Opencode Go, soggetto a throttle sui burst.
+| [`agy/skills/review/SKILL.md`](agy/skills/review/SKILL.md) | Skill `/review` standalone per Antigravity: code review in stile Codex/OpenCode con delega opzionale |
+| [`agy/docs/review-skill.md`](agy/docs/review-skill.md) | Guida ed esempi d'uso della skill `/review` con Antigravity nativo, `codex-orchestrator` e `opencode-orchestrator` |
+| [`agy/docs/codex-orchestrator.md`](agy/docs/codex-orchestrator.md) | Guida completa a `codex-orchestrator` (`config.json`, precedenza, 9 tool MCP, workflow, diagnostica) |
+| [`agy/docs/codex-casi-d-uso.md`](agy/docs/codex-casi-d-uso.md) | 10 casi d'uso pratici, diagrammi, 3 modalità di code review e anti-pattern per `codex-orchestrator` |
+| [`agy/docs/opencode-orchestrator.md`](agy/docs/opencode-orchestrator.md) | Guida completa a `opencode-orchestrator` (`provider/model#variant`, modelli `free`, 17 tool MCP, API v2 headless) |
+| [`agy/docs/opencode-casi-d-uso.md`](agy/docs/opencode-casi-d-uso.md) | 10 casi d'uso pratici, diagrammi, comandi/skill/plugin headless e anti-pattern per `opencode-orchestrator` |
 
 ## Quick Start Didattico
 
@@ -542,7 +534,11 @@ Percorso consigliato per orientarsi:
 ├── voicebox/                     # Installazione/riparazione backend CUDA di Voicebox (script PowerShell)
 ├── voicestudio/                  # VoiceStudio: studio vocale local-first (guida + confronto vs Voicebox)
 ├── colab/                        # Google Colab: cos'è, limiti gratuiti, guida, agenti AI (CLI/skill/MCP, WSL)
-├── agy/                          # Plugin Antigravity portatili (codex-orchestrator, opencode-orchestrator) + marketplace.json + installer
+├── agy/                          # Plugin Antigravity portatili + skill /review + installer
+│   ├── plugins/                  # codex-orchestrator (9 tool MCP) e opencode-orchestrator (17 tool MCP)
+│   ├── skills/review/            # Skill /review standalone per Antigravity (nativa + delega Codex/OpenCode)
+│   ├── docs/                     # Guide complete, 10+10 casi d'uso e guida review-skill.md
+│   └── install.py                # Installer cross-platform (plugin + skill /review)
 ├── .claudeignore                 # File esclusi dalla prompt cache di Claude Code
 ├── LICENSE
 └── README.md
@@ -648,9 +644,9 @@ come verificarne la presenza e includono un form locale e script riutilizzabili.
 Python 3.15.0 e Playwright 1.64.0 sono stati verificati con avvio browser e PNG;
 le altre pipeline mantengono runtime precedenti quando i vincoli lo richiedono.
 
-### 22. agy: plugin orchestratori portatili per Antigravity (dicembre 2026)
+### 22. agy: plugin orchestratori portatili e skill `/review` per Antigravity (dicembre 2026)
 
-[`agy/`](agy/README.md) introduce due plugin esportabili e cross-platform per **Google Antigravity** (**`codex-orchestrator`** e **`opencode-orchestrator`**) costruiti sulle interfacce ufficiali consentite dalla Sezione 6 dei [Termini di servizio di Antigravity](https://antigravity.google/terms/): server MCP locali `stdio` via `uv run --quiet` su `${PLUGIN_ROOT}`, skill operative, subagent proxy (`codex-worker` / `opencode-worker`), rule `AGENTS.md`, controllo di `provider/model#variant` (`#xhigh`), selezione modelli `free`, lavoro parallelo su Git worktree, `marketplace.json`, installer `install.py` e guida `INSTALL.md` per l'installazione assistita da Gemini. Entrambi i plugin passano `agy plugin validate --strict`, i test unitari `pytest` (7+6) e l'handshake MCP `stdio`.
+[`agy/`](agy/README.md) introduce due plugin esportabili e cross-platform per **Google Antigravity** (**`codex-orchestrator`** con 9 tool MCP e **`opencode-orchestrator`** con 17 tool MCP, esteso con supporto headless a comandi slash `/review`, skill e plugin RPC via OpenCode v2 HTTP API) e la skill standalone **`/review`** ([`agy/skills/review/SKILL.md`](agy/skills/review/SKILL.md)), costruiti sulle interfacce ufficiali consentite dalla Sezione 6 dei [Termini di servizio di Antigravity](https://antigravity.google/terms/): server MCP locali `stdio` via `uv run --quiet` su `${PLUGIN_ROOT}`, skill operative, subagent proxy (`codex-worker` / `opencode-worker`), rule `AGENTS.md`, controllo di `provider/model#variant` (`#xhigh`), selezione modelli `free`, lavoro parallelo su Git worktree, `marketplace.json`, installer `install.py` (plugin + skill), guida `INSTALL.md` e raccolte di casi d'uso in [`agy/docs/`](agy/docs/review-skill.md). Entrambi i plugin passano `agy plugin validate --strict`, i test unitari `pytest` (7+11) e l'handshake MCP `stdio`.
 
 </details>
 
@@ -686,7 +682,7 @@ Percorso consigliato:
 26. [`omniroute/README.md`](omniroute/README.md) — analisi di **OmniRoute** (AI gateway gratuito: 340 provider, zero-config, fallback automatico) + guida installazione Windows (con stop/restart del server) e integrazione con OpenCode, Claude Code, Codex CLI e Antigravity.
 27. [`openrouter/README.md`](openrouter/README.md) — integrazione diretta con **OpenRouter** per Claude Code, OpenCode e Codex, inclusi modelli gratuiti e distinzione da OmniRoute.
 28. [`playwright/README.md`](playwright/README.md) — automazione browser, installazione CLI/Python, skill per OpenCode e Codex, discovery e screenshot.
-29. [`agy/README.md`](agy/README.md) — plugin orchestratori portatili per Antigravity (`codex-orchestrator` e `opencode-orchestrator`), interoperabilità ai sensi dei ToS, installazione assistita e guide operative.
+29. [`agy/README.md`](agy/README.md) — plugin orchestratori portatili per Antigravity (`codex-orchestrator` e `opencode-orchestrator`), skill `/review`, casi d'uso, interoperabilità ai sensi dei ToS e installazione assistita.
 
 ## Limiti Noti
 
