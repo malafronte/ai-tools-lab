@@ -186,6 +186,53 @@ sequenceDiagram
 
 ---
 
+### Caso 11 — Delegare task a Google Colab tramite `codex-router` (`colab-colibri`)
+
+- **Quando usarlo**: vuoi eseguire un modello MoE su Google Colab (es. `Qwen4-35B-A3B`, 256K context) da Codex CLI tramite `codex-router`.
+- **Prerequisiti**:
+  1. `colab-colibri` registrato in `codex-router` (`colab-colibri sync-codex-router -RestartCodexRouter` su Windows, oppure `./colab-colibri.sh sync-codex-router --restart-codex-router` su Linux/macOS).
+  2. Tunnel SSH locale attivo (`colab-colibri -FallbackGpu T4`).
+- **Esempi di lancio con i parametri corretti**:
+  ```python
+  # 1. Verifica che il preset 'colab-colibri' sia disponibile
+  codex_health()
+
+  # 2. Esecuzione sincrona con preset dedicato (colab-colibri/active, effort high)
+  codex_run(
+      cwd="/path/to/repo",
+      preset="colab-colibri",
+      sandbox="workspace-write",
+      prompt="Implementa la classe Cache e aggiungi i test unittest.",
+  )
+
+  # 3. Override effort (su Qwen4 usare low, high oppure xhigh; evitare medium)
+  codex_run(
+      cwd="/path/to/repo",
+      preset="colab-colibri",
+      reasoning_effort="xhigh",
+      sandbox="read-only",
+      prompt="Analizza eventuali race condition in worker.py e proponi una patch.",
+  )
+
+  # 4. Code review su modifiche non committate (supportata perché non usa --oss)
+  codex_review(
+      cwd="/path/to/repo",
+      uncommitted=True,
+      preset="colab-colibri",
+  )
+
+  # 5. Follow-up su sessione esistente
+  codex_resume(
+      cwd="/path/to/repo",
+      thread_id="...",
+      preset="colab-colibri",
+      prompt="Aggiungi i test per il caso limite timeout.",
+  )
+  ```
+- **Nota operativa**: rispetto a Codex App desktop (che invia centinaia di tool nel prompt iniziale), Codex CLI ha un overhead di tool molto più contenuto; inoltre, su Qwen4-35B-A3B evita `reasoning_effort="medium"` (HTTP 400).
+
+---
+
 ## 3. Anti-pattern da evitare
 
 | Errore comune | Perché crea problemi | Soluzione corretta |
@@ -194,6 +241,7 @@ sequenceDiagram
 | Passare `oss` / `local_provider` / `profile` a `codex_resume` o `codex_review` | `codex exec resume/review` non supportano questi flag | Usare `codex_run` o `codex_start` per modelli locali o profili |
 | Usare `sandbox="danger-full-access"` di default | Disabilita il sandboxing senza necessità | Usare `workspace-write` (o `read-only` per analisi) |
 | Dare brief vaghi | Codex spreca turni esplorando | Specificare file target, vincoli, stile e comando di test finale |
+| Usare `reasoning_effort="medium"` con Qwen4 su `colab-colibri` | Qwen4-35B-A3B in Colibri restituisce `HTTP 400` su `medium` | Usare `preset="colab-colibri"` (`high`) oppure `low` / `xhigh` |
 
 ---
 

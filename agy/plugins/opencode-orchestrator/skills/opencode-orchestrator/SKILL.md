@@ -40,14 +40,15 @@ OpenCode identifica i modelli nel formato **`provider/model#variant`** (es. `ope
 
 - **`provider` + `model` + `reasoning_effort` / `variant`**:
   - Puoi passare parametri separati (`provider="github-copilot"`, `model="gpt-6.2-sol"`, `reasoning_effort="xhigh"`) oppure la stringa composta in `model`.
-  - Alias supportati di default: `copilot` / `gh-copilot` → `github-copilot`.
-  - Se `provider` è passato senza `model`, viene usato `provider_defaults[provider]` in `config.json` (se configurato).
+  - Alias supportati di default: `copilot` / `gh-copilot` → `github-copilot`, `colibri` → `colab-colibri`.
+  - Se `provider` è passato senza `model`, viene usato `provider_defaults[provider]` in `config.json` (se configurato, es. `provider_defaults["colab-colibri"] = "active"`).
   - Se né `provider` né `model` sono passati (e non c'è `free=true`), si usano `default_provider` / `default_model` in `config.json` oppure il default nativo di `~/.config/opencode/opencode.json`.
 - **Modelli FREE (`free=true` oppure `preset="free"`)**:
   - Se l'utente chiede un modello gratuito (o di non consumare crediti a pagamento), imposta `free=true` oppure `preset="free"`.
   - Il server esegue automaticamente la discovery live tramite `opencode models` scegliendo il miglior modello gratuito in base alla lista prioritaria `free_models` in `config.json` (filtrabile anche per `provider`, es. `free=true, provider="opencode"`).
   - Per ispezionare prima i modelli disponibili o gratuiti, chiama `opencode_models(free_only=true)`.
-- **Preset pronti in `config.json`**: `fast` (`low`), `standard` (`medium`), `deep` (`high`), `xhigh` (`xhigh`), `free` (`free=true`), `local-ollama` (`ollama/qwen3.5:9b`).
+- **Preset pronti in `config.json`**: `fast` (`low`), `standard` (`medium`), `deep` (`high`), `xhigh` (`xhigh`), `free` (`free=true`), `local-ollama` (`ollama/qwen3.5:9b`), `colab-colibri` (`colab-colibri/active#high`).
+- **Nota operativa su `colab-colibri`**: richiede il tunnel SSH locale attivo su `127.0.0.1:8000` (avviato da `colab-colibri`); su **Qwen4-35B-A3B** usare `off`, `low`, `high` o `xhigh` (evitare `medium` / `preset="standard"` che restituisce HTTP 400). Con `--kv-slots 1` di default su Colibri, più `opencode_start` paralleli sullo stesso `colab-colibri` vengono accodati in FIFO.
 
 ## 3. Comandi slash, Skill e Plugin in modalità headless (API v2)
 

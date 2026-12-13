@@ -8,9 +8,11 @@
   "default_timeout_seconds": 600,
   "provider_aliases": {
     "copilot": "github-copilot",
-    "gh-copilot": "github-copilot"
+    "gh-copilot": "github-copilot",
+    "colibri": "colab-colibri"
   },
   "provider_defaults": {
+    "colab-colibri": "active",
     "opencode": "deepseek-v4.1-flash-free"
   },
   "free_default_provider": "opencode",
@@ -54,6 +56,12 @@
       "description": "Esecuzione locale tramite Ollama configurato in OpenCode",
       "provider": "ollama",
       "model": "qwen3.5:9b"
+    },
+    "colab-colibri": {
+      "description": "Modello dinamico servito su Google Colab via tunnel SSH colab-colibri (default Qwen4-35B-A3B, effort high)",
+      "provider": "colab-colibri",
+      "model": "active",
+      "reasoning_effort": "high"
     }
   }
 }

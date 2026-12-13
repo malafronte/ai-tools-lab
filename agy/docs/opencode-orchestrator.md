@@ -6,7 +6,7 @@ Plugin Antigravity per delegare task a **OpenCode CLI** (`opencode run` e API HT
 
 ## 1. Perché un MCP Wrapper locale
 
-1. **Controllo preciso di Provider, Modello e Variant (`provider/model#variant`)**: permette di scegliere separatamente (o in un'unica stringa) il **provider** (es. `openai` vs `github-copilot`, `ollama`, `opencode`), il **modello** (es. `gpt-6.2-sol`) e il **livello di reasoning/variant** (es. `#xhigh`), con alias e default configurabili in `config.json`.
+1. **Controllo preciso di Provider, Modello e Variant (`provider/model#variant`)**: permette di scegliere separatamente (o in un'unica stringa) il **provider** (es. `openai` vs `github-copilot`, `colab-colibri`, `ollama`, `opencode`), il **modello** (es. `gpt-6.2-sol`, `active`) e il **livello di reasoning/variant** (es. `#xhigh`), con alias e default configurabili in `config.json`.
 2. **Selezione automatica dei modelli FREE**: espone `free=true` e `preset="free"` per selezionare automaticamente un modello gratuito incrociando `config.json` con l'elenco live di `opencode models`, evitando consumi accidentali di crediti a pagamento.
 3. **Superamento dei limiti del sandbox terminale**: nel sandbox terminale dell'agente `opencode` non può accedere alla rete né alle directory di log/configurazione utente; il server MCP gira sul runtime host di Antigravity accedendo regolarmente alla configurazione, alla rete e al servizio OpenCode.
 4. **Prompt lunghi, sessioni e parallelismo**: oltre 20.000 caratteri (su `opencode run`) il prompt viene allegato via `--file`; `session_id` abilita `opencode_resume` / `--fork`; `opencode_start` + `--worktree` isola i worker concorrenti.
@@ -29,9 +29,11 @@ Il file `config.json` viene riletto a ogni chiamata MCP (modifica a caldo, oppur
   "default_timeout_seconds": 600,
   "provider_aliases": {
     "copilot": "github-copilot",
-    "gh-copilot": "github-copilot"
+    "gh-copilot": "github-copilot",
+    "colibri": "colab-colibri"
   },
   "provider_defaults": {
+    "colab-colibri": "active",
     "opencode": "deepseek-v4.1-flash-free"
   },
   "free_default_provider": "opencode",
@@ -50,7 +52,13 @@ Il file `config.json` viene riletto a ogni chiamata MCP (modifica a caldo, oppur
     "deep": { "reasoning_effort": "high" },
     "xhigh": { "reasoning_effort": "xhigh" },
     "free": { "free": true },
-    "local-ollama": { "provider": "ollama", "model": "qwen3.5:9b" }
+    "local-ollama": { "provider": "ollama", "model": "qwen3.5:9b" },
+    "colab-colibri": {
+      "description": "Modello dinamico servito su Google Colab via tunnel SSH colab-colibri (default Qwen4-35B-A3B, effort high)",
+      "provider": "colab-colibri",
+      "model": "active",
+      "reasoning_effort": "high"
+    }
   }
 }
 ```

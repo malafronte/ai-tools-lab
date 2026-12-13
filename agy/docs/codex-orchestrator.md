@@ -43,6 +43,11 @@ Il file `config.json` viene riletto a ogni chiamata MCP (puoi modificarlo a cald
       "description": "Esecuzione con modello locale tramite LM Studio",
       "oss": true,
       "local_provider": "lmstudio"
+    },
+    "colab-colibri": {
+      "description": "Modello dinamico servito su Google Colab via tunnel SSH colab-colibri tramite codex-router (default Qwen4-35B-A3B, effort high)",
+      "model": "colab-colibri/active",
+      "reasoning_effort": "high"
     }
   }
 }

@@ -18,11 +18,12 @@ Guida pratica per pilotare **OpenCode CLI** da Antigravity sfruttando provider m
 | Debugging multi-turno o alternativa | `opencode_resume` | `session_id`, `fork=true` (opzionale) | Può cambiare modello/effort al volo |
 | Task paralleli sullo stesso repo Git | `opencode_start` → `opencode_result` | `worktree=true` (o `worktree="nome"`) | Obbligatorio per evitare conflitti |
 | Code review non distruttiva | `opencode_review` | `mode="command"` (default `/review`) o `mode="custom"` | Supporta `uncommitted`, `commit`, `base`, `pr`, `target` |
+| Modelli MoE su Google Colab (`colab-colibri`) | `opencode_run` / `opencode_review` | `preset="colab-colibri"` oppure `provider="colibri"` | Richiede tunnel SSH locale attivo su `127.0.0.1:8000` |
 | Delega lunga isolata dal contesto | `opencode-worker` *(subagente)* | qualsiasi | Mantiene pulita la chat principale |
 
 ---
 
-## 2. I 10 Casi d'Uso
+## 2. Gli 11 Casi d'Uso
 
 ### Caso 1 — Stesso modello su provider diversi con reasoning `xhigh`
 - **Quando usarlo**: vuoi usare `gpt-6.2-sol` tramite OpenAI diretto oppure tramite GitHub Copilot (es. per limiti di quota o policy) con effort `xhigh`.
@@ -130,6 +131,59 @@ sequenceDiagram
 
 ---
 
+### Caso 11 — Delegare task a Google Colab tramite `colab-colibri`
+- **Quando usarlo**: vuoi eseguire modelli MoE di grandi dimensioni (es. `Qwen4-35B-A3B`, contesto 256K) su una VM GPU Google Colab tramite il tunnel SSH locale di `colab-colibri`.
+- **Prerequisito**: avvia prima il tunnel locale (`colab-colibri -FallbackGpu T4` oppure `./colab-colibri.sh --fallback-gpu T4`) che espone l'endpoint su `http://127.0.0.1:8000/v1`, e assicurati che `colab-colibri/active` sia configurato in `~/.config/opencode/opencode.json`.
+- **Esempi di lancio con i parametri corretti**:
+  ```python
+  # 1. Discovery live di colab-colibri/active e verifica preset
+  opencode_health()
+  opencode_models(provider="colab-colibri")
+
+  # 2. Esecuzione sincrona con preset dedicato (colab-colibri/active#high)
+  opencode_run(
+      cwd="/path/to/repo",
+      preset="colab-colibri",
+      prompt="Implementa la funzione di caching e aggiungi i test unittest.",
+  )
+
+  # 3. Override effort tramite alias 'colibri' (low, high, xhigh; evitare medium su Qwen4)
+  opencode_run(
+      cwd="/path/to/repo",
+      provider="colibri",
+      reasoning_effort="xhigh",
+      prompt="Analizza eventuali race condition in worker.py e proponi la fix.",
+  )
+
+  # 4. Sola analisi read-only con effort basso (agent="plan")
+  opencode_run(
+      cwd="/path/to/repo",
+      provider="colibri",
+      reasoning_effort="low",
+      agent="plan",
+      prompt="Riassumi l'architettura di src/ senza modificare file.",
+  )
+
+  # 5. Code review /review nativa su modifiche non committate
+  opencode_review(
+      cwd="/path/to/repo",
+      mode="command",
+      uncommitted=True,
+      preset="colab-colibri",
+  )
+
+  # 6. Follow-up su sessione esistente
+  opencode_resume(
+      cwd="/path/to/repo",
+      session_id="ses_...",
+      preset="colab-colibri",
+      prompt="Aggiungi i test mancanti per il caso limite timeout.",
+  )
+  ```
+- **Nota operativa**: evita `preset="standard"` (che invia `medium`, rifiutato con HTTP 400 da Qwen4-35B-A3B). Inoltre, con `--kv-slots 1` di default su Colibri, più `opencode_start` paralleli su `colab-colibri` vengono eseguiti in coda FIFO.
+
+---
+
 ## 3. Anti-pattern da evitare
 
 | Errore | Problema | Soluzione |
@@ -138,6 +192,8 @@ sequenceDiagram
 | Più `opencode_start` in scrittura senza `worktree=true` | Conflitti sulla stessa working tree | Imposta sempre `worktree=true` (o `worktree="nome"`) su ogni job parallelo |
 | Usare modelli a pagamento per task banali | Consumo inutile di quota | Usa `free=true` o `preset="free"` |
 | Passare `standalone=True` o `worktree=True` con `command` / `skills` | Le API v2 richiedono il servizio condiviso e non usano `--worktree` | Usa `standalone=False` (default) o `server_url`, senza `worktree` |
+| Usare `preset="standard"` / `medium` con Qwen4 su `colab-colibri` | Qwen4-35B-A3B restituisce HTTP 400 per `medium` | Usa `preset="colab-colibri"` (`high`) oppure `low` / `xhigh` |
+| Lanciare molti `opencode_start` paralleli su `colab-colibri` aspettandosi parallelismo pieno | Colibri usa `--kv-slots 1` di default (coda FIFO) | Esegui un task alla volta o metti in conto l'accodamento sequenziale |
 
 ---
 

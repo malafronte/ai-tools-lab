@@ -42,6 +42,7 @@ Ordine di precedenza applicato dal server MCP:
   - `deep`: `reasoning_effort="high"` (bug complessi, architettura, refactoring critico, review).
   - `local-ollama`: `oss=true`, `local_provider="ollama"`.
   - `local-lmstudio`: `oss=true`, `local_provider="lmstudio"`.
+  - `colab-colibri`: `model="colab-colibri/active"`, `reasoning_effort="high"` (richiede `codex-router` configurato con il generic provider `colab-colibri` e il tunnel SSH locale attivo su `127.0.0.1:8000`; su Qwen4 usare `low`, `high` o `xhigh`, evitando `medium`).
 - **`model`**: qualsiasi modello accettato da `codex exec -m <MODEL>` (es. specificato dall'utente o configurato nel preset).
 - **`reasoning_effort`**: `"minimal"`, `"low"`, `"medium"`, `"high"`, `"xhigh"` (in base a ciò che il modello scelto supporta).
 - **`profile`**: carica `$CODEX_HOME/<profile>.config.toml` (solo su `codex_run` / `codex_start`).

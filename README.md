@@ -23,7 +23,7 @@ Laboratorio personale di confronto, guide operative e ricette su strumenti per a
 [![mcp-gate](https://img.shields.io/badge/mcp--gate-gestione%20server%20MCP%20%7C%20gate-0D9488)](mcps/README.md)
 [![ai-presentations](https://img.shields.io/badge/ai--presentations-unPaper%20%7C%20frontend--slides%20%7C%20OfficeCLI-DB2777)](ai-office/ai-presentations/README.md)
 [![pandoc](https://img.shields.io/badge/pandoc-convertitore%20universale-4C566A)](pandoc/guida-pandoc-completa.md)
-[![colab](https://img.shields.io/badge/colab-Google%20Colab%20%7C%20agenti-34A853)](colab/README.md)
+[![colab](https://img.shields.io/badge/colab-Colab%20CLI%20%7C%20Colibri%20MoE%20%7C%20agenti-34A853)](colab/README.md)
 [![ai-io](https://img.shields.io/badge/ai--io-docs%20I%2FO%20agenti-0EA5E9)](ai-io/come-leggono-i-documenti-gli-agenti.md)
 [![agy](https://img.shields.io/badge/agy-orchestrator%20plugins%20%7C%20Codex%20%7C%20OpenCode%20%7C%20%2Freview-059669)](agy/README.md)
 <a href="#progetti-trattati"><img src="https://img.shields.io/badge/Windows-Claude%20Code%20%7C%20OpenCode%20%7C%20Codex%20%7C%20Antigravity-111827" alt="Platform" height="16"></a>
@@ -443,28 +443,26 @@ gli archivi manualmente con ripresa e li installa al posto giusto.
 | [`voicestudio/README.md`](voicestudio/README.md) | Presentazione, architettura, installazione, quick start, guida di riferimento, troubleshooting (incl. il problema venv di VoxCPM2) |
 | [`voicestudio/confronto-voicestudio-vs-voicebox.md`](voicestudio/confronto-voicestudio-vs-voicebox.md) | Confronto feature VoiceStudio vs Voicebox + verdetto del laboratorio |
 
-### colab — Google Colab per agenti AI
+### colab — Google Colab CLI, agenti AI e inferenza MoE (`colab-colibri`)
 
-Laboratorio su **Google Colab** come ambiente di calcolo cloud per notebook
-Python, con focus su come un **agente AI** può operare su Colab per conto
-dell'utente. Documenta cos'è Colab, i suoi **limiti d'uso gratuiti** (FAQ
-ufficiale + ordine di grandezza osservato, perché Google non pubblica quote
-fisse giornaliere/settimanali/mensili), una **guida operativa** (come aprire e
-caricare un notebook Python, con i tutorial ufficiali) e i **findings** sui
-ponti agente↔Colab: `google-colab-cli` (ufficiale, Linux/macOS, skill
-`colab-operator` inclusa), `colab-mcp` (server MCP ufficiale, browser-based,
-funziona su Windows senza OAuth), CLI community e workaround per Windows (WSL).
+Laboratorio completo su **Google Colab** per coding agent e inferenza remota su GPU cloud: installazione nativa (anche su Windows via `uv tool`) di **`google-colab-cli`**, server **`colab-mcp`**, integrazione *on-demand* per **Antigravity**, **Codex** e **OpenCode** (senza appesantire il contesto quando non serve) e il toolkit **`colab-colibri`** (Windows PowerShell/CMD + Linux/macOS Bash) per eseguire modelli MoE locali (predefinito **`Qwen4-35B-A3B GSQ-RCO IQ3_XXS`**, contesto **256K**) su GPU **`L4`** (con retry visibili e fallback automatico **`T4 High-RAM`**, oppure `-Attach` a VM aperta da browser), esponendo API OpenAI/Anthropic e Web UI via tunnel SSH privato (`--force` e protezione VM su errore) per **OpenCode**, **Claude Code**, **Codex (`codex-router`)** e **Antigravity**.
 
 | Documento | Scopo |
 | --- | --- |
-| [`colab/README.md`](colab/README.md) | Cos'è Colab, a cosa serve, piani a compute units, limiti del tier gratuito |
-| [`colab/guida-colab.md`](colab/guida-colab.md) | Come funziona Colab, come caricare/eseguire un notebook, tutorial e guide ufficiali |
-| [`colab/agenti-ai.md`](colab/agenti-ai.md) | Findings su CLI/skill/server MCP per agenti, autenticazione, workaround Windows (WSL) |
-| [`colab/mcp-colab.md`](colab/mcp-colab.md) | Esperimento `colab-mcp` su opencode (da completare) |
+| [`colab/README.md`](colab/README.md) | Panoramica dell'area Colab, componenti e quick start |
+| [`colab/guida-colab-cli.md`](colab/guida-colab-cli.md) | Installazione, OAuth2, gestione sessioni/exec/file/SSH e consumi compute units |
+| [`colab/integrazione-agenti-ai.md`](colab/integrazione-agenti-ai.md) | Integrazione on-demand in Antigravity, Codex (plugin + regole sandbox) e OpenCode |
+| [`colab/colab-colibri/README.md`](colab/colab-colibri/README.md) | Guida completa a `colab-colibri` (L4/T4, retry+fallback, `-Attach`, OpenCode/Codex/Claude Code/Antigravity) |
+| [`colab/colab-colibri/casi-d-uso.md`](colab/colab-colibri/casi-d-uso.md) | 12 casi d'uso pronti (PowerShell + Bash, Hugging Face custom, `codex-router`, `opencode-orchestrator`) |
+| [`colab/colab-colibri/benchmark-qwen4-colibri.md`](colab/colab-colibri/benchmark-qwen4-colibri.md) | Benchmark indipendente a 7 prove (teoria + Python concorrente + mutation testing, `584/700`) con protocollo replicabile e sorgenti |
+| [`colab/colab-colibri/opencode.provider.example.json`](colab/colab-colibri/opencode.provider.example.json) | Frammento provider `colab-colibri/active` (256K, varianti effort) per OpenCode |
+| [`colab/colab-colibri/codex-router.example.json`](colab/colab-colibri/codex-router.example.json) | Configurazione `generic_provider` e `user_model` per esporre `colab-colibri/active` in Codex tramite `codex-router` |
+| [`colab/colab-colibri/scripts/`](colab/colab-colibri/scripts/) | Script `colab-colibri.ps1`, `.cmd`, `.sh` e `install.ps1` |
+| [`colab/scripts/`](colab/scripts/) | Wrapper OpenCode on-demand (`colab-opencode`, `opencode-colab`) e script installazione `colab-mcp` |
 
 ### agy — plugin orchestratori per Antigravity (Codex CLI, OpenCode CLI e `/review`)
 
-Pacchetto esportabile e cross-platform (licenza MIT) di due plugin per **Google Antigravity** — **`codex-orchestrator`** (9 tool MCP) e **`opencode-orchestrator`** (17 tool MCP, incluso supporto headless a comandi slash `/review`, skill e plugin RPC via OpenCode v2 HTTP API) — più la skill standalone **`/review`** (`agy/skills/review/SKILL.md`), che consente di eseguire code review in sola lettura nativamente in Antigravity o delegando/incrociando su Codex (3 modalità CLI) e OpenCode (2 modalità). Il progetto nasce in linea con i recenti [Termini di servizio di Antigravity](https://antigravity.google/terms/) (Sezione 6), che consentono esplicitamente l'interoperabilità bidirezionale tramite le interfacce ufficiali di estensione senza modificare il runtime né estrarre credenziali. Include selezione per chiamata di `provider`, `model`, `reasoning_effort`/`variant` (es. `#xhigh`), modelli `free` con discovery live, subagent proxy (`codex-worker` / `opencode-worker`), `marketplace.json`, installer Python (`install.py` per plugin e skill), guida `INSTALL.md` e casi d'uso completi in `agy/docs/`.
+Pacchetto esportabile e cross-platform (licenza MIT) di due plugin per **Google Antigravity** — **`codex-orchestrator`** (9 tool MCP, con preset `colab-colibri` via `codex-router`) e **`opencode-orchestrator`** (17 tool MCP, incluso supporto headless a comandi slash `/review`, skill, plugin RPC via OpenCode v2 HTTP API, alias `colibri` e preset `colab-colibri`) — più la skill standalone **`/review`** (`agy/skills/review/SKILL.md`), che consente di eseguire code review in sola lettura nativamente in Antigravity o delegando/incrociando su Codex (3 modalità CLI) e OpenCode (2 modalità). Il progetto nasce in linea con i recenti [Termini di servizio di Antigravity](https://antigravity.google/terms/) (Sezione 6), che consentono esplicitamente l'interoperabilità bidirezionale tramite le interfacce ufficiali di estensione senza modificare il runtime né estrarre credenziali. Include selezione per chiamata di `provider`, `model`, `reasoning_effort`/`variant` (es. `#xhigh`), modelli `free` con discovery live, subagent proxy (`codex-worker` / `opencode-worker`), `marketplace.json`, installer Python (`install.py` per plugin e skill), guida `INSTALL.md` e casi d'uso completi in `agy/docs/`.
 
 | Documento | Scopo |
 | --- | --- |
@@ -475,9 +473,9 @@ Pacchetto esportabile e cross-platform (licenza MIT) di due plugin per **Google 
 | [`agy/skills/review/SKILL.md`](agy/skills/review/SKILL.md) | Skill `/review` standalone per Antigravity: code review in stile Codex/OpenCode con delega opzionale |
 | [`agy/docs/review-skill.md`](agy/docs/review-skill.md) | Guida ed esempi d'uso della skill `/review` con Antigravity nativo, `codex-orchestrator` e `opencode-orchestrator` |
 | [`agy/docs/codex-orchestrator.md`](agy/docs/codex-orchestrator.md) | Guida completa a `codex-orchestrator` (`config.json`, precedenza, 9 tool MCP, workflow, diagnostica) |
-| [`agy/docs/codex-casi-d-uso.md`](agy/docs/codex-casi-d-uso.md) | 10 casi d'uso pratici, diagrammi, 3 modalità di code review e anti-pattern per `codex-orchestrator` |
+| [`agy/docs/codex-casi-d-uso.md`](agy/docs/codex-casi-d-uso.md) | 11 casi d'uso pratici, diagrammi, 3 modalità di code review, `colab-colibri` via `codex-router` e anti-pattern |
 | [`agy/docs/opencode-orchestrator.md`](agy/docs/opencode-orchestrator.md) | Guida completa a `opencode-orchestrator` (`provider/model#variant`, modelli `free`, 17 tool MCP, API v2 headless) |
-| [`agy/docs/opencode-casi-d-uso.md`](agy/docs/opencode-casi-d-uso.md) | 10 casi d'uso pratici, diagrammi, comandi/skill/plugin headless e anti-pattern per `opencode-orchestrator` |
+| [`agy/docs/opencode-casi-d-uso.md`](agy/docs/opencode-casi-d-uso.md) | 11 casi d'uso pratici, diagrammi, comandi/skill/plugin headless, `colab-colibri` e anti-pattern |
 
 ## Quick Start Didattico
 
@@ -533,11 +531,15 @@ Percorso consigliato per orientarsi:
 ├── pandoc/                       # Guida completa a pandoc (convertitore universale) per agenti AI
 ├── voicebox/                     # Installazione/riparazione backend CUDA di Voicebox (script PowerShell)
 ├── voicestudio/                  # VoiceStudio: studio vocale local-first (guida + confronto vs Voicebox)
-├── colab/                        # Google Colab: cos'è, limiti gratuiti, guida, agenti AI (CLI/skill/MCP, WSL)
+├── colab/                        # Google Colab CLI, agenti AI on-demand e inferenza MoE con Colibri
+│   ├── guida-colab-cli.md        # Installazione, OAuth2, sessioni, exec, file e SSH
+│   ├── integrazione-agenti-ai.md # Antigravity, Codex (plugin + regole sandbox), OpenCode on-demand
+│   ├── colab-colibri/            # Toolkit PS1/CMD/Bash, casi d'uso, template OpenCode & codex-router
+│   └── scripts/                  # Wrapper OpenCode on-demand e installazione colab-mcp
 ├── agy/                          # Plugin Antigravity portatili + skill /review + installer
 │   ├── plugins/                  # codex-orchestrator (9 tool MCP) e opencode-orchestrator (17 tool MCP)
 │   ├── skills/review/            # Skill /review standalone per Antigravity (nativa + delega Codex/OpenCode)
-│   ├── docs/                     # Guide complete, 10+10 casi d'uso e guida review-skill.md
+│   ├── docs/                     # Guide complete, 11+11 casi d'uso e guida review-skill.md
 │   └── install.py                # Installer cross-platform (plugin + skill /review)
 ├── .claudeignore                 # File esclusi dalla prompt cache di Claude Code
 ├── LICENSE
@@ -648,6 +650,10 @@ le altre pipeline mantengono runtime precedenti quando i vincoli lo richiedono.
 
 [`agy/`](agy/README.md) introduce due plugin esportabili e cross-platform per **Google Antigravity** (**`codex-orchestrator`** con 9 tool MCP e **`opencode-orchestrator`** con 17 tool MCP, esteso con supporto headless a comandi slash `/review`, skill e plugin RPC via OpenCode v2 HTTP API) e la skill standalone **`/review`** ([`agy/skills/review/SKILL.md`](agy/skills/review/SKILL.md)), costruiti sulle interfacce ufficiali consentite dalla Sezione 6 dei [Termini di servizio di Antigravity](https://antigravity.google/terms/): server MCP locali `stdio` via `uv run --quiet` su `${PLUGIN_ROOT}`, skill operative, subagent proxy (`codex-worker` / `opencode-worker`), rule `AGENTS.md`, controllo di `provider/model#variant` (`#xhigh`), selezione modelli `free`, lavoro parallelo su Git worktree, `marketplace.json`, installer `install.py` (plugin + skill), guida `INSTALL.md` e raccolte di casi d'uso in [`agy/docs/`](agy/docs/review-skill.md). Entrambi i plugin passano `agy plugin validate --strict`, i test unitari `pytest` (7+11) e l'handshake MCP `stdio`.
 
+### 23. colab e colab-colibri: Colab CLI, inferenza MoE (Qwen4-35B) e integrazione orchestratori (dicembre 2026)
+
+[`colab/`](colab/README.md) è stato riscritto attorno a **`google-colab-cli`** nativo su Windows/macOS/Linux, `colab-mcp` e integrazioni *on-demand* per Antigravity, Codex e OpenCode. Il nuovo sotto-progetto [`colab/colab-colibri/`](colab/colab-colibri/README.md) automatizza la creazione di VM GPU Colab (`L4` con retry visibili e fallback automatico `T4 High-RAM`, oppure `-Attach` a VM aperta da browser), applica la patch cgroup Colab su `c/resource_plan.py`, compila e avvia **Colibri** (`Qwen4-35B-A3B GSQ-RCO IQ3_XXS`, contesto 256K) ed espone API OpenAI/Anthropic e Web UI tramite tunnel SSH privato resiliente (`--force` e protezione VM su errore). Completano il rilascio [`codex-router.example.json`](colab/colab-colibri/codex-router.example.json), `sync-codex-router` (PS1 + Bash) e i preset `colab-colibri` in entrambi i plugin orchestratori di [`agy/`](agy/README.md) (`opencode-orchestrator` e `codex-orchestrator`).
+
 </details>
 
 ## Come Leggere
@@ -683,6 +689,7 @@ Percorso consigliato:
 27. [`openrouter/README.md`](openrouter/README.md) — integrazione diretta con **OpenRouter** per Claude Code, OpenCode e Codex, inclusi modelli gratuiti e distinzione da OmniRoute.
 28. [`playwright/README.md`](playwright/README.md) — automazione browser, installazione CLI/Python, skill per OpenCode e Codex, discovery e screenshot.
 29. [`agy/README.md`](agy/README.md) — plugin orchestratori portatili per Antigravity (`codex-orchestrator` e `opencode-orchestrator`), skill `/review`, casi d'uso, interoperabilità ai sensi dei ToS e installazione assistita.
+30. [`colab/README.md`](colab/README.md) e [`colab/colab-colibri/README.md`](colab/colab-colibri/README.md) — `google-colab-cli`, integrazioni on-demand per agenti e inferenza MoE (`Qwen4-35B-A3B`, 256K) su Colab con tunnel SSH privato per OpenCode, Claude Code, Codex (`codex-router`) e Antigravity.
 
 ## Limiti Noti
 
@@ -728,6 +735,9 @@ Percorso consigliato:
 
 ### Orchestrazione Antigravity
 - [Google Antigravity Terms of Service](https://antigravity.google/terms/) · [Antigravity Build Plugins](https://antigravity.google/docs/build-plugins) · [`agy/`](agy/README.md)
+
+### Google Colab e inferenza MoE
+- [google-colab-cli](https://github.com/googlecolab/google-colab-cli) · [Colibri (JustVugg)](https://github.com/JustVugg/colibri) · [codex-router](https://github.com/duolahypercho/codex-router) · [`colab/colab-colibri/`](colab/colab-colibri/README.md)
 
 ### Fonti: coding agent vs agente autonomo
 - [Lost in the Middle (Liu et al. 2023, arXiv)](https://arxiv.org/abs/2307.03172) — degradazione nei contesti lunghi
