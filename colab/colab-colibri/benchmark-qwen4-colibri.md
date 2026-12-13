@@ -4,7 +4,7 @@
 A* e Dijkstra · Revisione critica · Python concorrente · OpenCode · Mutation testing
 
 > [!NOTE]
-> **Contesto della sessione di riferimento:** la batteria è stata eseguita e valutata in modo indipendente su una sessione servita tramite il toolkit [colab-colibri](README.md) (modello di riferimento **Qwen4-35B-A3B GSQ-RCO IQ3_XXS**, backend **Colibri CUDA** su Google Colab, finestra di contesto 256K, client **OpenCode** con profilo Build · Colab Colibri (active)). Come evidenziato nel corpo del report, l'etichetta UI da sola non sostituisce una verifica crittografica dei pesi remoti; il documento è strutturato come protocollo replicabile per confrontare qualsiasi altro modello sullo stesso banco di prova.
+> **Contesto della sessione di riferimento:** la batteria è stata eseguita e valutata in modo indipendente (giudice: **Astra 6.3 Medium**) su una sessione servita tramite il toolkit [colab-colibri](README.md) (modello di riferimento **Qwen4-35B-A3B GSQ-RCO IQ3_XXS**, backend **Colibri CUDA** su Google Colab, finestra di contesto 256K, client **OpenCode** con profilo Build · Colab Colibri (active)). Come evidenziato nel corpo del report, l'etichetta UI da sola non sostituisce una verifica crittografica dei pesi remoti; il documento è strutturato come protocollo replicabile per confrontare qualsiasi altro modello sullo stesso banco di prova.
 
 > **Come usare il documento.** Per provare un nuovo modello, copia unicamente il blocco del prompt corrente dalla parte I. Conserva la parte II per la correzione. La parte III contiene il registro della sessione di riferimento e una scheda da duplicare. In appendice trovi i sorgenti di partenza e le istruzioni per ripetere le verifiche.
 
@@ -568,6 +568,8 @@ La strumentazione modifica le opportunità di scheduling e accede al code object
 ## Parte III — Confronto tra modelli
 
 ### Registro della sessione di riferimento
+
+**Giudice / valutatore indipendente:** Astra 6.3 Medium.
 
 | Prova | Punti su 100 | Evidenza principale |
 |---|---:|---|

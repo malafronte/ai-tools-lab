@@ -28,13 +28,17 @@ FALLBACK_HIGH_MEM=0
 EFFORTS=""
 SYNC_CODEX_ROUTER=0
 RESTART_CODEX_ROUTER=0
+NO_BUILD_CACHE=0
+REBUILD_CACHE=0
+BUILD_CACHE_DIR="${XDG_CACHE_HOME:-${HOME}/.cache}/colab-colibri/build-cache"
+CLEAR_CACHE=0
 NO_TUNNEL=0
 KEEP_ON_EXIT=0
 DRY_RUN=0
 
 usage() {
   cat <<'EOF'
-Uso: colab-colibri.sh [up|attach|status|tunnel|logs|models|stop|sync-codex-router] [opzioni]
+Uso: colab-colibri.sh [up|attach|status|tunnel|logs|models|stop|sync-codex-router|cache] [opzioni]
 
 Opzioni:
   --session NAME          Nome sessione Colab (default: colibri)
@@ -63,6 +67,10 @@ Opzioni:
   --efforts LIST          Livelli reasoning separati da virgola per sync-codex-router
   --sync-codex-router     Aggiorna colab-colibri/active in codex-router (user-models.json)
   --restart-codex-router  Ripubblica il catalogo e riavvia il servizio codex-router
+  --no-build-cache        Disabilita la cache locale dei binari CUDA compilati (attiva di default)
+  --rebuild-cache         Forza compilazione pulita su VM e aggiorna la cache locale
+  --build-cache-dir PATH  Directory locale per gli archivi .tar.xz della cache binaria
+  --clear-cache           Con 'cache', rimuove gli archivi colibri-*.tar.xz dalla cache locale
   --no-tunnel             Non apre il tunnel SSH dopo lo start
   --keep-on-exit          Non ferma la VM alla chiusura del tunnel
   --dry-run               Stampa i comandi senza allocare VM
@@ -72,7 +80,7 @@ EOF
 
 if [[ $# -gt 0 ]]; then
   case "$1" in
-    up|attach|status|tunnel|logs|models|stop|sync-codex-router)
+    up|attach|status|tunnel|logs|models|stop|sync-codex-router|cache)
       ACTION="$1"
       shift
       ;;
@@ -107,6 +115,10 @@ while [[ $# -gt 0 ]]; do
     --efforts) EFFORTS="$2"; shift 2 ;;
     --sync-codex-router) SYNC_CODEX_ROUTER=1; shift ;;
     --restart-codex-router) RESTART_CODEX_ROUTER=1; shift ;;
+    --no-build-cache) NO_BUILD_CACHE=1; shift ;;
+    --rebuild-cache) REBUILD_CACHE=1; shift ;;
+    --build-cache-dir) BUILD_CACHE_DIR="$2"; shift 2 ;;
+    --clear-cache) CLEAR_CACHE=1; shift ;;
     --no-tunnel) NO_TUNNEL=1; shift ;;
     --keep-on-exit) KEEP_ON_EXIT=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
@@ -131,8 +143,12 @@ if [[ "$REUSE_SESSION" -eq 1 && "$ATTACH" -eq 1 ]]; then
   echo "Errore: non puoi usare insieme --reuse-session e --attach." >&2
   exit 2
 fi
+if [[ "$NO_BUILD_CACHE" -eq 1 && "$REBUILD_CACHE" -eq 1 ]]; then
+  echo "Errore: non puoi usare insieme --no-build-cache e --rebuild-cache." >&2
+  exit 2
+fi
 
-if [[ "$ACTION" != "sync-codex-router" ]]; then
+if [[ "$ACTION" != "sync-codex-router" && "$ACTION" != "cache" ]]; then
   command -v colab >/dev/null 2>&1 || { echo "Errore: 'colab' non trovato nel PATH." >&2; exit 1; }
   command -v ssh >/dev/null 2>&1 || { echo "Errore: 'ssh' non trovato nel PATH." >&2; exit 1; }
 fi
@@ -474,9 +490,449 @@ PYEOF
   fi
 }
 
+show_or_clear_build_cache() {
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    if [[ "$CLEAR_CACHE" -eq 1 ]]; then
+      echo "[DryRun] Svuotamento cache binaria CUDA in '${BUILD_CACHE_DIR}' (colibri-*.tar.xz e *.tmp)."
+    else
+      echo "[DryRun] Ispezione cache binaria CUDA in '${BUILD_CACHE_DIR}'."
+    fi
+    return 0
+  fi
+
+  COLIBRI_CACHE_DIR="$BUILD_CACHE_DIR" COLIBRI_CLEAR_CACHE="$CLEAR_CACHE" python3 - <<'PYEOF'
+import os
+import time
+from pathlib import Path
+
+cache_dir = Path(os.environ["COLIBRI_CACHE_DIR"])
+clear = os.environ["COLIBRI_CLEAR_CACHE"] == "1"
+
+if not cache_dir.exists():
+    if clear:
+        print(f"[colab-colibri] Nessuna cache da svuotare ({cache_dir} non esiste).")
+    else:
+        print(f"[colab-colibri] Cache binaria CUDA vuota ({cache_dir} non esiste ancora).")
+    raise SystemExit(0)
+
+if clear:
+    removed = 0
+    freed = 0
+    for f in cache_dir.iterdir():
+        if not f.is_file():
+            continue
+        if (f.name.startswith("colibri-") and f.name.endswith(".tar.xz")) or f.name.endswith(".tmp") or ".part" in f.name:
+            freed += f.stat().st_size
+            f.unlink(missing_ok=True)
+            removed += 1
+    print(f"[colab-colibri] Cache svuotata in '{cache_dir}': rimossi {removed} file ({freed / (1024*1024):.2f} MB).")
+    raise SystemExit(0)
+
+archives = sorted(
+    [f for f in cache_dir.glob("colibri-*.tar.xz") if f.is_file()],
+    key=lambda p: p.stat().st_mtime,
+    reverse=True,
+)
+print(f"Cache binaria CUDA ({cache_dir}):")
+if not archives:
+    print("  (nessun archivio presente)")
+    raise SystemExit(0)
+total = 0
+for a in archives:
+    st = a.stat()
+    total += st.st_size
+    ts = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(st.st_mtime))
+    print(f"  - {a.name}  ({st.st_size / (1024*1024):.2f} MB, {ts})")
+print(f"Totale: {len(archives)} archivio/i, {total / (1024*1024):.2f} MB")
+PYEOF
+}
+
+write_probe_py() {
+  local out_path="$1"
+  cat > "$out_path" <<'PYEOF'
+import hashlib
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+MODEL = os.environ.get("COLIBRI_MODEL", "qwen4-35b-iq3")
+HF_REPO = os.environ.get("COLIBRI_HF_REPO", "").strip()
+BACKEND = os.environ.get("COLIBRI_BACKEND", "auto")
+
+COLIBRI_DIR = Path("/content/colibri")
+C_DIR = COLIBRI_DIR / "c"
+BUILD_SRC_EXTS = {".c", ".cc", ".cpp", ".cu", ".cuh", ".h", ".hpp", ".s", ".inc", ".def"}
+
+
+def run(cmd, cwd=None, check=True):
+    print(f"+ {' '.join(cmd)}", flush=True)
+    env = os.environ.copy()
+    env["PYTHONUNBUFFERED"] = "1"
+    proc = subprocess.Popen(
+        cmd,
+        cwd=cwd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        bufsize=1,
+        errors="replace",
+        env=env,
+    )
+    if proc.stdout is not None:
+        for line in proc.stdout:
+            print(line, end="", flush=True)
+    rc = proc.wait()
+    if check and rc != 0:
+        raise subprocess.CalledProcessError(rc, cmd)
+    return rc
+
+
+def sanitize(val: str) -> str:
+    s = re.sub(r"[^a-zA-Z0-9._-]+", "-", val.strip().lower()).strip("-._")
+    return s or "unknown"
+
+
+def resolve_target_tag() -> str:
+    if HF_REPO:
+        repo_name = HF_REPO.rstrip("/").split("/")[-1]
+        return f"custom-{sanitize(repo_name)[:24]}"
+    m = MODEL.strip().lower()
+    if m.startswith("qwen4") or m.startswith("qwen38"):
+        return "qwen38"
+    if m.startswith("qwen36"):
+        return "qwen36"
+    if m.startswith("deepseek-v4"):
+        return "deepseek-v4"
+    if m.startswith("glm53"):
+        return "glm53"
+    if m.startswith("olmoe"):
+        return "olmoe"
+    return sanitize(m)[:32]
+
+
+def detect_gpu_tag() -> str:
+    try:
+        res = subprocess.run(
+            ["nvidia-smi", "--query-gpu=compute_cap", "--format=csv,noheader"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        if res.returncode == 0 and res.stdout.strip():
+            caps = []
+            for line in res.stdout.splitlines():
+                cap = line.strip().replace(".", "")
+                if cap and cap not in caps:
+                    caps.append(f"sm{cap}")
+            if caps:
+                return "_".join(sorted(caps))
+    except Exception:
+        pass
+    return "nogpu"
+
+
+def detect_cuda_tag() -> str:
+    candidates = []
+    nvcc_path = shutil.which("nvcc")
+    if nvcc_path:
+        candidates.append(nvcc_path)
+    default_nvcc = "/usr/local/cuda/bin/nvcc"
+    if os.path.exists(default_nvcc) and default_nvcc not in candidates:
+        candidates.append(default_nvcc)
+    for nvcc in candidates:
+        try:
+            res = subprocess.run([nvcc, "--version"], capture_output=True, text=True, timeout=10)
+            out = (res.stdout or "") + "\n" + (res.stderr or "")
+            m = re.search(r"release\s+(\d+\.\d+)", out)
+            if m:
+                return f"cuda{m.group(1)}"
+        except Exception:
+            pass
+    return "nocuda"
+
+
+def detect_cpu_tag() -> str:
+    arch = sanitize(platform.machine() or "x86_64")
+    wanted = ["avx2", "fma", "avx512f", "avx512bw", "avx512vl", "avx512vnni", "avx_vnni"]
+    flags_present = set()
+    try:
+        cpuinfo = Path("/proc/cpuinfo").read_text(encoding="utf-8", errors="ignore")
+        for line in cpuinfo.splitlines():
+            if line.lower().startswith("flags"):
+                for tok in line.split(":", 1)[1].split():
+                    t = tok.strip().lower()
+                    if t == "avx512_vnni":
+                        t = "avx512vnni"
+                    flags_present.add(t)
+                break
+    except Exception:
+        pass
+    picked = [f for f in wanted if f in flags_present]
+    if picked:
+        return f"{arch}-{'-'.join(picked)}"
+    return arch
+
+
+def detect_os_tag() -> str:
+    lib, ver = platform.libc_ver()
+    if lib and ver:
+        return sanitize(f"{lib}{ver}")
+    return sanitize(platform.system() or "linux")
+
+
+def compute_src_hash() -> str:
+    res = subprocess.run(
+        ["git", "-C", str(COLIBRI_DIR), "ls-tree", "-r", "HEAD", "--", "c"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    entries = []
+    for line in res.stdout.splitlines():
+        if "\t" not in line:
+            continue
+        meta, path_str = line.split("\t", 1)
+        name = Path(path_str).name
+        suffix_l = Path(path_str).suffix.lower()
+        if name.startswith("Makefile") or suffix_l in BUILD_SRC_EXTS:
+            entries.append(f"{meta}\t{path_str}")
+    entries.sort()
+    payload = "\n".join(entries).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()[:12]
+
+
+def is_elf_file(path: Path) -> bool:
+    try:
+        with path.open("rb") as f:
+            return f.read(4) == b"\x7fELF"
+    except OSError:
+        return False
+
+
+def has_built_elf() -> bool:
+    if not C_DIR.exists():
+        return False
+    res = subprocess.run(
+        ["git", "-C", str(COLIBRI_DIR), "ls-files", "--others", "c"],
+        capture_output=True,
+        text=True,
+    )
+    if res.returncode != 0:
+        return False
+    for rel in res.stdout.splitlines():
+        p = COLIBRI_DIR / rel.strip()
+        if p.is_file() and is_elf_file(p):
+            return True
+    return False
+
+
+print("=== Hardware & Disco VM ===", flush=True)
+run(["bash", "-lc", "nvidia-smi || true"], check=False)
+run(["free", "-h"], check=False)
+run(["df", "-h", "/content"], check=False)
+
+if (COLIBRI_DIR / ".git").exists():
+    print("=== Aggiornamento repository colibri ===", flush=True)
+    run(["git", "checkout", "--", "c/resource_plan.py"], cwd=COLIBRI_DIR, check=False)
+    run(["git", "pull", "--ff-only"], cwd=COLIBRI_DIR, check=False)
+else:
+    print("=== Clone repository colibri ===", flush=True)
+    run(["git", "clone", "--depth", "1", "https://github.com/JustVugg/colibri.git", str(COLIBRI_DIR)])
+
+rp_path = C_DIR / "resource_plan.py"
+if rp_path.exists():
+    rp_text = rp_path.read_text(encoding="utf-8")
+    old_block = (
+        "    memberships = _read_cgroup_memberships(proc_cgroup_path)\n"
+        "    mounts = _read_cgroup_mounts(proc_mountinfo_path)"
+    )
+    new_block = (
+        "    try:\n"
+        "        memberships = _read_cgroup_memberships(proc_cgroup_path)\n"
+        "        mounts = _read_cgroup_mounts(proc_mountinfo_path)\n"
+        "    except CgroupError:\n"
+        "        return None"
+    )
+    if old_block in rp_text and "except CgroupError:\n        return None" not in rp_text:
+        rp_path.write_text(rp_text.replace(old_block, new_block, 1), encoding="utf-8")
+        print("[colab-colibri] Applicata patch cgroup Colab su c/resource_plan.py", flush=True)
+    elif "except CgroupError:\n        return None" in rp_text:
+        print("[colab-colibri] Patch cgroup Colab già presente su c/resource_plan.py", flush=True)
+
+target_tag = resolve_target_tag()
+backend_tag = sanitize(BACKEND)
+gpu_tag = detect_gpu_tag()
+cuda_tag = detect_cuda_tag()
+cpu_tag = detect_cpu_tag()
+os_tag = detect_os_tag()
+src_hash = compute_src_hash()
+cache_key = f"colibri-{target_tag}-{backend_tag}-{gpu_tag}-{cuda_tag}-{cpu_tag}-{os_tag}-{src_hash}"
+
+stamp_path = C_DIR / ".colab_colibri_cache_key"
+already_built = False
+if stamp_path.exists():
+    try:
+        if stamp_path.read_text(encoding="utf-8").strip() == cache_key and has_built_elf():
+            already_built = True
+    except OSError:
+        pass
+
+probe = {
+    "cache_key": cache_key,
+    "already_built": already_built,
+    "target_tag": target_tag,
+    "gpu_tag": gpu_tag,
+    "cuda_tag": cuda_tag,
+    "cpu_tag": cpu_tag,
+    "os_tag": os_tag,
+    "src_hash": src_hash,
+}
+print(f"COLIBRI_PROBE_JSON:{json.dumps(probe)}", flush=True)
+PYEOF
+}
+
+upload_build_cache_to_vm() {
+  local local_archive="$1"
+  local meta
+  meta=$(COLIBRI_ARCHIVE="$local_archive" COLIBRI_SESSION="$SESSION" python3 - <<'PYEOF'
+import hashlib
+import os
+import subprocess
+import tempfile
+from pathlib import Path
+
+archive = Path(os.environ["COLIBRI_ARCHIVE"])
+session = os.environ["COLIBRI_SESSION"]
+chunk_bytes = 6 * 1024 * 1024
+
+h = hashlib.sha256()
+with archive.open("rb") as f:
+    while True:
+        buf = f.read(1024 * 1024)
+        if not buf:
+            break
+        h.update(buf)
+sha256 = h.hexdigest().lower()
+size = archive.stat().st_size
+print(f"[colab-colibri] Cache hit locale ({archive.name}, {size / (1024*1024):.2f} MB). Upload sulla VM...", flush=True)
+
+if size <= chunk_bytes:
+    remote = "/content/colibri-build-cache.tar.xz"
+    res = subprocess.run(["colab", "upload", "-s", session, str(archive), remote])
+    if res.returncode != 0:
+        print(f"[colab-colibri] Warning: upload cache fallito (exit code {res.returncode}); proseguo con compilazione normale.", flush=True)
+        print(f"UPLOAD_RESULT:0|0|{sha256}")
+        raise SystemExit(0)
+    print(f"UPLOAD_RESULT:1|0|{sha256}")
+    raise SystemExit(0)
+
+parts = 0
+with tempfile.TemporaryDirectory() as tmpd:
+    with archive.open("rb") as f:
+        while True:
+            chunk = f.read(chunk_bytes)
+            if not chunk:
+                break
+            part_local = Path(tmpd) / f"part{parts:03d}"
+            part_local.write_bytes(chunk)
+            part_remote = f"/content/colibri-build-cache.part{parts:03d}"
+            res = subprocess.run(["colab", "upload", "-s", session, str(part_local), part_remote])
+            if res.returncode != 0:
+                print(f"[colab-colibri] Warning: upload chunk {parts} fallito (exit code {res.returncode}); proseguo con compilazione normale.", flush=True)
+                print(f"UPLOAD_RESULT:0|0|{sha256}")
+                raise SystemExit(0)
+            parts += 1
+print(f"UPLOAD_RESULT:1|{parts}|{sha256}")
+PYEOF
+  ) || true
+  echo "$meta" | grep -v '^UPLOAD_RESULT:' || true
+  local line
+  line=$(echo "$meta" | grep '^UPLOAD_RESULT:' | tail -n 1 || true)
+  echo "${line#UPLOAD_RESULT:}"
+}
+
+download_build_cache_from_vm() {
+  local saved_json="$1"
+  COLIBRI_SAVED_JSON="$saved_json" COLIBRI_CACHE_DIR="$BUILD_CACHE_DIR" COLIBRI_SESSION="$SESSION" python3 - <<'PYEOF'
+import hashlib
+import json
+import os
+import subprocess
+import tempfile
+import uuid
+from pathlib import Path
+
+info = json.loads(os.environ["COLIBRI_SAVED_JSON"])
+cache_dir = Path(os.environ["COLIBRI_CACHE_DIR"])
+session = os.environ["COLIBRI_SESSION"]
+cache_key = info.get("cache_key", "").strip()
+if not cache_key:
+    raise SystemExit(0)
+
+cache_dir.mkdir(parents=True, exist_ok=True)
+dest_path = cache_dir / f"{cache_key}.tar.xz"
+tmp_dest = cache_dir / f"{cache_key}.tar.xz.{uuid.uuid4().hex}.tmp"
+parts = int(info.get("parts") or 0)
+expected_sha = str(info.get("sha256") or "").lower()
+size_mb = float(info.get("size_bytes") or 0) / (1024 * 1024)
+remote_clean = []
+
+print(f"[colab-colibri] Salvataggio build cache locale ({dest_path.name}, {size_mb:.2f} MB)...", flush=True)
+try:
+    if parts <= 0:
+        rpath = info["remote_path"]
+        remote_clean.append(rpath)
+        res = subprocess.run(["colab", "download", "-s", session, rpath, str(tmp_dest)])
+        if res.returncode != 0:
+            print(f"[colab-colibri] Warning: download cache fallito (exit code {res.returncode}).", flush=True)
+            raise SystemExit(0)
+    else:
+        with tempfile.TemporaryDirectory() as tmpd, tmp_dest.open("wb") as out_f:
+            for i in range(parts):
+                rpart = f"{info['remote_prefix']}.part{i:03d}"
+                remote_clean.append(rpart)
+                lpart = Path(tmpd) / f"part{i:03d}"
+                res = subprocess.run(["colab", "download", "-s", session, rpart, str(lpart)])
+                if res.returncode != 0:
+                    print(f"[colab-colibri] Warning: download chunk {i} fallito (exit code {res.returncode}).", flush=True)
+                    raise SystemExit(0)
+                out_f.write(lpart.read_bytes())
+
+    h = hashlib.sha256()
+    with tmp_dest.open("rb") as f:
+        while True:
+            buf = f.read(1024 * 1024)
+            if not buf:
+                break
+            h.update(buf)
+    actual_sha = h.hexdigest().lower()
+    if expected_sha and actual_sha != expected_sha:
+        print(f"[colab-colibri] Warning: checksum SHA-256 cache non corrispondente ({actual_sha} != {expected_sha}).", flush=True)
+        raise SystemExit(0)
+
+    tmp_dest.replace(dest_path)
+    print(f"[colab-colibri] Build cache salvata in: {dest_path}", flush=True)
+except Exception as exc:
+    print(f"[colab-colibri] Warning: impossibile salvare la build cache locale ({exc}).", flush=True)
+finally:
+    tmp_dest.unlink(missing_ok=True)
+    for rf in remote_clean:
+        subprocess.run(["colab", "rm", "-s", session, rf], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+PYEOF
+}
+
 case "$ACTION" in
   sync-codex-router)
     sync_codex_router_config
+    ;;
+
+  cache)
+    show_or_clear_build_cache
     ;;
 
   attach)
@@ -563,7 +1019,22 @@ EOF
       else
         echo "[DryRun] Riuso sessione esistente '$SESSION' (--reuse-session)"
       fi
-      echo "[DryRun] colab exec -s $SESSION --timeout 0 --env COLIBRI_MODEL=${HF_REPO:-$MODEL} --env COLIBRI_BACKEND=$BACKEND --env COLIBRI_CTX=$CTX --env COLIBRI_REMOTE_PORT=$REMOTE_PORT --env COLIBRI_SERVE_MODEL_ID=$SERVE_MODEL_ID -f <setup_colibri.py>"
+      model_label="${HF_REPO:-$MODEL}"
+      cache_mode="ATTIVA (default)"
+      if [[ "$NO_BUILD_CACHE" -eq 1 ]]; then
+        cache_mode="DISABILITATA (--no-build-cache)"
+      elif [[ "$REBUILD_CACHE" -eq 1 ]]; then
+        cache_mode="ATTIVA (REBUILD FORZATO --rebuild-cache)"
+      fi
+      echo "[DryRun] Build cache CUDA: ${cache_mode} | dir=${BUILD_CACHE_DIR}"
+      if [[ "$NO_BUILD_CACHE" -eq 1 ]]; then
+        echo "[DryRun] colab exec -s $SESSION --timeout 0 --env COLIBRI_MODEL=$model_label --env COLIBRI_BACKEND=$BACKEND --env COLIBRI_CTX=$CTX --env COLIBRI_REMOTE_PORT=$REMOTE_PORT --env COLIBRI_SERVE_MODEL_ID=$SERVE_MODEL_ID -f <setup_colibri.py>"
+      else
+        echo "[DryRun] Fase 1 (Probe)  : colab exec -s $SESSION --timeout 0 --env COLIBRI_MODEL=$model_label --env COLIBRI_BACKEND=$BACKEND -f <probe_colibri.py>"
+        echo "[DryRun] Fase 2 (Upload) : se cache_key presente in '${BUILD_CACHE_DIR}', upload su VM (diretto <=6MB o chunked)"
+        echo "[DryRun] Fase 3 (Setup)  : colab exec -s $SESSION --timeout 0 --env COLIBRI_SKIP_PREP=1 --env COLIBRI_MODEL=$model_label --env COLIBRI_BACKEND=$BACKEND --env COLIBRI_CTX=$CTX --env COLIBRI_REMOTE_PORT=$REMOTE_PORT --env COLIBRI_SERVE_MODEL_ID=$SERVE_MODEL_ID -f <setup_colibri.py>"
+        echo "[DryRun] Fase 4 (Save)   : se compilato su VM, download in '${BUILD_CACHE_DIR}' con verifica SHA-256"
+      fi
       if [[ "$SYNC_CODEX_ROUTER" -eq 1 ]]; then
         sync_codex_router_config
       fi
@@ -596,15 +1067,65 @@ EOF
       fi
     fi
 
+    TMP_PROBE=""
     TMP_PY=$(mktemp /tmp/colab-colibri-setup-XXXXXX.py)
-    cleanup_tmp() { rm -f "$TMP_PY"; }
+    TMP_PROBE_LOG=$(mktemp /tmp/colab-colibri-probe-log-XXXXXX.txt)
+    TMP_SETUP_LOG=$(mktemp /tmp/colab-colibri-setup-log-XXXXXX.txt)
+    cleanup_tmp() { rm -f "$TMP_PY" "$TMP_PROBE" "$TMP_PROBE_LOG" "$TMP_SETUP_LOG"; }
     trap cleanup_tmp EXIT
 
+    PROBE_JSON=""
+    CACHE_KEY=""
+    ALREADY_BUILT=0
+    UPLOAD_OK=0
+    UPLOAD_PARTS=0
+    UPLOAD_SHA=""
+
+    if [[ "$NO_BUILD_CACHE" -eq 0 ]]; then
+      TMP_PROBE=$(mktemp /tmp/colab-colibri-probe-XXXXXX.py)
+      write_probe_py "$TMP_PROBE"
+      PROBE_ARGS=(
+        exec -s "$SESSION" --timeout 0
+        --env "COLIBRI_MODEL=$MODEL"
+        --env "COLIBRI_BACKEND=$BACKEND"
+      )
+      if [[ -n "$HF_REPO" && -n "$HF_FILE" ]]; then
+        PROBE_ARGS+=(--env "COLIBRI_HF_REPO=$HF_REPO")
+      fi
+      PROBE_ARGS+=(-f "$TMP_PROBE")
+
+      echo "[colab-colibri] Analisi ambiente VM e verifica build cache CUDA..."
+      colab "${PROBE_ARGS[@]}" 2>&1 | tee "$TMP_PROBE_LOG" | grep -v '^COLIBRI_PROBE_JSON:' || true
+      PROBE_JSON=$(grep '^COLIBRI_PROBE_JSON:' "$TMP_PROBE_LOG" | tail -n 1 | sed 's/^COLIBRI_PROBE_JSON://' || true)
+      if [[ -z "$PROBE_JSON" ]]; then
+        echo "Errore: impossibile leggere i metadati della VM dalla fase probe." >&2
+        exit 1
+      fi
+      CACHE_KEY=$(COLIBRI_P="$PROBE_JSON" python3 -c 'import json, os; print(json.loads(os.environ["COLIBRI_P"])["cache_key"])')
+      ALREADY_BUILT=$(COLIBRI_P="$PROBE_JSON" python3 -c 'import json, os; print(1 if json.loads(os.environ["COLIBRI_P"]).get("already_built") else 0)')
+
+      LOCAL_ARCHIVE="${BUILD_CACHE_DIR}/${CACHE_KEY}.tar.xz"
+      if [[ "$ALREADY_BUILT" -eq 1 ]]; then
+        echo "[colab-colibri] Binario CUDA già presente sulla VM (${CACHE_KEY})."
+      elif [[ "$REBUILD_CACHE" -eq 0 && -f "$LOCAL_ARCHIVE" ]]; then
+        UP_RES=$(upload_build_cache_to_vm "$LOCAL_ARCHIVE")
+        IFS='|' read -r UPLOAD_OK UPLOAD_PARTS UPLOAD_SHA <<< "${UP_RES:-0|0|}"
+        UPLOAD_OK=${UPLOAD_OK:-0}
+        UPLOAD_PARTS=${UPLOAD_PARTS:-0}
+      elif [[ "$REBUILD_CACHE" -eq 1 ]]; then
+        echo "[colab-colibri] --rebuild-cache attivo: compilazione pulita e aggiornamento cache (${CACHE_KEY})."
+      else
+        echo "[colab-colibri] Cache miss (${CACHE_KEY}): compilazione sulla VM e salvataggio locale al termine."
+      fi
+    fi
+
     cat > "$TMP_PY" <<'PYEOF'
+import hashlib
 import json
 import os
 import subprocess
 import sys
+import tarfile
 import time
 from pathlib import Path
 
@@ -616,11 +1137,20 @@ CTX = int(os.environ.get("COLIBRI_CTX", "0") or "0")
 REMOTE_PORT = int(os.environ.get("COLIBRI_REMOTE_PORT", "8000") or "8000")
 SERVE_MODEL_ID = os.environ.get("COLIBRI_SERVE_MODEL_ID", "active").strip()
 
+SKIP_PREP = os.environ.get("COLIBRI_SKIP_PREP", "0") == "1"
+CACHE_KEY = os.environ.get("COLIBRI_CACHE_KEY", "").strip()
+RESTORE_CACHE = os.environ.get("COLIBRI_RESTORE_CACHE", "").strip()
+RESTORE_PARTS = int(os.environ.get("COLIBRI_RESTORE_PARTS", "0") or "0")
+RESTORE_SHA256 = os.environ.get("COLIBRI_RESTORE_SHA256", "").strip().lower()
+SAVE_CACHE = os.environ.get("COLIBRI_SAVE_CACHE", "0") == "1"
+
 if SERVE_MODEL_ID:
     os.environ["COLI_MODEL_ID"] = SERVE_MODEL_ID
 
 COLIBRI_DIR = Path("/content/colibri")
+C_DIR = COLIBRI_DIR / "c"
 MODELS_DIR = Path("/content/colibri-models")
+CHUNK_SIZE = 6 * 1024 * 1024
 
 
 def run(cmd, cwd=None, check=True):
@@ -646,34 +1176,231 @@ def run(cmd, cwd=None, check=True):
     return rc
 
 
-print("=== Hardware & Disco VM ===", flush=True)
-run(["bash", "-lc", "nvidia-smi || true"], check=False)
-run(["free", "-h"], check=False)
-run(["df", "-h", "/content"], check=False)
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        while True:
+            chunk = f.read(1024 * 1024)
+            if not chunk:
+                break
+            h.update(chunk)
+    return h.hexdigest().lower()
 
-if (COLIBRI_DIR / ".git").exists():
-    run(["git", "checkout", "--", "c/resource_plan.py"], cwd=COLIBRI_DIR, check=False)
-    run(["git", "pull", "--ff-only"], cwd=COLIBRI_DIR, check=False)
-else:
-    run(["git", "clone", "--depth", "1", "https://github.com/JustVugg/colibri.git", str(COLIBRI_DIR)])
 
-rp_path = COLIBRI_DIR / "c" / "resource_plan.py"
-if rp_path.exists():
-    rp_text = rp_path.read_text(encoding="utf-8")
-    old_block = (
-        "    memberships = _read_cgroup_memberships(proc_cgroup_path)\n"
-        "    mounts = _read_cgroup_mounts(proc_mountinfo_path)"
-    )
-    new_block = (
-        "    try:\n"
-        "        memberships = _read_cgroup_memberships(proc_cgroup_path)\n"
-        "        mounts = _read_cgroup_mounts(proc_mountinfo_path)\n"
-        "    except CgroupError:\n"
-        "        return None"
-    )
-    if old_block in rp_text and "except CgroupError:\n        return None" not in rp_text:
-        rp_path.write_text(rp_text.replace(old_block, new_block, 1), encoding="utf-8")
-        print("[colab-colibri] Applicata patch cgroup Colab su c/resource_plan.py", flush=True)
+def is_elf_file(path: Path) -> bool:
+    try:
+        with path.open("rb") as f:
+            return f.read(4) == b"\x7fELF"
+    except OSError:
+        return False
+
+
+def max_source_mtime() -> float:
+    latest = 0.0
+    res = subprocess.run(["git", "-C", str(COLIBRI_DIR), "ls-files", "c"], capture_output=True, text=True)
+    if res.returncode == 0:
+        for rel in res.stdout.splitlines():
+            p = COLIBRI_DIR / rel.strip()
+            try:
+                st = p.stat()
+                if st.st_mtime > latest:
+                    latest = st.st_mtime
+            except OSError:
+                pass
+    return latest
+
+
+def restore_build_cache() -> bool:
+    archive_path = Path(RESTORE_CACHE)
+    part_paths = []
+    try:
+        if RESTORE_PARTS > 0:
+            with archive_path.open("wb") as out_f:
+                for i in range(RESTORE_PARTS):
+                    part_p = Path(f"/content/colibri-build-cache.part{i:03d}")
+                    part_paths.append(part_p)
+                    out_f.write(part_p.read_bytes())
+        if not archive_path.exists():
+            print("[colab-colibri] Warning: archivio cache assente su VM; procedo con compilazione normale.", flush=True)
+            return False
+        if RESTORE_SHA256:
+            actual = sha256_file(archive_path)
+            if actual != RESTORE_SHA256:
+                print(f"[colab-colibri] Warning: SHA-256 cache non valido ({actual} != {RESTORE_SHA256}); ricompilo.", flush=True)
+                return False
+
+        c_root = C_DIR.resolve()
+        extracted_files = []
+        with tarfile.open(archive_path, "r:xz") as tf:
+            members = tf.getmembers()
+            for m in members:
+                if m.issym() or m.islnk() or m.ischr() or m.isblk() or m.isfifo():
+                    raise ValueError(f"Tipo membro tar non sicuro: {m.name}")
+                rel = Path(m.name)
+                if rel.is_absolute() or ".." in rel.parts:
+                    raise ValueError(f"Percorso tar non sicuro: {m.name}")
+                dest = (c_root / rel).resolve()
+                if dest != c_root and c_root not in dest.parents:
+                    raise ValueError(f"Percorso fuori da c/: {m.name}")
+            for m in members:
+                rel = Path(m.name)
+                dest = c_root / rel
+                if m.isdir():
+                    dest.mkdir(parents=True, exist_ok=True)
+                    continue
+                if not m.isreg():
+                    continue
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                src_f = tf.extractfile(m)
+                if src_f is None:
+                    continue
+                with src_f, dest.open("wb") as out_f:
+                    while True:
+                        buf = src_f.read(1024 * 1024)
+                        if not buf:
+                            break
+                        out_f.write(buf)
+                mode = m.mode & 0o777
+                if mode:
+                    os.chmod(dest, mode)
+                extracted_files.append(dest)
+
+        if not extracted_files:
+            return False
+
+        max_src = max_source_mtime()
+        now = time.time()
+        if now <= max_src + 0.05:
+            time.sleep(max(0.05, (max_src + 0.15) - now))
+            now = time.time()
+        t_obj = min(max(max_src + 0.01, now - 0.05), now)
+        t_bin = min(max(t_obj + 0.01, now - 0.01), now)
+
+        for p in extracted_files:
+            if p.suffix in {".o", ".d", ".a", ".so"}:
+                os.utime(p, (t_obj, t_obj))
+            elif is_elf_file(p) or os.access(p, os.X_OK):
+                os.utime(p, (t_bin, t_bin))
+            else:
+                os.utime(p, (t_obj, t_obj))
+
+        if CACHE_KEY:
+            (C_DIR / ".colab_colibri_cache_key").write_text(CACHE_KEY, encoding="utf-8")
+        print(f"[colab-colibri] Ripristinati {len(extracted_files)} file di build CUDA dalla cache locale.", flush=True)
+        return True
+    except Exception as exc:
+        print(f"[colab-colibri] Warning: ripristino cache fallito ({exc}); ricompilo normalmente.", flush=True)
+        return False
+    finally:
+        for p in part_paths:
+            p.unlink(missing_ok=True)
+        archive_path.unlink(missing_ok=True)
+
+
+def pack_build_cache():
+    if not CACHE_KEY:
+        return
+    try:
+        res = subprocess.run(
+            ["git", "-C", str(COLIBRI_DIR), "ls-files", "--others", "c"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        candidates = []
+        has_elf = False
+        for rel_line in res.stdout.splitlines():
+            rel_s = rel_line.strip()
+            if not rel_s:
+                continue
+            p = COLIBRI_DIR / rel_s
+            if not p.is_file():
+                continue
+            rel_c = p.relative_to(C_DIR)
+            if rel_c.name == ".colab_colibri_cache_key":
+                continue
+            if any(part in {"__pycache__", "tests", ".git"} or (part.startswith(".") and part != ".build-config") for part in rel_c.parts):
+                continue
+            if p.suffix.lower() in {".pyc", ".tmp", ".log"}:
+                continue
+            if is_elf_file(p):
+                has_elf = True
+            candidates.append((p, rel_c.as_posix()))
+
+        if not candidates or not has_elf:
+            return
+
+        out_archive = Path("/content/colibri-build-cache-out.tar.xz")
+        out_archive.unlink(missing_ok=True)
+        with tarfile.open(out_archive, "w:xz", preset=3) as tf:
+            for p, arcname in sorted(candidates, key=lambda x: x[1]):
+                tf.add(p, arcname=arcname, recursive=False)
+
+        size_bytes = out_archive.stat().st_size
+        digest = sha256_file(out_archive)
+        (C_DIR / ".colab_colibri_cache_key").write_text(CACHE_KEY, encoding="utf-8")
+
+        parts = 0
+        remote_prefix = "/content/colibri-build-cache-out"
+        if size_bytes > CHUNK_SIZE:
+            with out_archive.open("rb") as in_f:
+                idx = 0
+                while True:
+                    chunk = in_f.read(CHUNK_SIZE)
+                    if not chunk:
+                        break
+                    Path(f"{remote_prefix}.part{idx:03d}").write_bytes(chunk)
+                    idx += 1
+                parts = idx
+            out_archive.unlink(missing_ok=True)
+
+        info = {
+            "cache_key": CACHE_KEY,
+            "remote_path": str(out_archive),
+            "remote_prefix": remote_prefix,
+            "parts": parts,
+            "size_bytes": size_bytes,
+            "sha256": digest,
+            "file_count": len(candidates),
+        }
+        print(f"COLIBRI_CACHE_SAVED_JSON:{json.dumps(info)}", flush=True)
+    except Exception as exc:
+        print(f"[colab-colibri] Warning: impacchettamento cache fallito ({exc}).", flush=True)
+
+
+if not SKIP_PREP:
+    print("=== Hardware & Disco VM ===", flush=True)
+    run(["bash", "-lc", "nvidia-smi || true"], check=False)
+    run(["free", "-h"], check=False)
+    run(["df", "-h", "/content"], check=False)
+
+    if (COLIBRI_DIR / ".git").exists():
+        run(["git", "checkout", "--", "c/resource_plan.py"], cwd=COLIBRI_DIR, check=False)
+        run(["git", "pull", "--ff-only"], cwd=COLIBRI_DIR, check=False)
+    else:
+        run(["git", "clone", "--depth", "1", "https://github.com/JustVugg/colibri.git", str(COLIBRI_DIR)])
+
+    rp_path = C_DIR / "resource_plan.py"
+    if rp_path.exists():
+        rp_text = rp_path.read_text(encoding="utf-8")
+        old_block = (
+            "    memberships = _read_cgroup_memberships(proc_cgroup_path)\n"
+            "    mounts = _read_cgroup_mounts(proc_mountinfo_path)"
+        )
+        new_block = (
+            "    try:\n"
+            "        memberships = _read_cgroup_memberships(proc_cgroup_path)\n"
+            "        mounts = _read_cgroup_mounts(proc_mountinfo_path)\n"
+            "    except CgroupError:\n"
+            "        return None"
+        )
+        if old_block in rp_text and "except CgroupError:\n        return None" not in rp_text:
+            rp_path.write_text(rp_text.replace(old_block, new_block, 1), encoding="utf-8")
+            print("[colab-colibri] Applicata patch cgroup Colab su c/resource_plan.py", flush=True)
+
+restored_ok = False
+if RESTORE_CACHE:
+    restored_ok = restore_build_cache()
 
 MODELS_DIR.mkdir(parents=True, exist_ok=True)
 setup_cmd = [
@@ -705,6 +1432,9 @@ else:
     setup_cmd.extend(["--model", MODEL, "--dir", str(MODELS_DIR)])
 
 run(setup_cmd, cwd=COLIBRI_DIR)
+
+if SAVE_CACHE and not restored_ok:
+    pack_build_cache()
 
 if SERVE_MODEL_ID:
     setup_json_path = Path.home() / ".local" / "share" / "colibri" / "setup.json"
@@ -756,13 +1486,36 @@ PYEOF
       --env "COLIBRI_REMOTE_PORT=$REMOTE_PORT"
       --env "COLIBRI_SERVE_MODEL_ID=$SERVE_MODEL_ID"
     )
+    if [[ "$NO_BUILD_CACHE" -eq 0 && -n "$CACHE_KEY" ]]; then
+      EXEC_ARGS+=(--env "COLIBRI_SKIP_PREP=1" --env "COLIBRI_CACHE_KEY=$CACHE_KEY")
+      if [[ "$UPLOAD_OK" -eq 1 ]]; then
+        EXEC_ARGS+=(
+          --env "COLIBRI_RESTORE_CACHE=/content/colibri-build-cache.tar.xz"
+          --env "COLIBRI_RESTORE_PARTS=$UPLOAD_PARTS"
+          --env "COLIBRI_RESTORE_SHA256=$UPLOAD_SHA"
+        )
+      elif [[ "$ALREADY_BUILT" -eq 0 ]]; then
+        EXEC_ARGS+=(--env "COLIBRI_SAVE_CACHE=1")
+      fi
+    fi
     if [[ -n "$HF_REPO" && -n "$HF_FILE" ]]; then
       EXEC_ARGS+=(--env "COLIBRI_HF_REPO=$HF_REPO" --env "COLIBRI_HF_FILE=$HF_FILE")
     fi
     [[ -n "$HF_TOKEN" ]] && EXEC_ARGS+=(--env "HF_TOKEN=$HF_TOKEN")
     EXEC_ARGS+=(-f "$TMP_PY")
 
-    colab "${EXEC_ARGS[@]}"
+    set +e
+    colab "${EXEC_ARGS[@]}" 2>&1 | tee "$TMP_SETUP_LOG" | grep -v '^COLIBRI_CACHE_SAVED_JSON:'
+    SETUP_RC=${PIPESTATUS[0]}
+    set -e
+    if [[ "$SETUP_RC" -ne 0 ]]; then
+      exit "$SETUP_RC"
+    fi
+
+    SAVED_CACHE_JSON=$(grep '^COLIBRI_CACHE_SAVED_JSON:' "$TMP_SETUP_LOG" | tail -n 1 | sed 's/^COLIBRI_CACHE_SAVED_JSON://' || true)
+    if [[ -n "$SAVED_CACHE_JSON" ]]; then
+      download_build_cache_from_vm "$SAVED_CACHE_JSON"
+    fi
 
     if [[ "$SYNC_CODEX_ROUTER" -eq 1 ]]; then
       sync_codex_router_config

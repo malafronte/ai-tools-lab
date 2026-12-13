@@ -212,3 +212,28 @@ opencode_start(
 )
 ```
 - **Nota**: evita `preset="standard"` (`medium` genera HTTP 400 su Qwen4-35B-A3B); con `--kv-slots 1` di default su Colibri, più `opencode_start` paralleli vengono eseguiti in coda FIFO.
+
+---
+
+### Caso 13 — Gestire la cache locale dei binari CUDA (`cache`, `-RebuildCache`, `-NoBuildCache`)
+La cache dei binari CUDA compilati è **attiva di default**: al primo avvio su `L4` o `T4` salva l'archivio `.tar.xz` in locale, così ai lanci successivi `make` salta la compilazione `nvcc` (riducendo il bootstrap al solo download del modello).
+```powershell
+# Ispeziona gli archivi salvati localmente (dimensione, data, totale)
+colab-colibri cache
+
+# Forza una ricompilazione pulita e aggiorna la cache locale
+colab-colibri -RebuildCache
+
+# Disabilita temporaneamente la cache binaria per questa esecuzione
+colab-colibri -NoBuildCache
+
+# Svuota tutti gli archivi della cache locale
+colab-colibri cache -ClearCache
+```
+```bash
+# Linux / macOS
+./colab-colibri.sh cache
+./colab-colibri.sh --rebuild-cache
+./colab-colibri.sh --no-build-cache
+./colab-colibri.sh cache --clear-cache
+```

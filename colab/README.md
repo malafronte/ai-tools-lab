@@ -60,8 +60,9 @@ Google Colab gestisce l'accesso alle risorse tramite **Compute Units (CU)** e li
 | :--- | :--- |
 | [`guida-colab-cli.md`](guida-colab-cli.md) | Guida completa a `google-colab-cli`: installazione isolata con `uv`, autenticazione `oauth2` / `--auth adc`, modello mentale, tutti i sottocomandi e note Windows. |
 | [`integrazione-agenti-ai.md`](integrazione-agenti-ai.md) | Integrazione di `colab-operator` e `colab-mcp` su **Antigravity**, **Codex** (plugin on-demand + sandbox rules) e **OpenCode** (on-demand per progetto, toggle globale e sessione isolata). |
-| [`colab-colibri/`](colab-colibri/README.md) | **Sotto-sezione dedicata**: eseguire modelli locali MoE (default **Qwen4-35B-A3B GSQ-RCO IQ3_XXS**) con **[Colibri](https://github.com/JustVugg/colibri)** su Colab `L4` o `T4 High-RAM` e collegarli a OpenCode / Claude Code / browser via tunnel SSH privato. |
-| [`colab-colibri/benchmark-qwen4-colibri.md`](colab-colibri/benchmark-qwen4-colibri.md) | **Benchmark indipendente (7 prove)**: protocollo replicabile, griglie di valutazione (`584/700`, media `83,43/100`), script di verifica e sorgenti di riferimento su `Qwen4-35B-A3B` via `colab-colibri`. |
+| [`colab-colibri/`](colab-colibri/README.md) | **Sotto-sezione dedicata**: eseguire modelli locali MoE (default **Qwen4-35B-A3B GSQ-RCO IQ3_XXS**) con **[Colibri](https://github.com/JustVugg/colibri)** su Colab `L4` o `T4 High-RAM` (con cache binaria CUDA locale di default) e collegarli a OpenCode / Claude Code / Codex / browser via tunnel SSH privato. |
+| [`colab-colibri/test-cache-cuda-l4.md`](colab-colibri/test-cache-cuda-l4.md) | **Cache binaria CUDA e test reale su `L4`**: architettura a 4 fasi, chiave deterministica e benchmark cold vs warm (`29 min 01 s` → `6 min 46 s`, `make qwen38` `up to date`). |
+| [`colab-colibri/benchmark-qwen4-colibri.md`](colab-colibri/benchmark-qwen4-colibri.md) | **Benchmark indipendente (7 prove, giudice Astra 6.3 Medium)**: protocollo replicabile, griglie di valutazione (`584/700`, media `83,43/100`), script di verifica e sorgenti di riferimento su `Qwen4-35B-A3B` via `colab-colibri`. |
 | [`scripts/`](scripts/) | Script portabili per Windows (PowerShell/CMD): [`installa-colab-mcp.ps1`](scripts/installa-colab-mcp.ps1), [`colab-opencode.ps1`](scripts/colab-opencode.ps1), [`opencode-colab.ps1`](scripts/opencode-colab.ps1). |
 
 ---

@@ -91,6 +91,7 @@ chmod +x ./colab-colibri/scripts/colab-colibri.sh
 | `colab-colibri models` | Elenca i principali ID modello supportati nativamente da Colibri. |
 | `colab-colibri sync-opencode` | Allinea `limit.context`, `baseURL` e varianti effort di `colab-colibri/active` in `~/.config/opencode/opencode.json`. |
 | `colab-colibri sync-codex-router` | Registra/aggiorna `colab-colibri/active` in `codex-router` (`~/.codex/codex-router/user-models.json`), disponibile in PowerShell e Bash (`--sync-codex-router` / `--restart-codex-router`). |
+| `colab-colibri cache` | Elenca gli archivi `.tar.xz` della build cache CUDA locale (o li rimuove con `-ClearCache` / `--clear-cache`). |
 | `colab-colibri stop` | Ferma Colibri e rilascia la VM Colab (`colab stop -s <Session>`). |
 
 | Parametro (PowerShell) | Default | Descrizione |
@@ -120,6 +121,10 @@ chmod +x ./colab-colibri/scripts/colab-colibri.sh
 | `-ReloadOpenCode` | `false` | *(PowerShell)* Esegue `opencode reload` dopo `-SyncOpenCode` (disattivato di default per sicurezza). |
 | `-SyncCodexRouter` | `false` | Aggiorna `colab-colibri/active` in `codex-router` (`user-models.json`) *(Bash: `--sync-codex-router`)*. |
 | `-RestartCodexRouter` | `false` | Ripubblica il catalogo e riavvia il servizio `codex-router` dopo `-SyncCodexRouter` *(Bash: `--restart-codex-router`)*. |
+| `-NoBuildCache` | `false` | Disabilita la cache locale dei binari/oggetti CUDA compilati *(attiva di default; Bash: `--no-build-cache`)*. |
+| `-RebuildCache` | `false` | Salta il ripristino, forza la compilazione pulita su VM e aggiorna la cache locale *(Bash: `--rebuild-cache`)*. |
+| `-BuildCacheDir` | *(locale)* | Directory locale degli archivi `.tar.xz` (`%LOCALAPPDATA%\colab-colibri\build-cache` su Windows, `~/.cache/colab-colibri/build-cache` su Linux/macOS; Bash: `--build-cache-dir`). |
+| `-ClearCache` | `false` | Usato con `cache` per svuotare gli archivi salvati localmente *(Bash: `--clear-cache`)*. |
 | `-DryRun` | `false` | Stampa i comandi senza allocare alcuna VM. |
 
 ---
@@ -175,6 +180,7 @@ chmod +x ./colab-colibri/scripts/colab-colibri.sh
 
 ## 8. Dettagli tecnici gestiti automaticamente dallo script
 
+- **Cache binaria CUDA locale (attiva di default)**: per evitare di ricompilare con `nvcc` a ogni nuova VM (10–13 minuti per `qwen38` + `backend_cuda.o`), `colab-colibri` esegue una fase preliminare di *probe* che calcola una chiave deterministica su target, backend, architettura GPU (`sm89` su `L4`, `sm75` su `T4`), versione CUDA, flag CPU SIMD (`avx512vnni`, `avx2`, ecc.), versione `glibc` e hash dei sorgenti C/CUDA/Makefile (`git ls-tree`). Al primo avvio salva in locale un archivio compresso `.tar.xz` (`16,05 MB`) con gli oggetti e gli eseguibili ELF non tracciati da Git; ai lanci successivi lo ricarica via `colab upload` (con chunking automatico oltre 6 MB e verifica SHA-256), ripristina gli `mtime` in ordine coerente per `make` (`up to date`, `10` file ripristinati) ed evita la ricompilazione (`29 min 01 s` → `6 min 46 s` nel test su `L4`). Il meccanismo è *fail-open*: in caso di errore di trasferimento o verifica, stampa un avviso e prosegue con la compilazione standard. Vedi il report completo in [`test-cache-cuda-l4.md`](test-cache-cuda-l4.md).
 - **Patch cgroup Colab**: i container Colab espongono `/proc/self/cgroup` e `/proc/self/mountinfo` con percorso relativo `0::/../../jupyter-children`, che fa fallire `c/resource_plan.py` in `Plan:` e `--auto-tier`. Lo script applica automaticamente una guardia idempotente `try/except CgroupError: return None` in `_cgroup_memory_remaining()` così Colibri pianifica correttamente su `/proc/meminfo`.
 - **Timeout zero + streaming live**: esegue `colab exec --timeout 0` e inoltra l'output dei sottoprocessi tramite `print(..., flush=True)` per evitare falsi `TimeoutError` dopo 30 secondi durante compilazione CUDA e download.
 - **Tunnel SSH resiliente (`--force` + protezione VM)**: il tunnel usa `colab ssh --proxy-mode --force` per evitare `HTTP 429` da sessioni SSH residue, mentre `status`, `logs` e `stop` usano `colab exec` per non interferire col tunnel. Se il tunnel esce con errore (`exit code != 0`), la VM viene lasciata accesa per non perdere il modello scaricato (`colab-colibri tunnel` per ricollegarsi, `colab-colibri stop` per rilasciarla).
@@ -183,7 +189,7 @@ chmod +x ./colab-colibri/scripts/colab-colibri.sh
 
 ## 9. Benchmark indipendente (protocollo a 7 prove)
 
-La valutazione completa della sessione servita tramite `colab-colibri` (`Qwen4-35B-A3B GSQ-RCO IQ3_XXS` su Colibri CUDA, 256K context in OpenCode) è raccolta in **[`benchmark-qwen4-colibri.md`](benchmark-qwen4-colibri.md)**:
+La valutazione completa della sessione servita tramite `colab-colibri` (`Qwen4-35B-A3B GSQ-RCO IQ3_XXS` su Colibri CUDA, 256K context in OpenCode, giudice indipendente **Astra 6.3 Medium**) è raccolta in **[`benchmark-qwen4-colibri.md`](benchmark-qwen4-colibri.md)**:
 
 - **Risultato complessivo**: **`584/700` (`83,43/100`)** — **Teoria `332/400`** (`83,00/100`: A* vs Dijkstra, revisione autonoma, 6 obiezioni matematiche, verifica formale di dominanza) e **Coding `252/300`** (`84,00/100`: cache `LruTtlCache` thread-safe in Python stdlib, debugging test concorrente flaky a `10 µs`, mutation testing manuale su 10 mutanti in `17 min 49 s` complessivi per P5–P7).
 - **Replicabilità**: il documento include il protocollo (modalità sequenziale e controllata), gli script indipendenti di verifica (`ripeti.py`, `test_mirati.py`, controllo `M11`) e i sorgenti verbatim dell'Appendice B per confrontare qualsiasi altro modello sullo stesso banco di prova.
