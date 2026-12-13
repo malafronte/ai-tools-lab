@@ -1,0 +1,81 @@
+{
+  "colab-colibri": {
+    "name": "Colab Colibri",
+    "package": "@opencode/ai/providers/openai-compatible",
+    "settings": {
+      "baseURL": "http://127.0.0.1:8000/v1",
+      "apiKey": "colibri-local"
+    },
+    "compatibility": {
+      "maxTokensField": "max_tokens",
+      "reasoningField": "reasoning_content"
+    },
+    "models": {
+      "active": {
+        "name": "Colab Colibri (active)",
+        "capabilities": {
+          "tools": true,
+          "reasoning": {
+            "supported": true,
+            "toggle": true,
+            "effort": [
+              "off",
+              "low",
+              "medium",
+              "high",
+              "xhigh"
+            ]
+          },
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "variants": [
+          {
+            "id": "off",
+            "body": {
+              "reasoning_effort": "off",
+              "enable_thinking": false
+            }
+          },
+          {
+            "id": "low",
+            "body": {
+              "reasoning_effort": "low",
+              "enable_thinking": true
+            }
+          },
+          {
+            "id": "medium",
+            "body": {
+              "reasoning_effort": "medium",
+              "enable_thinking": true
+            }
+          },
+          {
+            "id": "high",
+            "body": {
+              "reasoning_effort": "high",
+              "enable_thinking": true
+            }
+          },
+          {
+            "id": "xhigh",
+            "body": {
+              "reasoning_effort": "xhigh",
+              "enable_thinking": true
+            }
+          }
+        ],
+        "limit": {
+          "context": 262144,
+          "input": 245760,
+          "output": 16384
+        }
+      }
+    }
+  }
+}

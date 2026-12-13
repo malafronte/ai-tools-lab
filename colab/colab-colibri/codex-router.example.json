@@ -1,0 +1,43 @@
+{
+  "generic_provider": {
+    "id": "colab-colibri",
+    "displayName": "Colab Colibri",
+    "description": "Dynamic local model served via colab-colibri SSH tunnel on 127.0.0.1:8000",
+    "baseUrl": "http://127.0.0.1:8000/v1",
+    "adapter": "openai-chat",
+    "headers": {},
+    "allowPrivate": true,
+    "enabled": true
+  },
+  "user_model": {
+    "slug": "colab-colibri/active",
+    "gatewayModel": "colab-colibri-active",
+    "compHash": "colab-colibri-active-user-v1",
+    "upstreamModel": "active",
+    "provider": "colab-colibri",
+    "listed": true,
+    "displayName": "Colab Colibri (active)",
+    "description": "Dynamic model served via colab-colibri SSH tunnel on 127.0.0.1:8000 (default: Qwen4-35B-A3B 256K).",
+    "priority": 100,
+    "defaultEffort": "high",
+    "reasoningLevels": [
+      {
+        "effort": "low",
+        "description": "Brief reasoning"
+      },
+      {
+        "effort": "high",
+        "description": "Deep reasoning"
+      },
+      {
+        "effort": "xhigh",
+        "description": "Extended reasoning"
+      }
+    ],
+    "contextWindow": 262144,
+    "autoCompact": 222822,
+    "inputModalities": [
+      "text"
+    ]
+  }
+}

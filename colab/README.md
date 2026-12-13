@@ -1,131 +1,92 @@
-# Google Colab — laboratorio (cos'è, a cosa serve, limiti gratuiti)
+# Google Colab — CLI, Agenti AI e Inference MoE con Colibri
 
-Laboratorio su **Google Colab** come ambiente di calcolo cloud per notebook
-Python, con attenzione al caso d'uso del laboratorio: riprodurre la pipeline
-Manim+TTS (video narrato) **senza una GPU locale** e consentire a un **agente
-AI** di operare su Colab. Questa cartella raccoglie cos'è Colab, i suoi limiti
-d'uso gratuiti, una guida operativa e i findings sull'interazione con gli
-agenti AI (CLI, skill e server MCP) — inclusi i workaround per Windows.
-
-> **Trasparenza**: i limiti d'uso gratuiti di Colab **non sono pubblicati né
-> garantiti** da Google (variano nel tempo). In questo README riportiamo la
-> fonte ufficiale (FAQ) come riferimento e le cifre osservate/approximate
-> come ordine di grandezza, dichiarate come tali.
+> Guida tecnica e toolkit pratico per usare **Google Colab** da terminale (`google-colab-cli`), integrarlo con gli agenti AI (**Antigravity**, **Codex**, **OpenCode**) e far girare modelli open-weight MoE come **Qwen4-35B-A3B** tramite **[Colibri](https://github.com/JustVugg/colibri)** su GPU **L4** o **T4 High-RAM** tramite tunnel SSH privato.
 
 ---
 
-## 1. Cos'è Google Colab
+## 1. Architettura d'insieme
 
-**Google Colaboratory** (Colab) è un servizio gratuito di Google che esegue
-**notebook Jupyter nel cloud**, senza installare nulla in locale: serve solo un
-browser e un account Google. Ogni sessione gira su una **VM Linux effimera**
-(CPU, oppure GPU/TPU quando disponibili) e il lavoro vive in celle di codice
-Python eseguibili una per una, con output visibile sotto la cella.
+```mermaid
+flowchart TD
+    U["Utente / Terminale locale"] -->|"Comandi diretti"| CLI["colab CLI (>= 0.8.1, uv tool)"]
+    U -->|"Coding agent"| AG["Antigravity / Codex / OpenCode"]
+    AG -->|"Skill colab-operator"| CLI
+    AG -->|"Bridge MCP browser"| MCP["colab-mcp (venv / uvx)"]
+    U -->|"Launcher MoE"| CC["colab-colibri (.ps1 / .sh)"]
 
-Caratteristiche di base:
+    CLI -->|"OAuth2 / ADC + Jupyter REST & WebSocket"| COLAB["Google Colab Backend"]
+    CC -->|"colab new + colab exec + ssh --proxy-mode"| COLAB
+    MCP -->|"Sessione browser Colab"| COLAB
 
-- **nessuna installazione**: Python e le librerie principali sono già presenti;
-  si installano pacchetti con `!pip install ...`;
-- **celle interattive**: si scrive codice in celle, si esegue con
-  <kbd>Shift</kbd>+<kbd>Enter</kbd>, l'output compare inline;
-- **ambiente effimero**: la VM viene ricreata a ogni sessione → reinstallare i
-  pacchetti e riscaricare i modelli a ogni nuova sessione (le celle devono
-  essere **idempotenti**);
-- **integrazione Google**: Drive, GCS, GitHub, Colab Enterprise, local runtime.
+    subgraph VM["Runtime Colab remoto (effimero)"]
+        direction TD
+        HW["CPU / GPU (T4, L4, A100, G4, H100) / TPU"]
+        KER["Kernel IPython (/content)"]
+        COL["Colibri CUDA (:8000 API / :8790 UI)"]
+    end
 
-## 2. A cosa serve
+    COLAB --> VM
+```
 
-Colab è pensato per il **calcolo interattivo** (notebook), non per servizi
-sempre-on. Casi d'uso tipici:
+---
 
-- **didattica**: notebook autocontenuti per laboratori (caso del corso: il
-  corsista apre il notebook da GitHub con un click e lo esegue);
-- **ML/DL sperimentale**: training e tuning su GPU/TPU senza hardware locale;
-- **prototipazione e riproducibilità**: pipeline complete (installazione → 
-  generazione → render → test) dentro un unico notebook;
-- **demo e valutazione** di tool per agenti AI (questo laboratorio).
+## 2. Piani, Compute Units e limiti (trasparenza)
 
-Per il **progetto MOOC** Colab risolve il vincolo "il corsista non ha una GPU
-locale": il notebook installa e avvia **VoiceStudio** nella stessa VM (unico
-backend vocale eseguibile su Colab, vedi `agenti-ai.md`), genera la voce,
-renderizza le scene Manim, monta video+SRT+fermate ed esegue i test.
+Google Colab gestisce l'accesso alle risorse tramite **Compute Units (CU)** e limiti dinamici descritti nella [FAQ ufficiale](https://research.google.com/colaboratory/faq.html):
 
-## 3. Piani e modello a compute units
+| Piano | Compute Units | Acceleratori e caratteristiche principali |
+| :--- | :--- | :--- |
+| **Free** | Nessuna | GPU `T4` condivisa non garantita, profilo memoria standard (~12–13 GB RAM), sessioni fino a ~12 h, idle timeout più stretto. |
+| **Colab Pro / Gemini AI Pro** | Incluse / ricaricabili | Accesso prioritario a `T4`, `L4`, `A100` (in base a disponibilità), profilo `--high-mem`, sessioni più lunghe. |
+| **Colab Pro+** | ~500 CU/mese | GPU premium (`A100`, `G4`, `H100`), background execution, sessioni continue fino a 24 h. |
+| **Pay As You Go** | Ricariche a consumo | Acquisto di pacchetti di CU senza abbonamento fisso. |
 
-| Piano | Costo (indicativo 2026) | Compute units | Note |
-| --- | --- | --- | --- |
-| **Free** | €/¥ 0 | nessuna | GPU T4 condivisa **non garantita**, limiti dinamici |
-| **Pro** | ~9,99 $/mese | ~100/mese | priorità GPU, run fino a 24 h (finché durano le unità) |
-| **Pro+** | ~49,99 $/mese | ~500/mese | GPU premium, **background execution**, run continuo fino a 24 h |
-| **Pay As You Go** | top-up da ~9,99 $/100 unità | a consumo | ricarica senza abbonamento |
+### Consumo indicativo delle GPU più utili per questo repository
 
-Il sistema a **compute units** (introdotto da Google) significa che si compra
-un **budget di calcolo**, non hardware riservato: una unità ≈ ~1 ora di un
-runtime base, e consuma di più l'uso di GPU/TPU. **Quando le unità finiscono,
-si torna automaticamente alle politiche del tier gratuito.**
+| Acceleratore | VRAM | RAM di sistema | Consumo indicativo | Uso consigliato |
+| :--- | :---: | :---: | :---: | :--- |
+| **`T4`** (Standard) | 16 GB | ~13–15 GB | ~1,1–1,6 CU/ora | Test rapidi, script Python leggeri. |
+| **`T4 --high-mem`** | 16 GB | **~51–55 GB** | ~1,3–1,7 CU/ora | Ottimo fallback economico per MoE 35B-A3B quantizzati (`IQ3_XXS`). |
+| **`L4`** | **24 GB** | **~53 GB** | ~1,5–2,0 CU/ora | **Scelta ideale** per `colab-colibri` e carichi GPU/MoE moderni (Ada Lovelace). |
+| **`A100` / `G4` / `H100`** | 40–96 GB | 83–160+ GB | Più elevato | Modelli MoE 100B+ o training pesante. |
 
-## 4. Limiti del tier gratuito
+> **Nota ToS**: l'utilizzo personale per sviluppo, ricerca, prototipazione e test è ammesso; è vietato esporre endpoint pubblici o rivendere l'accesso a terzi.
 
-### La fonte ufficiale (FAQ Colab, "Resource Limits")
+---
 
-La [FAQ ufficiale](https://research.google.com/colaboratory/faq.html) è
-esplicita: Colab può offrire risorse gratuite proprio perché i limiti **non
-sono garantiti e non sono pubblicati** — "usage limits as well as idle timeout
-periods, maximum VM lifetime, GPU types available, and other factors vary over
-time". I punti fermi dichiarati:
+## 3. Struttura di questa cartella
 
-- **GPU ad accesso pesantemente ristretto** nel tier gratuito;
-- **massimo 12 ore** di esecuzione per notebook (dipende da disponibilità);
-- **idle timeout**: i runtime scadono se restano inattivi;
-- **profilo memoria standard** (nessuna memoria alta nel gratuito);
-- i tipi di GPU/TPU **variano nel tempo** e non sono garantiti.
+| Percorso | Contenuto |
+| :--- | :--- |
+| [`guida-colab-cli.md`](guida-colab-cli.md) | Guida completa a `google-colab-cli`: installazione isolata con `uv`, autenticazione `oauth2` / `--auth adc`, modello mentale, tutti i sottocomandi e note Windows. |
+| [`integrazione-agenti-ai.md`](integrazione-agenti-ai.md) | Integrazione di `colab-operator` e `colab-mcp` su **Antigravity**, **Codex** (plugin on-demand + sandbox rules) e **OpenCode** (on-demand per progetto, toggle globale e sessione isolata). |
+| [`colab-colibri/`](colab-colibri/README.md) | **Sotto-sezione dedicata**: eseguire modelli locali MoE (default **Qwen4-35B-A3B GSQ-RCO IQ3_XXS**) con **[Colibri](https://github.com/JustVugg/colibri)** su Colab `L4` o `T4 High-RAM` e collegarli a OpenCode / Claude Code / browser via tunnel SSH privato. |
+| [`colab-colibri/benchmark-qwen4-colibri.md`](colab-colibri/benchmark-qwen4-colibri.md) | **Benchmark indipendente (7 prove)**: protocollo replicabile, griglie di valutazione (`584/700`, media `83,43/100`), script di verifica e sorgenti di riferimento su `Qwen4-35B-A3B` via `colab-colibri`. |
+| [`scripts/`](scripts/) | Script portabili per Windows (PowerShell/CMD): [`installa-colab-mcp.ps1`](scripts/installa-colab-mcp.ps1), [`colab-opencode.ps1`](scripts/colab-opencode.ps1), [`opencode-colab.ps1`](scripts/opencode-colab.ps1). |
 
-### Ordine di grandezza osservato (2026, non ufficiale)
+---
 
-Dai test e dalle sintesi di terze parti (confermate dal confronto con la FAQ):
+## 4. Quick Start in 60 secondi
 
-| Parametro | Free (osservato) | Pro / Pro+ |
-| --- | --- | --- |
-| GPU | T4 condivisa, **disponibilità non garantita** | T4/L4/A100 in base a disponibilità e unità |
-| Durata massima sessione | ~12 h | fino a 24 h (Pro+ continuo, finché ci sono unità) |
-| Idle timeout | ~90 min (varia) | più tollerante (idle solo se il codice termina) |
-| Memoria | ~12–13 GB RAM | profilo high-RAM (disponibilità) |
-| Notebook concorrenti | ~2 | più |
-| Background execution | **no** | Pro+ |
+### A) Installare la CLI ufficiale (`google-colab-cli`)
+```powershell
+# Linux, macOS e Windows (in ambiente isolato uv)
+uv tool install google-colab-cli
+colab version
+colab usage
+```
 
-### "Giornalieri/settimanali/mensili"?
+### B) Avviare **Qwen4-35B-A3B** su Colab **L4** (o **T4 High-RAM**) con **Colibri**
+Vedi la guida completa in [`colab-colibri/README.md`](colab-colibri/README.md):
 
-Google **non pubblica** quote giornaliere/settimanali/mensili del tier gratuito
-né uno **schema di reset** fisso: i limiti sono dinamici e dipendono da domanda
-e profilo d'uso dell'account. In pratica si osservano finestre "a rotazione"
-(più o meno orarie/giornaliere) in cui le GPU vengono negate se l'uso è stato
-intenso. Come comportamento operativo consigliato (dalla stessa FAQ):
+```powershell
+# Windows (dopo .\colab-colibri\scripts\install.ps1)
+colab-colibri                    # default: L4 + Qwen4-35B-A3B GSQ-RCO IQ3_XXS
+colab-colibri -Gpu T4 -HighMem   # alternativa economica su T4 High-RAM
+```
 
-- usare la GPU **solo quando serve** (Runtime → Change runtime type →
-  *Hardware Accelerator* → None per il resto);
-- chiudere le schede Colab a lavoro finito;
-- per usi prevedibili e ripetibili, considerare **Pay As You Go** (top-up) o
-  risorse garantite via **GCP Marketplace / Colab Enterprise**.
-
-## 5. Documenti di questa cartella
-
-| Documento | Scopo |
-| --- | --- |
-| [`guida-colab.md`](guida-colab.md) | Guida operativa: come funziona Colab, come caricare/eseguire un notebook Python, riferimenti a tutorial e guide ufficiali |
-| [`agenti-ai.md`](agenti-ai.md) | Interazione con Colab per agenti AI: findings su CLI/skill/server MCP, autenticazione, limiti e workaround per Windows (WSL) |
-| `mcp-colab.md` | Esperimento `colab-mcp` su opencode (installazione, workaround SRE mismatch, configurazione, verifica) |
-| `installa-colab-mcp.ps1` | Script idempotente per installare/riparare `colab-mcp` in un venv Python 3.13 (evita gli shim rotti su Windows) |
-
-## 6. Riferimenti
-
-- Colab: <https://colab.research.google.com/>
-- FAQ ufficiale (risorse e limiti): <https://research.google.com/colaboratory/faq.html>
-- Prezzi piani a pagamento: <https://colab.research.google.com/signup/pricing>
-- Notebook ufficiale "Making the most of your Colab subscription":
-  <https://colab.research.google.com/notebooks/pro.ipynb>
-- Notebook ufficiali di esempio (GPU/TPU/import librerie/IO):
-  <https://colab.research.google.com/notebooks/gpu.ipynb>,
-  <https://colab.research.google.com/notebooks/tpu.ipynb>,
-  <https://colab.research.google.com/notebooks/snippets/importing_libraries.ipynb>,
-  <https://colab.research.google.com/notebooks/io.ipynb>
-- Local runtime: <https://research.google.com/colaboratory/local-runtimes.html>
+```bash
+# Linux / macOS
+./colab-colibri/scripts/colab-colibri.sh
+./colab-colibri/scripts/colab-colibri.sh --gpu T4 --high-mem
+```
