@@ -8,15 +8,15 @@
 
 ```mermaid
 flowchart TD
-    U["Utente / Terminale locale"] -->|"Comandi diretti"| CLI["colab CLI (>= 0.8.1, uv tool)"]
+    U["Utente / Terminale locale"] -->|"CLI diretta"| CLI["colab CLI (>= 0.8.1, uv tool)"]
     U -->|"Coding agent"| AG["Antigravity / Codex / OpenCode"]
-    AG -->|"Skill colab-operator"| CLI
-    AG -->|"Bridge MCP browser"| MCP["colab-mcp (venv / uvx)"]
+    AG -->|"Skill"| CLI
+    AG -->|"MCP"| MCP["colab-mcp (venv / uvx)"]
     U -->|"Launcher MoE"| CC["colab-colibri (.ps1 / .sh)"]
 
-    CLI -->|"OAuth2 / ADC + Jupyter REST & WebSocket"| COLAB["Google Colab Backend"]
-    CC -->|"colab new + colab exec + ssh --proxy-mode"| COLAB
-    MCP -->|"Sessione browser Colab"| COLAB
+    CLI -->|"OAuth2 / ADC"| COLAB["Google Colab Backend"]
+    CC -->|"exec + ssh proxy"| COLAB
+    MCP -->|"Bridge browser"| COLAB
 
     subgraph VM["Runtime Colab remoto (effimero)"]
         direction TD

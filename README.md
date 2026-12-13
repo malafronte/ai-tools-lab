@@ -452,9 +452,9 @@ Laboratorio completo su **Google Colab** per coding agent e inferenza remota su 
 | [`colab/README.md`](colab/README.md) | Panoramica dell'area Colab, componenti e quick start |
 | [`colab/guida-colab-cli.md`](colab/guida-colab-cli.md) | Installazione, OAuth2, gestione sessioni/exec/file/SSH e consumi compute units |
 | [`colab/integrazione-agenti-ai.md`](colab/integrazione-agenti-ai.md) | Integrazione on-demand in Antigravity, Codex (plugin + regole sandbox) e OpenCode |
-| [`colab/colab-colibri/README.md`](colab/colab-colibri/README.md) | Guida completa a `colab-colibri` (L4/T4, retry+fallback, `-Attach`, cache binaria CUDA di default, OpenCode/Codex/Claude Code/Antigravity) |
+| [`colab/colab-colibri/README.md`](colab/colab-colibri/README.md) | Guida completa a `colab-colibri` (L4/T4, retry+fallback, `-Attach`, cache binaria CUDA di default, `usage`, `watch`, OpenCode/Codex/Claude Code/Antigravity) |
 | [`colab/colab-colibri/test-cache-cuda-l4.md`](colab/colab-colibri/test-cache-cuda-l4.md) | Architettura cache binaria CUDA (`.tar.xz`, chunking, SHA-256, `mtime`) e test end-to-end su `L4` cold vs warm (`29 min 01 s` → `6 min 46 s`) |
-| [`colab/colab-colibri/casi-d-uso.md`](colab/colab-colibri/casi-d-uso.md) | 13 casi d'uso pronti (PowerShell + Bash, Hugging Face custom, `codex-router`, `opencode-orchestrator`, gestione cache) |
+| [`colab/colab-colibri/casi-d-uso.md`](colab/colab-colibri/casi-d-uso.md) | 15 casi d'uso pronti (PowerShell + Bash, Hugging Face custom, `codex-router`, `opencode-orchestrator`, gestione cache, `usage`, `watch`) |
 | [`colab/colab-colibri/benchmark-qwen4-colibri.md`](colab/colab-colibri/benchmark-qwen4-colibri.md) | Benchmark indipendente a 7 prove (giudice **Astra 6.3 Medium**; teoria + Python concorrente + mutation testing, `584/700`) con protocollo replicabile e sorgenti |
 | [`colab/colab-colibri/opencode.provider.example.json`](colab/colab-colibri/opencode.provider.example.json) | Frammento provider `colab-colibri/active` (256K, varianti effort) per OpenCode |
 | [`colab/colab-colibri/codex-router.example.json`](colab/colab-colibri/codex-router.example.json) | Configurazione `generic_provider` e `user_model` per esporre `colab-colibri/active` in Codex tramite `codex-router` |

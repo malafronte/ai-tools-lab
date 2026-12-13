@@ -1,6 +1,6 @@
 ﻿param(
     [Parameter(Position = 0)]
-    [ValidateSet('up', 'attach', 'status', 'tunnel', 'logs', 'models', 'stop', 'sync-opencode', 'sync-codex-router', 'cache')]
+    [ValidateSet('up', 'attach', 'status', 'tunnel', 'logs', 'models', 'stop', 'sync-opencode', 'sync-codex-router', 'cache', 'usage', 'watch')]
     [string]$Action = 'up',
 
     [string]$Session = 'colibri',
@@ -49,6 +49,13 @@
     [switch]$RebuildCache,
     [string]$BuildCacheDir = (Join-Path $env:LOCALAPPDATA 'colab-colibri\build-cache'),
     [switch]$ClearCache,
+    [int]$Days = 7,
+    [switch]$Today,
+    [switch]$NoFetch,
+    [string]$UsageLogPath = (Join-Path $env:LOCALAPPDATA 'colab-colibri\usage-log.jsonl'),
+    [int]$IntervalSec = 5,
+    [switch]$Once,
+    [switch]$NoClear,
     [switch]$DryRun
 )
 
@@ -353,6 +360,649 @@ function Show-OrClearBuildCache {
     }
     $totalMb = [Math]::Round($totalBytes / 1MB, 2)
     Write-Host ("Totale: {0} archivio/i, {1} MB" -f $archives.Count, $totalMb) -ForegroundColor Green
+}
+
+function Get-ColabUsageSnapshot {
+    param([string]$ColabExe)
+    if (-not $ColabExe) {
+        return $null
+    }
+    try {
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            $lines = & $ColabExe usage 2>&1 | ForEach-Object { $_.ToString() }
+            $rc = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $prevEap
+        }
+        if ($rc -ne 0) {
+            return $null
+        }
+        $txt = ($lines -join "`n")
+        $mBal = [regex]::Match($txt, 'Current balance:\s*([0-9]+(?:\.[0-9]+)?)\s*compute units', 'IgnoreCase')
+        if (-not $mBal.Success) {
+            return $null
+        }
+        $mRate = [regex]::Match($txt, 'Usage rate:\s*([0-9]+(?:\.[0-9]+)?)/hr', 'IgnoreCase')
+        $mAct = [regex]::Match($txt, 'Active assignments:\s*([0-9]+)', 'IgnoreCase')
+        $bal = [double]::Parse($mBal.Groups[1].Value, [System.Globalization.CultureInfo]::InvariantCulture)
+        $rate = if ($mRate.Success) { [double]::Parse($mRate.Groups[1].Value, [System.Globalization.CultureInfo]::InvariantCulture) } else { 0.0 }
+        $active = if ($mAct.Success) { [int]$mAct.Groups[1].Value } else { 0 }
+        return [pscustomobject]@{
+            Balance = $bal
+            RateHr  = $rate
+            Active  = $active
+        }
+    } catch {
+        return $null
+    }
+}
+
+function Add-ColabUsageLogEntry {
+    param(
+        [string]$ColabExe,
+        [string]$EventName,
+        [string]$SessionName = $Session,
+        [string]$TargetGpu = '',
+        [string]$TargetModel = ''
+    )
+    $snap = Get-ColabUsageSnapshot -ColabExe $ColabExe
+    if (-not $snap) {
+        return $null
+    }
+    try {
+        $logDir = Split-Path -Parent $UsageLogPath
+        if ($logDir -and -not (Test-Path -LiteralPath $logDir)) {
+            New-Item -ItemType Directory -Path $logDir -Force | Out-Null
+        }
+        $now = [System.DateTimeOffset]::Now
+        $entry = [ordered]@{
+            ts      = $now.ToString('yyyy-MM-ddTHH:mm:sszzz', [System.Globalization.CultureInfo]::InvariantCulture)
+            date    = $now.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
+            event   = $EventName
+            session = $SessionName
+            gpu     = $TargetGpu
+            model   = $TargetModel
+            balance = [Math]::Round($snap.Balance, 4)
+            rate_hr = [Math]::Round($snap.RateHr, 4)
+            active  = $snap.Active
+        }
+        $line = ($entry | ConvertTo-Json -Compress) + [Environment]::NewLine
+        $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+        [System.IO.File]::AppendAllText($UsageLogPath, $line, $utf8NoBom)
+        return [pscustomobject]$entry
+    } catch {
+        Write-Host "[colab-colibri] Warning: impossibile scrivere il log usage ($($_.Exception.Message))." -ForegroundColor Yellow
+        return $null
+    }
+}
+
+function Get-LastSessionStartBalance {
+    param([string]$SessionName)
+    if (-not (Test-Path -LiteralPath $UsageLogPath)) {
+        return $null
+    }
+    try {
+        $lines = [System.IO.File]::ReadAllLines($UsageLogPath, [System.Text.Encoding]::UTF8)
+        for ($i = $lines.Length - 1; $i -ge 0; $i--) {
+            $rawLine = $lines[$i].Trim()
+            if (-not $rawLine) { continue }
+            $obj = $rawLine | ConvertFrom-Json
+            if ($obj.session -eq $SessionName) {
+                if ($obj.event -eq 'start') {
+                    return [double]$obj.balance
+                }
+                if ($obj.event -eq 'stop') {
+                    return $null
+                }
+            }
+        }
+    } catch {
+    }
+    return $null
+}
+
+function Show-ColabUsageReport {
+    param([string]$ColabExe)
+    if ($DryRun) {
+        $fetchLabel = if ($NoFetch) { 'disabilitato (-NoFetch)' } else { 'attivo (interroga colab usage e salva snapshot)' }
+        Write-Host "[DryRun] Report consumi Colab ($UsageLogPath) | fetch=$fetchLabel | days=$Days | today=$($Today.IsPresent)"
+        return
+    }
+
+    $liveEntry = $null
+    if (-not $NoFetch) {
+        $liveEntry = Add-ColabUsageLogEntry -ColabExe $ColabExe -EventName 'snapshot' -SessionName $Session -TargetGpu '' -TargetModel ''
+        if (-not $liveEntry) {
+            Write-Host "[colab-colibri] Warning: impossibile interrogare 'colab usage' live; mostro i dati dal registro locale." -ForegroundColor Yellow
+        }
+    }
+
+    if (-not (Test-Path -LiteralPath $UsageLogPath)) {
+        Write-Host "[colab-colibri] Nessun dato in '$UsageLogPath'." -ForegroundColor Yellow
+        return
+    }
+
+    $entries = New-Object System.Collections.Generic.List[object]
+    foreach ($rawLine in [System.IO.File]::ReadAllLines($UsageLogPath, [System.Text.Encoding]::UTF8)) {
+        $trimmed = $rawLine.Trim()
+        if (-not $trimmed) { continue }
+        try {
+            $obj = $trimmed | ConvertFrom-Json
+            [void]$entries.Add([pscustomobject]@{
+                ts      = [string]$obj.ts
+                ts_dt   = [System.DateTimeOffset]::Parse([string]$obj.ts, [System.Globalization.CultureInfo]::InvariantCulture)
+                date    = [string]$obj.date
+                event   = [string]$obj.event
+                session = [string]$obj.session
+                gpu     = [string]$obj.gpu
+                model   = [string]$obj.model
+                balance = [double]$obj.balance
+                rate_hr = [double]$obj.rate_hr
+                active  = [int]$obj.active
+            })
+        } catch {
+        }
+    }
+
+    if ($entries.Count -eq 0) {
+        Write-Host "[colab-colibri] Registro vuoto in '$UsageLogPath'." -ForegroundColor Yellow
+        return
+    }
+
+    $sorted = @($entries | Sort-Object ts_dt)
+    $todayStr = [System.DateTimeOffset]::Now.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
+    $cutoffDate = [System.DateTimeOffset]::Now.Date.AddDays(-($Days - 1))
+    $cutoffStr = $cutoffDate.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
+
+    $dailyConsumed = @{}
+    $dailyCount = @{}
+    $dailyEndBal = @{}
+
+    for ($i = 0; $i -lt $sorted.Count; $i++) {
+        $curr = $sorted[$i]
+        if (-not $dailyConsumed.ContainsKey($curr.date)) {
+            $dailyConsumed[$curr.date] = 0.0
+            $dailyCount[$curr.date] = 0
+        }
+        $dailyCount[$curr.date] = [int]$dailyCount[$curr.date] + 1
+        $dailyEndBal[$curr.date] = $curr.balance
+
+        if ($i -gt 0) {
+            $prev = $sorted[$i - 1]
+            if ($curr.balance -lt $prev.balance) {
+                $delta = $prev.balance - $curr.balance
+                $dailyConsumed[$curr.date] = [double]$dailyConsumed[$curr.date] + $delta
+            }
+        }
+    }
+
+    $todayCu = if ($dailyConsumed.ContainsKey($todayStr)) { [double]$dailyConsumed[$todayStr] } else { 0.0 }
+    $windowCu = 0.0
+    foreach ($d in $dailyConsumed.Keys) {
+        if ($d -ge $cutoffStr) {
+            $windowCu += [double]$dailyConsumed[$d]
+        }
+    }
+
+    $latest = $sorted[-1]
+    Write-Host "Consumo Google Colab ($UsageLogPath):" -ForegroundColor Cyan
+    Write-Host ("  Saldo attuale/ultimo : {0:F2} CU (rate: {1:F2}/hr, attive: {2}, rilevazione: {3})" -f $latest.balance, $latest.rate_hr, $latest.active, $latest.ts)
+    Write-Host ("  Consumo oggi ({0}) : {1:F2} CU" -f $todayStr, $todayCu) -ForegroundColor Green
+    if (-not $Today) {
+        Write-Host ("  Consumo ultimi {0} gg  : {1:F2} CU" -f $Days, $windowCu) -ForegroundColor Green
+    }
+
+    if (-not $Today) {
+        $dayKeys = @($dailyConsumed.Keys | Where-Object { $_ -ge $cutoffStr } | Sort-Object -Descending)
+        if ($dayKeys.Count -gt 0) {
+            Write-Host ""
+            Write-Host "Dettaglio giornaliero:" -ForegroundColor Cyan
+            Write-Host ("  {0,-12} {1,10} {2,8} {3,14}" -f 'Data', 'CU usate', 'Eventi', 'Saldo finale')
+            foreach ($dk in $dayKeys) {
+                Write-Host ("  {0,-12} {1,10:F2} {2,8} {3,14:F2}" -f $dk, $dailyConsumed[$dk], $dailyCount[$dk], $dailyEndBal[$dk])
+            }
+        }
+    }
+
+    $openStarts = @{}
+    $pairedSessions = New-Object System.Collections.Generic.List[object]
+    foreach ($ev in $sorted) {
+        if ($ev.event -eq 'start') {
+            $openStarts[$ev.session] = $ev
+        } elseif ($ev.event -eq 'stop') {
+            if ($openStarts.ContainsKey($ev.session)) {
+                $st = $openStarts[$ev.session]
+                $openStarts.Remove($ev.session)
+                $deltaSess = if ($ev.balance -lt $st.balance) { $st.balance - $ev.balance } else { 0.0 }
+                [void]$pairedSessions.Add([pscustomobject]@{
+                    date    = $ev.date
+                    start   = $st.ts_dt.ToString('HH:mm', [System.Globalization.CultureInfo]::InvariantCulture)
+                    end     = $ev.ts_dt.ToString('HH:mm', [System.Globalization.CultureInfo]::InvariantCulture)
+                    session = $ev.session
+                    gpu     = if ($st.gpu) { $st.gpu } else { '-' }
+                    model   = if ($st.model) { $st.model } else { '-' }
+                    cu      = $deltaSess
+                })
+            }
+        }
+    }
+
+    $filteredSessions = if ($Today) {
+        @($pairedSessions | Where-Object { $_.date -eq $todayStr })
+    } else {
+        @($pairedSessions | Where-Object { $_.date -ge $cutoffStr })
+    }
+
+    if ($filteredSessions.Count -gt 0) {
+        $recent = @($filteredSessions | Select-Object -Last 10)
+        [array]::Reverse($recent)
+        Write-Host ""
+        Write-Host "Ultime sessioni chiuse:" -ForegroundColor Cyan
+        Write-Host ("  {0,-10} {1,-11} {2,-12} {3,-10} {4,-16} {5,8}" -f 'Data', 'Orario', 'Sessione', 'GPU', 'Modello', 'CU')
+        foreach ($s in $recent) {
+            Write-Host ("  {0,-10} {1,-11} {2,-12} {3,-10} {4,-16} {5,8:F2}" -f $s.date, "$($s.start)-$($s.end)", $s.session, $s.gpu, $s.model, $s.cu)
+        }
+    }
+}
+
+function Get-ColibriWatchRemotePython {
+    return @'
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+def read_mem_gib():
+    tot = avail = 0
+    try:
+        for line in Path("/proc/meminfo").read_text(encoding="utf-8", errors="ignore").splitlines():
+            if line.startswith("MemTotal:"):
+                tot = int(line.split()[1]) * 1024
+            elif line.startswith("MemAvailable:"):
+                avail = int(line.split()[1]) * 1024
+    except Exception:
+        return None, None
+    if tot <= 0:
+        return None, None
+    return round((tot - avail) / (1024 ** 3), 1), round(tot / (1024 ** 3), 1)
+
+def read_disk():
+    try:
+        st = os.statvfs("/content")
+        total = st.f_blocks * st.f_frsize
+        free = st.f_bavail * st.f_frsize
+        used = total - free
+        pct = round((used / total) * 100.0, 1) if total > 0 else 0.0
+        return round(used / (1024 ** 3), 1), round(total / (1024 ** 3), 1), pct
+    except Exception:
+        return None, None, None
+
+def read_gpu():
+    try:
+        res = subprocess.run(
+            ["nvidia-smi", "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu", "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=3,
+        )
+        if res.returncode == 0 and res.stdout.strip():
+            parts = [p.strip() for p in res.stdout.splitlines()[0].split(",")]
+            if len(parts) >= 5:
+                return {
+                    "name": parts[0],
+                    "util_pct": int(float(parts[1])),
+                    "vram_used_mib": int(float(parts[2])),
+                    "vram_total_mib": int(float(parts[3])),
+                    "temp_c": int(float(parts[4])),
+                }
+    except Exception:
+        pass
+    return None
+
+def dir_size_bytes(path: Path) -> int:
+    total = 0
+    if not path.exists():
+        return 0
+    for root, _, files in os.walk(path):
+        for fn in files:
+            try:
+                total += (Path(root) / fn).stat().st_size
+            except OSError:
+                pass
+    return total
+
+def scan_procs():
+    found = []
+    for p in Path("/proc").iterdir():
+        if not p.name.isdigit():
+            continue
+        try:
+            raw = (p / "cmdline").read_bytes()
+            if not raw:
+                continue
+            cmd = raw.replace(b"\x00", b" ").decode("utf-8", "ignore").strip()
+            low = cmd.lower()
+            if "nvcc" in low or "cicc" in low or "ptxas" in low:
+                found.append("nvcc")
+            elif "/usr/bin/make" in low or "make -c /content/colibri" in low:
+                found.append("make")
+            elif "git clone" in low and "colibri" in low:
+                found.append("git-clone")
+            elif "c/coli setup" in low:
+                found.append("coli-setup")
+            elif "c/coli start" in low:
+                found.append("coli-start")
+            elif "/content/colibri/c/qwen" in low or "/content/colibri/c/deepseek" in low or "/content/colibri/c/glm" in low:
+                found.append("engine")
+        except Exception:
+            pass
+    ordered = []
+    for k in ("nvcc", "make", "git-clone", "coli-setup", "coli-start", "engine"):
+        if k in found:
+            ordered.append(k)
+    return ordered
+
+def read_coli_status():
+    coli = Path("/content/colibri/c/coli")
+    if not coli.exists():
+        return None, None
+    try:
+        res = subprocess.run(
+            [sys.executable, str(coli), "status", "--json"],
+            cwd="/content/colibri",
+            capture_output=True, text=True, timeout=4,
+        )
+        if res.returncode == 0 and res.stdout.strip():
+            data = json.loads(res.stdout)
+            srv = data.get("server") or {}
+            return srv.get("state"), srv.get("model_id")
+    except Exception:
+        pass
+    return None, None
+
+def tail_lines(path: Path, n: int = 3):
+    if not path.exists():
+        return []
+    try:
+        lines = [ln.rstrip() for ln in path.read_text(encoding="utf-8", errors="ignore").splitlines() if ln.strip()]
+        return lines[-n:]
+    except Exception:
+        return []
+
+ram_u, ram_t = read_mem_gib()
+d_u, d_t, d_p = read_disk()
+gpu = read_gpu()
+models_bytes = dir_size_bytes(Path("/content/colibri-models"))
+procs = scan_procs()
+coli_state, served_id = read_coli_status()
+
+if coli_state == "ready":
+    phase = "READY"
+elif coli_state == "loading":
+    phase = "LOADING_MODEL"
+elif coli_state == "error":
+    phase = "ERROR"
+elif "nvcc" in procs or "make" in procs:
+    phase = "BUILDING_CUDA"
+elif "git-clone" in procs:
+    phase = "CLONING_REPO"
+elif "coli-setup" in procs and models_bytes > 0:
+    phase = "DOWNLOADING_MODEL"
+elif "coli-setup" in procs:
+    phase = "SETUP_COLIBRI"
+elif "coli-start" in procs:
+    phase = "STARTING_SERVER"
+elif coli_state == "stopped":
+    phase = "STOPPED"
+else:
+    phase = "VM_IDLE"
+
+if phase == "BUILDING_CUDA":
+    log_path = Path("/root/.local/share/colibri/logs/build-cuda.log")
+    log_src = "build-cuda.log"
+else:
+    log_path = Path("/root/.local/share/colibri/logs/serve.log")
+    log_src = "serve.log"
+
+out = {
+    "phase": phase,
+    "coli_state": coli_state,
+    "served_model_id": served_id,
+    "gpu": gpu,
+    "ram_used_gib": ram_u,
+    "ram_total_gib": ram_t,
+    "disk_used_gib": d_u,
+    "disk_total_gib": d_t,
+    "disk_pct": d_p,
+    "models_bytes": models_bytes,
+    "active_proc": procs,
+    "log_source": log_src,
+    "log_tail": tail_lines(log_path, 3),
+}
+print("COLIBRI_WATCH_JSON:" + json.dumps(out))
+'@
+}
+
+function Test-LocalHttpEndpoint {
+    param([string]$Url)
+    try {
+        $resp = Invoke-WebRequest -Uri $Url -TimeoutSec 2 -UseBasicParsing -ErrorAction Stop
+        return [pscustomobject]@{
+            Up      = $true
+            Code    = [int]$resp.StatusCode
+            Content = [string]$resp.Content
+        }
+    } catch {
+        return [pscustomobject]@{
+            Up      = $false
+            Code    = 0
+            Content = ''
+        }
+    }
+}
+
+function Get-RemoteWatchSnapshot {
+    param(
+        [string]$ColabExe,
+        [string]$VmStatus,
+        [string]$EncodedPy
+    )
+    $cmdPy = "import base64; exec(base64.b64decode('$EncodedPy').decode('utf-8'))"
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        if ($VmStatus -eq 'IDLE') {
+            $lines = $cmdPy | & $ColabExe exec -s $Session --timeout 15 2>&1 | ForEach-Object { $_.ToString() }
+            $rc = $LASTEXITCODE
+            $channel = 'colab exec'
+        } else {
+            $lines = & $ColabExe ssh -s $Session -- "python3 -c `"$cmdPy`"" 2>&1 | ForEach-Object { $_.ToString() }
+            $rc = $LASTEXITCODE
+            $channel = 'colab ssh'
+        }
+    } finally {
+        $ErrorActionPreference = $prevEap
+    }
+
+    $txt = ($lines -join "`n")
+    $jsonLine = $lines | Where-Object { $_.StartsWith('COLIBRI_WATCH_JSON:') } | Select-Object -Last 1
+    if ($jsonLine) {
+        try {
+            $parsed = ($jsonLine.Substring('COLIBRI_WATCH_JSON:'.Length).Trim()) | ConvertFrom-Json
+            return [pscustomobject]@{
+                Ok      = $true
+                Channel = $channel
+                Note    = ''
+                Data    = $parsed
+            }
+        } catch {
+        }
+    }
+
+    $note = if ($txt -match '429|Already-active SSH') {
+        'SSH occupata dal tunnel (HTTP 429) mentre il kernel è BUSY'
+    } elseif ($rc -ne 0) {
+        "telemetria remota non disponibile ($channel exit=$rc)"
+    } else {
+        "risposta telemetria non interpretabile ($channel)"
+    }
+    return [pscustomobject]@{
+        Ok      = $false
+        Channel = $channel
+        Note    = $note
+        Data    = $null
+    }
+}
+
+function Invoke-ColabColibriWatch {
+    param([string]$ColabExe)
+
+    if ($DryRun) {
+        Write-Host "[DryRun] Monitoraggio 'colab-colibri watch' (sessione=$Session, interval=${IntervalSec}s, once=$($Once.IsPresent), noClear=$($NoClear.IsPresent))"
+        Write-Host "[DryRun] Canali: $ColabExe status -s $Session + $ColabExe exec (IDLE) / $ColabExe ssh senza --force (BUSY) + HTTP http://127.0.0.1:$LocalPort/v1/models"
+        return
+    }
+
+    $pySrc = Get-ColibriWatchRemotePython
+    $encodedPy = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($pySrc))
+    $prevModelsBytes = $null
+    $prevSampleTime = $null
+
+    while ($true) {
+        $nowStr = (Get-Date).ToString('HH:mm:ss')
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            $statusLines = & $ColabExe status -s $Session 2>&1 | ForEach-Object { $_.ToString() }
+            $statusRc = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $prevEap
+        }
+
+        $statusLine = ($statusLines | Where-Object { $_ -match '^\[[^\]]+\]' } | Select-Object -First 1)
+        $vmFound = ($statusRc -eq 0 -and $statusLine)
+        $vmHw = '-'
+        $vmShape = '-'
+        $vmState = 'OFFLINE'
+        $vmEndpoint = '-'
+
+        if ($vmFound) {
+            $m = [regex]::Match($statusLine.Trim(), '^\[[^\]]+\]\s+(?<ep>\S+)\s+\|\s+Hardware:\s+(?<hw>[^|]+?)\s+\|\s+Shape:\s+(?<shape>[^|]+?)\s+\|\s+Variant:\s+[^|]+?(?:\s+\|\s+Status:\s+(?<st>\S+))?$')
+            if ($m.Success) {
+                $vmEndpoint = $m.Groups['ep'].Value.Trim()
+                $vmHw = $m.Groups['hw'].Value.Trim()
+                $vmShape = $m.Groups['shape'].Value.Trim()
+                $vmState = if ($m.Groups['st'].Success -and $m.Groups['st'].Value) { $m.Groups['st'].Value.Trim().ToUpperInvariant() } else { 'IDLE' }
+            } else {
+                $vmState = 'IDLE'
+            }
+        }
+
+        $apiProbe = Test-LocalHttpEndpoint -Url "http://127.0.0.1:$LocalPort/v1/models"
+        $uiProbe = if ($UiPort -gt 0) { Test-LocalHttpEndpoint -Url "http://127.0.0.1:$UiPort/" } else { [pscustomobject]@{ Up = $false; Code = 0; Content = '' } }
+
+        $apiModelText = ''
+        if ($apiProbe.Up -and $apiProbe.Content) {
+            try {
+                $mJson = $apiProbe.Content | ConvertFrom-Json
+                if ($mJson.data -and $mJson.data.Count -gt 0) {
+                    $ids = @($mJson.data | ForEach-Object { $_.id }) -join ', '
+                    $apiModelText = " (models: $ids)"
+                }
+            } catch {
+            }
+        }
+
+        $remote = $null
+        if ($vmFound) {
+            $remote = Get-RemoteWatchSnapshot -ColabExe $ColabExe -VmStatus $vmState -EncodedPy $encodedPy
+        }
+
+        $phase = 'WAITING_VM'
+        if ($vmFound) {
+            if ($remote -and $remote.Ok -and $remote.Data) {
+                $phase = [string]$remote.Data.phase
+            } elseif ($apiProbe.Up) {
+                $phase = 'READY'
+            } elseif ($vmState -eq 'BUSY') {
+                $phase = 'VM_BUSY'
+            } else {
+                $phase = 'VM_READY'
+            }
+        }
+
+        $dlRateText = ''
+        if ($remote -and $remote.Ok -and $remote.Data -and $null -ne $remote.Data.models_bytes) {
+            $curBytes = [int64]$remote.Data.models_bytes
+            $curTs = [DateTime]::UtcNow
+            if ($null -ne $prevModelsBytes -and $null -ne $prevSampleTime) {
+                $dt = ($curTs - $prevSampleTime).TotalSeconds
+                if ($dt -gt 0.5 -and $curBytes -gt $prevModelsBytes) {
+                    $mbps = (($curBytes - $prevModelsBytes) / 1MB) / $dt
+                    $dlRateText = (" ({0:F1} MB/s)" -f $mbps)
+                }
+            }
+            $prevModelsBytes = $curBytes
+            $prevSampleTime = $curTs
+        }
+
+        if (-not $Once -and -not $NoClear) {
+            Clear-Host
+        }
+
+        Write-Host ("=== colab-colibri watch [{0}] | session: {1} ===" -f $nowStr, $Session) -ForegroundColor Cyan
+        if (-not $vmFound) {
+            Write-Host "VM Colab   : non trovata (in attesa di 'colab-colibri'...)" -ForegroundColor Yellow
+        } else {
+            Write-Host ("VM Colab   : {0} | {1} ({2}) | kernel={3}" -f $vmEndpoint, $vmHw, $vmShape, $vmState)
+        }
+
+        $phaseColor = switch ($phase) {
+            'READY' { 'Green' }
+            'ERROR' { 'Red' }
+            'WAITING_VM' { 'Yellow' }
+            default { 'Cyan' }
+        }
+        Write-Host ("Fase       : {0}" -f $phase) -ForegroundColor $phaseColor
+
+        if ($remote -and $remote.Ok -and $remote.Data) {
+            $d = $remote.Data
+            if ($d.gpu) {
+                Write-Host ("GPU        : {0} | util {1}% | VRAM {2}/{3} MiB | {4} C" -f $d.gpu.name, $d.gpu.util_pct, $d.gpu.vram_used_mib, $d.gpu.vram_total_mib, $d.gpu.temp_c)
+            }
+            if ($null -ne $d.ram_used_gib) {
+                Write-Host ("RAM / Disco: {0}/{1} GiB RAM | /content {2}/{3} GiB ({4}%)" -f $d.ram_used_gib, $d.ram_total_gib, $d.disk_used_gib, $d.disk_total_gib, $d.disk_pct)
+            }
+            $modGib = [Math]::Round(([int64]$d.models_bytes) / 1GB, 2)
+            $procsText = if ($d.active_proc -and $d.active_proc.Count -gt 0) { ($d.active_proc -join ', ') } else { 'nessuno' }
+            Write-Host ("Modelli    : {0:F2} GiB scaricati{1} | processi: {2}" -f $modGib, $dlRateText, $procsText)
+            if ($d.coli_state) {
+                $sid = if ($d.served_model_id) { $d.served_model_id } else { '-' }
+                Write-Host ("Colibri    : state={0} | model_id={1} (via {2})" -f $d.coli_state, $sid, $remote.Channel)
+            }
+        } elseif ($vmFound -and $remote -and $remote.Note) {
+            Write-Host ("Telemetria : {0}" -f $remote.Note) -ForegroundColor Yellow
+        }
+
+        $apiLabel = if ($apiProbe.Up) { "UP (HTTP $($apiProbe.Code))$apiModelText" } else { 'offline' }
+        $uiLabel = if ($UiPort -le 0) { 'disabilitata' } elseif ($uiProbe.Up) { "UP (HTTP $($uiProbe.Code))" } else { 'offline' }
+        Write-Host ("Tunnel LOC : API :{0} {1} | UI :{2} {3}" -f $LocalPort, $apiLabel, $UiPort, $uiLabel)
+
+        if ($remote -and $remote.Ok -and $remote.Data -and $remote.Data.log_tail -and $remote.Data.log_tail.Count -gt 0) {
+            Write-Host ("Ultime righe ({0}):" -f $remote.Data.log_source) -ForegroundColor DarkGray
+            foreach ($ln in $remote.Data.log_tail) {
+                Write-Host "  $ln"
+            }
+        }
+
+        if ($Once) {
+            break
+        }
+        Write-Host ""
+        Write-Host ("Aggiornamento ogni {0}s (Ctrl+C per uscire)..." -f $IntervalSec) -ForegroundColor DarkGray
+        Start-Sleep -Seconds $IntervalSec
+    }
 }
 
 function New-ColibriProbeScript {
@@ -1545,8 +2195,14 @@ if ($ReuseSession -and $Attach) {
 if ($NoBuildCache -and $RebuildCache) {
     throw "Non puoi usare insieme -NoBuildCache e -RebuildCache."
 }
+if ($Days -lt 1) {
+    throw "Days deve essere >= 1."
+}
+if ($IntervalSec -lt 2) {
+    throw "IntervalSec deve essere >= 2."
+}
 
-$colabExe = if ($Action -notin @('sync-opencode', 'sync-codex-router', 'cache')) { Resolve-ToolPath 'colab' } else { '' }
+$colabExe = if ($Action -notin @('sync-opencode', 'sync-codex-router', 'cache') -and -not ($Action -eq 'usage' -and $NoFetch)) { Resolve-ToolPath 'colab' } else { '' }
 $sshExe = if ($Action -in @('up', 'tunnel', 'status', 'logs', 'models', 'stop')) { Resolve-ToolPath 'ssh' } else { '' }
 
 if (($Action -eq 'tunnel' -or ($Action -eq 'up' -and -not $NoTunnel)) -and -not $DryRun) {
@@ -1585,6 +2241,16 @@ switch ($Action) {
     'cache' {
         Show-OrClearBuildCache
         break
+    }
+
+    'usage' {
+        Show-ColabUsageReport -ColabExe $colabExe
+        break
+    }
+
+    'watch' {
+        Invoke-ColabColibriWatch -ColabExe $colabExe
+        exit 0
     }
 
     'models' {
@@ -1628,14 +2294,24 @@ switch ($Action) {
         if ($DryRun) {
             Write-Host "[DryRun] $colabExe exec -s $Session <python3 /content/colibri/c/coli stop>"
             Write-Host "[DryRun] $colabExe stop -s $Session"
+            Write-Host "[DryRun] Registrazione evento 'stop' in '$UsageLogPath'"
             break
         }
+        $prevStartBal = Get-LastSessionStartBalance -SessionName $Session
         try {
             Invoke-RemoteColiCommand -ColabExe $colabExe -RemoteShellCmd 'python3 /content/colibri/c/coli stop' 2>$null | Out-Null
         } catch {
         }
         & $colabExe stop -s $Session
-        exit $LASTEXITCODE
+        $stopRc = $LASTEXITCODE
+        if ($stopRc -eq 0) {
+            $stopEntry = Add-ColabUsageLogEntry -ColabExe $colabExe -EventName 'stop' -SessionName $Session -TargetGpu '' -TargetModel ''
+            if ($stopEntry -and $null -ne $prevStartBal) {
+                $sessCu = [Math]::Max(0.0, $prevStartBal - $stopEntry.balance)
+                Write-Host ("[colab-colibri] Consumo sessione '{0}': {1:F2} CU (saldo residuo: {2:F2} CU)" -f $Session, $sessCu, $stopEntry.balance) -ForegroundColor Green
+            }
+        }
+        exit $stopRc
     }
 
     'tunnel' {
@@ -1661,7 +2337,11 @@ switch ($Action) {
         $effectiveKeepOnExit = $KeepOnExit.IsPresent -or $Attach.IsPresent
 
         if ($DryRun) {
-            if ($Attach) {
+            $startModelLabel = if ($HfRepo) { $HfRepo } else { $Model }
+        $startHwLabel = if ($Tpu) { "TPU-$Tpu" } elseif ($HighMem -and $Gpu -ne 'L4') { "$Gpu-HighMem" } else { $Gpu }
+        $startUsageEntry = Add-ColabUsageLogEntry -ColabExe $colabExe -EventName 'start' -SessionName $Session -TargetGpu $startHwLabel -TargetModel $startModelLabel
+
+        if ($Attach) {
                 $epLabel = if ($Endpoint) { " (endpoint=$Endpoint)" } else { " (auto-rilevamento VM [?])" }
                 Write-Host "[DryRun] Attach di una VM Colab attiva alla sessione '$Session'$epLabel (-Attach)"
             } elseif (-not $ReuseSession) {
@@ -1705,6 +2385,10 @@ switch ($Action) {
             }
             break
         }
+
+        $startModelLabel = if ($HfRepo) { $HfRepo } else { $Model }
+        $startHwLabel = if ($Tpu) { "TPU-$Tpu" } elseif ($HighMem -and $Gpu -ne 'L4') { "$Gpu-HighMem" } else { $Gpu }
+        $startUsageEntry = Add-ColabUsageLogEntry -ColabExe $colabExe -EventName 'start' -SessionName $Session -TargetGpu $startHwLabel -TargetModel $startModelLabel
 
         if ($Attach) {
             Attach-ColabSession -ColabExe $colabExe
@@ -1911,6 +2595,13 @@ switch ($Action) {
                 Write-Host ""
                 Write-Host "[colab-colibri] Arresto automatico della VM '$Session'..." -ForegroundColor Cyan
                 & $colabExe stop -s $Session
+                if ($LASTEXITCODE -eq 0) {
+                    $stopUsageEntry = Add-ColabUsageLogEntry -ColabExe $colabExe -EventName 'stop' -SessionName $Session -TargetGpu $startHwLabel -TargetModel $startModelLabel
+                    if ($stopUsageEntry -and $startUsageEntry) {
+                        $sessCu = [Math]::Max(0.0, $startUsageEntry.balance - $stopUsageEntry.balance)
+                        Write-Host ("[colab-colibri] Consumo sessione '{0}': {1:F2} CU (saldo residuo: {2:F2} CU)" -f $Session, $sessCu, $stopUsageEntry.balance) -ForegroundColor Green
+                    }
+                }
             }
         }
         break

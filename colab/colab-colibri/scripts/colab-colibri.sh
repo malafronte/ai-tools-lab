@@ -32,13 +32,20 @@ NO_BUILD_CACHE=0
 REBUILD_CACHE=0
 BUILD_CACHE_DIR="${XDG_CACHE_HOME:-${HOME}/.cache}/colab-colibri/build-cache"
 CLEAR_CACHE=0
+DAYS=7
+TODAY=0
+NO_FETCH=0
+USAGE_LOG_PATH="${XDG_STATE_HOME:-${HOME}/.local/state}/colab-colibri/usage-log.jsonl"
+INTERVAL_SEC=5
+ONCE=0
+NO_CLEAR=0
 NO_TUNNEL=0
 KEEP_ON_EXIT=0
 DRY_RUN=0
 
 usage() {
   cat <<'EOF'
-Uso: colab-colibri.sh [up|attach|status|tunnel|logs|models|stop|sync-codex-router|cache] [opzioni]
+Uso: colab-colibri.sh [up|attach|status|tunnel|logs|models|stop|sync-codex-router|cache|usage|watch] [opzioni]
 
 Opzioni:
   --session NAME          Nome sessione Colab (default: colibri)
@@ -71,6 +78,13 @@ Opzioni:
   --rebuild-cache         Forza compilazione pulita su VM e aggiorna la cache locale
   --build-cache-dir PATH  Directory locale per gli archivi .tar.xz della cache binaria
   --clear-cache           Con 'cache', rimuove gli archivi colibri-*.tar.xz dalla cache locale
+  --days N                Finestra in giorni per 'usage' (default: 7)
+  --today                 Mostra solo il consumo di oggi con 'usage'
+  --no-fetch              Con 'usage', legge solo il registro locale senza chiamare 'colab usage'
+  --usage-log PATH        Percorso file JSONL per lo storico consumi
+  --interval N            Intervallo in secondi per 'watch' (default: 5, min: 2)
+  --once                  Con 'watch', esegue una sola rilevazione ed esce
+  --no-clear              Con 'watch', non pulisce lo schermo ad ogni aggiornamento
   --no-tunnel             Non apre il tunnel SSH dopo lo start
   --keep-on-exit          Non ferma la VM alla chiusura del tunnel
   --dry-run               Stampa i comandi senza allocare VM
@@ -80,7 +94,7 @@ EOF
 
 if [[ $# -gt 0 ]]; then
   case "$1" in
-    up|attach|status|tunnel|logs|models|stop|sync-codex-router|cache)
+    up|attach|status|tunnel|logs|models|stop|sync-codex-router|cache|usage|watch)
       ACTION="$1"
       shift
       ;;
@@ -119,6 +133,13 @@ while [[ $# -gt 0 ]]; do
     --rebuild-cache) REBUILD_CACHE=1; shift ;;
     --build-cache-dir) BUILD_CACHE_DIR="$2"; shift 2 ;;
     --clear-cache) CLEAR_CACHE=1; shift ;;
+    --days) DAYS="$2"; shift 2 ;;
+    --today) TODAY=1; shift ;;
+    --no-fetch) NO_FETCH=1; shift ;;
+    --usage-log) USAGE_LOG_PATH="$2"; shift 2 ;;
+    --interval) INTERVAL_SEC="$2"; shift 2 ;;
+    --once) ONCE=1; shift ;;
+    --no-clear) NO_CLEAR=1; shift ;;
     --no-tunnel) NO_TUNNEL=1; shift ;;
     --keep-on-exit) KEEP_ON_EXIT=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
@@ -147,9 +168,19 @@ if [[ "$NO_BUILD_CACHE" -eq 1 && "$REBUILD_CACHE" -eq 1 ]]; then
   echo "Errore: non puoi usare insieme --no-build-cache e --rebuild-cache." >&2
   exit 2
 fi
+if ! [[ "$DAYS" =~ ^[1-9][0-9]*$ ]]; then
+  echo "Errore: --days deve essere un intero >= 1." >&2
+  exit 2
+fi
+if ! [[ "$INTERVAL_SEC" =~ ^[0-9]+$ ]] || [[ "$INTERVAL_SEC" -lt 2 ]]; then
+  echo "Errore: --interval deve essere un intero >= 2." >&2
+  exit 2
+fi
 
-if [[ "$ACTION" != "sync-codex-router" && "$ACTION" != "cache" ]]; then
+if [[ "$ACTION" != "sync-codex-router" && "$ACTION" != "cache" && ! ( "$ACTION" == "usage" && "$NO_FETCH" -eq 1 ) ]]; then
   command -v colab >/dev/null 2>&1 || { echo "Errore: 'colab' non trovato nel PATH." >&2; exit 1; }
+fi
+if [[ "$ACTION" == "up" || "$ACTION" == "tunnel" || "$ACTION" == "status" || "$ACTION" == "logs" || "$ACTION" == "models" || "$ACTION" == "stop" ]]; then
   command -v ssh >/dev/null 2>&1 || { echo "Errore: 'ssh' non trovato nel PATH." >&2; exit 1; }
 fi
 
@@ -926,6 +957,498 @@ finally:
 PYEOF
 }
 
+record_usage_event() {
+  local event_name="$1"
+  local sess_name="$2"
+  local gpu_label="${3:-}"
+  local model_label="${4:-}"
+  COLIBRI_LOG_PATH="$USAGE_LOG_PATH" \
+  COLIBRI_EV="$event_name" \
+  COLIBRI_SESS="$sess_name" \
+  COLIBRI_GPU="$gpu_label" \
+  COLIBRI_MODEL="$model_label" \
+  python3 - <<'PYEOF' || true
+import datetime
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+log_path = Path(os.environ["COLIBRI_LOG_PATH"])
+ev = os.environ["COLIBRI_EV"]
+sess = os.environ["COLIBRI_SESS"]
+gpu = os.environ["COLIBRI_GPU"]
+model = os.environ["COLIBRI_MODEL"]
+
+try:
+    res = subprocess.run(["colab", "usage"], capture_output=True, text=True, timeout=20)
+    if res.returncode != 0:
+        raise RuntimeError("colab usage failed")
+    out = (res.stdout or "") + "\n" + (res.stderr or "")
+    m_bal = re.search(r"Current balance:\s*([0-9]+(?:\.[0-9]+)?)\s*compute units", out, re.I)
+    if not m_bal:
+        raise RuntimeError("balance not found")
+    m_rate = re.search(r"Usage rate:\s*([0-9]+(?:\.[0-9]+)?)/hr", out, re.I)
+    m_act = re.search(r"Active assignments:\s*([0-9]+)", out, re.I)
+    bal = round(float(m_bal.group(1)), 4)
+    rate = round(float(m_rate.group(1)), 4) if m_rate else 0.0
+    active = int(m_act.group(1)) if m_act else 0
+    now = datetime.datetime.now().astimezone()
+    entry = {
+        "ts": now.isoformat(timespec="seconds"),
+        "date": now.strftime("%Y-%m-%d"),
+        "event": ev,
+        "session": sess,
+        "gpu": gpu,
+        "model": model,
+        "balance": bal,
+        "rate_hr": rate,
+        "active": active,
+    }
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with log_path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, separators=(",", ":")) + "\n")
+    print(f"BAL:{bal:.4f}")
+except Exception:
+    pass
+PYEOF
+}
+
+last_session_start_balance() {
+  local sess_name="$1"
+  COLIBRI_LOG_PATH="$USAGE_LOG_PATH" COLIBRI_SESS="$sess_name" python3 - <<'PYEOF' || true
+import json
+import os
+from pathlib import Path
+
+p = Path(os.environ["COLIBRI_LOG_PATH"])
+sess = os.environ["COLIBRI_SESS"]
+if not p.exists():
+    raise SystemExit(0)
+for line in reversed(p.read_text(encoding="utf-8").splitlines()):
+    s = line.strip()
+    if not s:
+        continue
+    try:
+        obj = json.loads(s)
+    except Exception:
+        continue
+    if obj.get("session") == sess:
+        if obj.get("event") == "start":
+            print(f"{float(obj['balance']):.4f}")
+            break
+        if obj.get("event") == "stop":
+            break
+PYEOF
+}
+
+show_usage_report() {
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    local fetch_label="attivo (interroga colab usage e salva snapshot)"
+    [[ "$NO_FETCH" -eq 1 ]] && fetch_label="disabilitato (--no-fetch)"
+    echo "[DryRun] Report consumi Colab (${USAGE_LOG_PATH}) | fetch=${fetch_label} | days=${DAYS} | today=${TODAY}"
+    return 0
+  fi
+
+  if [[ "$NO_FETCH" -eq 0 ]]; then
+    local snap_res
+    snap_res=$(record_usage_event "snapshot" "$SESSION" "" "" || true)
+    if [[ "$snap_res" != BAL:* ]]; then
+      echo "[colab-colibri] Warning: impossibile interrogare 'colab usage' live; mostro i dati dal registro locale." >&2
+    fi
+  fi
+
+  COLIBRI_LOG_PATH="$USAGE_LOG_PATH" COLIBRI_DAYS="$DAYS" COLIBRI_TODAY="$TODAY" python3 - <<'PYEOF'
+import datetime
+import json
+import os
+from pathlib import Path
+
+log_path = Path(os.environ["COLIBRI_LOG_PATH"])
+days = int(os.environ["COLIBRI_DAYS"])
+only_today = os.environ["COLIBRI_TODAY"] == "1"
+
+if not log_path.exists():
+    print(f"[colab-colibri] Nessun dato in '{log_path}'.")
+    raise SystemExit(0)
+
+entries = []
+for raw in log_path.read_text(encoding="utf-8").splitlines():
+    s = raw.strip()
+    if not s:
+        continue
+    try:
+        obj = json.loads(s)
+        dt = datetime.datetime.fromisoformat(str(obj["ts"]))
+        entries.append({
+            "ts": str(obj["ts"]),
+            "dt": dt,
+            "date": str(obj["date"]),
+            "event": str(obj.get("event", "")),
+            "session": str(obj.get("session", "")),
+            "gpu": str(obj.get("gpu", "")),
+            "model": str(obj.get("model", "")),
+            "balance": float(obj["balance"]),
+            "rate_hr": float(obj.get("rate_hr", 0.0)),
+            "active": int(obj.get("active", 0)),
+        })
+    except Exception:
+        pass
+
+if not entries:
+    print(f"[colab-colibri] Registro vuoto in '{log_path}'.")
+    raise SystemExit(0)
+
+entries.sort(key=lambda x: x["dt"])
+now = datetime.datetime.now().astimezone()
+today_str = now.strftime("%Y-%m-%d")
+cutoff_str = (now.date() - datetime.timedelta(days=days - 1)).strftime("%Y-%m-%d")
+
+daily_cu = {}
+daily_cnt = {}
+daily_end = {}
+for i, curr in enumerate(entries):
+    d = curr["date"]
+    daily_cu.setdefault(d, 0.0)
+    daily_cnt[d] = daily_cnt.get(d, 0) + 1
+    daily_end[d] = curr["balance"]
+    if i > 0:
+        prev = entries[i - 1]
+        if curr["balance"] < prev["balance"]:
+            daily_cu[d] += prev["balance"] - curr["balance"]
+
+today_cu = daily_cu.get(today_str, 0.0)
+window_cu = sum(v for d, v in daily_cu.items() if d >= cutoff_str)
+latest = entries[-1]
+
+print(f"Consumo Google Colab ({log_path}):")
+print(f"  Saldo attuale/ultimo : {latest['balance']:.2f} CU (rate: {latest['rate_hr']:.2f}/hr, attive: {latest['active']}, rilevazione: {latest['ts']})")
+print(f"  Consumo oggi ({today_str}) : {today_cu:.2f} CU")
+if not only_today:
+    print(f"  Consumo ultimi {days} gg  : {window_cu:.2f} CU")
+    day_keys = sorted((d for d in daily_cu if d >= cutoff_str), reverse=True)
+    if day_keys:
+        print()
+        print("Dettaglio giornaliero:")
+        print(f"  {'Data':<12} {'CU usate':>10} {'Eventi':>8} {'Saldo finale':>14}")
+        for dk in day_keys:
+            print(f"  {dk:<12} {daily_cu[dk]:>10.2f} {daily_cnt[dk]:>8} {daily_end[dk]:>14.2f}")
+
+open_starts = {}
+paired = []
+for ev in entries:
+    if ev["event"] == "start":
+        open_starts[ev["session"]] = ev
+    elif ev["event"] == "stop" and ev["session"] in open_starts:
+        st = open_starts.pop(ev["session"])
+        cu = max(0.0, st["balance"] - ev["balance"])
+        paired.append({
+            "date": ev["date"],
+            "start": st["dt"].strftime("%H:%M"),
+            "end": ev["dt"].strftime("%H:%M"),
+            "session": ev["session"],
+            "gpu": st["gpu"] or "-",
+            "model": st["model"] or "-",
+            "cu": cu,
+        })
+
+filtered = [s for s in paired if (s["date"] == today_str if only_today else s["date"] >= cutoff_str)]
+if filtered:
+    print()
+    print("Ultime sessioni chiuse:")
+    print(f"  {'Data':<10} {'Orario':<11} {'Sessione':<12} {'GPU':<10} {'Modello':<16} {'CU':>8}")
+    for s in reversed(filtered[-10:]):
+        print(f"  {s['date']:<10} {s['start'] + '-' + s['end']:<11} {s['session']:<12} {s['gpu']:<10} {s['model']:<16} {s['cu']:>8.2f}")
+PYEOF
+}
+
+watch_colab_colibri() {
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    echo "[DryRun] Monitoraggio 'colab-colibri watch' (sessione=${SESSION}, interval=${INTERVAL_SEC}s, once=${ONCE}, noClear=${NO_CLEAR})"
+    echo "[DryRun] Canali: colab status -s ${SESSION} + colab exec (IDLE) / colab ssh senza --force (BUSY) + HTTP http://127.0.0.1:${LOCAL_PORT}/v1/models"
+    return 0
+  fi
+
+  COLIBRI_SESSION="$SESSION" \
+  COLIBRI_LOCAL_PORT="$LOCAL_PORT" \
+  COLIBRI_UI_PORT="$UI_PORT" \
+  COLIBRI_INTERVAL="$INTERVAL_SEC" \
+  COLIBRI_ONCE="$ONCE" \
+  COLIBRI_NO_CLEAR="$NO_CLEAR" \
+  python3 - <<'PYEOF'
+import base64
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.request
+
+session = os.environ["COLIBRI_SESSION"]
+local_port = int(os.environ["COLIBRI_LOCAL_PORT"])
+ui_port = int(os.environ["COLIBRI_UI_PORT"])
+interval = int(os.environ["COLIBRI_INTERVAL"])
+once = os.environ["COLIBRI_ONCE"] == "1"
+no_clear = os.environ["COLIBRI_NO_CLEAR"] == "1"
+
+REMOTE_PY = r'''
+import json, os, subprocess, sys
+from pathlib import Path
+
+def read_mem_gib():
+    tot = avail = 0
+    try:
+        for line in Path("/proc/meminfo").read_text(encoding="utf-8", errors="ignore").splitlines():
+            if line.startswith("MemTotal:"):
+                tot = int(line.split()[1]) * 1024
+            elif line.startswith("MemAvailable:"):
+                avail = int(line.split()[1]) * 1024
+    except Exception:
+        return None, None
+    return (None, None) if tot <= 0 else (round((tot - avail) / (1024 ** 3), 1), round(tot / (1024 ** 3), 1))
+
+def read_disk():
+    try:
+        st = os.statvfs("/content")
+        total, free = st.f_blocks * st.f_frsize, st.f_bavail * st.f_frsize
+        used = total - free
+        return round(used / (1024 ** 3), 1), round(total / (1024 ** 3), 1), round((used / total) * 100.0, 1) if total > 0 else 0.0
+    except Exception:
+        return None, None, None
+
+def read_gpu():
+    try:
+        res = subprocess.run(["nvidia-smi", "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=3)
+        if res.returncode == 0 and res.stdout.strip():
+            parts = [p.strip() for p in res.stdout.splitlines()[0].split(",")]
+            if len(parts) >= 5:
+                return {"name": parts[0], "util_pct": int(float(parts[1])), "vram_used_mib": int(float(parts[2])), "vram_total_mib": int(float(parts[3])), "temp_c": int(float(parts[4]))}
+    except Exception:
+        pass
+    return None
+
+def dir_size_bytes(path: Path) -> int:
+    total = 0
+    if not path.exists():
+        return 0
+    for root, _, files in os.walk(path):
+        for fn in files:
+            try:
+                total += (Path(root) / fn).stat().st_size
+            except OSError:
+                pass
+    return total
+
+def scan_procs():
+    found = set()
+    for p in Path("/proc").iterdir():
+        if not p.name.isdigit():
+            continue
+        try:
+            raw = (p / "cmdline").read_bytes()
+            if not raw:
+                continue
+            low = raw.replace(b"\x00", b" ").decode("utf-8", "ignore").lower()
+            if "nvcc" in low or "cicc" in low or "ptxas" in low:
+                found.add("nvcc")
+            elif "/usr/bin/make" in low or "make -c /content/colibri" in low:
+                found.add("make")
+            elif "git clone" in low and "colibri" in low:
+                found.add("git-clone")
+            elif "c/coli setup" in low:
+                found.add("coli-setup")
+            elif "c/coli start" in low:
+                found.add("coli-start")
+            elif "/content/colibri/c/qwen" in low or "/content/colibri/c/deepseek" in low or "/content/colibri/c/glm" in low:
+                found.add("engine")
+        except Exception:
+            pass
+    return [k for k in ("nvcc", "make", "git-clone", "coli-setup", "coli-start", "engine") if k in found]
+
+def read_coli_status():
+    coli = Path("/content/colibri/c/coli")
+    if not coli.exists():
+        return None, None
+    try:
+        res = subprocess.run([sys.executable, str(coli), "status", "--json"], cwd="/content/colibri", capture_output=True, text=True, timeout=4)
+        if res.returncode == 0 and res.stdout.strip():
+            srv = json.loads(res.stdout).get("server") or {}
+            return srv.get("state"), srv.get("model_id")
+    except Exception:
+        pass
+    return None, None
+
+def tail_lines(path: Path, n: int = 3):
+    if not path.exists():
+        return []
+    try:
+        return [ln.rstrip() for ln in path.read_text(encoding="utf-8", errors="ignore").splitlines() if ln.strip()][-n:]
+    except Exception:
+        return []
+
+ram_u, ram_t = read_mem_gib()
+d_u, d_t, d_p = read_disk()
+gpu = read_gpu()
+models_bytes = dir_size_bytes(Path("/content/colibri-models"))
+procs = scan_procs()
+coli_state, served_id = read_coli_status()
+
+if coli_state == "ready":
+    phase = "READY"
+elif coli_state == "loading":
+    phase = "LOADING_MODEL"
+elif coli_state == "error":
+    phase = "ERROR"
+elif "nvcc" in procs or "make" in procs:
+    phase = "BUILDING_CUDA"
+elif "git-clone" in procs:
+    phase = "CLONING_REPO"
+elif "coli-setup" in procs and models_bytes > 0:
+    phase = "DOWNLOADING_MODEL"
+elif "coli-setup" in procs:
+    phase = "SETUP_COLIBRI"
+elif "coli-start" in procs:
+    phase = "STARTING_SERVER"
+elif coli_state == "stopped":
+    phase = "STOPPED"
+else:
+    phase = "VM_IDLE"
+
+log_path = Path("/root/.local/share/colibri/logs/build-cuda.log" if phase == "BUILDING_CUDA" else "/root/.local/share/colibri/logs/serve.log")
+log_src = log_path.name
+print("COLIBRI_WATCH_JSON:" + json.dumps({
+    "phase": phase, "coli_state": coli_state, "served_model_id": served_id,
+    "gpu": gpu, "ram_used_gib": ram_u, "ram_total_gib": ram_t,
+    "disk_used_gib": d_u, "disk_total_gib": d_t, "disk_pct": d_p,
+    "models_bytes": models_bytes, "active_proc": procs,
+    "log_source": log_src, "log_tail": tail_lines(log_path, 3),
+}))
+'''
+
+encoded_py = base64.b64encode(REMOTE_PY.encode("utf-8")).decode("ascii")
+cmd_py = f"import base64; exec(base64.b64decode('{encoded_py}').decode('utf-8'))"
+status_re = re.compile(r"^\[[^\]]+\]\s+(\S+)\s+\|\s+Hardware:\s+([^|]+?)\s+\|\s+Shape:\s+([^|]+?)\s+\|\s+Variant:\s+[^|]+?(?:\s+\|\s+Status:\s+(\S+))?$")
+
+def probe_http(url: str):
+    try:
+        with urllib.request.urlopen(url, timeout=2) as resp:
+            return True, resp.status, resp.read().decode("utf-8", "ignore")
+    except Exception:
+        return False, 0, ""
+
+def fetch_remote(vm_status: str):
+    try:
+        if vm_status == "IDLE":
+            channel = "colab exec"
+            res = subprocess.run(["colab", "exec", "-s", session, "--timeout", "15"], input=cmd_py, capture_output=True, text=True, timeout=25)
+        else:
+            channel = "colab ssh"
+            res = subprocess.run(["colab", "ssh", "-s", session, "--", f'python3 -c "{cmd_py}"'], capture_output=True, text=True, timeout=20)
+        txt = (res.stdout or "") + "\n" + (res.stderr or "")
+        for ln in reversed(txt.splitlines()):
+            if ln.startswith("COLIBRI_WATCH_JSON:"):
+                return True, channel, "", json.loads(ln[len("COLIBRI_WATCH_JSON:"):].strip())
+        if "429" in txt or "Already-active SSH" in txt:
+            return False, channel, "SSH occupata dal tunnel (HTTP 429) mentre il kernel è BUSY", None
+        return False, channel, f"telemetria remota non disponibile ({channel} exit={res.returncode})", None
+    except Exception as exc:
+        return False, "remote", str(exc), None
+
+prev_bytes = None
+prev_ts = None
+
+try:
+    while True:
+        now_str = time.strftime("%H:%M:%S")
+        st_res = subprocess.run(["colab", "status", "-s", session], capture_output=True, text=True, timeout=15)
+        st_txt = (st_res.stdout or "") + "\n" + (st_res.stderr or "")
+        st_line = next((ln.strip() for ln in st_txt.splitlines() if ln.strip().startswith("[")), None)
+        vm_found = (st_res.returncode == 0 and st_line is not None)
+        vm_ep, vm_hw, vm_shape, vm_state = "-", "-", "-", "OFFLINE"
+        if vm_found:
+            m = status_re.match(st_line)
+            if m:
+                vm_ep, vm_hw, vm_shape = m.group(1).strip(), m.group(2).strip(), m.group(3).strip()
+                vm_state = (m.group(4) or "IDLE").strip().upper()
+            else:
+                vm_state = "IDLE"
+
+        api_up, api_code, api_body = probe_http(f"http://127.0.0.1:{local_port}/v1/models")
+        ui_up, ui_code, _ = probe_http(f"http://127.0.0.1:{ui_port}/") if ui_port > 0 else (False, 0, "")
+        api_models = ""
+        if api_up and api_body:
+            try:
+                ids = [x.get("id", "") for x in json.loads(api_body).get("data", []) if x.get("id")]
+                if ids:
+                    api_models = f" (models: {', '.join(ids)})"
+            except Exception:
+                pass
+
+        rem_ok, rem_ch, rem_note, rem_data = (fetch_remote(vm_state) if vm_found else (False, "", "", None))
+        if not vm_found:
+            phase = "WAITING_VM"
+        elif rem_ok and rem_data:
+            phase = rem_data.get("phase", "VM_READY")
+        elif api_up:
+            phase = "READY"
+        elif vm_state == "BUSY":
+            phase = "VM_BUSY"
+        else:
+            phase = "VM_READY"
+
+        dl_rate = ""
+        if rem_ok and rem_data and rem_data.get("models_bytes") is not None:
+            cur_b = int(rem_data["models_bytes"])
+            cur_t = time.monotonic()
+            if prev_bytes is not None and prev_ts is not None and (cur_t - prev_ts) > 0.5 and cur_b > prev_bytes:
+                mbps = ((cur_b - prev_bytes) / (1024 * 1024)) / (cur_t - prev_ts)
+                dl_rate = f" ({mbps:.1f} MB/s)"
+            prev_bytes, prev_ts = cur_b, cur_t
+
+        if not once and not no_clear:
+            print("\033[2J\033[H", end="")
+
+        print(f"=== colab-colibri watch [{now_str}] | session: {session} ===")
+        if not vm_found:
+            print("VM Colab   : non trovata (in attesa di 'colab-colibri'...)")
+        else:
+            print(f"VM Colab   : {vm_ep} | {vm_hw} ({vm_shape}) | kernel={vm_state}")
+        print(f"Fase       : {phase}")
+
+        if rem_ok and rem_data:
+            g = rem_data.get("gpu")
+            if g:
+                print(f"GPU        : {g['name']} | util {g['util_pct']}% | VRAM {g['vram_used_mib']}/{g['vram_total_mib']} MiB | {g['temp_c']} C")
+            if rem_data.get("ram_used_gib") is not None:
+                print(f"RAM / Disco: {rem_data['ram_used_gib']}/{rem_data['ram_total_gib']} GiB RAM | /content {rem_data['disk_used_gib']}/{rem_data['disk_total_gib']} GiB ({rem_data['disk_pct']}%)")
+            mod_gib = int(rem_data.get("models_bytes") or 0) / (1024 ** 3)
+            procs = ", ".join(rem_data.get("active_proc") or []) or "nessuno"
+            print(f"Modelli    : {mod_gib:.2f} GiB scaricati{dl_rate} | processi: {procs}")
+            if rem_data.get("coli_state"):
+                print(f"Colibri    : state={rem_data['coli_state']} | model_id={rem_data.get('served_model_id') or '-'} (via {rem_ch})")
+        elif vm_found and rem_note:
+            print(f"Telemetria : {rem_note}")
+
+        api_lbl = f"UP (HTTP {api_code}){api_models}" if api_up else "offline"
+        ui_lbl = "disabilitata" if ui_port <= 0 else (f"UP (HTTP {ui_code})" if ui_up else "offline")
+        print(f"Tunnel LOC : API :{local_port} {api_lbl} | UI :{ui_port} {ui_lbl}")
+
+        if rem_ok and rem_data and rem_data.get("log_tail"):
+            print(f"Ultime righe ({rem_data.get('log_source')}):")
+            for ln in rem_data["log_tail"]:
+                print(f"  {ln}")
+
+        if once:
+            break
+        print(f"\nAggiornamento ogni {interval}s (Ctrl+C per uscire)...")
+        time.sleep(interval)
+except KeyboardInterrupt:
+    print("\nMonitoraggio terminato.")
+PYEOF
+}
+
 case "$ACTION" in
   sync-codex-router)
     sync_codex_router_config
@@ -933,6 +1456,14 @@ case "$ACTION" in
 
   cache)
     show_or_clear_build_cache
+    ;;
+
+  usage)
+    show_usage_report
+    ;;
+
+  watch)
+    watch_colab_colibri
     ;;
 
   attach)
@@ -981,10 +1512,24 @@ EOF
     if [[ "$DRY_RUN" -eq 1 ]]; then
       echo "[DryRun] colab exec -s $SESSION <python3 /content/colibri/c/coli stop>"
       echo "[DryRun] colab stop -s $SESSION"
+      echo "[DryRun] Registrazione evento 'stop' in '${USAGE_LOG_PATH}'"
       exit 0
     fi
+    PREV_START_BAL=$(last_session_start_balance "$SESSION" || true)
     printf 'import subprocess, sys\nsys.exit(subprocess.call(["python3", "/content/colibri/c/coli", "stop"]))\n' | colab exec -s "$SESSION" >/dev/null 2>&1 || true
-    colab stop -s "$SESSION"
+    if colab stop -s "$SESSION"; then
+      STOP_RES=$(record_usage_event "stop" "$SESSION" "" "" || true)
+      if [[ "$STOP_RES" == BAL:* && -n "$PREV_START_BAL" ]]; then
+        STOP_BAL="${STOP_RES#BAL:}"
+        python3 - "$SESSION" "$PREV_START_BAL" "$STOP_BAL" <<'PYEOF'
+import sys
+sess, sb, eb = sys.argv[1], float(sys.argv[2]), float(sys.argv[3])
+print(f"[colab-colibri] Consumo sessione '{sess}': {max(0.0, sb - eb):.2f} CU (saldo residuo: {eb:.2f} CU)")
+PYEOF
+      fi
+    else
+      exit $?
+    fi
     ;;
 
   tunnel)
@@ -1006,7 +1551,18 @@ EOF
     EFFECTIVE_KEEP_ON_EXIT=$(( KEEP_ON_EXIT || ATTACH ))
 
     if [[ "$DRY_RUN" -eq 1 ]]; then
-      if [[ "$ATTACH" -eq 1 ]]; then
+      START_MODEL_LABEL="${HF_REPO:-$MODEL}"
+    START_HW_LABEL="$GPU"
+    if [[ -n "$TPU" ]]; then
+      START_HW_LABEL="TPU-${TPU}"
+    elif [[ "$HIGH_MEM" -eq 1 && "$GPU" != "L4" ]]; then
+      START_HW_LABEL="${GPU}-HighMem"
+    fi
+    START_BAL_RES=$(record_usage_event "start" "$SESSION" "$START_HW_LABEL" "$START_MODEL_LABEL" || true)
+    START_BAL=""
+    [[ "$START_BAL_RES" == BAL:* ]] && START_BAL="${START_BAL_RES#BAL:}"
+
+    if [[ "$ATTACH" -eq 1 ]]; then
         echo "[DryRun] Attach di una VM Colab attiva alla sessione '$SESSION' (endpoint=${ENDPOINT:-auto}) (--attach)"
       elif [[ "$REUSE_SESSION" -eq 0 ]]; then
         echo "[DryRun] colab ${NEW_ARGS[*]} (tentativi=$(( ALLOC_RETRIES + 1 )), delayBase=${ALLOC_RETRY_DELAY}s)"
@@ -1050,6 +1606,17 @@ EOF
       fi
       exit 0
     fi
+
+    START_MODEL_LABEL="${HF_REPO:-$MODEL}"
+    START_HW_LABEL="$GPU"
+    if [[ -n "$TPU" ]]; then
+      START_HW_LABEL="TPU-${TPU}"
+    elif [[ "$HIGH_MEM" -eq 1 && "$GPU" != "L4" ]]; then
+      START_HW_LABEL="${GPU}-HighMem"
+    fi
+    START_BAL_RES=$(record_usage_event "start" "$SESSION" "$START_HW_LABEL" "$START_MODEL_LABEL" || true)
+    START_BAL=""
+    [[ "$START_BAL_RES" == BAL:* ]] && START_BAL="${START_BAL_RES#BAL:}"
 
     if [[ "$ATTACH" -eq 1 ]]; then
       attach_colab_session
@@ -1541,7 +2108,17 @@ PYEOF
       elif [[ "$EFFECTIVE_KEEP_ON_EXIT" -eq 0 ]]; then
         echo ""
         echo "[colab-colibri] Arresto automatico della VM '${SESSION}'..."
-        colab stop -s "$SESSION" || true
+        if colab stop -s "$SESSION"; then
+          STOP_RES=$(record_usage_event "stop" "$SESSION" "$START_HW_LABEL" "$START_MODEL_LABEL" || true)
+          if [[ "$STOP_RES" == BAL:* && -n "$START_BAL" ]]; then
+            STOP_BAL="${STOP_RES#BAL:}"
+            python3 - "$SESSION" "$START_BAL" "$STOP_BAL" <<'PYEOF'
+import sys
+sess, sb, eb = sys.argv[1], float(sys.argv[2]), float(sys.argv[3])
+print(f"[colab-colibri] Consumo sessione '{sess}': {max(0.0, sb - eb):.2f} CU (saldo residuo: {eb:.2f} CU)")
+PYEOF
+          fi
+        fi
       fi
     }
     trap on_signal INT TERM

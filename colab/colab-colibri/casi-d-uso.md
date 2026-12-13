@@ -237,3 +237,45 @@ colab-colibri cache -ClearCache
 ./colab-colibri.sh --no-build-cache
 ./colab-colibri.sh cache --clear-cache
 ```
+
+---
+
+### Caso 14 — Monitorare il consumo giornaliero di Compute Units (`usage`)
+Ogni avvio e spegnimento gestito da `colab-colibri` registra automaticamente il saldo in `usage-log.jsonl`, permettendo di consultare i consumi giornalieri e per sessione anche se Colab non espone uno storico lato server:
+```powershell
+# Snapshot live + consumo di oggi, ultimi 7 giorni e ultime sessioni
+colab-colibri usage
+
+# Solo il riepilogo di oggi (senza tabella multi-giorno)
+colab-colibri usage -Today
+
+# Finestra di 30 giorni leggendo solo il registro locale (offline)
+colab-colibri usage -Days 30 -NoFetch
+```
+```bash
+# Linux / macOS
+./colab-colibri.sh usage
+./colab-colibri.sh usage --today
+./colab-colibri.sh usage --days 30 --no-fetch
+```
+
+---
+
+### Caso 15 — Monitorare live le fasi di avvio e il backend (`watch`)
+Da un secondo terminale puoi osservare in tempo reale allocazione VM, compilazione CUDA (`build-cuda.log`), velocità di download del modello, stato di Colibri (`serve.log`), utilizzo GPU/VRAM e stato del tunnel locale senza interrompere il tunnel SSH attivo:
+```powershell
+# Monitoraggio continuo ogni 5 secondi (default)
+colab-colibri watch
+
+# Controllo singolo senza pulire lo schermo, su sessione dedicata
+colab-colibri watch -Once -NoClear -Session colibri
+
+# Aggiornamento ogni 10 secondi
+colab-colibri watch -IntervalSec 10
+```
+```bash
+# Linux / macOS
+./scripts/colab-colibri.sh watch
+./scripts/colab-colibri.sh watch --once --no-clear
+./scripts/colab-colibri.sh watch --interval 10
+```

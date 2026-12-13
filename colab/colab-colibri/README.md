@@ -92,6 +92,8 @@ chmod +x ./colab-colibri/scripts/colab-colibri.sh
 | `colab-colibri sync-opencode` | Allinea `limit.context`, `baseURL` e varianti effort di `colab-colibri/active` in `~/.config/opencode/opencode.json`. |
 | `colab-colibri sync-codex-router` | Registra/aggiorna `colab-colibri/active` in `codex-router` (`~/.codex/codex-router/user-models.json`), disponibile in PowerShell e Bash (`--sync-codex-router` / `--restart-codex-router`). |
 | `colab-colibri cache` | Elenca gli archivi `.tar.xz` della build cache CUDA locale (o li rimuove con `-ClearCache` / `--clear-cache`). |
+| `colab-colibri usage` | Mostra il consumo di *compute units* di oggi, degli ultimi giorni e per singola sessione leggendo il registro locale `usage-log.jsonl` (con snapshot live automatico di default). |
+| `colab-colibri watch` | Monitora live VM, GPU, RAM/disco, fase corrente (`BUILDING_CUDA`, `DOWNLOADING_MODEL`, `LOADING_MODEL`, `READY`), stato tunnel locale e ultime righe di log senza interferire col tunnel SSH. |
 | `colab-colibri stop` | Ferma Colibri e rilascia la VM Colab (`colab stop -s <Session>`). |
 
 | Parametro (PowerShell) | Default | Descrizione |
@@ -125,6 +127,13 @@ chmod +x ./colab-colibri/scripts/colab-colibri.sh
 | `-RebuildCache` | `false` | Salta il ripristino, forza la compilazione pulita su VM e aggiorna la cache locale *(Bash: `--rebuild-cache`)*. |
 | `-BuildCacheDir` | *(locale)* | Directory locale degli archivi `.tar.xz` (`%LOCALAPPDATA%\colab-colibri\build-cache` su Windows, `~/.cache/colab-colibri/build-cache` su Linux/macOS; Bash: `--build-cache-dir`). |
 | `-ClearCache` | `false` | Usato con `cache` per svuotare gli archivi salvati localmente *(Bash: `--clear-cache`)*. |
+| `-Days` | `7` | Finestra in giorni per `colab-colibri usage` *(Bash: `--days`)*. |
+| `-Today` | `false` | Mostra solo il consumo di oggi e le sessioni odierne in `usage` *(Bash: `--today`)*. |
+| `-NoFetch` | `false` | Con `usage`, legge il solo registro locale senza interrogare `colab usage` live *(Bash: `--no-fetch`)*. |
+| `-UsageLogPath` | *(locale)* | Percorso del registro JSONL (`%LOCALAPPDATA%\colab-colibri\usage-log.jsonl` su Windows, `~/.local/state/colab-colibri/usage-log.jsonl` su Linux/macOS; Bash: `--usage-log`). |
+| `-IntervalSec` | `5` | Intervallo di aggiornamento in secondi per `colab-colibri watch` (minimo `2`; Bash: `--interval`). |
+| `-Once` | `false` | Con `watch`, esegue una sola rilevazione ed esce *(Bash: `--once`)*. |
+| `-NoClear` | `false` | Con `watch`, non pulisce lo schermo tra un aggiornamento e il successivo *(Bash: `--no-clear`)*. |
 | `-DryRun` | `false` | Stampa i comandi senza allocare alcuna VM. |
 
 ---
