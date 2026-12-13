@@ -10,7 +10,7 @@ Con engine progettati per architetture **MoE** a gerarchia **VRAM → RAM → SS
 
 | GPU Colab | VRAM | RAM di sistema | Consumo indicativo | Comportamento con `Qwen4-35B-A3B GSQ-RCO IQ3_XXS` |
 | :--- | :---: | :---: | :---: | :--- |
-| **`L4`** *(default consigliato)* | **24 GB** *(Ada)* | **~53 GB** | ~1,5–2,0 CU/ora | **Ideale**: tutti i 14 GB di pesi GPU + KV cache ampia (fino a 256K) stanno comodi in VRAM, n-gram/expert in RAM, zero disco. |
+| **`L4`** *(default consigliato)* | **24 GB** *(Ada)* | **~53 GB** | ~1,5–2,0 CU/ora | **Ideale**: tutti i 14 GB di pesi GPU + KV cache ampia (fino a 256K) stanno comodi in VRAM, n-gram/expert in RAM, zero disco; velocità osservata **~63 tok/s medi (picco 91 tok/s)**. |
 | **`T4 --high-mem`** *(fallback economico)* | 16 GB *(Turing)* | **~54,8 GB** | ~1,3–1,7 CU/ora | Ottima alternativa se `L4` risponde `HTTP 503`: `Plan` raggiunge comunque **hit rate 100%** in VRAM+RAM; velocità osservata **~25 tok/s medi (picco 31 tok/s)**. |
 | **`A100` / `G4`** | 40–96 GB | 83–160+ GB | Più elevato | Indicata per quantizzazioni più alte (`qwen4-35b` Q4_K_XL) o MoE da 100B+ parametri (`qwen38-flash-next-iq2xs`). |
 
