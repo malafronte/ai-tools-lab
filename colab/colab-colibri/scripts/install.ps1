@@ -16,6 +16,8 @@ if (-not (Test-Path -LiteralPath $BinDir)) {
 
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'colab-colibri.ps1') -Destination (Join-Path $BinDir 'colab-colibri.ps1') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'colab-colibri.cmd') -Destination (Join-Path $BinDir 'colab-colibri.cmd') -Force
+Unblock-File -LiteralPath (Join-Path $BinDir 'colab-colibri.ps1') -ErrorAction SilentlyContinue
+Unblock-File -LiteralPath (Join-Path $BinDir 'colab-colibri.cmd') -ErrorAction SilentlyContinue
 
 Write-Host "Installato in: $BinDir" -ForegroundColor Green
 

@@ -61,6 +61,34 @@
 
 $ErrorActionPreference = 'Stop'
 
+# Forza UTF-8 per Python (colab.exe) e console Windows PowerShell 5.1 / 7 (evita UnicodeEncodeError su cp1252)
+$env:PYTHONUTF8 = '1'
+$env:PYTHONIOENCODING = 'utf-8:replace'
+try {
+    $utf8NoBomGlobal = New-Object System.Text.UTF8Encoding($false)
+    [Console]::OutputEncoding = $utf8NoBomGlobal
+    $OutputEncoding = $utf8NoBomGlobal
+} catch {
+}
+
+function Set-JsonProperty {
+    param(
+        [psobject]$Target,
+        [string]$Name,
+        $Value
+    )
+    if ($null -eq $Target) { return }
+    if ($Target -is [System.Collections.IDictionary]) {
+        $Target[$Name] = $Value
+        return
+    }
+    if ($Target.PSObject.Properties[$Name]) {
+        $Target.$Name = $Value
+    } else {
+        $Target | Add-Member -MemberType NoteProperty -Name $Name -Value $Value -Force
+    }
+}
+
 function Resolve-ToolPath {
     param([string]$Name)
     $cmd = Get-Command $Name -ErrorAction SilentlyContinue
@@ -238,10 +266,10 @@ function Attach-ColabSession {
     if (Test-Path -LiteralPath $sessionsPath) {
         $existingJson = [System.IO.File]::ReadAllText($sessionsPath, [System.Text.Encoding]::UTF8)
         if (-not [string]::IsNullOrWhiteSpace($existingJson)) {
-            $loaded = $existingJson | ConvertFrom-Json -AsHashtable
+            $loaded = $existingJson | ConvertFrom-Json
             if ($loaded) {
-                foreach ($k in $loaded.Keys) {
-                    $storeMap[$k] = $loaded[$k]
+                foreach ($prop in $loaded.PSObject.Properties) {
+                    $storeMap[$prop.Name] = $prop.Value
                 }
             }
         }
@@ -2132,7 +2160,7 @@ function Sync-CodexRouterColabColibriConfig {
     }
 
     $umRaw2 = [System.IO.File]::ReadAllText($userModelsPath, [System.Text.Encoding]::UTF8)
-    $umDoc2 = $umRaw2 | ConvertFrom-Json -AsHashtable
+    $umDoc2 = $umRaw2 | ConvertFrom-Json
     $targetModel = $null
     foreach ($m in $umDoc2.models) {
         if ($m.slug -eq $slug) {
@@ -2144,12 +2172,12 @@ function Sync-CodexRouterColabColibriConfig {
         throw "Modello '$slug' non trovato in $userModelsPath dopo la registrazione."
     }
 
-    $targetModel.displayName = "Colab Colibri ($ServeModelId)"
-    $targetModel.description = "Dynamic model served via colab-colibri SSH tunnel on $baseUrl (default: Qwen4-35B-A3B 256K)."
-    $targetModel.contextWindow = $ctxTokens
-    $targetModel.autoCompact = $autoCompact
-    $targetModel.defaultEffort = $defaultEffort
-    $targetModel.reasoningLevels = $reasoningLevels
+    Set-JsonProperty -Target $targetModel -Name 'displayName' -Value "Colab Colibri ($ServeModelId)"
+    Set-JsonProperty -Target $targetModel -Name 'description' -Value "Dynamic model served via colab-colibri SSH tunnel on $baseUrl (default: Qwen4-35B-A3B 256K)."
+    Set-JsonProperty -Target $targetModel -Name 'contextWindow' -Value $ctxTokens
+    Set-JsonProperty -Target $targetModel -Name 'autoCompact' -Value $autoCompact
+    Set-JsonProperty -Target $targetModel -Name 'defaultEffort' -Value $defaultEffort
+    Set-JsonProperty -Target $targetModel -Name 'reasoningLevels' -Value $reasoningLevels
 
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText($userModelsPath, ($umDoc2 | ConvertTo-Json -Depth 12), $utf8NoBom)

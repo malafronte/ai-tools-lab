@@ -55,6 +55,12 @@ sequenceDiagram
    ```powershell
    .\colab-colibri\scripts\install.ps1
    ```
+   *(Se hai scaricato il repository come `.zip` da GitHub e PowerShell 5.1 blocca `install.ps1` per firma digitale / Mark-of-the-Web, sblocca prima i file o lancialo con `-ExecutionPolicy Bypass`:)*
+   ```powershell
+   Unblock-File .\colab-colibri\scripts\*.ps1
+   # oppure senza modificare la policy:
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\colab-colibri\scripts\install.ps1
+   ```
 2. Avvia la configurazione consigliata (**`L4`**, 256K context, `qwen4-35b-iq3`):
    ```powershell
    colab-colibri
