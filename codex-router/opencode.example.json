@@ -1,0 +1,23 @@
+{
+  "providers": {
+    "openrouter": {
+      "models": {
+        "~deepseek/deepseek-flash-latest": {
+          "body": {
+            "provider": {
+              "order": [
+                "deepseek",
+                "deepinfra/fp8"
+              ],
+              "only": [
+                "deepseek",
+                "deepinfra/fp8"
+              ],
+              "allow_fallbacks": true
+            }
+          }
+        }
+      }
+    }
+  }
+}

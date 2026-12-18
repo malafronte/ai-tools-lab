@@ -337,6 +337,10 @@ Il setup documentato usa Python **3.15.0**, Playwright Python **1.64.0** e CLI
 | [`omniroute/RISCHI-TOS-PROVIDER.md`](omniroute/RISCHI-TOS-PROVIDER.md) | Rischi ToS/ban per provider a subscription e API: Antigravity, ChatGPT Plus/Pro, GLM Coding Plan, Kimi Coding Plan, Z.AI, DeepSeek, OpenRouter, OpenCode Go |
 | [`omniroute/CHECKLIST-TEST.md`](omniroute/CHECKLIST-TEST.md) | Piano di test passo-passo per installazione e integrazioni |
 
+### codex-router — modelli esterni e cache in Codex
+
+[Setup per Windows](codex-router/README.md) con profili per OpenRouter, DeepSeek API, Z.ai Coding Plan e GitHub Copilot. La [guida operativa](codex-router/GUIDA.md) descrive il fallback di Flash Latest, gli strumenti MCP differiti e il pannello locale dei consumi.
+
 ### openrouter — gateway cloud diretto per coding agent
 
 [OpenRouter](https://openrouter.ai/) è un gateway cloud multi-provider: Claude

@@ -1,0 +1,12 @@
+*.secret
+.env
+.env.*
+*.jsonl
+cache-monitor.html
+node_modules/
+.venv/
+config.toml
+opencode.json
+user-models.json
+provider-credentials.json
+*.local.*
