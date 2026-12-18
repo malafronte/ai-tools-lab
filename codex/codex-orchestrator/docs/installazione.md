@@ -52,14 +52,14 @@ node .\install.mjs            # Windows, macOS, Linux
 
 | Opzione | Effetto |
 | --- | --- |
-| `--dry-run` (`-n`) | Mostra i comandi senza eseguirli. |
+| `--dry-run` (`-n`) | Legge versione e inventario e simula test, rimozioni, registrazione e verifica. |
 | `--skip-tests` | Salta la suite di test. |
 | `--skip-init` | Non crea il file di override globale. |
 | `--help` (`-h`) | Sintesi delle opzioni. |
 
 Cosa fa l'installer, in ordine:
 
-1. controlla la versione di Node.js e rileva `codex --version`;
+1. controlla la versione di Node.js e rileva la versione e controlla i manifest e l’inventario;
 2. esegue la suite di test e si ferma se fallisce;
 3. rimuove eventuali copie di `codex-orchestrator` installate da altri marketplace e ripulisce esplicitamente le voci legacy del vecchio marketplace pubblico `codex-orchestrator-marketplace`; eventuali altri marketplace vengono deregistrati solo se il loro manifest offre esclusivamente questo plugin;
 4. registra il marketplace con `codex plugin marketplace add <cartella> --json` (e lo ripunta a questa cartella se `orchestrator-local` era già registrato altrove);
@@ -67,7 +67,7 @@ Cosa fa l'installer, in ordine:
 6. crea `$CODEX_HOME/orchestrator/config.json` solo se manca (`init global`);
 7. verifica che il plugin risulti installato e attivo.
 
-Su Windows `codex` è distribuito come shim `.cmd`: l'installer e il launcher lo richiamano attraverso la shell, così usano lo stesso binario del terminale.
+Su Windows la ricerca nel PATH considera codex.exe e il programma Node di @openai/codex senza passare per cmd.exe. Prima di apportare modifiche il programma salva configurazione e cache interessate. Se una fase fallisce ripristina i file precedenti. Evita modifiche concorrenti durante la migrazione. Vedi la [guida operativa](../README.md) per i dettagli e il recupero manuale.
 
 ## 5. Installazione manuale
 
@@ -85,7 +85,7 @@ codex plugin list --marketplace orchestrator-local --json
 
 ## 6. Autorizzare l'hook (feedback implicito)
 
-Codex richiede una fiducia esplicita per gli hook dei plugin. Senza, il plugin funziona ma il feedback implicito resta spento.
+Codex richiede una fiducia esplicita per gli hook dei plugin. Senza autorizzazione manca il promemoria automatico. La skill può ancora registrare giudizi se feedback.implicit è attivo.
 
 1. Apri **Settings → Hooks** nell'app desktop, oppure **Review hooks** nella barra del messaggio; nella CLI digita `/hooks`.
 2. Seleziona `codex-orchestrator → UserPromptSubmit`.

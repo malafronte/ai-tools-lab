@@ -6,6 +6,7 @@
 // Le chiavi senza flag dedicato (model_reasoning_effort, [agents], model_provider)
 // vanno in un profilo $CODEX_HOME/codex-orchestrator.config.toml selezionato con
 // -p, il meccanismo documentato al posto degli override -c key=value.
+import {runCodex} from './codex-process.mjs'
 import {spawnSync} from 'node:child_process'
 import {mkdirSync, renameSync, writeFileSync} from 'node:fs'
 import {homedir} from 'node:os'
@@ -18,7 +19,7 @@ const CLI = join(ROOT, 'plugins', 'codex-orchestrator', 'cli.mjs')
 const PROFILE = 'codex-orchestrator'
 const argv = process.argv.slice(2)
 const preview = argv.includes('--preview')
-const task = argv.filter(a => a !== '--preview').join(' ').trim()
+const task = argv[0]==='--task-base64' ? Buffer.from(argv[1] ?? '','base64').toString('utf8').trim() : argv.filter(a => a !== '--preview').join(' ').trim()
 
 if (!task) {
   console.error('Uso: node start.mjs "Testo del task" [--preview]')
@@ -30,14 +31,6 @@ function toml(config) {
     `max_concurrent_threads_per_session = ${config.parallel}`]
   if (config.openaiOnly || !config.externalModels.length) lines.unshift('model_provider = "openai"', '')
   return lines.join('\n') + '\n'
-}
-
-// Si usa lo stesso meccanismo della shell per richiamare `codex` su Windows.
-function run(cmd, args) {
-  if (process.platform !== 'win32') return spawnSync(cmd, args, {stdio: 'inherit'})
-  const line = [cmd, ...args].map(a => /\s/.test(a) ? `"${a}"` : a).join(' ')
-  return spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `"${line}"`],
-    {stdio: 'inherit', windowsVerbatimArguments: true})
 }
 
 const checked = spawnSync(process.execPath, [CLI, 'status'], {encoding: 'utf8'})
@@ -65,4 +58,4 @@ mkdirSync(codexHome, {recursive: true})
 const temporary = `${profilePath}.${randomUUID()}.tmp`
 writeFileSync(temporary, toml(config), {flag: 'wx'})
 renameSync(temporary, profilePath)
-process.exit(run('codex', options).status ?? 1)
+process.exit(runCodex(options,{stdio:'inherit'}).status ?? 1)

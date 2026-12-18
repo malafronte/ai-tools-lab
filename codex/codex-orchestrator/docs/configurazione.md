@@ -77,6 +77,9 @@ Prima di ogni modifica la versione precedente viene copiata in `config.json.bak`
 | `learning.global` | `true` | booleano | Storico condiviso tra progetti. |
 | `learning.maxSuccessGapPct` | `2` | 0–100 | Margine di successo per il confronto economico, in punti percentuali. |
 | `learning.helpCost` | `1` | ≥ 0 | Peso di un'assistenza nel costo atteso. |
+| `learning.explorationPct` | 0 | intero 0–100 | Probabilità di prova a rischio zero. |
+| `learning.explorationBudget` | 0 | intero 0–10000 | Massimo cumulativo per progetto. |
+| `learning.takeoverCost` | 0 | numero ≥ 0 | Peso del subentro del supervisore. |
 | `learning.minSamples` | `5` | 3–1000 | Campioni minimi per valutare una coppia modello/effort. |
 | `learning.lookbackDays` | `90` | 1–3650 | Finestra temporale delle osservazioni. |
 | `loop.enabled` | `true` | booleano | Ciclo di supervisione. Con `false` il supervisore subentra al primo impedimento. |
@@ -131,3 +134,7 @@ node $cli unset project enabled        # torna a ereditare
 ```
 
 Con `enabled` a `false` la skill `$orchestrate` lo dichiara e, se consentito, lavora direttamente senza delegare; `stats` e `preferences` restano consultabili.
+
+La [guida operativa](../README.md) mostra come usare assign per convalidare insieme modello ed effort. I limiti di esplorazione del progetto possono solo restringere quelli globali.
+
+Con `profiles.Adaptive.pairExternalFallback` attivo il primo recupero dopo un modello esterno è riservato al modello OpenAI dello stesso livello, anche dopo una discesa adattiva. Il valore predefinito è false. Vedi gli [esempi Astra e Flash](../examples/README.md).

@@ -18,10 +18,14 @@ function values(score,text) {
 }
 export function update(entries,args,c,lookup) {
   const [action,...rest]=args
-  if (action==='edit' || action==='delete') {
+  if (['edit','delete','archive','restore'].includes(action)) {
     const [id,score,text]=rest
     const index=entries.findIndex(e=>e.id===id)
     check(index>=0,'Preferenza non trovata')
+    if(action==='archive' || action==='restore') {
+      entries[index].archived=action==='archive'
+      return entries[index]
+    }
     if(action==='delete') {
       entries.splice(index,1)
       return {deleted:id}
@@ -47,7 +51,7 @@ export function update(entries,args,c,lookup) {
     (entry.run ? e.run===entry.run : !e.run && e.summary===entry.summary))
   if(i>=0) {
     const prev=entries[i]
-    if ((prev.source==='direct' && action==='implicit') ||
+    if (prev.archived || (prev.source==='direct' && action==='implicit') ||
         (prev.source===action && prev.rating===entry.rating && prev.summary===entry.summary))
       return {unchanged:prev.id}
     entry.id=prev.id
@@ -60,7 +64,7 @@ export function weigh(entries,c,now=Date.now()) {
   return entries.map(e=>{
     validate(e)
     const days=Math.max(0,now-e.at)/86400000
-    const strength=e.source==='direct' ? 1 : c.feedback.implicit ? 0.4 : 0
+    const strength=e.archived ? 0 : e.source==='direct' ? 1 : c.feedback.implicit ? 0.4 : 0
     return {...e,weight:strength*2**(-days/c.feedback.halfLifeDays)}
   }).sort((a,b)=>b.weight-a.weight || b.at-a.at)
 }

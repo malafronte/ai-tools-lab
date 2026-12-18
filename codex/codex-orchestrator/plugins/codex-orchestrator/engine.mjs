@@ -46,7 +46,7 @@ function integer(n, min, max) {
 function merge(base, patch, path = '') {
   if (Array.isArray(base)) {
     check(Array.isArray(patch), 'Lista richiesta in ' + path)
-    if (!base.length) return patch
+    if (!path.endsWith('.levels')) return patch
     check(patch.length === base.length, 'Servono ' + base.length + ' livelli')
     return patch.map((v, i) => merge(base[i], v, path + '.' + i))
   }
@@ -84,6 +84,9 @@ function validate(c) {
   integer(c.loop.maxAttempts,1,10)
   integer(c.loop.maxCorrections,0,2)
   integer(c.loop.maxEvents,1,100)
+  integer(c.learning.explorationPct,0,100)
+  integer(c.learning.explorationBudget,0,10000)
+  check(Number.isFinite(c.learning.takeoverCost) && c.learning.takeoverCost>=0,'Costo di subentro non valido')
   integer(c.learning.minSamples,3,1000)
   integer(c.learning.lookbackDays,1,3650)
   integer(c.learning.maxSuccessGapPct,0,100)
@@ -110,6 +113,8 @@ export function resolveConfig(global = {}, project = {}) {
   check(!Object.hasOwn(project,'externalCatalog'),'Il catalogo esterno è solo globale')
   const g = validate(merge(defaults,upgrade(global)))
   const c = validate(merge(g,upgrade(project)))
+  for (const key of ['explorationPct','explorationBudget'])
+    c.learning[key] = Math.min(g.learning[key],c.learning[key])
   c.openaiOnly ||= g.openaiOnly
   c.learning.global &&= g.learning.global
   c.feedback.implicit &&= g.feedback.implicit
@@ -167,12 +172,12 @@ export function swapModel(c, oldId, newId, mapping = {}) {
     return mapped
   }
   const entry = r => {
-    const next = {...r}
+    const next = {}
     if (r.model === oldId) {
       next.model = newId
       next.effort = toNew(r.effort)
       // L'alternativa esterna senza effort esplicito mantenga quello originale.
-      if (r.external != null && r.externalEffort === undefined) next.externalEffort = r.effort
+      if (r.external != null && r.externalEffort == null && next.effort !== r.effort) next.externalEffort = r.effort
     } else if (r.external === oldId) {
       if (isProvider(newId)) {
         next.external = newId

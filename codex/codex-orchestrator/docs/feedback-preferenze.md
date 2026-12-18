@@ -63,7 +63,7 @@ L'hook **non registra il testo della chat**: legge solo i campi `hook_event_name
 
 ## 4. Autorizzare l'hook
 
-Codex richiede una fiducia esplicita per gli hook dei plugin. Senza autorizzazione il plugin funziona (skill, piani, statistiche, feedback diretto), ma il feedback implicito resta spento.
+Autorizza l’hook per il promemoria automatico. La skill può comunque interpretare i giudizi se feedback.implicit è attivo. La registrazione di un giudizio da sola non prova l’intervento dell’hook. Controlla hook.lastHookAt in doctor prima e dopo un messaggio nella stessa chat. Il dato è un timestamp Unix in millisecondi, oppure null se non è disponibile.
 
 **Nell'app desktop**: apri **Settings → Hooks** (oppure **Review hooks** nella barra del messaggio), seleziona `codex-orchestrator → UserPromptSubmit`, verifica che il comando sia `node "${PLUGIN_ROOT}/cli.mjs" hook` e scegli **Trust**. Se la voce non compare, apri una nuova chat e riprova.
 
@@ -105,7 +105,7 @@ peso = forza × 2^(−giorni / feedback.halfLifeDays)
 forza = 1 per il feedback diretto, 0,4 per quello implicito (0 se l'implicito è disattivato)
 ```
 
-Con il predefinito di 180 giorni una preferenza implicito vale 0,4 alla registrazione, 0,2 dopo sei mesi, 0,1 dopo un anno. Il voto medio ponderato per modello (**soddisfazione**) usa solo le voci `overall` con un ciclo associato: conta una voce per ciclo (la più pesante) e raggruppa per categoria, ruolo, modello ed effort.
+Con il predefinito di 180 giorni una preferenza implicita vale 0,4 alla registrazione, 0,2 dopo sei mesi, 0,1 dopo un anno. Il voto medio ponderato per modello (**soddisfazione**) usa solo le voci `overall` con un ciclo associato: conta una voce per ciclo (la più pesante) e raggruppa per categoria, ruolo, modello ed effort.
 
 Come le preferenze influenzano l'orchestratore:
 
@@ -144,3 +144,7 @@ Per ripetere la prova in una chat normale: apri una chat nella cartella di prova
 | Globale | `$CODEX_HOME/orchestrator/preferences.json`, scritto solo su richiesta esplicita (`global`) |
 
 Il comando `sync` non copia le preferenze nello storico globale. Le statistiche tecniche e la cronologia della chat restano separate dalle preferenze. Il prompt, i dati personali e i segreti non vengono mai conservati; se una scrittura fallisce la skill lo segnala.
+
+## 9. Archiviare indicazioni superate
+
+Usa `preferences project archive ID` per conservare una voce con peso zero e `preferences project restore ID` per riattivarla. Puoi sostituire project con global. Quando due preferenze sono incompatibili, la skill segnala il conflitto e chiede quale conservare. Controlla archived e weight con list.

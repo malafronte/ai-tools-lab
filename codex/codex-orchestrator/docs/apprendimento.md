@@ -98,8 +98,8 @@ Per ciascuno calcola i campioni necessari (`minSamples`, raddoppiati se la dista
 1. **Ammissibilità dei livelli inferiori.** Per scendere di un livello serve una stima di autonomia di almeno l'85%; per scendere di due o più livelli serve almeno il 90% e il doppio dei campioni minimi.
 2. **Confronto.** Tra il teorico, le alternative inferiori ammissibili e il superiore (quest'ultimo solo se anche il teorico ha dati sufficienti), sceglie la stima di successo verificato più alta e ammette alla scelta finale tutti i candidati entro `maxSuccessGapPct` punti percentuali da essa (predefinito 2).
 3. **Ordinamento dei finalisti.** Se ogni finalista ha almeno 2 unità di peso di soddisfazione dell'utente per la stessa categoria e ruolo, prevale la soddisfazione media più alta. Altrimenti prevale il **costo atteso minore**; a parità di costo, la stima di successo più alta.
-4. **Esplorazione.** Se resta sul livello teorico e la sua stima di successo è sotto il 60%, prova il livello superiore se esiste ed è ancora poco conosciuto.
-5. **Dati insufficienti.** Se nessun candidato ha campioni sufficienti, resta sul livello teorico.
+4. **Promozione per scarso successo.** Se resta sul livello teorico e la sua stima di successo è sotto il 60%, prova il livello superiore se esiste ed è ancora poco conosciuto.
+5. **Dati insufficienti.** Se nessun candidato ha campioni sufficienti, resta sul livello teorico, salvo esplorazione facoltativa.
 
 Il valore `feedback.reason` restituito da `start` spiega l'esito:
 
@@ -110,6 +110,7 @@ Il valore `feedback.reason` restituito da `start` spiega l'esito:
 | `lower_expected_cost` | Più finalisti dentro il margine di successo; scelto il costo atteso minore |
 | `higher_success` | Un solo finalista ammissibile, oppure la scelta guidata dal successo |
 | `user_preference` | La soddisfazione dell'utente ha invertito l'ordine tra finalisti affidabili |
+| `exploration` | Prova di un livello meno costoso a rischio zero, entro il budget autorizzato |
 | `low_success` | Il teorico ha successo sotto il 60% e il superiore è poco conosciuto |
 
 Il piano di un ciclo già aperto non cambia quando arrivano nuovi esiti: la scelta viene congelata in `start`.
@@ -122,7 +123,7 @@ costo atteso = costo del worker
              + (1 − stima di successo) × costo del recupero
 ```
 
-Il costo del recupero è quello del livello teorico per un'alternativa inferiore, altrimenti quello del livello successivo (o il proprio, in cima alla scala). È un'approssimazione limitata a un recupero. I pesi predefiniti sono 1–8 per i livelli e 1 per l'assistenza (`learning.helpCost`).
+Il calcolo si ripete per ogni recupero previsto fino al limite di tentativi, correzioni o eventi. Alla fine si applica learning.takeoverCost (0 di default). Un recupero con dati insufficienti ha probabilità stimata 0,5 e assistenza 0. I campioni replacement riordinano solo i recuperi confrontabili, lasciando fissi il primo worker e il ritorno al livello teorico. Se profiles.Adaptive.pairExternalFallback è attivo, dopo un worker esterno ha precedenza la riserva OpenAI del livello scelto. I dettagli sono nella [guida operativa](../README.md).
 
 Per usare costi reali, aggiungi `--cost=VALORE` all'evento che conclude l'assegnazione, con lo stesso totale del worker (supervisore escluso) e la stessa scala in tutti i progetti che condividono l'archivio:
 
@@ -130,7 +131,7 @@ Per usare costi reali, aggiungi `--cost=VALORE` all'evento che conclude l'assegn
 node $cli event RUN-ID 2 verified --cost=2.5
 ```
 
-Quando tutti gli esiti di un campione sufficiente hanno un costo, si usa la media osservata (`costSource: "observed"`), altrimenti il peso del livello (`"configured"`). Il campo `feedback.evidence` di `start` riporta per ogni candidato fonte, campioni, stime, costo e costo atteso, così il supervisore può spiegare la decisione e distinguere i dati misurati da quelli configurati.
+Quando tutti gli esiti di un campione sufficiente hanno un costo, si usa la media osservata (`costSource: "observed"`), altrimenti il costo del catalogo personale, se presente, o il peso del livello (`"configured"`). Il campo `feedback.evidence` di `start` riporta per ogni candidato fonte, campioni, stime, costo e costo atteso, così il supervisore può spiegare la decisione e distinguere i dati misurati da quelli configurati.
 
 ## 7. Un esempio con i numeri
 
@@ -146,9 +147,9 @@ In un repository nuovo, Adaptive riceve `start develop 3 0 2` (punteggio 5, risc
 | Livelli 3, 4 | 0 | — | no |
 | Livello 6, Astra high | 0 | — | no |
 
-Risultato: livello scelto 2, motivo `higher_success`, costo atteso `3 + 0 + (1 − 0,909) × 6 = 3,55`. Rotte: Luna high → Astra medium → Astra high → Astra xhigh. Se Luna high fallisce, si torna direttamente al livello teorico e il punteggio registrato resta 5.
+Risultato: livello scelto 2, motivo `higher_success`, costo atteso `3 + (1 − 20/22) × (6 + 0,5 × 7) ≈ 3,86`. Rotte: Luna high → Astra medium → Astra high → Astra xhigh. Con due correzioni disponibili, la stima include i primi tre worker. Se Luna high fallisce, si torna direttamente al livello teorico e il punteggio registrato resta 5.
 
-Il limite è nella natura stessa dei dati: se nessuno assegna mai task difficili a Luna, non esistono prove per scegliere Luna sui task difficili. Il plugin non esegue esperimenti a pagamento per produrle.
+Il limite è nella natura stessa dei dati: se nessuno assegna mai task difficili a Luna, non esistono prove per scegliere Luna sui task difficili. Per raccogliere prove facoltative su task reali consulta il [README](../README.md). Solo start può impegnare il budget. report mostra confidence95 e costCoverage per fase e gruppo.
 
 ## 8. Limiti dichiarati
 

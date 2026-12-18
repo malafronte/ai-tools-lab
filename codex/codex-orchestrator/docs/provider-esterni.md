@@ -62,8 +62,6 @@ Lo stesso flusso vale per i modelli non OpenAI: se un provider o un modello este
 node $cli model add gpt-6.4-luna low,medium,high 1.25      # nuovo ID OpenAI, costo relativo facoltativo
 node $cli model add provider/modello-42 fast,deep 0.75   # costo relativo facoltativo
 node $cli model list
-node $cli model remove gpt-6.4-luna
-node $cli model remove provider/modello-42
 ```
 
 Regole:
@@ -98,11 +96,15 @@ Senza mappature `swap` conserva gli effort con lo stesso nome; se il nuovo model
 
 Un nuovo provider esterno usato con `swap project` deve essere già autorizzato globalmente: aggiungilo a `externalModels` e imposta `openaiOnly` a `false` prima della sostituzione. Il progetto può restringere i provider, non autorizzarne di nuovi.
 
+Una sostituzione rimuove il vecchio ID dalla lista esplicita dell’ambito e non concede permessi al nuovo. Autorizzalo separatamente se necessario.
+
 ## 5. Autorizzare e associare
+
+Questo esempio presuppone la registrazione del paragrafo 4. Le sostituzioni del paragrafo 4-bis sono indipendenti.
 
 ```powershell
 # 1. Autorizzazione globale, limitata ai soli modelli richiesti
-node $cli set global externalModels 'zai-coding/glm-5.3,deepseek/deepseek-v4.1-flash'
+node $cli set global externalModels 'zai-coding/glm-5.3,deepseek/deepseek-v4.1-flash,provider/modello-42'
 node $cli set global openaiOnly false
 
 # 2. Il progetto può restringere, mai ampliare
@@ -111,11 +113,10 @@ node $cli plan explore 0 0 0        # solo OpenAI
 node $cli unset project openaiOnly  # torna a ereditare
 
 # 3. Associazione di un livello Adaptive a un modello personale
-node $cli set project profiles.Adaptive.levels.1.external personale/modello-42
-node $cli set project profiles.Adaptive.levels.1.externalEffort fast
+node $cli assign project profiles.Adaptive.levels.1 provider/modello-42 fast
 
 # 4. Associazione di un ruolo di un profilo fisso (modello già registrato)
-node $cli set project profiles.Balanced.roles.test.external personale/modello-42
+node $cli assign project profiles.Balanced.roles.test provider/modello-42 deep
 ```
 
 Note:

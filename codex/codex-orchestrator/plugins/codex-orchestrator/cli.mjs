@@ -48,7 +48,13 @@ function settings(command,scope,args) {
     cfg.externalCatalog=(cfg.externalCatalog ?? []).filter(m=>m.id!==id)
     if(op==='add') cfg.externalCatalog.push({id,efforts:efforts?.split(','),cost:cost===undefined ? undefined : Number(cost)})
     else if(cfg.externalModels) cfg.externalModels=cfg.externalModels.filter(m=>m!==id)
-  } else if (command === 'set' || command === 'unset') {
+  } else if (['set','unset','assign'].includes(command)) {
+    if(command==='assign') {
+      const [path,id,effort]=args
+      check(args.length===3 && /^profiles\.(Adaptive\.levels\.[0-7]|(Economy|Balanced|Performance)\.roles\.\w+|(Adaptive|Economy|Balanced|Performance)\.supervisor)$/.test(path),
+        'Usare assign global|project profiles.PROFILO.PERCORSO ID EFFORT')
+      check(!path.endsWith('.supervisor') || !isProvider(id),'Supervisore solo OpenAI')
+    }
     const keys = args[0]?.split('.')
     check(keys?.every(k=>/^[a-zA-Z0-9]+$/.test(k) && !Object.hasOwn(Object.prototype,k)), 'Chiave non valida')
     let target = cfg
@@ -56,7 +62,12 @@ function settings(command,scope,args) {
       target = target[k] ??= k === 'levels' ? Array.from({length:levelCount},()=>({})) : {}
     }
     const key = keys.at(-1)
-    if(command === 'unset') delete target[key]
+    if(command === 'assign') {
+      const [,id,effort]=args
+      const row=target[key] ??= {}
+      if(isProvider(id)) Object.assign(row,{external:id,externalEffort:effort})
+      else Object.assign(row,{model:id,effort})
+    } else if(command === 'unset') delete target[key]
     else {
       check(args.length === 2,'Indicare chiave e valore')
       const v = args[1]
@@ -139,13 +150,15 @@ function hook(c) {
   if(input.hook_event_name!=='UserPromptSubmit' || !input.session_id || input.agent_id) return {}
   const marker=join(dir,'session-'+hash(input.session_id))
   if(!fs.existsSync(marker)) return {}
+  // Il promemoria funziona anche quando il registro è in sola lettura.
+  try {rejectLink(marker); save(marker,{lastHookAt:Date.now()})} catch {}
   return {hookSpecificOutput:{hookEventName:'UserPromptSubmit',
     additionalContext:'Se il messaggio utente contiene un giudizio sul lavoro di Codex Orchestrator in questa chat, applica la skill orchestrator-feedback. Ignora silenzio, ambiguità, citazioni e ampliamenti del compito. Non salvare chat o dati sensibili. Rispetta eventuali richieste di non memorizzare.'}}
 }
 function main([cmd='status', ...args]) {
-  if(['init','set','unset','import'].includes(cmd)) return settings(cmd,args[0],args.slice(1))
+  if(['init','set','unset','import','assign'].includes(cmd)) return settings(cmd,args[0],args.slice(1))
   if(cmd==='model' && args[0]!=='list') return settings('model','global',args)
-  const c = resolveConfig(optional(paths.global), optional(paths.project))
+  const c = resolveConfig(optional(paths.global), cmd==='swap' && args[0]==='global' ? {} : optional(paths.project))
   const catalog=models(c)
   if(cmd==='hook') return hook(c)
   if(cmd==='model') return {catalog:c.externalCatalog,allowed:c.externalModels,openaiOnly:c.openaiOnly}
@@ -176,14 +189,10 @@ function main([cmd='status', ...args]) {
       check(!global.openaiOnly && global.externalModels.includes(newId),
         'Provider esterno non autorizzato globalmente: aggiungerlo prima a externalModels e impostare global.openaiOnly false')
     }
-    if (isProvider(oldId) && !c.openaiOnly) {
-      const own = optional(paths[scope]).externalModels
-      const base = scope === 'global' ? own ?? c.externalModels : own
-      if (base) {
-        const list = base.filter(m => m !== oldId)
-        if (isProvider(newId) && !list.includes(newId)) list.push(newId)
-        patch.externalModels = list
-      }
+    // Una sostituzione non concede mai nuovi permessi di invio.
+    const own = optional(paths[scope]).externalModels
+    if (isProvider(oldId) && oldId!==newId && own?.includes(oldId)) {
+      patch.externalModels = own.filter(m=>m!==oldId)
     }
     const updated = applyPatch(upgrade(optional(paths[scope])), patch)
     if(scope === 'global') resolveConfig(updated)
@@ -198,8 +207,8 @@ function main([cmd='status', ...args]) {
   if(cmd==='feedback') return change(args[0],args.slice(1),c)
   if(cmd==='preferences') {
     const [scope,op='list',...rest]=args
-    if(['edit','delete'].includes(op)) return change(scope,[op,...rest],c)
-    check(op==='list','Usare list, edit o delete')
+    if(['edit','delete','archive','restore'].includes(op)) return change(scope,[op,...rest],c)
+    check(op==='list','Usare list, edit, archive, restore o delete')
     const items=weigh(entries(scope),c).filter(e=>!rest.length || e.category===rest[0])
     return {scope,items,ratings:ratings(items)}
   }
@@ -209,9 +218,16 @@ function main([cmd='status', ...args]) {
     openaiOnly:c.openaiOnly,externalModels:c.externalModels,loop:c.loop,learning:c.learning,feedback:c.feedback}
   if(cmd==='status') return summary
   if(cmd==='show') return c
-  if(cmd==='doctor') return {...summary,node:process.version,catalog,categories,required:requirements(c)}
+  if(cmd==='doctor') {
+    const thread=process.env.CODEX_THREAD_ID
+    const marker=thread && join(dir,'session-'+hash(thread))
+    if(marker) rejectLink(marker)
+    const hook={threadKnown:Boolean(thread),started:Boolean(marker && fs.existsSync(marker)),
+      lastHookAt:marker ? optional(marker)?.lastHookAt ?? null : null,enabled:c.enabled && c.feedback.implicit}
+    return {...summary,node:process.version,catalog,categories,required:requirements(c),hook}
+  }
   if(cmd==='categories') return categories
-  if(cmd==='stats') {
+  if(cmd==='stats' || cmd==='report') {
     const global = args[0]==='global'
     if (global) {
       check(c.learning.global,'Storico globale disattivato')
@@ -220,8 +236,13 @@ function main([cmd='status', ...args]) {
     const [role,category]=args
     check(args.length<=2 && (!category || categories.includes(category)),'Usare stats [global] [RUOLO] [CATEGORIA]')
     const rows = stats(global)
-    return {scope:global?'global':'project',learning:c.learning,rows:rows.filter(r=>
-      (!role || role===r.role) && (!category || category===r.category))}
+    const filtered=rows.filter(r=>(!role || role===r.role) && (!category || category===r.category))
+    const scope=global?'global':'project'
+    if(cmd==='report') return {scope,performance:filtered.map(r=>({...r,
+      sufficient:r.samples>=c.learning.minSamples,
+      costCoverage:r.costSamples/r.samples})).sort((a,b)=>a.category.localeCompare(b.category) ||
+        a.stage.localeCompare(b.stage) || b.successEstimate-a.successEstimate)}
+    return {scope,learning:c.learning,rows:filtered}
   }
   if(cmd==='sync') {
     check(c.learning.enabled && c.learning.global,'Sincronizzazione disattivata')
@@ -247,11 +268,37 @@ function main([cmd='status', ...args]) {
           return globalRows = []
         }
       }
-      s = recommend(c,s,stats(false),getGlobal,ratings(prefs))
+      const local=stats(false)
+      const rate=c.learning.explorationPct
+      const budget=c.learning.explorationBudget
+      let explore=false
+      if(cmd==='start' && s.risk===0 && rate && budget && Math.random()*100<rate) {
+        prepareDir()
+        const file=join(dir,'exploration.json')
+        rejectLink(file)
+        const lock=file+'.lock'
+        const fd=fs.openSync(lock,'wx')
+        try {
+          const used=optional(file).used ?? 0
+          check(Number.isSafeInteger(used) && used>=0,'Contatore esplorazione non valido')
+          if(used<budget) {
+            const trial=recommend(c,s,local,getGlobal,ratings(prefs),true)
+            if(trial.feedback.reason==='exploration') {
+              save(file,{used:used+1})
+              s=trial
+              explore=true
+            }
+          }
+        } finally {fs.closeSync(fd); fs.unlinkSync(lock)}
+      }
+      if(!explore) s=recommend(c,s,local,getGlobal,ratings(prefs))
     }
     if(cmd==='plan') return {...s,preferences}
     prepareDir()
-    if(process.env.CODEX_THREAD_ID) save(join(dir,'session-'+hash(process.env.CODEX_THREAD_ID)),true)
+    if(process.env.CODEX_THREAD_ID) {
+      const marker=join(dir,'session-'+hash(process.env.CODEX_THREAD_ID))
+      if(!fs.existsSync(marker)) save(marker,true)
+    }
     const run = randomUUID()
     const state = {...s,run,policy:policyHash(c)}
     save(join(dir,run+'.json'),state)
@@ -276,7 +323,7 @@ function main([cmd='status', ...args]) {
     const level = s.feedback?.level ?? score
     check(score===s.score && Number.isInteger(level) && level>=0 && level<levelCount &&
       (level>=score || s.risk===0) && level<=score+1 &&
-      json(s.routes)===json(selectedRoutes(c,baseline,level)),'Piano incoerente')
+      json(s.routes)===json(selectedRoutes(c,baseline,level,s.feedback?.order)),'Piano incoerente')
     if(cmd==='event') {
       check(String(s.rev)===rev,'Revisione superata. Leggere state.')
       const next = advance(c,s,event,id)

@@ -117,4 +117,4 @@ Il catalogo effettivo con gli effort ammessi per ciascun modello è consultabile
 
 Il punteggio è il punto di partenza. Con `learning.enabled` attivo, il motore confronta per lo stesso ruolo e categoria le statistiche del livello teorico, dei livelli inferiori (solo a rischio 0) e di quello immediatamente superiore, e può scegliere un livello diverso quando i dati sono sufficienti. Il meccanismo, le soglie e un esempio numerico sono in [Apprendimento e statistiche](apprendimento.md). Il punteggio registrato resta comunque quello teorico, così che le statistiche restino confrontabili.
 
-Quando la scelta cambia, il supervisore deve spiegarlo indicando la fonte dei dati (`project`, `global` o `global_nearby`), il numero di campioni e la stima di autonomia. Se i dati non bastano, il motore mantiene il livello teorico.
+Quando la scelta cambia, il supervisore deve spiegarlo indicando la fonte dei dati (`project`, `global` o `global_nearby`), il numero di campioni e la stima di autonomia. Se i dati non bastano, il motore mantiene il livello teorico salvo esplorazione autorizzata. Vedi la [guida operativa](../README.md).

@@ -13,6 +13,9 @@
     "global": true,
     "maxSuccessGapPct": 2,
     "helpCost": 1,
+    "explorationPct": 0,
+    "explorationBudget": 0,
+    "takeoverCost": 0,
     "minSamples": 5,
     "lookbackDays": 90
   },
@@ -24,6 +27,7 @@
   },
   "profiles": {
     "Adaptive": {
+      "pairExternalFallback": false,
       "supervisor": {
         "model": "gpt-6.3-astra",
         "effort": "high"

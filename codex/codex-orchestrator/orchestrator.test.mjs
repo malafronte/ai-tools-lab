@@ -477,3 +477,203 @@ test('CLI registra modelli OpenAI nuovi, segnala i mancanti e li sostituisce',t=
   assert.throws(()=>run('check','=low'),/check/)
   assert.equal(run('check','gpt-6.4-luna').missing.filter(r=>r.model==='gpt-6.4-luna').length,0)
 })
+
+import {install,migration,transaction} from './install.mjs'
+import {codexCommand} from './codex-process.mjs'
+import {selectedRoutes} from './plugins/codex-orchestrator/learning.mjs'
+import {existsSync} from 'node:fs'
+
+const glm='zai-coding/glm-5.3'
+const both={openaiOnly:false,externalModels:[glm,flash]}
+const temp=t=>{
+  const dir=mkdtempSync(join(tmpdir(),'orchestrator 2-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  return dir
+}
+test('swap globale ignora costi e modelli locali',t=>{
+  const run=fixture(t)
+  run('set','project','profiles.Adaptive.levels.0.cost',723)
+  run('assign','project','profiles.Adaptive.levels.1','gpt-6.2-sol','medium')
+  const rows=run('swap','global','gpt-6-luna','gpt-6.2-sol').patch.profiles.Adaptive.levels
+  assert.deepEqual(rows[0],{model:'gpt-6.2-sol',effort:'low'})
+  assert.equal(rows[1].model,'gpt-6.2-sol')
+  assert.equal(run('show').profiles.Adaptive.levels[0].cost,723)
+})
+test('swap globale funziona anche con un progetto incompatibile',t=>{
+  const run=fixture(t)
+  run('init','project')
+  writeFileSync(run('status').paths.project,'{"profile":"Future"}')
+  assert.ok(run('swap','global','gpt-6-luna','gpt-6.2-sol').patch)
+})
+test('swap locale conserva il costo ereditato dinamicamente',t=>{
+  const run=fixture(t)
+  run('swap','project','gpt-6-luna','gpt-6.2-sol')
+  run('set','global','profiles.Adaptive.levels.0.cost',9)
+  assert.equal(run('show').profiles.Adaptive.levels[0].cost,9)
+})
+test('i livelli restano posizionali',()=>{
+  assert.throws(()=>resolveConfig({}, {profiles:{Adaptive:{levels:[{}]}}}),/8 livelli/)
+})
+test('il progetto restringe la lista a uno o zero provider',()=>{
+  for(const externalModels of [[glm],[]])
+    assert.deepEqual(resolveConfig(both,{externalModels}).externalModels,externalModels)
+})
+test('il progetto non amplia le autorizzazioni',()=>{
+  assert.deepEqual(resolveConfig(external,both).externalModels,[flash])
+})
+test('swap non abilita provider con lista vuota',t=>{
+  const run=fixture(t)
+  run('set','global','openaiOnly',false)
+  run('swap','global',glm,flash)
+  assert.deepEqual(run('status').externalModels,[])
+  assert.equal(run('plan','develop',2,0,0).routes[0].model,'gpt-6-luna')
+})
+test('swap di un provider autorizzato richiede permesso separato per il nuovo',t=>{
+  const run=fixture(t)
+  run('set','global','openaiOnly',false)
+  run('set','global','externalModels',glm)
+  run('swap','global',glm,flash)
+  assert.deepEqual(run('status').externalModels,[])
+})
+test('assign imposta insieme ID ed effort personalizzato',t=>{
+  const run=fixture(t)
+  run('model','add','provider/modello-42','fast,deep')
+  run('assign','project','profiles.Adaptive.levels.1','provider/modello-42','fast')
+  assert.equal(run('show').profiles.Adaptive.levels[1].externalEffort,'fast')
+})
+test('assign rifiuta effort incompatibile senza scritture parziali',t=>{
+  const run=fixture(t)
+  run('init','global')
+  const file=run('status').paths.global
+  assert.throws(()=>run('assign','global','profiles.Balanced.roles.docs',glm,'medium'))
+  assert.deepEqual(JSON.parse(readFileSync(file)),{})
+  assert.equal(existsSync(file+'.bak'),false)
+})
+test('assign supervisore OpenAI con effort valido',t=>{
+  const run=fixture(t)
+  const path='profiles.Adaptive.supervisor'
+  assert.throws(()=>run('assign','project',path,glm,'high'),/OpenAI/)
+  run('assign','project',path,'gpt-6-luna','medium')
+  assert.equal(run('status').supervisor.model,'gpt-6-luna')
+})
+test('doctor distingue avvio e richiamo hook',t=>{
+  const run=fixture(t)
+  run('start','docs',1,0,0)
+  assert.equal(run('doctor').hook.lastHookAt,null)
+  run('hook','demo')
+  assert.ok(run('doctor').hook.lastHookAt>0)
+})
+test('archivia e ripristina una preferenza',t=>{
+  const run=fixture(t)
+  const {id}=run('feedback','project','direct','writing','style','-','Frasi brevi')
+  run('preferences','project','archive',id)
+  const plan=()=>run('plan','docs',1,0,0,'writing').preferences
+  assert.deepEqual(plan(),[])
+  run('preferences','project','restore',id)
+  assert.equal(plan()[0].summary,'Frasi brevi')
+})
+test('una voce archiviata non influenza i voti',()=>{
+  const entry={category:'writing',dimension:'overall',summary:'',rating:5,source:'direct',run:'a',at:Date.now(),archived:true}
+  assert.deepEqual(ratings(weigh([entry],c)),[])
+})
+test('la simulazione legge solo inventario e versione',t=>{
+  const calls=[]
+  install(['--dry-run'],(cmd,args)=>{
+    calls.push(args.join(' '))
+    return JSON.stringify({installed:[],marketplaces:[]})
+  },temp(t))
+  assert.deepEqual(calls,['--version','plugin list --json','plugin marketplace list --json'])
+})
+test('migrazione riconosce le voci legacy residue',()=>{
+  const actions=migration([],[],'[plugins."codex-orchestrator@codex-orchestrator-marketplace"]\n[marketplaces.codex-orchestrator-marketplace]')
+  assert.equal(actions.filter(a=>a.includes('remove')).length,2)
+})
+test('un marketplace condiviso è protetto',t=>{
+  const root=temp(t)
+  mkdirSync(join(root,'.agents','plugins'),{recursive:true})
+  writeFileSync(join(root,'.agents','plugins','marketplace.json'),'{"plugins":[{"name":"altro"}]}')
+  assert.throws(()=>migration([],[{name:'orchestrator-local',root}]),/condiviso/)
+})
+test('ripristino di configurazione e cache dopo una migrazione fallita',t=>{
+  const home=temp(t),cfg=join(home,'config.toml')
+  const cache=join(home,'plugins','cache','orchestrator-local','codex-orchestrator')
+  mkdirSync(cache,{recursive:true})
+  writeFileSync(join(cache,'previous'),'1')
+  writeFileSync(cfg,'originale')
+  assert.throws(()=>transaction(home,[],()=>{
+    writeFileSync(cfg,'cambiata')
+    rmSync(cache,{recursive:true})
+    throw Error('errore simulato')
+  }),/ripristinate/)
+  assert.equal(readFileSync(cfg,'utf8'),'originale')
+  assert.equal(readFileSync(join(cache,'previous'),'utf8'),'1')
+})
+const prompt='Controlla "A & B" | 50% (test) > résumé'
+test('launcher nativo senza shell',()=>{
+  assert.deepEqual(codexCommand([prompt],'linux'),['codex',[prompt]])
+})
+test('Windows risolve codex.exe mantenendo un solo argomento',t=>{
+  const dir=temp(t),exe=join(dir,'codex.exe')
+  writeFileSync(exe,'')
+  assert.deepEqual(codexCommand([prompt],'win32',dir),[exe,[prompt]])
+})
+test('Windows risolve npm senza cmd.exe',t=>{
+  const dir=temp(t),bin=join(dir,'node_modules','@openai','codex','bin')
+  mkdirSync(bin,{recursive:true})
+  const js=join(bin,'codex.js')
+  writeFileSync(js,'')
+  assert.deepEqual(codexCommand([prompt],'win32',dir),[process.execPath,[js,prompt]])
+})
+const trials={explorationPct:100,explorationBudget:1}
+test('il budget ammette una sola prova e plan non consuma',t=>{
+  const run=fixture(t)
+  for(const [k,v] of Object.entries(trials)) run('set','global','learning.'+k,v)
+  const args=['develop',2,0,0]
+  assert.equal(run('plan',...args).feedback.level,2)
+  const trial=run('start',...args)
+  assert.equal(trial.feedback.reason,'exploration')
+  assert.equal(run('event',trial.run,0,'failed').current.effort,'high')
+  assert.equal(run('start',...args).feedback.level,2)
+})
+test('esplorazione esclusa a rischio positivo e senza permesso globale',()=>{
+  const cfg=resolveConfig({learning:trials})
+  assert.equal(recommend(cfg,plan(cfg,'develop',1,1,0),[],()=>[],[],true).feedback.level,2)
+  assert.equal(resolveConfig({},{learning:trials}).learning.explorationBudget,0)
+})
+test('i subentri riordinano solo il recupero',()=>{
+  const task=start()
+  const rows=[1,2].map(i=>({...task.routes[i],role:'develop',category:'general',risk:0,stage:'replacement',
+    score:0,samples:10,assisted:0,successEstimate:i===2?0.9:0.2}))
+  const result=recommend(c,task,rows)
+  assert.equal(result.feedback.level,0)
+  assert.deepEqual(result.routes[1],task.routes[2])
+  assert.throws(()=>selectedRoutes(c,task,0,[1,0]),/Ordine/)
+})
+test('il costo atteso considera la catena entro il budget e il supervisore',()=>{
+  const cfg=resolveConfig({learning:{takeoverCost:8}})
+  const rows=summarize(Array(5).fill(step(start(),'verified')),90)
+  const item=recommend(cfg,start(cfg),rows).feedback.evidence[0]
+  assert.equal(item.recovery.length,2)
+  assert.ok(Math.abs(item.expectedCost-(1+(2+0.5*(3+0.5*8))/7))<1e-10)
+})
+test('report espone intervallo di confidenza e copertura costi',t=>{
+  const run=fixture(t)
+  const s=run('start','docs',1,0,0,'writing')
+  run('event',s.run,0,'verified','--cost=2')
+  const [row]=run('report','docs','writing').performance
+  assert.equal(row.costCoverage,1)
+  assert.ok(row.confidence95[0]<0.3 && row.confidence95[1]>0.99)
+  assert.equal(row.sufficient,false)
+})
+
+
+test('esempio provider eseguito dal README in ambiente isolato',t=>{
+  const run=fixture(t)
+  const doc=readFileSync(new URL('./README.md',import.meta.url),'utf8')
+  const example=doc.split('<!-- esempio-provider -->')[1].split('<!-- fine-esempio -->')[0]
+  const commands=example.split(/\r?\n/).filter(line=>line.startsWith('node $cli '))
+  assert.equal(commands.length,5)
+  let result
+  for(const line of commands) result=run(...line.split(' ').slice(2))
+  assert.deepEqual(result.routes[0],{model:'provider/modello-42',effort:'fast'})
+})

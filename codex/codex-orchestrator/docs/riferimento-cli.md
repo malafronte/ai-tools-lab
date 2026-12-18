@@ -84,7 +84,7 @@ Regole di `set` e `unset`:
 - I valori `true`, `false`, `null` e i numeri vengono interpretati come JSON. Per `externalModels` il valore è una lista separata da virgole. Ogni altro valore è una stringa.
 - Per `profiles.Adaptive.levels.N.campo` la lista `levels` viene creata con otto posizioni se manca.
 - Prima di ogni modifica la versione precedente del file viene copiata in `config.json.bak`.
-- `import` sostituisce tutto il file dell'ambito. Per cambiare più chiavi insieme prepara un file con le sole chiavi da impostare.
+- `import` sostituisce tutto il file dell'ambito. Includi nel file anche gli override da conservare. Per cambiare insieme modello ed effort usa assign.
 - `model` agisce solo a livello globale: il catalogo personale non può stare nel progetto.
 
 ## Catalogo e sostituzione dei modelli
@@ -228,3 +228,11 @@ node $cli preferences global list
 ## Hook
 
 `hook` è il comando richiamato da Codex per l'evento `UserPromptSubmit`. Legge l'evento da `stdin`, non stampa nulla di sensibile e risponde `{}` quando non deve intervenire. Il protocollo è descritto in [Feedback e preferenze](feedback-preferenze.md).
+
+## Comandi della versione 2.0.0
+
+- `assign global|project profiles.PROFILO.PERCORSO ID EFFORT` aggiorna una coppia in modo atomico. Percorsi ammessi: supervisor, roles.RUOLO oppure levels.N in Adaptive. Un provider imposta l’alternativa senza concedere autorizzazioni. Anche swap non aggiunge ID alla lista autorizzata.
+- `report [global] [RUOLO] [CATEGORIA]` restituisce performance con confidence95, costCoverage e sufficient.
+- `preferences global|project archive ID` e `preferences global|project restore ID` sospendono e ripristinano l’uso della voce.
+- `doctor` include hook.started, hook.enabled, hook.threadKnown e hook.lastHookAt.
+- Le chiavi learning.explorationPct, learning.explorationBudget e learning.takeoverCost sono descritte nella [configurazione](configurazione.md). Consulta gli [esempi eseguibili](../README.md).

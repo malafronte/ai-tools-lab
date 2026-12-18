@@ -1,4 +1,4 @@
-import {catalog, categories, levelCount, routesAt} from './engine.mjs'
+import {isProvider, catalog, categories, levelCount, routesAt} from './engine.mjs'
 import defaults from './defaults.json' with { type: 'json' }
 
 // Un solo esito per assegnazione. Le correzioni nello stesso turno non
@@ -45,6 +45,15 @@ export function* observations(records,days,now=Date.now(),available=catalog) {
   }
 }
 
+// Intervallo di Wilson al 95% sul tasso verificato, senza pseudo-campioni.
+function confidence(n,wins) {
+  if(!n) return null
+  const z=1.96, q=wins/n, d=1+z*z/n
+  const mid=(q+z*z/(2*n))/d
+  const half=z*Math.sqrt((q*(1-q)+z*z/(4*n))/n)/d
+  return [Math.max(0,mid-half),Math.min(1,mid+half)]
+}
+
 export function summarize(records,days,now=Date.now(),available=catalog) {
   const rows = new Map()
   for (const {role,category,score,risk,model,effort,stage,outcome,cost} of observations(records,days,now,available)) {
@@ -60,7 +69,8 @@ export function summarize(records,days,now=Date.now(),available=catalog) {
       }
   }
   return [...rows.values()].map(r=>({...r,
-    verifiedRate:(r.autonomous+r.assisted)/r.samples,
+    confidence95:confidence(r.samples,r.autonomous+r.assisted),
+     verifiedRate:(r.autonomous+r.assisted)/r.samples,
     successEstimate:(r.autonomous+r.assisted+1)/(r.samples+2),
     meanCost:r.costSamples ? r.totalCost/r.costSamples : null,
     autonomousRate:r.autonomous/r.samples,
@@ -69,14 +79,66 @@ export function summarize(records,days,now=Date.now(),available=catalog) {
   }))
 }
 
-export function selectedRoutes(c,s,level) {
+function paired(c,s,first) {
+  return s.profile==='Adaptive' && c.profiles.Adaptive.pairExternalFallback && isProvider(first.model)
+}
+function fixedCount(c,s,level,first) {
+  return level<s.score || paired(c,s,first) ? 2 : 1
+}
+
+// Riproduce soltanto permutazioni di rotte già autorizzate.
+export function selectedRoutes(c,s,level,order) {
+  const routes=initialRoutes(c,s,level)
+  if(!order) return routes
+  const keep=fixedCount(c,s,level,routes[0])
+  if(!Array.isArray(order) || order.length!==routes.length || new Set(order).size!==routes.length ||
+      order.some((i,j)=>!Number.isInteger(i) || i<0 || i>=routes.length || (j<keep && i!==j)))
+    throw Error('Ordine di recupero non valido')
+  return order.map(i=>routes[i])
+}
+function initialRoutes(c,s,level) {
   const routes = routesAt(c,s.role,s.risk,level)
   if (level>=s.score) return routes
+  // Anche una discesa appresa conserva la riserva OpenAI del livello scelto.
+  if(paired(c,s,routes[0])) {
+    const pair=routes.slice(0,2)
+    return [...pair,...s.routes.filter(r=>!pair.some(x=>x.model===r.model && x.effort===r.effort))]
+  }
   // Se la scorciatoia fallisce riparti dal livello teorico.
   return [routes[0],...s.routes.filter(r=>r.model!==routes[0].model || r.effort!==routes[0].effort)]
 }
 
-export function recommend(c,s,rows,getGlobal=()=>[],ratings=[]) {
+// I subentri non alterano la stima di successo del primo worker.
+function recovery(c,s,item,local,getGlobal) {
+  const {minSamples,helpCost,takeoverCost}=c.learning
+  const levels=c.profiles.Adaptive.levels
+  const routes=initialRoutes(c,s,item.level)
+  const steps=routes.map(({model,effort},index)=>{
+    const matches=r=>r.stage==='replacement' && r.role===s.role && r.category===s.category &&
+      r.score===s.score && r.risk===s.risk && r.model===model && r.effort===effort && r.samples>=minSamples
+    const here=index && local.find(matches)
+    const row=index && (here || (c.learning.global && getGlobal().find(matches)))
+    const level=levels.find((r,i)=>i>=item.level && (r.model===model && r.effort===effort ||
+      r.external===model && (r.externalEffort ?? r.effort)===effort))
+    const configured=c.externalCatalog.find(m=>m.id===model)?.cost ?? level.cost
+    const measured=row && row.costSamples===row.samples && Number.isFinite(row.meanCost)
+    return {index,model,effort,samples:row?.samples ?? 0,source:here?'project':row?'global':'prior',
+      cost:measured ? row.meanCost : configured,success:row?.successEstimate ?? 0.5,
+      helpRate:row ? row.assisted/row.samples : 0}
+  })
+  const keep=fixedCount(c,s,item.level,routes[0])
+  const ranked=steps.slice(keep).filter(x=>x.samples).sort((a,b)=>b.success-a.success || a.cost-b.cost)
+  const ordered=steps.map((x,i)=>i>=keep && x.samples ? ranked.shift() : x)
+  item.order=ordered.map(x=>x.index)
+  const limit=c.loop.enabled ? Math.min(c.loop.maxAttempts,c.loop.maxCorrections+1,c.loop.maxEvents) : 1
+  item.recovery=ordered.slice(1,limit)
+  let cost=takeoverCost
+  for(const x of item.recovery.toReversed())
+    cost=x.cost+x.helpRate*helpCost+(1-x.success)*cost
+  if(item.enough) item.expectedCost=item.cost+item.helpRate*helpCost+(1-item.success)*cost
+}
+
+export function recommend(c,s,rows,getGlobal=()=>[],ratings=[],explore=false) {
   if (!c.learning.enabled || s.profile !== 'Adaptive') return s
   const {score,role,risk} = s
   const min = c.learning.minSamples
@@ -107,7 +169,7 @@ export function recommend(c,s,rows,getGlobal=()=>[],ratings=[]) {
           const autonomous = sum('autonomous')
           const assisted = sum('assisted')
           const costSamples = sum('costSamples')
-          row = {samples,assisted,estimate:(autonomous+1)/(samples+2),
+          row = {samples,autonomous,assisted,estimate:(autonomous+1)/(samples+2),
             successEstimate:(autonomous+assisted+1)/(samples+2),
             costSamples,meanCost:costSamples ? sum('totalCost')/costSamples : null}
           source = 'global_nearby'
@@ -122,7 +184,8 @@ export function recommend(c,s,rows,getGlobal=()=>[],ratings=[]) {
     const cost = measured ? row.meanCost : c.externalCatalog.find(m=>m.id===model)?.cost ?? levels[level].cost
     const satisfaction = ratings.find(r=>r.model===model && r.effort===effort && r.category===s.category && r.role===role)
     const item = {level,model,effort,source,required,localSamples:local?.samples ?? 0,
-      samples:row?.samples ?? 0,estimate:row?.estimate ?? null,enough,
+      confidence95:row ? confidence(row.samples,row.autonomous+row.assisted) : null,
+       samples:row?.samples ?? 0,estimate:row?.estimate ?? null,enough,
       success:row?.successEstimate ?? null,cost,costSource:measured?'observed':'configured',
       satisfaction:satisfaction?.rating ?? null, ratingWeight:satisfaction?.weight ?? 0,
       helpRate:row ? row.assisted/row.samples : 0}
@@ -134,11 +197,7 @@ export function recommend(c,s,rows,getGlobal=()=>[],ratings=[]) {
   const higher = score+1<levelCount ? candidate(score+1) : null
   const eligible = evidence.filter(r=>r.enough && (r.level===score ||
     (r.level>score ? base.enough : r.estimate >= (score-r.level>1 ? 0.9 : 0.85))))
-  for (const r of eligible) {
-    const retryCost = r.level<score ? base.cost
-      : (evidence.find(e=>e.level===r.level+1)?.cost ?? levels[r.level+1]?.cost ?? r.cost)
-    r.expectedCost = r.cost + r.helpRate*c.learning.helpCost + (1-r.success)*retryCost
-  }
+  for (const r of evidence) recovery(c,s,r,rows,getGlobal)
   const best = Math.max(...eligible.map(r=>r.success))
   const gap = c.learning.maxSuccessGapPct/100
   const finalists = eligible.filter(r=>r.success+gap>=best)
@@ -154,5 +213,13 @@ export function recommend(c,s,rows,getGlobal=()=>[],ratings=[]) {
     level++
     reason='low_success'
   }
-  return {...s,routes:selectedRoutes(c,s,level),feedback:{level,reason,evidence}}
+  if(explore && risk===0 && c.learning.explorationPct && c.learning.explorationBudget &&
+     c.loop.enabled && c.loop.maxAttempts>1 && c.loop.maxCorrections && c.loop.maxEvents>1 && level===score) {
+    const trial=evidence.filter(r=>r.level<score && !r.enough && r.cost<base.cost &&
+      (r.model!==base.model || r.effort!==base.effort) && (!r.samples || r.success>=0.6))
+      .sort((a,b)=>b.level-a.level)[0]
+    if(trial) {level=trial.level; reason='exploration'}
+  }
+  const {order}=evidence.find(r=>r.level===level)
+  return {...s,routes:selectedRoutes(c,s,level,order),feedback:{level,reason,order,evidence}}
 }

@@ -24,7 +24,7 @@ Quando l'utente ti chiede di installare questo plugin:
 4. **Non modificare manualmente** `config.toml`, `AGENTS.md`, il modello predefinito dell'utente, le credenziali né gli hook: l'installer usa la CLI Codex per marketplace e plugin e crea solo `$CODEX_HOME/orchestrator/config.json` se manca.
 5. **Comunica all'utente nella risposta finale**:
    - il percorso del marketplace registrato e la versione installata;
-   - come autorizzare l'hook: **Settings → Hooks** (oppure **Review hooks** nella barra del messaggio) nell'app, `/hooks` nella CLI, selezionando `codex-orchestrator → UserPromptSubmit` e scegliendo **Trust**; senza autorizzazione il feedback implicito resta spento;
+   - come autorizzare l'hook: **Settings → Hooks** (oppure **Review hooks** nella barra del messaggio) nell'app, `/hooks` nella CLI, selezionando `codex-orchestrator → UserPromptSubmit` e scegliendo **Trust**; senza autorizzazione manca il promemoria automatico. Per disattivare anche la raccolta implicita imposta feedback.implicit a false;
    - di aprire una **nuova chat** e richiamare `$orchestrate …` (le skill dei plugin si caricano all'avvio della chat);
    - per la CLI, `node start.mjs "Testo del task"` oppure `.\start.ps1 -Task 'Testo del task'`, con `--preview` / `-Preview` per ispezionare parametri e profilo scritto in `$CODEX_HOME/codex-orchestrator.config.toml`;
    - il link a [README.md](README.md) e a [docs/installazione.md](docs/installazione.md).
