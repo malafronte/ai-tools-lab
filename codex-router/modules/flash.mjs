@@ -1,8 +1,15 @@
 import { createHash } from "node:crypto";
 import { threadIdFromHeaders } from "./codex-session-names.mjs";
 
+const optimizedIds = new Set([
+  "~deepseek/deepseek-flash-latest",
+  "deepseek/deepseek-v4.1-flash-1214",
+  "~deepseek/deepseek-pro-latest",
+  "deepseek/deepseek-v4-pro-0813"
+]);
+
 export function isFlash(route) {
-  return route?.provider === "openrouter" && route.upstreamModel === "~deepseek/deepseek-flash-latest";
+  return route?.provider === "openrouter" && optimizedIds.has(route.upstreamModel);
 }
 
 // LiteLLM conserva user nella conversione Responses -> Chat Completions.

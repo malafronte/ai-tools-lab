@@ -1,6 +1,6 @@
 # Guida operativa per Codex Router
 
-Parti dalle [istruzioni di installazione](README.md). Salvo dove viene indicato OpenCode, i comandi operativi seguenti vanno eseguiti nel checkout preparato da `setup.mjs`.
+Parti dalle [istruzioni di installazione](INSTALLAZIONE.md). Salvo dove viene indicato OpenCode, i comandi operativi seguenti vanno eseguiti nel checkout preparato da `setup.mjs`.
 
 ## Cosa passa dal router
 
@@ -8,7 +8,7 @@ Codex invia una richiesta Responses al servizio locale. Il router identifica la 
 
 | Destinazione | Selezione | Dove verificare la fattura |
 | --- | --- | --- |
-| Flash Latest su OpenRouter | `openrouter/deepseek-flash-latest` in Codex | OpenRouter |
+| Flash e Pro via OpenRouter | Quattro voci elencate sotto | OpenRouter |
 | Flash diretto | `deepseek/deepseek-v4.1-flash` | DeepSeek API |
 | Pro diretto | `deepseek/deepseek-v4-pro` | DeepSeek API |
 | Z.ai Coding Plan | `zai-coding/…` | Piano Z.ai |
@@ -16,9 +16,68 @@ Codex invia una richiesta Responses al servizio locale. Il router identifica la 
 
 Le due modalità DeepSeek hanno credenziali indipendenti. Anche quando il server che esegue Flash è DeepSeek ufficiale, la chiamata passata da OpenRouter rimane fatturata da OpenRouter.
 
+## Provider e credenziali
+
+Parti dal servizio che deve ricevere le richieste. Se hai configurato OpenRouter in OpenCode e vuoi usarlo anche in Codex, scegli `openrouter` durante il setup e prepara una chiave del tuo account OpenRouter. Puoi creare una chiave dedicata al router per revocarla separatamente. Non occorre collegare anche DeepSeek diretto per usare i modelli DeepSeek venduti da OpenRouter.
+
+### Da dove arrivano le impostazioni
+
+| Componente | Cosa legge o scrive |
+| --- | --- |
+| [profile.mjs](profile.mjs) | `profiles` elenca gli identificativi da mostrare per ogni provider. `extraModels` definisce le voci aggiuntive, con ID remoto, limiti, modalità e livelli di ragionamento. |
+| [Registro ufficiale](https://github.com/duolahypercho/codex-router/tree/8549189105c64d22a0503c37bb73316a22edfbcb/config) | Fornisce endpoint, protocolli, modelli già registrati e regole per trovare le credenziali. |
+| [setup.mjs](setup.mjs) | Seleziona i provider passati da riga di comando, registra le voci aggiuntive in `user-models.json` e inizializza la visibilità in `model-picker.json`. Senza argomenti `install` sceglie OpenRouter, mentre `verify` prova tutti e quattro i profili. |
+| Codex Router | Conserva lo stato in `$HOME\.codex\codex-router` o in `$env:CODEX_HOME\codex-router` se la home è personalizzata. L’integrazione con Codex usa il file `config.toml` nella home di Codex. |
+| OpenCode, se lo usi | Gestisce i propri accessi tramite [`/connect`](https://opencode.ai/docs/providers/) e le proprie preferenze in `opencode.json` o JSONC. Gli script di questa ricetta non importano quei dati. |
+
+### Come si collega un account
+
+Durante `install` il setup chiede al router se trova una credenziale persistente per il provider scelto, compreso un eventuale pool configurato. Una variabile d’ambiente disponibile solo al processo può funzionare in console e risultare assente nel servizio. Se manca una credenziale persistente, il setup avvia `provider-key.mjs … set` con inserimento nascosto. Il router salva la credenziale in un file protetto nella propria directory di stato.
+
+| Provider | Accesso da predisporre | File scritto dal prompt |
+| --- | --- | --- |
+| `openrouter` | [Chiave OpenRouter](https://openrouter.ai/settings/keys) con credito e accesso agli endpoint scelti | `openrouter-api-key.secret` |
+| `deepseek` | [Chiave della piattaforma API DeepSeek](https://platform.deepseek.com/api_keys) | `deepseek-api-key.secret` |
+| `zai-coding` | [Piano e chiave Z.ai](https://docs.z.ai/devpack/quick-start) abilitati all’endpoint Coding Plan | `zai-coding-api-key.secret` |
+| `github-copilot` | Piano compatibile e [token personale GitHub a granularità fine](https://github.com/settings/personal-access-tokens/new) con permesso **Copilot Requests**, secondo la [guida del router](https://github.com/duolahypercho/codex-router/blob/8549189105c64d22a0503c37bb73316a22edfbcb/docs/PROVIDERS.md#github-copilot) | `github-copilot-token.secret` |
+
+Per controllare la fonte della credenziale singola senza stamparne il valore, esegui questi comandi nella directory del router. Sostituisci `openrouter` con l’identificativo scelto. Il comando `status` può indicare una variabile della sessione e non rappresenta lo stato di un intero pool.
+
+```powershell
+node src/provider-key.mjs openrouter status
+node src/doctor.mjs
+```
+
+Per inserire o ruotare la chiave usa `node src/provider-key.mjs openrouter set` in una console interattiva. Evita di incollare segreti in chat, nel repository, nei parametri dei comandi o nei file di esempio. Una credenziale trovata sul disco non dimostra l’accesso a un modello. La disponibilità dipende dal piano e dalle autorizzazioni dell’account.
+
+### OpenCode Go e modelli gratuiti
+
+L’applicazione OpenCode e i servizi di inferenza OpenCode hanno ruoli diversi. Puoi usare i servizi supportati dal router anche senza installare l’app. Nessuno dei due identificativi seguenti è un argomento valido di `setup.mjs install` nella ricetta.
+
+- **`opencode-go`** usa l’[abbonamento Go](https://opencode.ai/docs/go/) e una chiave del servizio. Per cercare DeepSeek su Go controlla le varianti Flash e Pro effettivamente offerte al tuo account. La chiave DeepSeek diretta vale per un altro endpoint.
+- **`opencode-free`** identifica le rotte gratuite [OpenCode Zen](https://opencode.ai/docs/zen/) che il router riconosce per l’accesso anonimo. Alcuni modelli possono sparire, avere limiti o consentire la registrazione dei prompt. Evita codice riservato e dati personali.
+
+Per controllare i cataloghi dal checkout del router usa i comandi seguenti. Per Go configura prima la chiave con `node src/provider-key.mjs opencode-go set` se necessaria.
+
+```powershell
+node src/model-discovery.mjs opencode-go --refresh
+node src/model-discovery.mjs opencode-free --refresh
+```
+
+La discovery da sola non abilita il provider. Segui la [gestione dei provider](https://github.com/duolahypercho/codex-router/blob/8549189105c64d22a0503c37bb73316a22edfbcb/docs/PROVIDERS.md) e verifica con `curate-models` in modalità `--dry-run` prima di aggiungere una voce. Se il router non riconosce il protocollo di un modello, verifica il supporto nella revisione che usi. La ricetta pubblica non imposta un blocco del fallback a pagamento per le rotte gratuite aggiunte manualmente. Controlla le regole di failover prima di usarle.
+
 ## Scelta di DeepSeek e del fallback
 
-[flash.mjs](modules/flash.mjs) riconosce insieme il provider `openrouter` e l’alias `~deepseek/deepseek-flash-latest`. Per quella combinazione usa il seguente oggetto.
+| Voce Codex Router | ID OpenRouter e DSH |
+| --- | --- |
+| `openrouter/deepseek-flash-latest` | `~deepseek/deepseek-flash-latest` |
+| `openrouter/deepseek-v4.1-flash-1214` | `deepseek/deepseek-v4.1-flash-1214` |
+| `openrouter/deepseek-pro-latest` | `~deepseek/deepseek-pro-latest` |
+| `openrouter/deepseek-v4-pro-0813` | `deepseek/deepseek-v4-pro-0813` |
+
+Per OpenCode aggiungi il prefisso `openrouter/` alla seconda colonna. Gli alias Latest seguono le nuove versioni, mentre 1214 e 0813 identificano versioni specifiche. La corrispondenza è esatta. Ad esempio `deepseek/deepseek-v4-pro` senza data, le varianti TEE e i modelli di altri produttori mantengono le normali preferenze del provider.
+
+[flash.mjs](modules/flash.mjs) applica la regola soltanto alle quattro voci OpenRouter elencate.
 
 ```json
 {
@@ -30,7 +89,7 @@ Le due modalità DeepSeek hanno credenziali indipendenti. Anche quando il server
 }
 ```
 
-La prima scelta è il servizio ufficiale, la seconda è la variante FP8 di DeepInfra. Se mancano entrambi o i parametri richiesti non sono supportati, la richiesta può fallire. Il router non passa a un terzo modello quando selezioni direttamente questa voce. L’alias Latest può cambiare versione e possono cambiare gli endpoint disponibili. Per controllarli consulta [Provider Routing](https://openrouter.ai/docs/guides/routing/provider-selection).
+La prima scelta è il servizio ufficiale, la seconda è la variante FP8 di DeepInfra. Se mancano entrambi o i parametri richiesti non sono supportati, la richiesta può fallire. Il router non passa a un terzo modello quando selezioni direttamente una di queste voci. L’alias Latest può cambiare versione e possono cambiare gli endpoint disponibili. Per controllarli consulta [Provider Routing](https://openrouter.ai/docs/guides/routing/provider-selection).
 
 Il router trasforma l’identificativo del thread in un hash e lo trasporta nel campo `user` durante la conversione di LiteLLM. Il forwarder riconosce il marcatore e usa `session_id` prima dell’invio. In assenza di thread prova i campi di sessione e cache già presenti. L’ID stabile non prenota un server né impone una cache hit. Un elenco `provider.order` esplicito ha precedenza sullo sticky routing automatico.
 
@@ -42,7 +101,7 @@ Il failover generale può portare una richiesta ad altri servizi configurati ed 
 node src/control.mjs failover status
 ```
 
-Per evitare cambi automatici di modello esegui `node src/control.mjs failover off`. Per ripristinarli usa `node src/control.mjs failover on`. Questa opzione riguarda il router. La regola interna di OpenRouter per i due endpoint Flash è separata.
+Per evitare cambi automatici di modello esegui `node src/control.mjs failover off`. Per ripristinarli usa `node src/control.mjs failover on`. Questa opzione riguarda il router. La regola interna di OpenRouter per i due endpoint Flash e Pro è separata.
 
 Una richiesta con ricerca obbligatoria richiede una destinazione che preservi la modalità di ricerca. Il test di DeepSeek Pro simula il provider in pausa per quota esaurita, scarta una voce API incompatibile e verifica il passaggio a GLM-5.3 Coding Plan. Questo scenario di prova non imposta una catena reale.
 
@@ -52,9 +111,30 @@ Per usare lo stesso criterio direttamente in OpenCode serve una versione con sch
 
 1. Collega OpenRouter in OpenCode con il comando interattivo `/connect` e la tua credenziale.
 2. Crea una copia protetta di `$HOME\.config\opencode\opencode.json` o del file JSONC effettivamente utilizzato.
-3. Apri [opencode.example.json](opencode.example.json). Se esiste già `providers.openrouter.models`, integra solo la chiave `~deepseek/deepseek-flash-latest`. Se quella voce esiste, inserisci o aggiorna solo `body.provider`. Conserva gli altri campi, in particolare gli altri provider, le autorizzazioni e i server MCP.
+3. Apri [opencode.example.json](opencode.example.json). Se esiste già `providers.openrouter.models`, integra le quattro chiavi dell’esempio. Nelle voci già presenti aggiorna solo `body.provider`. Conserva gli altri campi, in particolare gli altri provider, le autorizzazioni e i server MCP.
 4. Riavvia il client e scegli `openrouter/~deepseek/deepseek-flash-latest`. Per renderlo il modello predefinito del solo OpenCode puoi impostare il campo radice `model` a questo valore.
 5. Confronta il provider servente in Activity. Le richieste dirette da OpenCode bypassano il registro di Codex Router. La gestione delle sessioni e la scoperta degli strumenti dipendono dalla versione del client.
+
+## DeepSeek Harness Desktop facoltativo
+
+Questo percorso usa OpenRouter direttamente. Non richiede il servizio Codex Router e non alimenta il suo monitor. La procedura è stata verificata con il runtime Windows DSH 0.3.0-rc.3, modello scelto per conversazione e richieste simulate. La CLI e l’app possono avere profili separati.
+
+1. In Models collega OpenRouter con la tua chiave. Chiudi completamente DSH. Individua il profilo desktop, normalmente `$HOME\.dsh\profiles\desktop`, e fai una copia privata di `cordis.patch.yml` e degli eventuali moduli locali.
+2. Copia [dsh-openrouter.mjs](dsh-openrouter.mjs) accanto a `cordis.patch.yml`. Se usi già un’estensione per Flash Latest sostituisci quella dopo il backup e conserva un solo riferimento al modulo.
+3. Nella voce esistente `llm-pi-ai`, sotto `config.providers.openrouter`, conserva `apiKeyEnv` e imposta `cacheRetention: short`. Non definire un elenco `models` limitato ai quattro ID perché sostituirebbe il catalogo. Non aggiungere una seconda configurazione completa dello stesso provider.
+4. Aggiungi questo elemento alla lista YAML al livello principale se il modulo non è già registrato.
+
+```yaml
+- insert:
+    - id: local-openrouter-routing
+      name: ./dsh-openrouter.mjs
+```
+
+5. Riavvia DSH. In una nuova chat seleziona uno dei quattro ID e verifica il provider in Activity. Prova poi un altro modello a tua scelta. Le prove sul servizio reale possono essere fatturate.
+
+L’estensione modifica in memoria soltanto le quattro voci nel catalogo pi-ai. Usa l’ID di sessione del client per l’affinità OpenRouter e richiede i dati di utilizzo nello streaming. Se manca Flash 1214 viene aggiunta con i metadati di Flash e limiti della versione datata. I prezzi statici di questa voce sono stime di catalogo e possono differire dalla fattura, soprattutto sul fallback. Per MCP, se il client installato lo consente, usa `toolLoading: on-demand` nella configurazione del singolo server. Questa opzione è indipendente dal routing.
+
+Il percorso interno di pi-ai dipende dalla versione desktop. Se un aggiornamento cambia l’adattatore, rimuovi il blocco di inserimento o ripristina la copia del profilo e riavvia l’app. Nessun file dell’applicazione va sostituito.
 
 ## Identità e strumenti differiti
 
@@ -109,6 +189,8 @@ node src/refresh-catalog.mjs
 
 La discovery consulta i modelli disponibili. Il refresh ricostruisce il catalogo con le regole del checkout. Non modificare direttamente `merged-models.json`. La selezione locale è in `model-picker.json` e i modelli aggiuntivi sono in `user-models.json`. Dopo modifiche alla selezione riapri Codex.
 
+La regola di routing non limita il selettore. Per rendere visibile un altro modello registrato usa `node src/control.mjs picker set SLUG show` sostituendo SLUG con il suo nome completo. Per i modelli non ancora registrati usa la procedura di discovery e aggiunta descritta sotto. Il profilo di esempio iniziale mostra solo le voci selezionate.
+
 Per nascondere una voce già registrata e poi ripristinarla usa i due comandi secondo necessità.
 
 ```powershell
@@ -118,7 +200,7 @@ node src/control.mjs picker set openrouter/deepseek-flash-latest show
 
 Per ruotare una credenziale usa, ad esempio, `node src/provider-key.mjs openrouter set` nella console interattiva. Per un provider aggiuntivo consulta prima [la guida upstream](https://github.com/duolahypercho/codex-router/blob/8549189105c64d22a0503c37bb73316a22edfbcb/docs/PROVIDERS.md). Il comando `node src/curate-models.mjs PROVIDER --models ID --dry-run` consente di valutare una voce con un ID effettivamente disponibile. Usa `--apply` dopo la verifica. Il setup iniziale non sovrascrive una selezione esistente per cambiarne la composizione.
 
-Per aggiornare il programma usa una nuova directory, valuta le differenze nella revisione e adatta i punti di modifica in `customize.mjs`. Un nuovo commit richiede una nuova validazione. Non forzare l’aggiornamento del checkout personalizzato. Il normale refresh dei modelli non riscrive il codice della ricetta.
+Segui la [procedura di aggiornamento](README.md#come-aggiornare-codex-router). Per aggiornare il programma personalizzato usa una nuova directory, valuta le differenze nella revisione e adatta i punti di modifica in `customize.mjs`. Un nuovo commit richiede una nuova validazione. Non forzare l’aggiornamento del checkout personalizzato. Il normale refresh dei modelli non riscrive il codice della ricetta.
 
 ### Diagnosi e rimozione
 

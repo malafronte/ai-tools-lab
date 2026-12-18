@@ -16,6 +16,51 @@
               "allow_fallbacks": true
             }
           }
+        },
+        "deepseek/deepseek-v4.1-flash-1214": {
+          "body": {
+            "provider": {
+              "order": [
+                "deepseek",
+                "deepinfra/fp8"
+              ],
+              "only": [
+                "deepseek",
+                "deepinfra/fp8"
+              ],
+              "allow_fallbacks": true
+            }
+          }
+        },
+        "~deepseek/deepseek-pro-latest": {
+          "body": {
+            "provider": {
+              "order": [
+                "deepseek",
+                "deepinfra/fp8"
+              ],
+              "only": [
+                "deepseek",
+                "deepinfra/fp8"
+              ],
+              "allow_fallbacks": true
+            }
+          }
+        },
+        "deepseek/deepseek-v4-pro-0813": {
+          "body": {
+            "provider": {
+              "order": [
+                "deepseek",
+                "deepinfra/fp8"
+              ],
+              "only": [
+                "deepseek",
+                "deepinfra/fp8"
+              ],
+              "allow_fallbacks": true
+            }
+          }
         }
       }
     }
