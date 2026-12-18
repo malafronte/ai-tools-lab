@@ -1,0 +1,270 @@
+import defaults from './defaults.json' with { type: 'json' }
+
+export const levelCount = defaults.profiles.Adaptive.levels.length
+
+// Gli override della versione 1.0 avevano sei posizioni, anche se vuote.
+export function upgrade(config) {
+  const levels = config?.profiles?.Adaptive?.levels
+  if (!Array.isArray(levels) || levels.length !== 6) return config
+  const copy = structuredClone(config)
+  const rows = copy.profiles.Adaptive.levels
+  if (rows[5]?.effort === 'max' && (rows[5].model ?? 'gpt-6.3-astra') === 'gpt-6.3-astra')
+    delete rows[5].effort
+  while (rows.length < levelCount) rows.push({})
+  return copy
+}
+
+const standard = ['low', 'medium', 'high', 'xhigh', 'max', 'ultra']
+const limited = ['low', 'high', 'max']
+// Gli ID senza "/" sono modelli OpenAI come li espone Codex; quelli nella
+// forma provider/modello passano da un provider esterno.
+const openaiId = /^[a-zA-Z0-9][\w.-]*$/
+const providerId = /^[a-zA-Z0-9][\w.-]*(\/[\w][\w.:+-]*)+$/
+export const catalog = {
+  'gpt-6-luna': standard.slice(0, 5),
+  'gpt-6.2-sol': standard,
+  'gpt-6.3-astra': standard,
+  'gpt-6.2-astra': standard,
+  'gpt-6.1-terra': standard,
+  'gpt-6.1-sol': standard,
+  'zai-coding/glm-5.3': limited,
+  'deepseek/deepseek-v4-pro': limited,
+  'deepseek/deepseek-v4.1-flash': limited,
+  'opencode-go/deepseek-v4-pro': ['high', 'max'],
+  'opencode-go/deepseek-v4.1-flash': limited
+}
+export function check(ok, message) {
+  if (!ok) throw Error(message)
+}
+export const isProvider = id => id.includes('/')
+export function models(c) {
+  return {...catalog,...Object.fromEntries(c.externalCatalog.map(m=>[m.id,m.efforts]))}
+}
+function integer(n, min, max) {
+  check(Number.isInteger(n) && n >= min && n <= max, 'Intero richiesto tra ' + min + ' e ' + max)
+}
+function merge(base, patch, path = '') {
+  if (Array.isArray(base)) {
+    check(Array.isArray(patch), 'Lista richiesta in ' + path)
+    if (!base.length) return patch
+    check(patch.length === base.length, 'Servono ' + base.length + ' livelli')
+    return patch.map((v, i) => merge(base[i], v, path + '.' + i))
+  }
+  if (base && typeof base === 'object') {
+    check(patch && typeof patch === 'object' && !Array.isArray(patch), 'Oggetto richiesto in ' + path)
+    const result = {...base}
+    for (const [k,v] of Object.entries(patch)) {
+      if (['external','externalEffort'].includes(k) && Object.hasOwn(base, 'model') && !path.endsWith('.supervisor')) {
+        check(v === null || typeof v === 'string', 'Modello esterno non valido')
+        result[k] = v
+      } else {
+        check(Object.hasOwn(base,k), 'Chiave sconosciuta ' + path + '.' + k)
+        result[k] = merge(base[k], v, path + '.' + k)
+      }
+    }
+    return result
+  }
+  check(typeof base === typeof patch, 'Tipo non valido in ' + path)
+  return patch
+}
+function validate(c) {
+  integer(c.feedback.halfLifeDays,1,3650)
+  const ids = new Set()
+  for (const m of c.externalCatalog) {
+    check(m && typeof m.id==='string' && (providerId.test(m.id) || openaiId.test(m.id))
+      && !ids.has(m.id) && Object.keys(m).every(k=>['id','efforts','cost'].includes(k)),
+      'Modello personale duplicato o non valido. Usare un ID OpenAI oppure provider/modello')
+    check(Array.isArray(m.efforts) && m.efforts.length && m.efforts.every(e=>
+      typeof e==='string' && /^[a-z][a-z0-9_-]{0,30}$/.test(e)), 'Effort del modello non validi')
+    check(m.cost===undefined || Number.isFinite(m.cost) && m.cost>=0,'Costo del modello non valido')
+    ids.add(m.id)
+  }
+  const available = models(c)
+  check(Object.hasOwn(c.profiles,c.profile), 'Profilo sconosciuto')
+  integer(c.loop.maxAttempts,1,10)
+  integer(c.loop.maxCorrections,0,2)
+  integer(c.loop.maxEvents,1,100)
+  integer(c.learning.minSamples,3,1000)
+  integer(c.learning.lookbackDays,1,3650)
+  integer(c.learning.maxSuccessGapPct,0,100)
+  check(Number.isFinite(c.learning.helpCost) && c.learning.helpCost>=0,'Costo di assistenza non valido')
+  for (const r of c.profiles.Adaptive.levels)
+    check(Number.isFinite(r.cost) && r.cost>=0,'Costo di livello non valido')
+  for (const m of c.externalModels)
+    check(typeof m === 'string' && m.includes('/') && Object.hasOwn(available,m), 'Provider esterno sconosciuto')
+  for (const p of Object.values(c.profiles)) {
+    integer(p.parallel,1,12)
+    for (const r of [p.supervisor,...(p.levels ?? Object.values(p.roles))]) {
+      if (p.levels && r.model === 'gpt-6.3-astra')
+        check(['low','medium','high','xhigh'].includes(r.effort),'Adaptive limita GPT-6.3 Astra a xhigh')
+      check(!isProvider(r.model) && Object.hasOwn(available,r.model) && available[r.model].includes(r.effort),
+        'Modello o effort OpenAI non valido ' + r.model + '/' + r.effort)
+      if (r.external != null)
+        check(isProvider(r.external) && available[r.external]?.includes(r.externalEffort ?? r.effort),
+          'Modello o effort esterno non valido ' + r.external + '/' + r.effort)
+    }
+  }
+  return c
+}
+export function resolveConfig(global = {}, project = {}) {
+  check(!Object.hasOwn(project,'externalCatalog'),'Il catalogo esterno è solo globale')
+  const g = validate(merge(defaults,upgrade(global)))
+  const c = validate(merge(g,upgrade(project)))
+  c.openaiOnly ||= g.openaiOnly
+  c.learning.global &&= g.learning.global
+  c.feedback.implicit &&= g.feedback.implicit
+  c.externalModels = c.openaiOnly ? [] : c.externalModels.filter(m => g.externalModels.includes(m))
+  return c
+}
+
+// Modelli ed effort richiesti dalla configurazione, una voce per ciascuno.
+// Le alternative esterne contano solo se autorizzate.
+export function requirements(c) {
+  const rows = []
+  for (const [name, p] of Object.entries(c.profiles)) {
+    rows.push({profile:name, where:'supervisor', model:p.supervisor.model, effort:p.supervisor.effort})
+    const entries = p.levels ? p.levels.map((r,i)=>['levels.'+i,r]) : Object.entries(p.roles)
+    for (const [where, r] of entries) {
+      rows.push({profile:name, where, model:r.model, effort:r.effort})
+      if (r.external && c.externalModels.includes(r.external))
+        rows.push({profile:name, where, model:r.external, effort:r.externalEffort ?? r.effort, external:true})
+    }
+  }
+  return rows
+}
+export function missing(c, available) {
+  return requirements(c).filter(r => !available[r.model]?.includes(r.effort))
+}
+
+// Fondi un patch di override sopra un oggetto esistente. Le liste di oggetti
+// (i livelli) si fondono per posizione; le altre liste vengono sostituite.
+export function applyPatch(target, patch) {
+  for (const [k, v] of Object.entries(patch)) {
+    if (Array.isArray(v)) {
+      const objects = v.length > 0 && v.every(item => item && typeof item === 'object' && !Array.isArray(item))
+      if (objects && Array.isArray(target[k])) {
+        check(target[k].length === v.length, 'Lista non allineabile in ' + k)
+        target[k] = v.map((item, i) => item && typeof item === 'object' && !Array.isArray(item)
+          ? applyPatch(target[k][i] ?? {}, item) : item)
+      } else target[k] = v
+    } else if (v && typeof v === 'object') target[k] = applyPatch(target[k] ?? {}, v)
+    else target[k] = v
+  }
+  return target
+}
+
+// Sostituisce un modello in tutte le voci dei profili e restituisce il patch
+// di override con le sole voci modificate. Un ID OpenAI sostituisce i campi
+// model e supervisore; un ID provider sostituisce i campi external. Sostituire
+// un provider con un ID OpenAI rimuove l'alternativa esterna.
+export function swapModel(c, oldId, newId, mapping = {}) {
+  const efforts = models(c)[newId]
+  check(efforts, 'Modello nuovo non in catalogo. Registrarlo prima con model add')
+  check(isProvider(oldId) || !isProvider(newId), 'Per sostituire un modello OpenAI serve un altro ID OpenAI')
+  const toNew = effort => {
+    const mapped = mapping[effort] ?? effort
+    check(efforts.includes(mapped), `Effort ${effort} non disponibile per ${newId}. Mappare con ${effort}=<nuovo>`)
+    return mapped
+  }
+  const entry = r => {
+    const next = {...r}
+    if (r.model === oldId) {
+      next.model = newId
+      next.effort = toNew(r.effort)
+      // L'alternativa esterna senza effort esplicito mantenga quello originale.
+      if (r.external != null && r.externalEffort === undefined) next.externalEffort = r.effort
+    } else if (r.external === oldId) {
+      if (isProvider(newId)) {
+        next.external = newId
+        next.externalEffort = toNew(r.externalEffort ?? r.effort)
+      } else {
+        // Un override esplicito null rimuove l'alternativa ereditata dai predefiniti.
+        next.external = null
+        next.externalEffort = null
+      }
+    } else return {}
+    return next
+  }
+  const profiles = {}
+  for (const [name, p] of Object.entries(c.profiles)) {
+    const changed = {}
+    if (p.supervisor.model === oldId) changed.supervisor = {model:newId, effort:toNew(p.supervisor.effort)}
+    if (p.levels) {
+      const levels = p.levels.map(entry)
+      if (levels.some(r => Object.keys(r).length)) changed.levels = levels
+    } else {
+      const roles = Object.fromEntries(Object.entries(p.roles).map(([role, r]) => [role, entry(r)])
+        .filter(([, r]) => Object.keys(r).length))
+      if (Object.keys(roles).length) changed.roles = roles
+    }
+    if (Object.keys(changed).length) profiles[name] = changed
+  }
+  check(Object.keys(profiles).length, 'Modello non usato dai profili: ' + oldId)
+  return {profiles}
+}
+// Vocabolario comune ai progetti. Nessuna etichetta libera nello storico globale.
+export const categories = ['general','coding','feature','refactor','bugfix','algorithm',
+  'architecture','performance','security','database','ui','infrastructure',
+  'unit-test','integration-test','documentation','analysis',
+  'writing','creative-writing','editing','translation','documents','presentations',
+  'spreadsheets','graphic-design','illustration','image-editing','video','animation',
+  'audio','multimedia']
+
+export function plan(c, role, complexity, risk, uncertainty, category='general') {
+  check(c.enabled, 'Orchestrazione disattivata')
+  check(Object.hasOwn(defaults.profiles.Economy.roles,role), 'Ruolo non valido')
+  check(categories.includes(category),'Categoria non valida. Usare ' + categories.join(', '))
+  integer(complexity,0,3)
+  integer(risk,0,2)
+  integer(uncertainty,0,2)
+  const score = Math.max(complexity + risk + uncertainty, risk === 2 ? 4 : 0)
+  const routes = routesAt(c,role,risk,score)
+  return {profile:c.profile,role,category,complexity,risk,uncertainty,score,routes,rev:0,attempt:1,
+    corrections:0,help:0,pending:null,action:'spawn'}
+}
+export function routesAt(c,role,risk,level) {
+  const p = c.profiles[c.profile]
+  const levels = p.levels?.slice(level) ?? [p.roles[role]]
+  const routes = []
+  for (const r of levels) {
+    // Solo dati pubblici o esplicitamente autorizzati possono lasciare OpenAI.
+    const models = risk === 0 && c.externalModels.includes(r.external) ? [r.external,r.model] : [r.model]
+    for (const model of models) {
+      const prev = routes.at(-1)
+      const effort = model===r.external ? r.externalEffort ?? r.effort : r.effort
+      if (prev && prev.model === model && prev.effort === effort) continue
+      routes.push({model,effort})
+    }
+  }
+  return routes
+}
+function finish(s,action) {
+  return {...s,action,pending:null}
+}
+function escalate(s,loop) {
+  if (s.attempt >= loop.maxAttempts || s.attempt >= s.routes.length) return finish(s,'takeover')
+  return {...finish(s,'replace'),attempt:s.attempt+1}
+}
+export function advance(c,old,event,id) {
+  check(!['verified','blocked','takeover'].includes(old.action),'Ciclo chiuso')
+  const s = {...old,rev:old.rev+1}
+  if (event === 'stop') return finish(s,'blocked')
+  check(s.pending ? event === 'reply' && id === s.pending : event !== 'reply','Richiesta pendente o risposta duplicata')
+  if (event === 'verified') return finish(s,'verified')
+  check(['help','reply','failed','stalled','unavailable','progress'].includes(event),'Evento sconosciuto')
+  if (event === 'help') check(id === 'H'+(s.help+1),'ID richiesta errato')
+  if (!c.loop.enabled || s.rev >= c.loop.maxEvents) return finish(s,'takeover')
+  if (event === 'unavailable') return escalate(s,c.loop)
+  if (event === 'progress') return finish(s,'continue')
+  if (event === 'reply') {
+    const next = s.corrections > 0 && s.attempt < Math.min(s.routes.length,c.loop.maxAttempts)
+      ? escalate(s,c.loop) : finish(s,'resume')
+    return {...next,corrections:s.corrections+1}
+  }
+  if (s.corrections >= c.loop.maxCorrections) return finish(s,'takeover')
+  if (event === 'help') return {...s,help:s.help+1,pending:id,action:'guide'}
+  // Il nuovo agente riceve solo le prove verificate. Il budget resta condiviso.
+  if (s.attempt < s.routes.length && s.attempt < c.loop.maxAttempts)
+    return {...escalate(s,c.loop),corrections:s.corrections+1}
+  return {...finish(s,'correct'),corrections:s.corrections+1}
+}

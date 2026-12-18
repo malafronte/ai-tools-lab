@@ -1,0 +1,11 @@
+# Node.js
+node_modules/
+
+# Backup dei file di override generati dalla CLI (mai da versionare)
+*.bak
+.orchestrator/
+
+# OS ed editor
+.DS_Store
+Thumbs.db
+desktop.ini

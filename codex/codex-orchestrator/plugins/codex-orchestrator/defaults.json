@@ -1,0 +1,185 @@
+{
+  "profile": "Adaptive",
+  "enabled": true,
+  "openaiOnly": true,
+  "externalModels": [],
+  "externalCatalog": [],
+  "feedback": {
+    "implicit": true,
+    "halfLifeDays": 180
+  },
+  "learning": {
+    "enabled": true,
+    "global": true,
+    "maxSuccessGapPct": 2,
+    "helpCost": 1,
+    "minSamples": 5,
+    "lookbackDays": 90
+  },
+  "loop": {
+    "enabled": true,
+    "maxCorrections": 2,
+    "maxAttempts": 4,
+    "maxEvents": 16
+  },
+  "profiles": {
+    "Adaptive": {
+      "supervisor": {
+        "model": "gpt-6.3-astra",
+        "effort": "high"
+      },
+      "parallel": 3,
+      "levels": [
+        {
+          "cost": 1,
+          "model": "gpt-6-luna",
+          "effort": "low",
+          "external": "deepseek/deepseek-v4.1-flash"
+        },
+        {
+          "cost": 2,
+          "model": "gpt-6-luna",
+          "effort": "medium"
+        },
+        {
+          "cost": 3,
+          "model": "gpt-6-luna",
+          "effort": "high",
+          "external": "zai-coding/glm-5.3"
+        },
+        {
+          "cost": 4,
+          "model": "gpt-6.2-sol",
+          "effort": "high"
+        },
+        {
+          "cost": 5,
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh"
+        },
+        {
+          "cost": 6,
+          "model": "gpt-6.3-astra",
+          "effort": "medium"
+        },
+        {
+          "cost": 7,
+          "model": "gpt-6.3-astra",
+          "effort": "high"
+        },
+        {
+          "cost": 8,
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    "Economy": {
+      "supervisor": {
+        "model": "gpt-6.2-sol",
+        "effort": "medium"
+      },
+      "parallel": 2,
+      "roles": {
+        "explore": {
+          "model": "gpt-6-luna",
+          "effort": "low",
+          "external": "deepseek/deepseek-v4.1-flash"
+        },
+        "develop": {
+          "model": "gpt-6-luna",
+          "effort": "low",
+          "external": "zai-coding/glm-5.3"
+        },
+        "test": {
+          "model": "gpt-6-luna",
+          "effort": "low",
+          "external": "deepseek/deepseek-v4.1-flash"
+        },
+        "debug": {
+          "model": "gpt-6-luna",
+          "effort": "high",
+          "external": "zai-coding/glm-5.3"
+        },
+        "review": {
+          "model": "gpt-6.2-sol",
+          "effort": "medium"
+        },
+        "docs": {
+          "model": "gpt-6-luna",
+          "effort": "low",
+          "external": "deepseek/deepseek-v4.1-flash"
+        }
+      }
+    },
+    "Balanced": {
+      "supervisor": {
+        "model": "gpt-6.3-astra",
+        "effort": "high"
+      },
+      "parallel": 4,
+      "roles": {
+        "explore": {
+          "model": "gpt-6-luna",
+          "effort": "low",
+          "external": "deepseek/deepseek-v4.1-flash"
+        },
+        "develop": {
+          "model": "gpt-6-luna",
+          "effort": "high",
+          "external": "zai-coding/glm-5.3"
+        },
+        "test": {
+          "model": "gpt-6-luna",
+          "effort": "medium"
+        },
+        "debug": {
+          "model": "gpt-6.2-sol",
+          "effort": "high"
+        },
+        "review": {
+          "model": "gpt-6.3-astra",
+          "effort": "high"
+        },
+        "docs": {
+          "model": "gpt-6-luna",
+          "effort": "low",
+          "external": "deepseek/deepseek-v4.1-flash"
+        }
+      }
+    },
+    "Performance": {
+      "supervisor": {
+        "model": "gpt-6.3-astra",
+        "effort": "xhigh"
+      },
+      "parallel": 6,
+      "roles": {
+        "explore": {
+          "model": "gpt-6.2-sol",
+          "effort": "medium"
+        },
+        "develop": {
+          "model": "gpt-6.2-sol",
+          "effort": "high"
+        },
+        "test": {
+          "model": "gpt-6.2-sol",
+          "effort": "high"
+        },
+        "debug": {
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh"
+        },
+        "review": {
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh"
+        },
+        "docs": {
+          "model": "gpt-6.2-sol",
+          "effort": "medium"
+        }
+      }
+    }
+  }
+}

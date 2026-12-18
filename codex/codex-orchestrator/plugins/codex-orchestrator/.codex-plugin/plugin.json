@@ -1,0 +1,11 @@
+{
+  "name": "codex-orchestrator",
+  "version": "1.6.0",
+  "hooks": "./hooks/hooks.json",
+  "description": "Delega con effort adattivo, profili per progetto, supervisione verificabile e catalogo aggiornabile.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Codex Orchestrator",
+    "shortDescription": "Delega con effort adattivo"
+  }
+}

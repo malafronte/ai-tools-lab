@@ -1,0 +1,133 @@
+# Configurazione
+
+Il plugin funziona senza alcuna configurazione: i valori predefiniti stanno in `plugins/codex-orchestrator/defaults.json` e tutto il resto è sovrascrivibile. La configurazione automatica copre profili, livelli di effort, cicli di supervisione, apprendimento e feedback; l'utente interviene solo sulle chiavi che vuole cambiare.
+
+## 1. I due file di override
+
+| Ambito | Percorso | Effetto |
+| --- | --- | --- |
+| Globale | `$CODEX_HOME/orchestrator/config.json` (predefinito `~/.codex/orchestrator/config.json`) | Vale per tutti i progetti della macchina. |
+| Progetto | `.orchestrator/config.json` alla radice Git del progetto | Vale solo per quel repository. |
+
+I file contengono solo le chiavi da cambiare, in JSON. Un file mancante equivale a `{}`. L'installer crea quello globale vuoto. Non inserire segreti ed escludere i backup dal versionamento.
+
+```powershell
+node $cli init project     # crea .orchestrator/config.json con {} se manca
+node $cli init global
+node $cli status           # mostra paths, profilo e valori effettivi
+node $cli show             # configurazione effettiva completa
+```
+
+## 2. Precedenza
+
+Il motore unisce, nell'ordine: valori predefiniti → override globale → override di progetto. Il progetto può quindi cambiare quasi tutto, ma alcune scelte globali sono vincolanti:
+
+| Chiave | Regola |
+| --- | --- |
+| `openaiOnly` | Se è `true` nel globale, resta `true` anche nel progetto. |
+| `externalModels` | Il progetto può solo restringere la lista globale. |
+| `learning.global` | Se è `false` nel globale, resta `false` anche nel progetto. |
+| `feedback.implicit` | Se è `false` nel globale, resta `false` anche nel progetto. |
+| `externalCatalog` | Può stare solo nel globale. |
+
+Ogni scrittura viene validata prima di essere salvata: un valore fuori intervallo, una chiave ignota o un modello non in catalogo vengono rifiutati con un messaggio e il file resta com'era.
+
+## 3. Comandi
+
+```powershell
+node $cli set global profile Adaptive
+node $cli set project profile Balanced
+node $cli unset project profile
+node $cli set project profiles.Adaptive.parallel 2
+node $cli set project profiles.Adaptive.levels.1.effort high
+node $cli set project profiles.Balanced.roles.test.effort high
+node $cli set global learning.maxSuccessGapPct 2
+node $cli set project learning.helpCost 1
+node $cli set global learning.minSamples 10
+node $cli set project learning.lookbackDays 60
+node $cli set project learning.enabled false
+node $cli set project loop.maxAttempts 3
+node $cli set project loop.enabled false
+node $cli set global feedback.implicit false
+node $cli set global enabled false
+node $cli import project .\mio-override.json
+```
+
+| Comando | Effetto |
+| --- | --- |
+| `set SCOPO CHIAVE VALORE` | Scrive la chiave. `true`, `false`, `null` e i numeri sono interpretati come JSON; `externalModels` accetta una lista separata da virgole. |
+| `unset SCOPO CHIAVE` | Rimuove la chiave: torna il predefinito oppure, nel progetto, il valore globale. |
+| `import SCOPO FILE` | Sostituisce l'intero file dell'ambito con il contenuto di `FILE`. |
+| `init SCOPO` | Crea il file vuoto solo se manca. |
+
+Prima di ogni modifica la versione precedente viene copiata in `config.json.bak`, da non versionare. Per ripristinarla basta reimportarla nello stesso ambito. Per modifiche simultanee a più chiavi, prepara un file con le sole chiavi interessate e usa `import`.
+
+## 4. Valori predefiniti e intervalli
+
+| Chiave | Predefinito | Intervallo | Significato |
+| --- | --- | --- | --- |
+| `profile` | `Adaptive` | i quattro profili | Profilo attivo. |
+| `enabled` | `true` | booleano | `false` sospende l'orchestrazione: `plan` e `start` vengono rifiutati. |
+| `openaiOnly` | `true` | booleano | Solo modelli OpenAI: quelli integrati o registrati con `model add`; esclude i provider esterni. |
+| `externalModels` | `[]` | ID `provider/modello` | Provider esterni autorizzati. |
+| `externalCatalog` | `[]` | `{id, efforts, cost}` | Modelli personali registrati con `model add`: nuovi ID OpenAI oppure `provider/modello`. |
+| `feedback.implicit` | `true` | booleano | Feedback implicito attivo. |
+| `feedback.halfLifeDays` | `180` | 1–3650 | Emivita del peso delle preferenze. |
+| `learning.enabled` | `true` | booleano | Raccolta esiti e adattamento. |
+| `learning.global` | `true` | booleano | Storico condiviso tra progetti. |
+| `learning.maxSuccessGapPct` | `2` | 0–100 | Margine di successo per il confronto economico, in punti percentuali. |
+| `learning.helpCost` | `1` | ≥ 0 | Peso di un'assistenza nel costo atteso. |
+| `learning.minSamples` | `5` | 3–1000 | Campioni minimi per valutare una coppia modello/effort. |
+| `learning.lookbackDays` | `90` | 1–3650 | Finestra temporale delle osservazioni. |
+| `loop.enabled` | `true` | booleano | Ciclo di supervisione. Con `false` il supervisore subentra al primo impedimento. |
+| `loop.maxCorrections` | `2` | 0–2 | Correzioni per unità. |
+| `loop.maxAttempts` | `4` | 1–10 | Assegnazioni per unità. |
+| `loop.maxEvents` | `16` | 1–100 | Eventi per unità. |
+| `profiles.<nome>.parallel` | 2–6 | 1–12 | Worker simultanei oltre al supervisore. |
+| `profiles.<nome>.supervisor` | vedi profili | ID OpenAI con effort | Supervisore usato dal launcher CLI. |
+| `profiles.Adaptive.levels[N]` | vedi livelli | `cost`, `model`, `effort`, `external`, `externalEffort` | Gli otto livelli, indici 0–7. |
+| `profiles.<fisso>.roles.<ruolo>` | vedi ruoli | `model`, `effort`, `external`, `externalEffort` | I sei ruoli di Economy, Balanced, Performance. |
+
+## 5. Catalogo dei modelli
+
+I modelli e gli effort ammessi sono in [Provider esterni](provider-esterni.md#3-catalogo-dei-modelli). `node $cli doctor` restituisce il catalogo effettivo (integrato più personale) insieme alle categorie e ai requisiti dei profili (`required`). I valori predefiniti riflettono i modelli disponibili per l'autore nel dicembre 2026: verifica con `list_agent_models` quali sono disponibili nella propria sessione prima di delegare.
+
+Un modello nuovo può essere aggiunto al catalogo globale con `node $cli model add ID EFFORT[,EFFORT...] [COSTO]`. L'ID può essere un nuovo modello OpenAI senza `/` (per esempio `gpt-6.4-luna`) oppure un modello esterno `provider/modello`. Se un modello configurato non è più disponibile, `node $cli check ID=EFFORT[,EFFORT...]…` lo segnala in `missing` per profilo; `node $cli swap global|project VECCHIO NUOVO [VECCHIO=NUOVO…]` lo sostituisce nei profili mappando gli effort. Dettagli in [Riferimento della CLI](riferimento-cli.md#catalogo-e-sostituzione-dei-modelli).
+
+## 6. Categorie
+
+Le categorie distinguono le tipologie di lavoro nelle statistiche e nelle preferenze. Il supervisore ne assegna una prima di scegliere il modello. Il vocabolario è fisso (30 voci) così che lo storico globale resti confrontabile tra progetti.
+
+| Area | Categorie |
+| --- | --- |
+| Programmazione | `coding`, `feature`, `refactor`, `bugfix`, `algorithm`, `architecture`, `performance`, `security`, `database`, `ui`, `infrastructure` |
+| Test e analisi | `unit-test`, `integration-test`, `analysis` |
+| Testi | `writing`, `creative-writing`, `editing`, `translation`, `documentation` |
+| Produzione di documenti | `documents`, `presentations`, `spreadsheets` |
+| Grafica e immagini | `graphic-design`, `illustration`, `image-editing` |
+| Produzione multimediale | `video`, `animation`, `audio`, `multimedia` |
+| Senza categoria | `general` (predefinita e usata per i vecchi registri) |
+
+Come combinare ruolo e categoria:
+
+- Per lo sviluppo usa `develop` con `feature`, `refactor`, `bugfix`, `algorithm`, `ui`, `database` o un'altra categoria specifica; `coding` è per la programmazione generica.
+- Per i testi usa `docs` con `writing` (saggistica e testi informativi), `creative-writing` (narrativa, dialoghi, sceneggiature), `editing` o `translation`; per il prodotto impaginato `docs` con `documents`, `presentations` o `spreadsheets`; per la documentazione tecnica `documentation`.
+- Per i contenuti visivi e sonori usa `develop` con `graphic-design`, `illustration`, `image-editing`, `video`, `animation` o `audio`; `multimedia` è per un prodotto integrato non separabile.
+- Per valutare un prodotto usa `review` con la categoria del prodotto, così realizzazione e revisione condividono la stessa classificazione cambiando ruolo.
+- Per attività indipendenti, per esempio sceneggiatura e montaggio, classifica separatamente le unità ed evita doppie registrazioni dello stesso prodotto.
+
+```powershell
+node $cli categories
+node $cli plan docs 2 0 1 presentations
+node $cli stats global docs presentations
+```
+
+## 7. Attivare e disattivare
+
+```powershell
+node $cli set project enabled false    # solo questo progetto
+node $cli set global enabled false     # ovunque
+node $cli unset project enabled        # torna a ereditare
+```
+
+Con `enabled` a `false` la skill `$orchestrate` lo dichiara e, se consentito, lavora direttamente senza delegare; `stats` e `preferences` restano consultabili.

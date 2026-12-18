@@ -26,6 +26,7 @@ Laboratorio personale di confronto, guide operative e ricette su strumenti per a
 [![colab](https://img.shields.io/badge/colab-Colab%20CLI%20%7C%20Colibri%20MoE%20%7C%20agenti-34A853)](colab/README.md)
 [![ai-io](https://img.shields.io/badge/ai--io-docs%20I%2FO%20agenti-0EA5E9)](ai-io/come-leggono-i-documenti-gli-agenti.md)
 [![agy](https://img.shields.io/badge/agy-orchestrator%20plugins%20%7C%20Codex%20%7C%20OpenCode%20%7C%20%2Freview-059669)](agy/README.md)
+[![codex](https://img.shields.io/badge/codex-orchestrator%20plugin%20%7C%20effort%20adattivo%20%7C%20apprendimento%20%7C%20feedback-1F6FEB)](codex/codex-orchestrator/README.md)
 <a href="#progetti-trattati"><img src="https://img.shields.io/badge/Windows-Claude%20Code%20%7C%20OpenCode%20%7C%20Codex%20%7C%20Antigravity-111827" alt="Platform" height="16"></a>
 [![License](https://img.shields.io/badge/license-MIT-16A34A)](LICENSE)
 
@@ -482,6 +483,21 @@ Pacchetto esportabile e cross-platform (licenza MIT) di due plugin per **Google 
 | [`agy/docs/opencode-orchestrator.md`](agy/docs/opencode-orchestrator.md) | Guida completa a `opencode-orchestrator` (`provider/model#variant`, modelli `free`, 17 tool MCP, API v2 headless) |
 | [`agy/docs/opencode-casi-d-uso.md`](agy/docs/opencode-casi-d-uso.md) | 11 casi d'uso pratici, diagrammi, comandi/skill/plugin headless, `colab-colibri` e anti-pattern |
 
+### codex — plugin orchestratore per Codex (effort adattivo, apprendimento, feedback)
+
+Plugin locale (licenza MIT) per **OpenAI Codex** — **`codex-orchestrator`** — che trasforma la chat principale in un orchestratore di subagenti nativi: quattro skill (`$orchestrate`, `$orchestrator-config`, `$orchestrator-feedback`, `$orchestrator-preferences`), un hook `UserPromptSubmit` e un motore Node.js senza dipendenze. Il profilo predefinito **Adaptive** sceglie modello ed effort per ogni unità in base a un punteggio di complessità, rischio e incertezza (otto livelli da GPT-6 Luna `low` a GPT-6.3 Astra `xhigh`), sale di livello dopo gli errori con un agent loop H1/H2 a budget e impara dagli esiti (storico per progetto e globale, costo atteso) e dai giudizi dell'utente (feedback diretto e implicito, disattivabile, consultabile e cancellabile). I provider esterni sono esclusi di default. Include il marketplace `orchestrator-local`, l'installer `install.mjs`, il launcher CLI basato sui profili di configurazione di Codex (`-p`), una suite di 24 test e dieci guide dettagliate in `codex/codex-orchestrator/docs/`.
+
+| Documento | Scopo |
+| --- | --- |
+| [`codex/codex-orchestrator/README.md`](codex/codex-orchestrator/README.md) | Panoramica, architettura, profili, livelli, privacy, differenze dal plugin omonimo per Antigravity, verdetto onesto |
+| [`codex/codex-orchestrator/INSTALL.md`](codex/codex-orchestrator/INSTALL.md) | Runbook per far installare il plugin a Codex con un solo prompt, più la procedura manuale |
+| [`codex/codex-orchestrator/install.mjs`](codex/codex-orchestrator/install.mjs) | Installer cross-platform (test, marketplace, plugin, override globale, verifica) |
+| [`codex/codex-orchestrator/docs/effort-adattivo.md`](codex/codex-orchestrator/docs/effort-adattivo.md) | Punteggio, otto livelli, rotte ed escalation, profili fissi, personalizzazione |
+| [`codex/codex-orchestrator/docs/apprendimento.md`](codex/codex-orchestrator/docs/apprendimento.md) | Esiti, statistiche, storico locale e globale, algoritmo di raccomandazione, costi |
+| [`codex/codex-orchestrator/docs/feedback-preferenze.md`](codex/codex-orchestrator/docs/feedback-preferenze.md) | Feedback diretto e implicito, hook, pesi, soddisfazione, gestione delle preferenze |
+| [`codex/codex-orchestrator/docs/supervisione.md`](codex/codex-orchestrator/docs/supervisione.md) | Agent loop: eventi, azioni, transizioni, protocollo H1/H2, budget, registro |
+| [`codex/codex-orchestrator/docs/`](codex/codex-orchestrator/docs/configurazione.md) | Configurazione, provider esterni, riferimento CLI, installazione, casi d'uso, risoluzione dei problemi |
+
 ## Quick Start Didattico
 
 Percorso consigliato per orientarsi:
@@ -659,6 +675,10 @@ le altre pipeline mantengono runtime precedenti quando i vincoli lo richiedono.
 
 [`colab/`](colab/README.md) è stato riscritto attorno a **`google-colab-cli`** nativo su Windows/macOS/Linux, `colab-mcp` e integrazioni *on-demand* per Antigravity, Codex e OpenCode. Il nuovo sotto-progetto [`colab/colab-colibri/`](colab/colab-colibri/README.md) automatizza la creazione di VM GPU Colab (`L4` con retry visibili e fallback automatico `T4 High-RAM`, oppure `-Attach` a VM aperta da browser), applica la patch cgroup Colab su `c/resource_plan.py`, include una **cache binaria CUDA locale attiva di default** (`.tar.xz` con verifica SHA-256 e riallineamento `mtime`, validata su `L4` in [`test-cache-cuda-l4.md`](colab/colab-colibri/test-cache-cuda-l4.md): `29 min 01 s` cold → `6 min 46 s` warm), compila e avvia **Colibri** (`Qwen4-35B-A3B GSQ-RCO IQ3_XXS`, contesto 256K) ed espone API OpenAI/Anthropic e Web UI tramite tunnel SSH privato resiliente (`--force` e protezione VM su errore). Completano il rilascio [`codex-router.example.json`](colab/colab-colibri/codex-router.example.json), `sync-codex-router` (PS1 + Bash), i preset `colab-colibri` in entrambi i plugin orchestratori di [`agy/`](agy/README.md) e il benchmark indipendente [`benchmark-qwen4-colibri.md`](colab/colab-colibri/benchmark-qwen4-colibri.md) (giudice **Astra 6.3 Medium**, `584/700`).
 
+### 24. codex: plugin orchestratore per Codex con effort adattivo e apprendimento (dicembre 2026)
+
+[`codex/codex-orchestrator/`](codex/codex-orchestrator/README.md) è il plugin nativo per **OpenAI Codex** nato dallo stesso bisogno dei plugin di [`agy/`](agy/README.md) — un modello più capace pianifica e verifica, modelli meno costosi eseguono — ma che orchestra direttamente i **subagenti nativi di Codex** con quattro skill e un motore Node.js senza dipendenze né server MCP. Caratteristiche: quattro profili (**Adaptive** predefinito, Economy, Balanced, Performance), **effort adattivo** su otto livelli (GPT-6 Luna → GPT-6.2 Sol → GPT-6.3 Astra fino a `xhigh`, con `max` escluso per costo), **apprendimento** dagli esiti verificati con statistiche per ruolo, categoria, punteggio e rischio e storico locale e globale (una sola popolazione scelta tra `project`, `global` e `global_nearby`; costo atteso = worker + assistenza + recupero), **feedback diretto e implicito** (hook `UserPromptSubmit`, pesi che decadono, soddisfazione per modello), **agent loop H1/H2** ispirato a `Cord.md` e al paper [*Stop Wasting Your Tokens*](https://arxiv.org/abs/2510.26585) con budget di correzioni, tentativi ed eventi, **provider esterni** esclusi di default e ammessi solo a rischio 0, catalogo personale `provider/modello`, override globale e per progetto. Il pacchetto include il marketplace `orchestrator-local`, l'installer `install.mjs` (collaudato in un `CODEX_HOME` vuoto con `codex-cli 0.179.0`), il launcher CLI basato sui profili `-p` di Codex, 24 test e dieci guide in [`codex/codex-orchestrator/docs/`](codex/codex-orchestrator/docs/).
+
 </details>
 
 ## Come Leggere
@@ -695,6 +715,7 @@ Percorso consigliato:
 28. [`playwright/README.md`](playwright/README.md) — automazione browser, installazione CLI/Python, skill per OpenCode e Codex, discovery e screenshot.
 29. [`agy/README.md`](agy/README.md) — plugin orchestratori portatili per Antigravity (`codex-orchestrator` e `opencode-orchestrator`), skill `/review`, casi d'uso, interoperabilità ai sensi dei ToS e installazione assistita.
 30. [`colab/README.md`](colab/README.md) e [`colab/colab-colibri/README.md`](colab/colab-colibri/README.md) — `google-colab-cli`, integrazioni on-demand per agenti e inferenza MoE (`Qwen4-35B-A3B`, 256K) su Colab con tunnel SSH privato per OpenCode, Claude Code, Codex (`codex-router`) e Antigravity.
+31. [`codex/codex-orchestrator/README.md`](codex/codex-orchestrator/README.md) — plugin orchestratore per Codex: effort adattivo su otto livelli, apprendimento dagli esiti, feedback diretto e implicito, agent loop H1/H2, provider esterni, installazione assistita e dieci guide operative.
 
 ## Limiti Noti
 
@@ -740,6 +761,9 @@ Percorso consigliato:
 
 ### Orchestrazione Antigravity
 - [Google Antigravity Terms of Service](https://antigravity.google/terms/) · [Antigravity Build Plugins](https://antigravity.google/docs/build-plugins) · [`agy/`](agy/README.md)
+
+### Orchestrazione in Codex
+- [*Stop Wasting Your Tokens* (arXiv 2510.26585)](https://arxiv.org/abs/2510.26585) — sistemi multi-agente supervisionati, supervisione selettiva e riduzione del contesto · [Codex CLI](https://learn.chatgpt.com/docs/codex/cli) · [Codex Hooks](https://learn.chatgpt.com/docs/hooks) · [`codex/codex-orchestrator/`](codex/codex-orchestrator/README.md)
 
 ### Google Colab e inferenza MoE
 - [google-colab-cli](https://github.com/googlecolab/google-colab-cli) · [Colibri (JustVugg)](https://github.com/JustVugg/colibri) · [codex-router](https://github.com/duolahypercho/codex-router) · [`colab/colab-colibri/`](colab/colab-colibri/README.md)

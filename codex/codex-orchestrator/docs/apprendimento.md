@@ -1,0 +1,158 @@
+# Apprendimento e statistiche
+
+L'effort adattivo a punteggio fisso tratta allo stesso modo tutti i progetti. L'apprendimento aggiunge la memoria degli esiti: ogni assegnazione valutata dal supervisore diventa un campione statistico e, quando i campioni bastano, il motore usa quelli per scegliere il livello iniziale nei task successivi della stessa tipologia.
+
+Tutti i profili alimentano lo storico. Solo **Adaptive** usa i dati per cambiare la scelta iniziale. Con `learning.enabled` a `false` la raccolta e l'adattamento si fermano, mentre `stats` resta consultabile.
+
+## 1. Gli esiti
+
+Per ogni assegnazione viene registrato **un solo esito**, quando l'assegnazione termina.
+
+| Esito | Quando si verifica |
+| --- | --- |
+| `autonomous` | Il lavoro del worker supera le verifiche del supervisore senza richieste di aiuto né correzioni. |
+| `assisted` | La verifica viene superata, ma solo dopo un aiuto (`help` con risposta) o una correzione sullo stesso worker. |
+| `failed` | Il tentativo termina per verifica fallita (`failed`), azioni ripetute senza evidenze nuove (`stalled`) oppure un aiuto ripetuto dopo una correzione. |
+
+Non producono alcun esito, e quindi non contano come fallimenti:
+
+- `stop`, cioè un impedimento reale esterno al worker (permessi mancanti, dipendenze inaccessibili, annullamenti);
+- `unavailable`, cioè una combinazione modello/effort assente o rifiutata dalla sessione;
+- i tentativi che il supervisore corregge senza sostituire il worker (`correct`) e che poi non si concludono con un esito esplicito;
+- i registri scritti prima della versione 1.2, che non contengono esiti espliciti.
+
+La distinzione tra `initial` (prima assegnazione) e `replacement` (subentro dopo una sostituzione) è mantenuta separata in tutte le statistiche: i subentri non guidano mai la scelta iniziale.
+
+## 2. Le statistiche
+
+`stats` aggrega gli esiti per ruolo, categoria, punteggio, rischio, modello, effort e fase.
+
+```powershell
+node $cli stats                          # progetto, tutte le righe
+node $cli stats debug                    # solo ruolo debug
+node $cli stats develop refactor          # ruolo develop, categoria refactor
+node $cli stats global docs presentations # storico globale, filtrato
+```
+
+| Campo | Significato |
+| --- | --- |
+| `samples` | Esiti osservati nella finestra temporale |
+| `autonomous`, `assisted`, `failed` | Conteggi per esito |
+| `verifiedRate` | Quota di successi, autonomi e assistiti |
+| `autonomousRate` | Quota di successi autonomi osservati |
+| `successEstimate` | Stima di successo verificato, `(autonomous + assisted + 1) / (samples + 2)` |
+| `estimate` | Stima di autonomia, `(autonomous + 1) / (samples + 2)` |
+| `costSamples`, `totalCost`, `meanCost` | Costi misurati, numero, somma e media; `meanCost` è `null` senza misure |
+
+Il `+1` al numeratore e il `+2` al denominatore sono un successo e un insuccesso "virtuali" che attenuano le stime sui campioni piccoli: con zero campioni la stima è 0,5, con un solo successo autonomo è 2/3.
+
+## 3. Ambito locale e globale
+
+| Ambito | Dove vive | Cosa contiene |
+| --- | --- | --- |
+| Progetto | `.orchestrator/runs/` nella radice Git | I registri completi dei cicli: piano, contatori, revisione, esiti. Nessun prompt, codice o messaggio. |
+| Globale | `$CODEX_HOME/orchestrator/history/` | Un file per esito, con soli dati statistici. Nessun percorso, nome di progetto, testo. |
+
+Lo storico globale serve soprattutto nelle fasi iniziali, quando un progetto nuovo non ha ancora campioni. Ogni file globale si chiama con l'hash SHA-256 dell'identificativo del ciclo e del numero di tentativo, così ripetere `sync` aggiorna lo stesso file invece di duplicarlo. I campi salvati sono `role`, `category`, `score`, `risk`, `model`, `effort`, `stage`, `at`, `outcome` ed eventualmente `cost`.
+
+Comandi e interruttori:
+
+```powershell
+node $cli sync                                  # copia gli esiti locali nella finestra attiva
+node $cli set project learning.global false     # isola questo repository
+node $cli set global learning.global false      # disattiva ovunque (prevale sul progetto)
+node $cli set global learning.lookbackDays 60   # finestra temporale
+node $cli set global learning.minSamples 10     # campioni minimi per decidere
+node $cli set project learning.enabled false    # sospende raccolta e adattamento nel progetto
+```
+
+Regole da conoscere:
+
+- il divieto globale prevale sempre sull'ambito locale; disattivare la condivisione **non elimina** gli esiti già copiati;
+- `sync` copia anche gli esiti precedenti all'attivazione della condivisione, purché dentro la finestra; va usato solo se si è autorizzati a condividere lo storico del progetto;
+- la finestra temporale filtra le osservazioni, non cancella i file;
+- se manca il permesso di scrittura sull'archivio globale, `event` salva l'esito nel progetto e restituisce un `warning`; si può riprovare con `sync`.
+
+## 4. Priorità dei campioni
+
+Per ogni candidato (coppia modello/effort) il motore sceglie **una sola popolazione**, senza sommare i campioni:
+
+| Priorità | Fonte | Quando si usa |
+| ---: | --- | --- |
+| 1 | `project` | Gli esiti del progetto con lo stesso punteggio bastano. |
+| 2 | `global` | Gli esiti di tutti i progetti con lo stesso punteggio bastano (comprende quelli locali già sincronizzati). |
+| 3 | `global_nearby` | Nessuna delle due basta, ma gli esiti con punteggio vicino (±1) sono almeno il doppio del minimo. Per scendere di livello esclude sempre i task più facili. |
+
+In tutti i casi ruolo, categoria, rischio, modello, effort e fase (`initial`) devono coincidere. Quando mancano esempi pertinenti il motore mantiene il livello teorico: non prende in prestito dati da categorie diverse.
+
+## 5. L'algoritmo di raccomandazione
+
+Con Adaptive e apprendimento attivo, per una unità con punteggio `score` il motore esamina:
+
+- il livello teorico `score`;
+- tutti i livelli inferiori, **solo se il rischio è 0**;
+- il livello immediatamente superiore, se esiste.
+
+Per ciascuno calcola i campioni necessari (`minSamples`, raddoppiati se la distanza dal teorico è di più di un livello) e applica queste regole nell'ordine.
+
+1. **Ammissibilità dei livelli inferiori.** Per scendere di un livello serve una stima di autonomia di almeno l'85%; per scendere di due o più livelli serve almeno il 90% e il doppio dei campioni minimi.
+2. **Confronto.** Tra il teorico, le alternative inferiori ammissibili e il superiore (quest'ultimo solo se anche il teorico ha dati sufficienti), sceglie la stima di successo verificato più alta e ammette alla scelta finale tutti i candidati entro `maxSuccessGapPct` punti percentuali da essa (predefinito 2).
+3. **Ordinamento dei finalisti.** Se ogni finalista ha almeno 2 unità di peso di soddisfazione dell'utente per la stessa categoria e ruolo, prevale la soddisfazione media più alta. Altrimenti prevale il **costo atteso minore**; a parità di costo, la stima di successo più alta.
+4. **Esplorazione.** Se resta sul livello teorico e la sua stima di successo è sotto il 60%, prova il livello superiore se esiste ed è ancora poco conosciuto.
+5. **Dati insufficienti.** Se nessun candidato ha campioni sufficienti, resta sul livello teorico.
+
+Il valore `feedback.reason` restituito da `start` spiega l'esito:
+
+| Motivo | Significato |
+| --- | --- |
+| `insufficient_data` | Nessun candidato con campioni sufficienti |
+| `keep` | Il teorico resta la scelta migliore tra i candidati |
+| `lower_expected_cost` | Più finalisti dentro il margine di successo; scelto il costo atteso minore |
+| `higher_success` | Un solo finalista ammissibile, oppure la scelta guidata dal successo |
+| `user_preference` | La soddisfazione dell'utente ha invertito l'ordine tra finalisti affidabili |
+| `low_success` | Il teorico ha successo sotto il 60% e il superiore è poco conosciuto |
+
+Il piano di un ciclo già aperto non cambia quando arrivano nuovi esiti: la scelta viene congelata in `start`.
+
+## 6. Il costo atteso
+
+```text
+costo atteso = costo del worker
+             + tasso di assistenza × helpCost
+             + (1 − stima di successo) × costo del recupero
+```
+
+Il costo del recupero è quello del livello teorico per un'alternativa inferiore, altrimenti quello del livello successivo (o il proprio, in cima alla scala). È un'approssimazione limitata a un recupero. I pesi predefiniti sono 1–8 per i livelli e 1 per l'assistenza (`learning.helpCost`).
+
+Per usare costi reali, aggiungi `--cost=VALORE` all'evento che conclude l'assegnazione, con lo stesso totale del worker (supervisore escluso) e la stessa scala in tutti i progetti che condividono l'archivio:
+
+```powershell
+node $cli event RUN-ID 2 verified --cost=2.5
+```
+
+Quando tutti gli esiti di un campione sufficiente hanno un costo, si usa la media osservata (`costSource: "observed"`), altrimenti il peso del livello (`"configured"`). Il campo `feedback.evidence` di `start` riporta per ogni candidato fonte, campioni, stime, costo e costo atteso, così il supervisore può spiegare la decisione e distinguere i dati misurati da quelli configurati.
+
+## 7. Un esempio con i numeri
+
+Balanced accumula, in `develop` con punteggio 5 e rischio 0, 19 successi autonomi e un fallimento per GPT-6 Luna `high` (livello 2). La stima di autonomia è `(19 + 1) / (20 + 2) = 0,909`, cioè il 90,9%.
+
+In un repository nuovo, Adaptive riceve `start develop 3 0 2` (punteggio 5, rischio 0).
+
+| Candidato | Campioni | Stima autonomia | Ammissibile |
+| --- | ---: | ---: | --- |
+| Livello 5, Astra medium | 0 | — | no |
+| Livelli 0, 1 | 0 | — | no |
+| Livello 2, Luna high | 20 (fonte `global`) | 0,909 | sì, perché serve 0,90 con almeno 10 campioni |
+| Livelli 3, 4 | 0 | — | no |
+| Livello 6, Astra high | 0 | — | no |
+
+Risultato: livello scelto 2, motivo `higher_success`, costo atteso `3 + 0 + (1 − 0,909) × 6 = 3,55`. Rotte: Luna high → Astra medium → Astra high → Astra xhigh. Se Luna high fallisce, si torna direttamente al livello teorico e il punteggio registrato resta 5.
+
+Il limite è nella natura stessa dei dati: se nessuno assegna mai task difficili a Luna, non esistono prove per scegliere Luna sui task difficili. Il plugin non esegue esperimenti a pagamento per produrle.
+
+## 8. Limiti dichiarati
+
+- Le stime dipendono dalla classificazione del supervisore e dalla qualità delle sue verifiche. Non dimostrano che un modello sia in assoluto migliore.
+- Non misurano i costi reali, salvo `--cost=` fornito dall'utente.
+- L'apprendimento non deduce preferenze estetiche dell'utente: quelle passano dal feedback (vedi [Feedback e preferenze](feedback-preferenze.md)).
+- Una modifica efficace alla configurazione invalida il registro di un ciclo aperto; cambia configurazione tra due cicli.

@@ -1,0 +1,308 @@
+import fs from 'node:fs'
+import {join,dirname,resolve} from 'node:path'
+import {homedir} from 'node:os'
+import {randomUUID,createHash} from 'node:crypto'
+import {check, resolveConfig, plan, advance, models, categories, levelCount, upgrade, isProvider,
+  requirements, missing, applyPatch, swapModel} from './engine.mjs'
+import {update,weigh,ratings} from './preferences.mjs'
+import {observe,recommend,summarize,observations,selectedRoutes} from './learning.mjs'
+
+const cwd = process.cwd()
+let root = cwd, standalone
+while (!fs.existsSync(join(root,'.git'))) {
+  if (fs.existsSync(join(root,'.orchestrator','config.json'))) standalone ??= root
+  if (root === dirname(root)) {root = standalone ?? cwd; break}
+  root = dirname(root)
+}
+const paths = {
+  global: resolve(process.env.CODEX_HOME || join(homedir(),'.codex'),'orchestrator','config.json'),
+  project: join(root,'.orchestrator','config.json')
+}
+function rejectLink(file) {
+  check(!fs.lstatSync(file,{throwIfNoEntry:false})?.isSymbolicLink(),'Percorso collegato non consentito ' + file)
+}
+rejectLink(dirname(paths.project))
+rejectLink(paths.project)
+const dir = join(root,'.orchestrator','runs')
+const shared = join(dirname(paths.global),'history')
+rejectLink(dir)
+rejectLink(dirname(paths.global))
+rejectLink(paths.global)
+const read = p => JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,''))
+const optional = p => fs.existsSync(p) ? read(p) : {}
+const json = o => JSON.stringify(o,null,2)+'\n'
+function save(file, value, raw = false) {
+  fs.mkdirSync(dirname(file),{recursive:true})
+  const tmp = file+'.'+randomUUID()+'.tmp'
+  fs.writeFileSync(tmp,raw ? value : json(value),{flag:'wx',mode:0o600})
+  try { fs.renameSync(tmp,file) } finally { fs.rmSync(tmp,{force:true}) }
+}
+function settings(command,scope,args) {
+  check(Object.hasOwn(paths,scope),'Indicare global o project')
+  const file = paths[scope]
+  if(command === 'init' && fs.existsSync(file)) return {file,created:false}
+  const cfg = command === 'import' ? {} : upgrade(optional(file))
+  if(command==='model') {
+    const [op,id,efforts,cost]=args
+    check(['add','remove'].includes(op) && id && !/\s/.test(id),'Usare model add ID EFFORT,... [COSTO] o model remove ID')
+    cfg.externalCatalog=(cfg.externalCatalog ?? []).filter(m=>m.id!==id)
+    if(op==='add') cfg.externalCatalog.push({id,efforts:efforts?.split(','),cost:cost===undefined ? undefined : Number(cost)})
+    else if(cfg.externalModels) cfg.externalModels=cfg.externalModels.filter(m=>m!==id)
+  } else if (command === 'set' || command === 'unset') {
+    const keys = args[0]?.split('.')
+    check(keys?.every(k=>/^[a-zA-Z0-9]+$/.test(k) && !Object.hasOwn(Object.prototype,k)), 'Chiave non valida')
+    let target = cfg
+    for (const k of keys.slice(0,-1)) {
+      target = target[k] ??= k === 'levels' ? Array.from({length:levelCount},()=>({})) : {}
+    }
+    const key = keys.at(-1)
+    if(command === 'unset') delete target[key]
+    else {
+      check(args.length === 2,'Indicare chiave e valore')
+      const v = args[1]
+      target[key] = /^(true|false|null|[0-9]+(?:\.[0-9]+)?)$/.test(v) ? JSON.parse(v)
+        : key === 'externalModels' ? v.split(',').filter(Boolean) : v
+    }
+  }
+  const updated = command === 'import' ? upgrade(read(args[0])) : cfg
+  if(scope === 'global') resolveConfig(updated)
+  else resolveConfig(optional(paths.global),updated)
+  if(fs.existsSync(file)) {
+    rejectLink(file+'.bak')
+    save(file+'.bak',fs.readFileSync(file,'utf8'),true)
+  }
+  save(file,updated)
+  return {file,updated}
+}
+function* history(global=false) {
+  const folder = global ? shared : dir
+  rejectLink(folder)
+  if (!fs.existsSync(folder)) return
+  const pattern = global ? /^[a-f0-9]{64}\.json$/ : /^[0-9a-f-]{36}\.json$/
+  for (const entry of fs.readdirSync(folder,{withFileTypes:true})) {
+    if (!entry.isFile() || !pattern.test(entry.name)) continue
+    try {
+      const state = read(join(folder,entry.name))
+      if (global) {
+        if (!['initial','replacement'].includes(state?.stage)) continue
+        const {role,category,score,risk,model,effort,stage,at,outcome,cost}=state
+        const attempt = stage==='initial' ? 1 : 2
+        yield {role,category,score,risk,routes:Array(attempt).fill({model,effort}),observations:[{attempt,at,outcome,cost}]}
+      } else if (state?.run+'.json' === entry.name) yield state
+    } catch (e) {
+      if (!(e instanceof SyntaxError) && e.code !== 'ENOENT') throw e
+      console.error('Registro ignorato',entry.name)
+    }
+  }
+}
+function publish(record) {
+  rejectLink(shared)
+  const {run,attempt,...sample}=record
+  // La chiave stabile rende idempotenti le sincronizzazioni ripetute.
+  save(join(shared,hash([run,attempt])+'.json'),sample)
+}
+function prepareDir() {
+  fs.mkdirSync(dir,{recursive:true})
+  if(!fs.existsSync(join(dir,'.gitignore'))) fs.writeFileSync(join(dir,'.gitignore'),'*\n',{flag:'wx'})
+}
+function prefPath(scope) {
+  check(['project','global'].includes(scope),'Usare project o global')
+  const file=join(scope==='global' ? dirname(paths.global) : dir,'preferences.json')
+  rejectLink(file)
+  return file
+}
+function entries(scope) {
+  const file=prefPath(scope)
+  return fs.existsSync(file) ? read(file) : []
+}
+function change(scope,args,c) {
+  const file=prefPath(scope)
+  if(scope==='project') prepareDir()
+  else fs.mkdirSync(dirname(file),{recursive:true})
+  const lock=file+'.lock'
+  const fd=fs.openSync(lock,'wx')
+  try {
+    const data=entries(scope)
+    const result=update(data,args,c,id=>{
+      check(/^[0-9a-f-]{36}$/.test(id),'ID ciclo non valido')
+      const path=join(dir,id+'.json')
+      rejectLink(path)
+      return read(path)
+    })
+    if(!result.unchanged) save(file,data)
+    return result
+  } finally { fs.closeSync(fd); fs.unlinkSync(lock) }
+}
+function hook(c) {
+  if(!c.enabled || !c.feedback.implicit) return {}
+  const input=JSON.parse(fs.readFileSync(0,'utf8'))
+  if(input.hook_event_name!=='UserPromptSubmit' || !input.session_id || input.agent_id) return {}
+  const marker=join(dir,'session-'+hash(input.session_id))
+  if(!fs.existsSync(marker)) return {}
+  return {hookSpecificOutput:{hookEventName:'UserPromptSubmit',
+    additionalContext:'Se il messaggio utente contiene un giudizio sul lavoro di Codex Orchestrator in questa chat, applica la skill orchestrator-feedback. Ignora silenzio, ambiguità, citazioni e ampliamenti del compito. Non salvare chat o dati sensibili. Rispetta eventuali richieste di non memorizzare.'}}
+}
+function main([cmd='status', ...args]) {
+  if(['init','set','unset','import'].includes(cmd)) return settings(cmd,args[0],args.slice(1))
+  if(cmd==='model' && args[0]!=='list') return settings('model','global',args)
+  const c = resolveConfig(optional(paths.global), optional(paths.project))
+  const catalog=models(c)
+  if(cmd==='hook') return hook(c)
+  if(cmd==='model') return {catalog:c.externalCatalog,allowed:c.externalModels,openaiOnly:c.openaiOnly}
+  if(cmd==='check') {
+    // ID=effort,effort per ogni modello disponibile nella sessione; un ID
+    // senza effort usa quelli del catalogo.
+    const given = args.map(a => {
+      const [id, list] = a.split('=')
+      return [id, list ? list.split(',').filter(Boolean) : undefined]
+    })
+    check(given.every(([id]) => id && !/\s|=/.test(id)),'Usare check ID=EFFORT[,EFFORT]…')
+    const available = Object.fromEntries(given.map(([id, list]) => [id, list ?? catalog[id] ?? []]))
+    if (!given.length) return {profile:c.profile, required:requirements(c)}
+    const absent = missing(c, available)
+    return {profile:c.profile, ok:!absent.some(r => r.profile===c.profile), missing:absent, available, catalog}
+  }
+  if(cmd==='swap') {
+    const [scope, oldId, newId, ...pairs] = args
+    check(Object.hasOwn(paths,scope) && oldId && newId,'Usare swap global|project VECCHIO NUOVO [VECCHIO=NUOVO…]')
+    const mapping = Object.fromEntries(pairs.map(p => {
+      const [from, to] = p.split('=')
+      check(from && to,'Mappatura effort nel formato vecchio=nuovo')
+      return [from, to]
+    }))
+    const patch = swapModel(c, oldId, newId, mapping)
+    if (scope === 'project' && isProvider(newId)) {
+      const global = resolveConfig(optional(paths.global))
+      check(!global.openaiOnly && global.externalModels.includes(newId),
+        'Provider esterno non autorizzato globalmente: aggiungerlo prima a externalModels e impostare global.openaiOnly false')
+    }
+    if (isProvider(oldId) && !c.openaiOnly) {
+      const own = optional(paths[scope]).externalModels
+      const base = scope === 'global' ? own ?? c.externalModels : own
+      if (base) {
+        const list = base.filter(m => m !== oldId)
+        if (isProvider(newId) && !list.includes(newId)) list.push(newId)
+        patch.externalModels = list
+      }
+    }
+    const updated = applyPatch(upgrade(optional(paths[scope])), patch)
+    if(scope === 'global') resolveConfig(updated)
+    else resolveConfig(optional(paths.global),updated)
+    if (fs.existsSync(paths[scope])) {
+      rejectLink(paths[scope]+'.bak')
+      save(paths[scope]+'.bak',fs.readFileSync(paths[scope],'utf8'),true)
+    }
+    save(paths[scope],updated)
+    return {file:paths[scope],patch}
+  }
+  if(cmd==='feedback') return change(args[0],args.slice(1),c)
+  if(cmd==='preferences') {
+    const [scope,op='list',...rest]=args
+    if(['edit','delete'].includes(op)) return change(scope,[op,...rest],c)
+    check(op==='list','Usare list, edit o delete')
+    const items=weigh(entries(scope),c).filter(e=>!rest.length || e.category===rest[0])
+    return {scope,items,ratings:ratings(items)}
+  }
+  const stats=global=>summarize(history(global),c.learning.lookbackDays,Date.now(),catalog)
+  const p = c.profiles[c.profile]
+  const summary = {paths,enabled:c.enabled,profile:c.profile,supervisor:p.supervisor,parallel:p.parallel,
+    openaiOnly:c.openaiOnly,externalModels:c.externalModels,loop:c.loop,learning:c.learning,feedback:c.feedback}
+  if(cmd==='status') return summary
+  if(cmd==='show') return c
+  if(cmd==='doctor') return {...summary,node:process.version,catalog,categories,required:requirements(c)}
+  if(cmd==='categories') return categories
+  if(cmd==='stats') {
+    const global = args[0]==='global'
+    if (global) {
+      check(c.learning.global,'Storico globale disattivato')
+      args.shift()
+    }
+    const [role,category]=args
+    check(args.length<=2 && (!category || categories.includes(category)),'Usare stats [global] [RUOLO] [CATEGORIA]')
+    const rows = stats(global)
+    return {scope:global?'global':'project',learning:c.learning,rows:rows.filter(r=>
+      (!role || role===r.role) && (!category || category===r.category))}
+  }
+  if(cmd==='sync') {
+    check(c.learning.enabled && c.learning.global,'Sincronizzazione disattivata')
+    let synced=0
+    for (const record of observations(history(),c.learning.lookbackDays,Date.now(),catalog)) {
+      publish(record)
+      synced++
+    }
+    return {synced}
+  }
+  if(cmd==='plan' || cmd==='start') {
+    check(args.length===4 || args.length===5,'Indicare ruolo, complessità, rischio, incertezza e categoria facoltativa')
+    let s = plan(c,args[0],...args.slice(1,4).map(Number),args[4])
+    const prefs=weigh([...entries('project'),...entries('global')],c)
+      .filter(e=>e.category===s.category && e.weight>0)
+    const preferences=prefs.filter(e=>e.summary).slice(0,5).map(({summary,dimension,source})=>({summary,dimension,source}))
+    if (c.learning.enabled && c.profile === 'Adaptive') {
+      let globalRows
+      const getGlobal = () => {
+        try { return globalRows ??= stats(true) }
+        catch(e) {
+          console.error('Storico globale non disponibile, uso quello locale.',e.message)
+          return globalRows = []
+        }
+      }
+      s = recommend(c,s,stats(false),getGlobal,ratings(prefs))
+    }
+    if(cmd==='plan') return {...s,preferences}
+    prepareDir()
+    if(process.env.CODEX_THREAD_ID) save(join(dir,'session-'+hash(process.env.CODEX_THREAD_ID)),true)
+    const run = randomUUID()
+    const state = {...s,run,policy:policyHash(c)}
+    save(join(dir,run+'.json'),state)
+    return {...output(state),preferences}
+  }
+  check(['event','state'].includes(cmd),'Comando sconosciuto')
+  const [run,rev,event,...extra] = args
+  const id = extra.find(arg=>!arg.startsWith('--cost='))
+  const costArg = extra.find(arg=>arg.startsWith('--cost='))
+  const cost = costArg === undefined ? undefined : Number(costArg.slice(7))
+  check(cost===undefined || (costArg.length>7 && Number.isFinite(cost) && cost>=0),'Costo non valido')
+  check(/^[0-9a-f-]{36}$/.test(run),'ID ciclo non valido')
+  const file = join(root,'.orchestrator','runs',run+'.json')
+  const lock = file+'.lock'
+  const fd = fs.openSync(lock,'wx')
+  try {
+    let s = read(file)
+    check(s.run === run && s.policy === policyHash(c),'Configurazione cambiata. Riesaminare il task.')
+    // Congela la scelta iniziale anche se altri worker terminano nel frattempo.
+    const baseline = plan(c,s.role,s.complexity,s.risk,s.uncertainty,s.category)
+    const {score} = baseline
+    const level = s.feedback?.level ?? score
+    check(score===s.score && Number.isInteger(level) && level>=0 && level<levelCount &&
+      (level>=score || s.risk===0) && level<=score+1 &&
+      json(s.routes)===json(selectedRoutes(c,baseline,level)),'Piano incoerente')
+    if(cmd==='event') {
+      check(String(s.rev)===rev,'Revisione superata. Leggere state.')
+      const next = advance(c,s,event,id)
+      const previous = s.observations?.length ?? 0
+      s = c.learning.enabled ? observe(s,next,event,Date.now(),cost) : next
+      save(file,s)
+      if (c.learning.global && s.observations?.length > previous) {
+        try {
+          for (const record of observations([{...s,observations:s.observations.slice(previous)}],c.learning.lookbackDays,Date.now(),catalog))
+            publish(record)
+        } catch(e) {
+          return {...output(s),warning:'Esito salvato solo nel progetto. Riprovare con sync. '+e.message}
+        }
+      }
+    }
+    return output(s)
+  } finally { fs.closeSync(fd); fs.unlinkSync(lock) }
+}
+function hash(c) {return createHash('sha256').update(json(c)).digest('hex')}
+function policyHash({feedback,...policy}) {return hash(policy)}
+function output(s) {
+  const {routes,policy,observations,assisted,...state} = s
+  return {...state,current:routes[s.attempt-1]}
+}
+try {process.stdout.write(json(main(process.argv.slice(2))))}
+catch(e) {
+  if(process.argv[2]==='hook') process.stdout.write('{}')
+  else {console.error(e.message);process.exitCode=1}
+}
