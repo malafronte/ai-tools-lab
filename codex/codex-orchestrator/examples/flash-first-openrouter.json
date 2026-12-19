@@ -1,9 +1,12 @@
 {
   "profile": "Adaptive",
-  "openaiOnly": false,
-  "externalModels": [
-    "openrouter/deepseek-v4.1-flash-1214"
-  ],
+  "providerPolicy": {
+    "openaiOnly": false,
+    "allowedModels": [
+      "openrouter/deepseek-v4.1-flash-1214"
+    ],
+    "maxExternalRisk": 1
+  },
   "loop": {
     "maxAttempts": 2
   },

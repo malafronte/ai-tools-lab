@@ -1,16 +1,18 @@
 # Installazione, aggiornamento, rimozione
 
+**Codex Router è facoltativo.** Con i soli modelli OpenAI puoi già pianificare, delegare e verificare i ticket. Il [progetto di esempio con e senza Codex Router](../examples/progetto-router.md) confronta sei Task Unit e offre setup per OpenAI, OpenCode Go e modelli Free.
+
 ## 1. Prerequisiti
 
 | Requisito | Perché | Come verificarlo |
 | --- | --- | --- |
 | Node.js 22.12 o successivo | La CLI e l'installer usano gli attributi di import JSON senza dipendenze | `node --version` |
-| Codex CLI con supporto a plugin e subagent | Il plugin è installato come plugin Codex e delega ai subagenti nativi | `codex --version` (versione 1.6.0 verificata con 0.179.0; 0.174.0 su versioni precedenti) |
+| Codex CLI con supporto a plugin e subagent | Il plugin è installato come plugin Codex e delega ai subagenti nativi | `codex --version` (versione 2.2.0 verificata con 0.179.0; 0.174.0 su versioni precedenti) |
 | `codex` nel `PATH` | L'installer e il launcher lo richiamano | `codex plugin --help` |
 | Un account con i modelli interessati | I valori predefiniti usano GPT-6 Luna, GPT-6.2 Sol e GPT-6.3 Astra | `list_agent_models` in una chat Codex |
 | Git (facoltativo) | La radice del progetto è la cartella con `.git`; fuori da Git si usa la cartella configurata più vicina | `git rev-parse --show-toplevel` |
 
-Per il feedback implicito serve anche che gli hook siano abilitati e autorizzati (sezione 6). Per i provider esterni servono credenziali e routing già configurati in Codex.
+Per il promemoria automatico del feedback implicito serve anche che gli hook siano abilitati e autorizzati (sezione 6). Per i provider esterni servono credenziali e routing già configurati in Codex.
 
 ## 2. Ottenere il pacchetto
 
@@ -96,9 +98,11 @@ Dopo un aggiornamento che modifica lo script dell'hook la fiducia può essere ri
 
 ## 7. Verifica
 
+Per macOS e Linux vedi [CLI portabile e avvio](../STRATEGIA.md).
+
 ```powershell
 codex plugin list --marketplace orchestrator-local --json   # installed, enabled, version
-$cli = "<percorso plugin>/cli.mjs"   # vedi riferimento-cli.md
+$cli = node ./resolve-cli.mjs   # dalla cartella del pacchetto
 node $cli status
 node $cli doctor
 ```

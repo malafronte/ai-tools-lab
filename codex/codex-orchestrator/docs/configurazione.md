@@ -1,5 +1,7 @@
 # Configurazione
 
+Il supervisore Adaptive predefinito è Astra medium. Per il percorso di $cli, il limite di avvio e i due esempi di AGENTS.md consulta la [guida operativa](../STRATEGIA.md).
+
 Il plugin funziona senza alcuna configurazione: i valori predefiniti stanno in `plugins/codex-orchestrator/defaults.json` e tutto il resto è sovrascrivibile. La configurazione automatica copre profili, livelli di effort, cicli di supervisione, apprendimento e feedback; l'utente interviene solo sulle chiavi che vuole cambiare.
 
 ## 1. I due file di override
@@ -20,12 +22,14 @@ node $cli show             # configurazione effettiva completa
 
 ## 2. Precedenza
 
+La sezione providerPolicy accetta openaiOnly, allowedModels e maxExternalRisk. Le chiavi brevi equivalenti sono openaiOnly, externalModels e maxExternalRisk.
+
 Il motore unisce, nell'ordine: valori predefiniti → override globale → override di progetto. Il progetto può quindi cambiare quasi tutto, ma alcune scelte globali sono vincolanti:
 
 | Chiave | Regola |
 | --- | --- |
 | `openaiOnly` | Se è `true` nel globale, resta `true` anche nel progetto. |
-| `externalModels` | Il progetto può solo restringere la lista globale. |
+| `externalModels` | La lista locale autorizzata sostituisce quella globale. Vedi [precedenza e consenso](../PROVIDER.md). |
 | `learning.global` | Se è `false` nel globale, resta `false` anche nel progetto. |
 | `feedback.implicit` | Se è `false` nel globale, resta `false` anche nel progetto. |
 | `externalCatalog` | Può stare solo nel globale. |
@@ -68,7 +72,8 @@ Prima di ogni modifica la versione precedente viene copiata in `config.json.bak`
 | --- | --- | --- | --- |
 | `profile` | `Adaptive` | i quattro profili | Profilo attivo. |
 | `enabled` | `true` | booleano | `false` sospende l'orchestrazione: `plan` e `start` vengono rifiutati. |
-| `openaiOnly` | `true` | booleano | Solo modelli OpenAI: quelli integrati o registrati con `model add`; esclude i provider esterni. |
+| `openaiOnly` | `false` | booleano | Solo modelli OpenAI: quelli integrati o registrati con `model add`; esclude i provider esterni. |
+| `providerPolicy.maxExternalRisk` | 0 | 0 o 1 | Rischio massimo consentito agli esterni. |
 | `externalModels` | `[]` | ID `provider/modello` | Provider esterni autorizzati. |
 | `externalCatalog` | `[]` | `{id, efforts, cost}` | Modelli personali registrati con `model add`: nuovi ID OpenAI oppure `provider/modello`. |
 | `feedback.implicit` | `true` | booleano | Feedback implicito attivo. |

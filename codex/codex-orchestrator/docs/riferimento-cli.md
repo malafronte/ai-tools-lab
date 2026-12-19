@@ -1,20 +1,18 @@
 # Riferimento della CLI `cli.mjs`
 
-Ogni comando descritto qui si esegue con `node "<percorso plugin>/cli.mjs" COMANDO` dalla radice del progetto. Con il plugin installato, `<percorso plugin>` è la cartella `codex-orchestrator` nella cache di Codex (`codex plugin list --marketplace <nome> --json` mostra il percorso in `source.path`); con i sorgenti in mano è `plugins/codex-orchestrator`.
+Risolvi la versione attiva dalla directory del pacchetto. Il comando usa CODEX_HOME oppure la home di sistema (USERPROFILE su Windows, HOME su macOS e Linux) e la versione del plugin attivo. Per provare i sorgenti aggiungi --source a resolve-cli.mjs. Consulta la [guida portabile](../STRATEGIA.md).
 
-Negli esempi `$cli` indica quel percorso, da definire una volta per sessione.
-
-```powershell
-# Dalla cartella del pacchetto
-$cli = "plugins/codex-orchestrator/cli.mjs"
-node $cli status
-```
-
-```bash
-# Dalla cartella del pacchetto
-cli="plugins/codex-orchestrator/cli.mjs"
+~~~powershell
+$cli = node ./resolve-cli.mjs
+if ($LASTEXITCODE -ne 0) { throw 'CLI non disponibile' }
 node "$cli" status
-```
+~~~
+
+~~~bash
+cli="$(node ./resolve-cli.mjs)" && node "$cli" status
+~~~
+
+Spostati poi nella radice del progetto. Negli esempi PowerShell $cli è una variabile già risolta. In Bash e zsh usa sempre node "$cli" per preservare gli spazi.
 
 ## Convenzioni comuni
 
@@ -125,7 +123,7 @@ Regole di `swap`:
 
 - `VECCHIO` deve essere usato da almeno un profilo; `NUOVO` deve essere già nel catalogo effettivo;
 - un modello OpenAI si sostituisce con un altro ID OpenAI; un provider esterno può essere sostituito da un altro provider o da un ID OpenAI, che rimuove l'alternativa esterna;
-- con `swap project`, un nuovo provider esterno deve essere già autorizzato a livello globale (`openaiOnly` false e ID presente in `externalModels`): il progetto non può ampliare da solo i provider consentiti;
+- con swap project il sostituto esterno deve essere già autorizzato nel progetto.
 - gli effort si conservano se hanno lo stesso nome; altrimenti passa le coppie `vecchio=nuovo` e il comando rifiuta la sostituzione se il nuovo modello non ammette un effort;
 - `swap global` modifica il file globale, `swap project` scrive solo gli override necessari nel progetto; in entrambi i casi viene creato `config.json.bak` e la configurazione viene rivalidata;
 - dopo `swap`, esegui di nuovo `check` per confermare che non restino modelli mancanti.
@@ -134,13 +132,15 @@ Regole di `swap`:
 
 | Comando | Descrizione |
 | --- | --- |
-| `plan RUOLO COMPLESSITÀ RISCHIO INCERTEZZA [CATEGORIA]` | Calcola punteggio, rotte e raccomandazione senza scrivere nulla. |
-| `start RUOLO COMPLESSITÀ RISCHIO INCERTEZZA [CATEGORIA]` | Come `plan`, poi crea il registro del ciclo e restituisce `run` e `current`. |
+| `plan RUOLO COMPLESSITÀ RISCHIO INCERTEZZA [CATEGORIA] [--level=6 oppure --level=7]` | Calcola punteggio, rotte e raccomandazione senza scrivere nulla. |
+| `start RUOLO COMPLESSITÀ RISCHIO INCERTEZZA [CATEGORIA] [--level=6 oppure --level=7]` | Come `plan`, poi crea il registro del ciclo e restituisce `run` e `current`. |
 | `event RUN REV EVENTO [Hn] [--cost=VALORE]` | Applica un evento alla revisione `REV` e restituisce lo stato aggiornato. |
 | `state RUN` | Legge lo stato corrente del ciclo senza modificarlo. |
 
 ```powershell
 node $cli plan develop 2 0 1 refactor
+node $cli plan review 3 2 2 security           # punteggio 7, partenza 5
+node $cli plan review 3 2 2 security --level=7 # richiesta esplicita per questa unità
 node $cli start develop 2 0 1 refactor
 node $cli event RUN-ID 0 help H1
 node $cli event RUN-ID 1 reply H1
@@ -207,7 +207,8 @@ node $cli preferences global list
 | --- | --- | --- |
 | `profile` | `Adaptive` | `Adaptive`, `Economy`, `Balanced`, `Performance` |
 | `enabled` | `true` | booleano |
-| `openaiOnly` | `true` | booleano; il progetto può solo restringere |
+| `openaiOnly` | `false` | Se attivato globalmente impedisce tutte le deleghe esterne. |
+| `maxExternalRisk` | 0 | 0 oppure 1 |
 | `externalModels` | `[]` | lista di ID `provider/modello` |
 | `externalCatalog` | `[]` | lista di modelli personali OpenAI o `provider/modello`; solo globale |
 | `feedback.implicit` | `true` | booleano; il progetto può solo restringere |
@@ -236,3 +237,11 @@ node $cli preferences global list
 - `preferences global|project archive ID` e `preferences global|project restore ID` sospendono e ripristinano l’uso della voce.
 - `doctor` include hook.started, hook.enabled, hook.threadKnown e hook.lastHookAt.
 - Le chiavi learning.explorationPct, learning.explorationBudget e learning.takeoverCost sono descritte nella [configurazione](configurazione.md). Consulta gli [esempi eseguibili](../README.md).
+
+## Partenza Adaptive 2.1
+
+Il limite automatico è 5. score indica la difficoltà originale, initialLevel la base di partenza e feedback.level la scelta dopo la raccomandazione, quando attiva. Le opzioni --level=6 e --level=7 sono alternative e valgono soltanto per una singola richiesta esplicita in Adaptive. I profili fissi le rifiutano. Vedi [strategia e regole](../STRATEGIA.md).
+
+## Provider nella versione 2.2
+
+Usa providerPolicy.allowedModels, providerPolicy.openaiOnly e providerPolicy.maxExternalRisk. La lista locale autorizzata prevale sulla globale. status espone providerPolicy, globalOpenaiOnly e providerApprovalRequired. Aggiungi --sensitive a plan o start per portare il rischio a 2 ed escludere ogni rotta esterna. Consulta [esempi e consenso](../PROVIDER.md).

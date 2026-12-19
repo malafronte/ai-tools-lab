@@ -1,0 +1,8 @@
+{
+  "profile": "Adaptive",
+  "providerPolicy": {
+    "openaiOnly": true,
+    "allowedModels": [],
+    "maxExternalRisk": 0
+  }
+}

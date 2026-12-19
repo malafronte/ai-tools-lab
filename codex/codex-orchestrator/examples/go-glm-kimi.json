@@ -1,0 +1,81 @@
+{
+  "profile": "Adaptive",
+  "providerPolicy": {
+    "openaiOnly": false,
+    "allowedModels": [
+      "opencode-go/glm-5.3-flash",
+      "opencode-go/kimi-k3"
+    ],
+    "maxExternalRisk": 1
+  },
+  "loop": {
+    "maxAttempts": 2
+  },
+  "profiles": {
+    "Adaptive": {
+      "supervisor": {
+        "model": "gpt-6.3-astra",
+        "effort": "medium"
+      },
+      "levels": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "medium",
+          "cost": 1,
+          "external": "opencode-go/glm-5.3-flash",
+          "externalEffort": "low"
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "medium",
+          "cost": 2,
+          "external": "opencode-go/glm-5.3-flash",
+          "externalEffort": "high"
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "medium",
+          "cost": 3,
+          "external": "opencode-go/kimi-k3",
+          "externalEffort": "high"
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "medium",
+          "cost": 6,
+          "external": null,
+          "externalEffort": null
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "medium",
+          "cost": 6,
+          "external": null,
+          "externalEffort": null
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "medium",
+          "cost": 6,
+          "external": null,
+          "externalEffort": null
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "cost": 7,
+          "external": null,
+          "externalEffort": null
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh",
+          "cost": 8,
+          "external": null,
+          "externalEffort": null
+        }
+      ],
+      "pairExternalFallback": true
+    }
+  }
+}

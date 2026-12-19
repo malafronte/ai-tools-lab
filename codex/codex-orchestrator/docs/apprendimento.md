@@ -89,22 +89,24 @@ In tutti i casi ruolo, categoria, rischio, modello, effort e fase (`initial`) de
 
 Con Adaptive e apprendimento attivo, per una unità con punteggio `score` il motore esamina:
 
-- il livello teorico `score`;
+- la base min(score, 5);
 - tutti i livelli inferiori, **solo se il rischio è 0**;
-- il livello immediatamente superiore, se esiste.
+- il livello immediatamente superiore, solo se resta entro 5.
 
 Per ciascuno calcola i campioni necessari (`minSamples`, raddoppiati se la distanza dal teorico è di più di un livello) e applica queste regole nell'ordine.
 
 1. **Ammissibilità dei livelli inferiori.** Per scendere di un livello serve una stima di autonomia di almeno l'85%; per scendere di due o più livelli serve almeno il 90% e il doppio dei campioni minimi.
 2. **Confronto.** Tra il teorico, le alternative inferiori ammissibili e il superiore (quest'ultimo solo se anche il teorico ha dati sufficienti), sceglie la stima di successo verificato più alta e ammette alla scelta finale tutti i candidati entro `maxSuccessGapPct` punti percentuali da essa (predefinito 2).
 3. **Ordinamento dei finalisti.** Se ogni finalista ha almeno 2 unità di peso di soddisfazione dell'utente per la stessa categoria e ruolo, prevale la soddisfazione media più alta. Altrimenti prevale il **costo atteso minore**; a parità di costo, la stima di successo più alta.
-4. **Promozione per scarso successo.** Se resta sul livello teorico e la sua stima di successo è sotto il 60%, prova il livello superiore se esiste ed è ancora poco conosciuto.
-5. **Dati insufficienti.** Se nessun candidato ha campioni sufficienti, resta sul livello teorico, salvo esplorazione facoltativa.
+4. **Promozione per scarso successo.** Se resta sul livello teorico e la sua stima di successo è sotto il 60%, prova il livello superiore se è al massimo 5 ed è ancora poco conosciuto.
+5. **Dati insufficienti.** Se nessun candidato ha campioni sufficienti, resta sulla base min(score, 5), salvo esplorazione facoltativa.
 
 Il valore `feedback.reason` restituito da `start` spiega l'esito:
 
 | Motivo | Significato |
 | --- | --- |
+| `initial_cap` | Punteggio 6 o 7, partenza automatica limitata a 5 |
+| `explicit` | Livello 6 o 7 richiesto esplicitamente per questa unità |
 | `insufficient_data` | Nessun candidato con campioni sufficienti |
 | `keep` | Il teorico resta la scelta migliore tra i candidati |
 | `lower_expected_cost` | Più finalisti dentro il margine di successo; scelto il costo atteso minore |
@@ -145,7 +147,7 @@ In un repository nuovo, Adaptive riceve `start develop 3 0 2` (punteggio 5, risc
 | Livelli 0, 1 | 0 | — | no |
 | Livello 2, Luna high | 20 (fonte `global`) | 0,909 | sì, perché serve 0,90 con almeno 10 campioni |
 | Livelli 3, 4 | 0 | — | no |
-| Livello 6, Astra high | 0 | — | no |
+| Livello 6, Astra high | — | — | riservato ai recuperi o alle richieste esplicite |
 
 Risultato: livello scelto 2, motivo `higher_success`, costo atteso `3 + (1 − 20/22) × (6 + 0,5 × 7) ≈ 3,86`. Rotte: Luna high → Astra medium → Astra high → Astra xhigh. Con due correzioni disponibili, la stima include i primi tre worker. Se Luna high fallisce, si torna direttamente al livello teorico e il punteggio registrato resta 5.
 

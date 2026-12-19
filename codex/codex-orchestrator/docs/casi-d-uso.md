@@ -1,5 +1,7 @@
 # Casi d'uso
 
+**Codex Router è facoltativo.** Con i soli modelli OpenAI puoi già pianificare, delegare e verificare i ticket. Il [progetto di esempio con e senza Codex Router](../examples/progetto-router.md) confronta sei Task Unit e offre setup per OpenAI, OpenCode Go e modelli Free.
+
 Scenari concreti con i comandi e i prompt esatti. `$cli` indica il percorso di `cli.mjs` (vedi [Riferimento della CLI](riferimento-cli.md)). Gli esempi in chat si usano in una sessione Codex aperta nella cartella del progetto.
 
 ## 1. Prima esecuzione

@@ -24,7 +24,7 @@
 
 **`Mappare con ...` durante `swap`.** Il nuovo modello non ammette lo stesso nome di effort del vecchio. Aggiungi la mappatura, per esempio `node $cli swap global gpt-6-luna gpt-6.4-luna medium=high`.
 
-**`Provider esterno non autorizzato globalmente` durante `swap project`.** Il progetto non può aggiungere un provider esterno: esegui prima `node $cli set global externalModels ID,...` includendo anche gli altri provider da mantenere e `node $cli set global openaiOnly false`, poi ripeti lo `swap project`.
+**Provider non autorizzato nel progetto.** Controlla in status la lista effettiva, globalOpenaiOnly e providerApprovalRequired. Se il file proviene da un clone, esaminalo e importalo solo se approvi il rischio e gli ID indicati. Vedi [consenso locale](../PROVIDER.md).
 
 **`Modello nuovo non in catalogo. Registrarlo prima con model add`.** `swap` accetta solo ID già presenti nel catalogo effettivo. Esegui `node $cli model add` con gli ID e gli effort reali prima della sostituzione.
 

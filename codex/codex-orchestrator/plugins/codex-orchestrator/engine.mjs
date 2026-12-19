@@ -3,7 +3,17 @@ import defaults from './defaults.json' with { type: 'json' }
 export const levelCount = defaults.profiles.Adaptive.levels.length
 
 // Gli override della versione 1.0 avevano sei posizioni, anche se vuote.
+export const policyKeys={openaiOnly:'openaiOnly',allowedModels:'externalModels',maxExternalRisk:'maxExternalRisk'}
 export function upgrade(config) {
+  if(config && Object.hasOwn(config,'providerPolicy')) {
+    const {providerPolicy,...rest}=config
+    check(providerPolicy && typeof providerPolicy==='object' && !Array.isArray(providerPolicy),'providerPolicy non valida')
+    for(const [key,value] of Object.entries(providerPolicy)) {
+      check(Object.hasOwn(policyKeys,key) && !Object.hasOwn(rest,policyKeys[key]),'Chiave provider sconosciuta o duplicata: '+key)
+      rest[policyKeys[key]]=value
+    }
+    config=rest
+  }
   const levels = config?.profiles?.Adaptive?.levels
   if (!Array.isArray(levels) || levels.length !== 6) return config
   const copy = structuredClone(config)
@@ -29,6 +39,8 @@ export const catalog = {
   'gpt-6.1-sol': standard,
   'zai-coding/glm-5.3': limited,
   'deepseek/deepseek-v4-pro': limited,
+  'openrouter/deepseek-v4.1-flash-1214': limited,
+  'openrouter/deepseek-flash-latest': limited,
   'deepseek/deepseek-v4.1-flash': limited,
   'opencode-go/deepseek-v4-pro': ['high', 'max'],
   'opencode-go/deepseek-v4.1-flash': limited
@@ -68,6 +80,7 @@ function merge(base, patch, path = '') {
   return patch
 }
 function validate(c) {
+  integer(c.maxExternalRisk,0,1)
   integer(c.feedback.halfLifeDays,1,3650)
   const ids = new Set()
   for (const m of c.externalCatalog) {
@@ -109,16 +122,34 @@ function validate(c) {
   }
   return c
 }
-export function resolveConfig(global = {}, project = {}) {
+// Gli argomenti espliciti del motore sono già autorizzati. Per i file provenienti
+// dal repository la CLI passa i permessi confermati fuori dal progetto.
+export function resolveConfig(global = {}, project = {}, approval) {
   check(!Object.hasOwn(project,'externalCatalog'),'Il catalogo esterno è solo globale')
   const g = validate(merge(defaults,upgrade(global)))
-  const c = validate(merge(g,upgrade(project)))
+  const local=upgrade(project)
+  const c = validate(merge(g,local))
   for (const key of ['explorationPct','explorationBudget'])
     c.learning[key] = Math.min(g.learning[key],c.learning[key])
   c.openaiOnly ||= g.openaiOnly
   c.learning.global &&= g.learning.global
   c.feedback.implicit &&= g.feedback.implicit
-  c.externalModels = c.openaiOnly ? [] : c.externalModels.filter(m => g.externalModels.includes(m))
+  // Una vecchia lista globale senza opt-in era inattiva anche nella 2.1.
+  const legacyDisabled=global.externalModels && global.openaiOnly===undefined && !global.providerPolicy
+  const inherited=legacyDisabled ? [] : g.externalModels
+  if(!Object.hasOwn(local,'externalModels')) c.externalModels=inherited
+  if(approval!==undefined) {
+    const granted=Array.isArray(approval?.allowedModels) ? approval.allowedModels : []
+    const authorized=id=>inherited.includes(id) || granted.includes(id)
+    const allowed=c.externalModels.filter(authorized)
+    const riskAllowed=allowed.every(id=>(inherited.includes(id) && g.maxExternalRisk===1) ||
+      (granted.includes(id) && approval.maxExternalRisk===1))
+    if(allowed.length!==c.externalModels.length || (c.maxExternalRisk===1 && !riskAllowed))
+      c.providerApprovalRequired=true
+    c.externalModels=allowed
+    if(!riskAllowed) c.maxExternalRisk=0
+  }
+  if(c.openaiOnly) c.externalModels=[]
   return c
 }
 
@@ -215,7 +246,8 @@ export const categories = ['general','coding','feature','refactor','bugfix','alg
   'spreadsheets','graphic-design','illustration','image-editing','video','animation',
   'audio','multimedia']
 
-export function plan(c, role, complexity, risk, uncertainty, category='general') {
+export const automaticCeiling=5
+export function plan(c, role, complexity, risk, uncertainty, category='general',requestedLevel) {
   check(c.enabled, 'Orchestrazione disattivata')
   check(Object.hasOwn(defaults.profiles.Economy.roles,role), 'Ruolo non valido')
   check(categories.includes(category),'Categoria non valida. Usare ' + categories.join(', '))
@@ -223,8 +255,12 @@ export function plan(c, role, complexity, risk, uncertainty, category='general')
   integer(risk,0,2)
   integer(uncertainty,0,2)
   const score = Math.max(complexity + risk + uncertainty, risk === 2 ? 4 : 0)
-  const routes = routesAt(c,role,risk,score)
-  return {profile:c.profile,role,category,complexity,risk,uncertainty,score,routes,rev:0,attempt:1,
+  const adaptive=c.profile==='Adaptive'
+  check(requestedLevel===undefined || adaptive && [6,7].includes(requestedLevel),
+    'Solo Adaptive accetta --level=6 o --level=7 su richiesta esplicita')
+  const initialLevel=adaptive ? requestedLevel ?? Math.min(score,automaticCeiling) : undefined
+  const routes = routesAt(c,role,risk,initialLevel ?? score)
+  return {profile:c.profile,role,category,complexity,risk,uncertainty,score,initialLevel,requestedLevel,routes,rev:0,attempt:1,
     corrections:0,help:0,pending:null,action:'spawn'}
 }
 export function routesAt(c,role,risk,level) {
@@ -233,7 +269,7 @@ export function routesAt(c,role,risk,level) {
   const routes = []
   for (const r of levels) {
     // Solo dati pubblici o esplicitamente autorizzati possono lasciare OpenAI.
-    const models = risk === 0 && c.externalModels.includes(r.external) ? [r.external,r.model] : [r.model]
+    const models = risk <= c.maxExternalRisk && c.externalModels.includes(r.external) ? [r.external,r.model] : [r.model]
     for (const model of models) {
       const prev = routes.at(-1)
       const effort = model===r.external ? r.externalEffort ?? r.effort : r.effort
@@ -259,7 +295,18 @@ export function advance(c,old,event,id) {
   check(['help','reply','failed','stalled','unavailable','progress'].includes(event),'Evento sconosciuto')
   if (event === 'help') check(id === 'H'+(s.help+1),'ID richiesta errato')
   if (!c.loop.enabled || s.rev >= c.loop.maxEvents) return finish(s,'takeover')
-  if (event === 'unavailable') return escalate(s,c.loop)
+  if (event === 'unavailable') {
+    // L'assenza del modello da sola non giustifica una promozione costosa.
+    const next=escalate(s,c.loop)
+    if(next.action==='replace' && s.profile==='Adaptive' && s.requestedLevel===undefined && !s.corrections) {
+      const target=s.routes[next.attempt-1]
+      const standard=c.profiles.Adaptive.levels.slice(0,automaticCeiling+1)
+      if(!standard.some(r=>r.model===target.model && r.effort===target.effort ||
+        r.external===target.model && (r.externalEffort ?? r.effort)===target.effort))
+        return finish(s,'takeover')
+    }
+    return next
+  }
   if (event === 'progress') return finish(s,'continue')
   if (event === 'reply') {
     const next = s.corrections > 0 && s.attempt < Math.min(s.routes.length,c.loop.maxAttempts)

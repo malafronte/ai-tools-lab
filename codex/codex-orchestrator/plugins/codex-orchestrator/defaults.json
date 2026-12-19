@@ -1,7 +1,8 @@
 {
   "profile": "Adaptive",
   "enabled": true,
-  "openaiOnly": true,
+  "openaiOnly": false,
+  "maxExternalRisk": 0,
   "externalModels": [],
   "externalCatalog": [],
   "feedback": {
@@ -30,7 +31,7 @@
       "pairExternalFallback": false,
       "supervisor": {
         "model": "gpt-6.3-astra",
-        "effort": "high"
+        "effort": "medium"
       },
       "parallel": 3,
       "levels": [

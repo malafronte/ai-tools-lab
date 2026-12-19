@@ -2,6 +2,8 @@
 
 Quando il modello meno potente non riesce a portare a termine il compito, serve un ciclo di supervisione che intervenga con parsimonia, solo quando necessario, e che sappia quando smettere. Il plugin implementa questo ciclo adattando ai messaggi nativi di Codex il protocollo descritto in `Cord.md` per Pi Agent, e riprende la supervisione selettiva e la riduzione del contesto discusse nel paper [*Stop Wasting Your Tokens*](https://arxiv.org/abs/2510.26585) sui sistemi multi-agente supervisionati.
 
+In Adaptive una semplice indisponibilità senza difficoltà precedente non sblocca i livelli 6 e 7. Se la rotta successiva è riservata, il supervisore subentra. Vedi la [strategia di avvio](../STRATEGIA.md).
+
 ## 1. Divisione dei compiti
 
 | Componente | Chi decide | Cosa fa |
@@ -70,7 +72,7 @@ Le regole vengono valutate in quest'ordine. I budget predefiniti sono due correz
 | `reply` | Nessuna richiesta pendente, o ID diverso | errore | — |
 | `verified` | sempre | `verified` | esito `autonomous` o `assisted` |
 | qualsiasi (dopo i controlli) | `loop.enabled` falso oppure `rev ≥ maxEvents` | `takeover` | — |
-| `unavailable` | Rotte e tentativi rimasti | `replace` | `attempt +1`, nessuna correzione |
+| `unavailable` | Rotte consentite e tentativi rimasti | `replace` | `attempt +1`, nessuna correzione |
 | `unavailable` | Rotte o tentativi esauriti | `takeover` | — |
 | `progress` | sempre | `continue` | — |
 | `reply` | `corrections > 0` e tentativi rimasti | `replace` | `attempt +1`, `corrections +1` |

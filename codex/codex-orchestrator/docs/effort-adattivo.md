@@ -12,11 +12,11 @@ Prima di delegare, il supervisore valuta l'unità su tre assi e passa i tre valo
 | Rischio | 0–2 | 0 pubblica e reversibile, 1 interna o con possibili regressioni, 2 sicurezza, perdita di dati, operazioni critiche |
 | Incertezza | 0–2 | 0 riproducibile, 1 ipotesi da validare, 2 evidenze in conflitto |
 
-Il motore calcola `score = complessità + rischio + incertezza`, con un massimo di 7, e impone almeno 4 quando il rischio è 2. Il punteggio è il **livello teorico** della unità. La scelta viene ripetuta per ogni unità indipendente, perché due parti dello stesso compito possono avere bisogni opposti.
+Il motore calcola `score = complessità + rischio + incertezza`, con un massimo di 7, e impone almeno 4 quando il rischio è 2. Il punteggio resta nello storico. La partenza automatica è limitata a 5 anche con apprendimento attivo. I livelli 6 e 7 richiedono difficoltà verificate o una richiesta esplicita con --level=6 o --level=7. Vedi [strategia e AGENTS.md](../STRATEGIA.md). La scelta viene ripetuta per ogni unità indipendente, perché due parti dello stesso compito possono avere bisogni opposti.
 
 ```powershell
 node $cli plan develop 2 0 1 refactor     # score 3
-node $cli plan review 3 2 2               # score 7
+node $cli plan review 3 2 2               # score 7, partenza 5
 node $cli plan test 0 2 0                 # score 4 (rischio 2)
 ```
 
@@ -33,7 +33,7 @@ node $cli plan test 0 2 0                 # score 4 (rischio 2)
 | 6 | GPT-6.3 Astra | high | 7 | — |
 | 7 | GPT-6.3 Astra | xhigh | 8 | — |
 
-GPT-6.3 Astra con effort `max` è escluso per scelta: in Adaptive il motore rifiuta qualsiasi voce Astra sopra `xhigh`, anche negli override. La colonna del costo è un peso relativo usato dall'algoritmo di apprendimento, non un prezzo: la CLI non legge le fatture. L'alternativa esterna entra in gioco solo con rischio 0 e solo se i provider esterni sono autorizzati (vedi [Provider esterni](provider-esterni.md)).
+GPT-6.3 Astra con effort `max` è escluso per scelta: in Adaptive il motore rifiuta qualsiasi voce Astra sopra `xhigh`, anche negli override. La colonna del costo è un peso relativo usato dall'algoritmo di apprendimento, non un prezzo: la CLI non legge le fatture. Il motore può scegliere un modello esterno autorizzato a rischio 0 e, se il setup lo consente, anche a rischio 1 (vedi [Provider esterni](provider-esterni.md)).
 
 ## 3. Le rotte e l'escalation
 
@@ -47,7 +47,8 @@ Con i valori predefiniti e soli modelli OpenAI:
 | `start debug 1 0 1` | 2 | Luna high → Sol high → Sol xhigh → Astra medium → Astra high → Astra xhigh |
 | `start docs 2 0 1 presentations` | 3 | Sol high → Sol xhigh → Astra medium → Astra high → Astra xhigh |
 | `start debug 3 2 0` | 5 | Astra medium → Astra high → Astra xhigh |
-| `start review 3 2 2` | 7 | Astra xhigh |
+| `start review 3 2 2` | 7 | Astra medium → Astra high → Astra xhigh |
+| `start review 3 2 2 --level=7` | 7 | Astra xhigh |
 
 Una verifica fallita porta alla rotta successiva: un task con punteggio 5 parte su Astra medium, una verifica fallita passa ad Astra high, una seconda ad Astra xhigh. Dopo due correzioni inefficaci il supervisore subentra direttamente (`takeover`). Un nuovo effort richiede sempre un nuovo worker: il motore non cambia l'effort di un worker già attivo. Il dettaglio di eventi e azioni è in [Supervisione e agent loop](supervisione.md).
 
@@ -88,7 +89,7 @@ La skill `$orchestrate` chiede al supervisore di:
 - rivalutare i tre assi per ogni unità indipendente, invece di ereditare il punteggio dal compito complessivo;
 - non alterare il punteggio per forzare un modello;
 - mantenere criteri coerenti tra task simili, perché le statistiche confrontano solo task con lo stesso punteggio, ruolo, categoria e rischio;
-- usare rischio almeno 1 per materiale privato, dati personali, credenziali o provenienza incerta, così da escludere automaticamente i provider esterni.
+- usare rischio almeno 1 per codice interno ordinario. Con maxExternalRisk pari a 1 il provider autorizzato può riceverlo. Per materiale sensibile o incerto usa --sensitive e non delegare all’esterno.
 
 Il ruolo indica la responsabilità, la categoria la specializzazione del prodotto (per esempio `develop` con `video` per un montaggio, `review` con `video` per la sua verifica). L'elenco completo delle categorie è in [Configurazione](configurazione.md#categorie).
 

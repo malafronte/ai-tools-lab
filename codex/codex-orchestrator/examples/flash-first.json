@@ -1,9 +1,12 @@
 {
   "profile": "Adaptive",
-  "openaiOnly": false,
-  "externalModels": [
-    "deepseek/deepseek-v4.1-flash"
-  ],
+  "providerPolicy": {
+    "openaiOnly": false,
+    "allowedModels": [
+      "deepseek/deepseek-v4.1-flash"
+    ],
+    "maxExternalRisk": 1
+  },
   "loop": {
     "maxAttempts": 2
   },

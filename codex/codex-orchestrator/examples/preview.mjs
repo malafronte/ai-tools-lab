@@ -6,18 +6,16 @@ import {recommend,selectedRoutes} from '../plugins/codex-orchestrator/learning.m
 const astra='gpt-6.3-astra'
 for(const [suffix,flash] of [['','deepseek/deepseek-v4.1-flash'],['-openrouter','openrouter/deepseek-v4.1-flash-1214']]) {
   const efforts=['low','high','max']
-  const catalog=suffix ? {externalCatalog:[{id:flash,efforts}]} : {}
-  const allowed={...catalog,openaiOnly:false,externalModels:[flash]}
   const session={[astra]:['low','medium','high','xhigh'],[flash]:efforts}
   const label=r=>(r.model===flash?'Flash':'Astra')+' '+r.effort
   const table=[]
   for(const [name,limit] of [['flash-first',4],['astra-first',2]]) {
     const example=JSON.parse(readFileSync(new URL('./'+name+suffix+'.json',import.meta.url),'utf8'))
-    const config=resolveConfig(allowed,example)
-    const blocked=resolveConfig(catalog,example)
-    assert.deepEqual(example.externalModels,[flash])
+    const config=resolveConfig({},example)
+    const blocked=resolveConfig({providerPolicy:{openaiOnly:true}},example)
+    assert.deepEqual(example.providerPolicy.allowedModels,[flash])
     assert.equal(missing(config,{[astra]:session[astra]}).some(r=>r.profile===config.profile && r.model===flash),true)
-    assert.equal(config.profiles.Adaptive.supervisor.model,astra)
+    assert.deepEqual(config.profiles.Adaptive.supervisor,{model:astra,effort:'medium'})
     assert.deepEqual(missing(config,session).filter(r=>r.profile===config.profile),[])
     const medium={model:astra,effort:'medium'}
     const hard=plan(config,'develop',3,0,2,'coding')
@@ -39,13 +37,15 @@ for(const [suffix,flash] of [['','deepseek/deepseek-v4.1-flash'],['-openrouter',
         for(let uncertainty=0;uncertainty<=2; ++uncertainty) {
           const task=c=>recommend(c,plan(c,'develop',complexity,risk,uncertainty,'coding'),[])
           const s=task(config)
+          assert.ok(s.feedback.level<=5)
+          if(s.score>=5) assert.deepEqual(s.routes[0],medium)
           assert.ok(task(blocked).routes.every(r=>r.model===astra))
           assert.ok(s.routes.every(r=>session[r.model].includes(r.effort)))
-          if(risk) assert.ok(s.routes.every(r=>r.model===astra))
-          const external=risk===0 && s.score<=limit
+          if(risk===2) assert.ok(s.routes.every(r=>r.model===astra))
+          const external=risk<=1 && s.score<=limit
           assert.equal(s.routes[0].model,external?flash:astra)
           if(name==='astra-first' && risk===0)
-            assert.equal(s.routes[0].effort,['low','high','max','medium','medium','high'][s.score])
+            assert.equal(s.routes[0].effort,['low','high','max','medium','medium','medium'][s.score])
           if(external) {
             const next=advance(config,s,'failed')
             assert.equal(next.action,'replace')
@@ -59,6 +59,6 @@ for(const [suffix,flash] of [['','deepseek/deepseek-v4.1-flash'],['-openrouter',
         }
   }
   console.log(flash)
-  console.table(table.filter(r=>r.risk===0))
+  console.table(table.filter(r=>r.risk<=1))
   console.log('Verificate 72 combinazioni per ciascuna politica globale, con storico vuoto, più i recuperi con storico simulato.')
 }

@@ -3,7 +3,7 @@ import {join,dirname,resolve} from 'node:path'
 import {homedir} from 'node:os'
 import {randomUUID,createHash} from 'node:crypto'
 import {check, resolveConfig, plan, advance, models, categories, levelCount, upgrade, isProvider,
-  requirements, missing, applyPatch, swapModel} from './engine.mjs'
+  policyKeys, automaticCeiling, requirements, missing, applyPatch, swapModel} from './engine.mjs'
 import {update,weigh,ratings} from './preferences.mjs'
 import {observe,recommend,summarize,observations,selectedRoutes} from './learning.mjs'
 
@@ -37,11 +37,34 @@ function save(file, value, raw = false) {
   fs.writeFileSync(tmp,raw ? value : json(value),{flag:'wx',mode:0o600})
   try { fs.renameSync(tmp,file) } finally { fs.rmSync(tmp,{force:true}) }
 }
+// Il consenso non viaggia con il repository. Un clone parte senza permessi locali.
+const approvalFile=join(dirname(paths.global),'provider-approvals',hash(fs.realpathSync(root))+'.json')
+function approval() {
+  rejectLink(dirname(approvalFile))
+  rejectLink(approvalFile)
+  return optional(approvalFile)
+}
+function encodeSettings(config,nested) {
+  if(!nested) return config
+  const result={...config},providerPolicy={}
+  for(const [key,field] of Object.entries(policyKeys)) {
+    if(Object.hasOwn(result,field)) providerPolicy[key]=result[field]
+    delete result[field]
+  }
+  return {...result,providerPolicy}
+}
 function settings(command,scope,args) {
   check(Object.hasOwn(paths,scope),'Indicare global o project')
   const file = paths[scope]
   if(command === 'init' && fs.existsSync(file)) return {file,created:false}
-  const cfg = command === 'import' ? {} : upgrade(optional(file))
+  const input=command==='import' ? read(args[0]) : optional(file)
+  const nested=Object.hasOwn(input,'providerPolicy') || ['set','unset'].includes(command) && args[0]?.startsWith('providerPolicy.')
+  if(['set','unset'].includes(command) && args[0]?.startsWith('providerPolicy.')) {
+    const key=args[0].slice('providerPolicy.'.length)
+    check(Object.hasOwn(policyKeys,key),'Chiave providerPolicy sconosciuta')
+    args[0]=policyKeys[key]
+  }
+  const cfg=upgrade(input)
   if(command==='model') {
     const [op,id,efforts,cost]=args
     check(['add','remove'].includes(op) && id && !/\s/.test(id),'Usare model add ID EFFORT,... [COSTO] o model remove ID')
@@ -75,15 +98,35 @@ function settings(command,scope,args) {
         : key === 'externalModels' ? v.split(',').filter(Boolean) : v
     }
   }
-  const updated = command === 'import' ? upgrade(read(args[0])) : cfg
+  const updated=encodeSettings(cfg,nested)
+  let grant
   if(scope === 'global') resolveConfig(updated)
-  else resolveConfig(optional(paths.global),updated)
+  else {
+    const global=optional(paths.global)
+    resolveConfig(global,updated)
+    if(command==='import' || (['set','unset'].includes(command) && ['externalModels','maxExternalRisk'].includes(args[0]))) {
+      const previous=approval()
+      const inherited=resolveConfig(global)
+      // Cambiare una chiave non autorizza automaticamente le altre.
+      const ids=command==='import' || args[0]==='externalModels' ? cfg.externalModels ?? [] : previous.allowedModels ?? []
+      const risk=command==='import' || args[0]==='maxExternalRisk' ? cfg.maxExternalRisk ?? 0 : previous.maxExternalRisk ?? 0
+      const allowedModels=cfg.externalModels ?? inherited.externalModels
+      const approved=ids.filter(id=>allowedModels.includes(id))
+      if(risk===1 && (command==='import' || args[0]==='maxExternalRisk'))
+        for(const id of inherited.externalModels) if(allowedModels.includes(id) && !approved.includes(id)) approved.push(id)
+      grant={allowedModels:approved,maxExternalRisk:risk}
+    }
+  }
   if(fs.existsSync(file)) {
     rejectLink(file+'.bak')
     save(file+'.bak',fs.readFileSync(file,'utf8'),true)
   }
   save(file,updated)
-  return {file,updated}
+  if(grant) {
+    try {save(approvalFile,grant)}
+    catch(e) {throw Error('Configurazione salvata, autorizzazione locale non aggiornata. Controllare status e ripetere il comando. '+e.message)}
+  }
+  return {file,updated,...(grant ? {projectGrant:grant} : {})}
 }
 function* history(global=false) {
   const folder = global ? shared : dir
@@ -158,7 +201,9 @@ function hook(c) {
 function main([cmd='status', ...args]) {
   if(['init','set','unset','import','assign'].includes(cmd)) return settings(cmd,args[0],args.slice(1))
   if(cmd==='model' && args[0]!=='list') return settings('model','global',args)
-  const c = resolveConfig(optional(paths.global), cmd==='swap' && args[0]==='global' ? {} : optional(paths.project))
+  const global=optional(paths.global)
+  const globalSwap=cmd==='swap' && args[0]==='global'
+  const c=globalSwap ? resolveConfig(global) : resolveConfig(global,optional(paths.project),approval())
   const catalog=models(c)
   if(cmd==='hook') return hook(c)
   if(cmd==='model') return {catalog:c.externalCatalog,allowed:c.externalModels,openaiOnly:c.openaiOnly}
@@ -185,16 +230,16 @@ function main([cmd='status', ...args]) {
     }))
     const patch = swapModel(c, oldId, newId, mapping)
     if (scope === 'project' && isProvider(newId)) {
-      const global = resolveConfig(optional(paths.global))
-      check(!global.openaiOnly && global.externalModels.includes(newId),
-        'Provider esterno non autorizzato globalmente: aggiungerlo prima a externalModels e impostare global.openaiOnly false')
+      check(!c.openaiOnly && c.externalModels.includes(newId),
+        'Provider esterno non autorizzato nel progetto: verificare providerPolicy e il blocco globale')
     }
     // Una sostituzione non concede mai nuovi permessi di invio.
-    const own = optional(paths[scope]).externalModels
+    const current=optional(paths[scope])
+    const own = upgrade(current).externalModels
     if (isProvider(oldId) && oldId!==newId && own?.includes(oldId)) {
       patch.externalModels = own.filter(m=>m!==oldId)
     }
-    const updated = applyPatch(upgrade(optional(paths[scope])), patch)
+    const updated = encodeSettings(applyPatch(upgrade(current),patch),Object.hasOwn(current,'providerPolicy'))
     if(scope === 'global') resolveConfig(updated)
     else resolveConfig(optional(paths.global),updated)
     if (fs.existsSync(paths[scope])) {
@@ -214,8 +259,10 @@ function main([cmd='status', ...args]) {
   }
   const stats=global=>summarize(history(global),c.learning.lookbackDays,Date.now(),catalog)
   const p = c.profiles[c.profile]
-  const summary = {paths,enabled:c.enabled,profile:c.profile,supervisor:p.supervisor,parallel:p.parallel,
-    openaiOnly:c.openaiOnly,externalModels:c.externalModels,loop:c.loop,learning:c.learning,feedback:c.feedback}
+  const summary = {paths,automaticCeiling:c.profile==='Adaptive'?automaticCeiling:undefined,enabled:c.enabled,profile:c.profile,supervisor:p.supervisor,parallel:p.parallel,
+    globalOpenaiOnly:resolveConfig(global).openaiOnly,providerApprovalRequired:!!c.providerApprovalRequired,
+    providerPolicy:{openaiOnly:c.openaiOnly,allowedModels:c.externalModels,maxExternalRisk:c.maxExternalRisk},
+    openaiOnly:c.openaiOnly,externalModels:c.externalModels,maxExternalRisk:c.maxExternalRisk,loop:c.loop,learning:c.learning,feedback:c.feedback}
   if(cmd==='status') return summary
   if(cmd==='show') return c
   if(cmd==='doctor') {
@@ -254,8 +301,15 @@ function main([cmd='status', ...args]) {
     return {synced}
   }
   if(cmd==='plan' || cmd==='start') {
+    const sensitive=args.includes('--sensitive')
+    args=args.filter(a=>a!=='--sensitive')
+    const flags=args.filter(a=>a.startsWith('--level'))
+    check(flags.length===0 || flags.length===1 && /^--level=[67]$/.test(flags[0]),'Usare --level=6 o --level=7 una sola volta')
+    const requestedLevel=flags.length ? Number(flags[0].slice(8)) : undefined
+    args=args.filter(a=>!a.startsWith('--level'))
     check(args.length===4 || args.length===5,'Indicare ruolo, complessità, rischio, incertezza e categoria facoltativa')
-    let s = plan(c,args[0],...args.slice(1,4).map(Number),args[4])
+    let s = plan(c,args[0],...args.slice(1,4).map(Number),args[4],requestedLevel)
+    if(sensitive && s.risk<2) s=plan(c,s.role,s.complexity,2,s.uncertainty,s.category,requestedLevel)
     const prefs=weigh([...entries('project'),...entries('global')],c)
       .filter(e=>e.category===s.category && e.weight>0)
     const preferences=prefs.filter(e=>e.summary).slice(0,5).map(({summary,dimension,source})=>({summary,dimension,source}))
@@ -318,11 +372,12 @@ function main([cmd='status', ...args]) {
     let s = read(file)
     check(s.run === run && s.policy === policyHash(c),'Configurazione cambiata. Riesaminare il task.')
     // Congela la scelta iniziale anche se altri worker terminano nel frattempo.
-    const baseline = plan(c,s.role,s.complexity,s.risk,s.uncertainty,s.category)
+    const baseline = plan(c,s.role,s.complexity,s.risk,s.uncertainty,s.category,s.requestedLevel)
     const {score} = baseline
-    const level = s.feedback?.level ?? score
+    const level = s.feedback?.level ?? baseline.initialLevel ?? score
     check(score===s.score && Number.isInteger(level) && level>=0 && level<levelCount &&
-      (level>=score || s.risk===0) && level<=score+1 &&
+      (s.profile!=='Adaptive' ? level===score : s.requestedLevel!==undefined ? level===s.requestedLevel :
+        level<=automaticCeiling && (level>=baseline.initialLevel || s.risk===0) && level<=score+1) &&
       json(s.routes)===json(selectedRoutes(c,baseline,level,s.feedback?.order)),'Piano incoerente')
     if(cmd==='event') {
       check(String(s.rev)===rev,'Revisione superata. Leggere state.')

@@ -1,4 +1,4 @@
-import {isProvider, catalog, categories, levelCount, routesAt} from './engine.mjs'
+import {automaticCeiling, isProvider, catalog, categories, levelCount, routesAt} from './engine.mjs'
 import defaults from './defaults.json' with { type: 'json' }
 
 // Un solo esito per assegnazione. Le correzioni nello stesso turno non
@@ -83,7 +83,7 @@ function paired(c,s,first) {
   return s.profile==='Adaptive' && c.profiles.Adaptive.pairExternalFallback && isProvider(first.model)
 }
 function fixedCount(c,s,level,first) {
-  return level<s.score || paired(c,s,first) ? 2 : 1
+  return level<s.initialLevel || paired(c,s,first) ? 2 : 1
 }
 
 // Riproduce soltanto permutazioni di rotte già autorizzate.
@@ -98,7 +98,7 @@ export function selectedRoutes(c,s,level,order) {
 }
 function initialRoutes(c,s,level) {
   const routes = routesAt(c,s.role,s.risk,level)
-  if (level>=s.score) return routes
+  if (level>=s.initialLevel) return routes
   // Anche una discesa appresa conserva la riserva OpenAI del livello scelto.
   if(paired(c,s,routes[0])) {
     const pair=routes.slice(0,2)
@@ -140,7 +140,8 @@ function recovery(c,s,item,local,getGlobal) {
 
 export function recommend(c,s,rows,getGlobal=()=>[],ratings=[],explore=false) {
   if (!c.learning.enabled || s.profile !== 'Adaptive') return s
-  const {score,role,risk} = s
+  if(s.requestedLevel!==undefined) return {...s,feedback:{level:s.requestedLevel,reason:'explicit',evidence:[]}}
+  const {score,role,risk,initialLevel} = s
   const min = c.learning.minSamples
   const levels = c.profiles.Adaptive.levels
   const evidence = []
@@ -192,10 +193,10 @@ export function recommend(c,s,rows,getGlobal=()=>[],ratings=[],explore=false) {
     evidence.push(item)
     return item
   }
-  const base = candidate(score)
+  const base = candidate(initialLevel)
   if (risk===0) for(let i=0;i<score;i++) candidate(i)
-  const higher = score+1<levelCount ? candidate(score+1) : null
-  const eligible = evidence.filter(r=>r.enough && (r.level===score ||
+  const higher = score<automaticCeiling ? candidate(score+1) : null
+  const eligible = evidence.filter(r=>r.enough && (r.level===initialLevel ||
     (r.level>score ? base.enough : r.estimate >= (score-r.level>1 ? 0.9 : 0.85))))
   for (const r of evidence) recovery(c,s,r,rows,getGlobal)
   const best = Math.max(...eligible.map(r=>r.success))
@@ -204,7 +205,7 @@ export function recommend(c,s,rows,getGlobal=()=>[],ratings=[],explore=false) {
   const compareRatings = finalists.length>1 && finalists.every(r=>r.ratingWeight>=2)
   finalists.sort((a,b)=>(compareRatings ? b.satisfaction-a.satisfaction : 0) ||
     a.expectedCost-b.expectedCost || b.success-a.success)
-  let level = finalists[0]?.level ?? score
+  let level = finalists[0]?.level ?? initialLevel
   let reason = !finalists.length ? 'insufficient_data' : level===score ? 'keep'
     : finalists.length>1 ? 'lower_expected_cost' : 'higher_success'
   if (compareRatings && finalists[0].satisfaction>finalists.at(-1).satisfaction)
@@ -220,6 +221,7 @@ export function recommend(c,s,rows,getGlobal=()=>[],ratings=[],explore=false) {
       .sort((a,b)=>b.level-a.level)[0]
     if(trial) {level=trial.level; reason='exploration'}
   }
+  if(score>automaticCeiling) reason='initial_cap'
   const {order}=evidence.find(r=>r.level===level)
   return {...s,routes:selectedRoutes(c,s,level,order),feedback:{level,reason,order,evidence}}
 }

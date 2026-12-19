@@ -1,9 +1,12 @@
 {
   "profile": "Adaptive",
-  "openaiOnly": false,
-  "externalModels": [
-    "openrouter/deepseek-v4.1-flash-1214"
-  ],
+  "providerPolicy": {
+    "openaiOnly": false,
+    "allowedModels": [
+      "openrouter/deepseek-v4.1-flash-1214"
+    ],
+    "maxExternalRisk": 1
+  },
   "loop": {
     "maxAttempts": 2
   },
@@ -11,7 +14,7 @@
     "Adaptive": {
       "supervisor": {
         "model": "gpt-6.3-astra",
-        "effort": "high"
+        "effort": "medium"
       },
       "levels": [
         {
@@ -51,8 +54,8 @@
         },
         {
           "model": "gpt-6.3-astra",
-          "effort": "high",
-          "cost": 7,
+          "effort": "medium",
+          "cost": 6,
           "external": null,
           "externalEffort": null
         },

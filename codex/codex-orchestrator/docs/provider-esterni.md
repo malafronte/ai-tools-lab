@@ -1,22 +1,24 @@
 # Provider esterni
 
-Il plugin può candidare, per il lavoro dei subagenti, anche modelli non OpenAI serviti da altri provider (per esempio Z.ai, DeepSeek, OpenCode Go oppure un modello personale). Di default questa possibilità è **spenta**: `openaiOnly` è `true` e la lista `externalModels` è vuota, quindi il motore propone solo gli ID OpenAI del proprio catalogo, compresi quelli nuovi registrati con `model add`. L'utente attiva i provider esterni in modo esplicito, modello per modello.
+**Codex Router è facoltativo.** Con i soli modelli OpenAI puoi già pianificare, delegare e verificare i ticket. Il [progetto di esempio con e senza Codex Router](../examples/progetto-router.md) confronta sei Task Unit e offre setup per OpenAI, OpenCode Go e modelli Free.
+
+Il plugin consente provider esterni esplicitamente autorizzati. Di fabbrica non sono presenti ID autorizzati e il blocco globale è disattivato. Per importare un setup senza modificare gli altri progetti leggi [precedenza e consenso](../PROVIDER.md).
 
 ## 1. I tre livelli che governano un modello esterno
 
 | Livello | Dove si configura | Cosa decide |
 | --- | --- | --- |
 | **Catalogo** | Catalogo integrato in `engine.mjs` più `externalCatalog` globale | Quali ID OpenAI nuovi o `provider/modello` esistono e con quali effort. |
-| **Autorizzazione** | `openaiOnly` e `externalModels` (globale; il progetto può solo restringere) | Quali modelli esterni possono ricevere lavoro. |
+| **Autorizzazione** | `openaiOnly` e `externalModels` (la lista del progetto autorizzato sostituisce quella globale) | Quali modelli esterni possono ricevere lavoro. |
 | **Associazione** | Campi `external` ed `externalEffort` di ruoli e livelli in `defaults.json` o negli override | Quale modello esterno è l'alternativa di un dato livello o ruolo. |
 
 Un modello esterno entra in gioco solo se tutti e tre i livelli lo consentono. Registrare un modello nel catalogo **non** lo autorizza.
 
 ## 2. La regola del rischio
 
-Solo con **rischio 0** il motore può proporre un modello esterno, e solo se quell'ID è nella lista autorizzata. In quel caso la rotta del livello mette prima il modello esterno e poi il modello OpenAI dello stesso livello, che resta disponibile come alternativa immediata. Con rischio 1 o 2 i provider esterni sono esclusi da tutte le rotte, anche se autorizzati.
+La soglia maxExternalRisk può essere 0 (predefinita) o 1 (setup Flash). Il rischio 2 e --sensitive escludono gli esterni anche dal recupero. Le associazioni per livello e i permessi restano necessari.
 
-Verificato con Adaptive, autorizzando `zai-coding/glm-5.3` e `deepseek/deepseek-v4.1-flash`:
+Con soglia 0 e Adaptive, autorizzando `zai-coding/glm-5.3` e `deepseek/deepseek-v4.1-flash`:
 
 ```text
 explore 0 0 0        deepseek-v4.1-flash/low → luna/low → luna/medium → glm-5.3/high → luna/high → sol/high → sol/xhigh → astra/medium → astra/high → astra/xhigh
@@ -28,7 +30,7 @@ debug 3 2 0          astra/medium → astra/high → astra/xhigh                
 
 Il livello 1 non ha alternativa esterna predefinita e il livello 0 usa Flash perché è l'alternativa configurata per quel livello: le associazioni sono visibili in `defaults.json` e modificabili.
 
-La skill chiede al supervisore di classificare con rischio almeno 1 il materiale privato, i dati personali, le credenziali e tutto ciò la cui provenienza è incerta. Se il provider effettivo è dubbio e serve riservatezza, la delega va fermata.
+Il supervisore classifica il codice privato ordinario con rischio almeno 1. Per credenziali, segreti, dati personali o dubbi di riservatezza usa --sensitive. Se non può isolare i contenuti evita la delega esterna.
 
 ## 3. Catalogo dei modelli
 
@@ -40,6 +42,7 @@ Modelli integrati ed effort ammessi:
 | `gpt-6.2-sol`, `gpt-6.3-astra`, `gpt-6.2-astra`, `gpt-6.1-terra`, `gpt-6.1-sol` | low, medium, high, xhigh, max, ultra |
 | `zai-coding/glm-5.3` | low, high, max |
 | `deepseek/deepseek-v4-pro`, `deepseek/deepseek-v4.1-flash` | low, high, max |
+| `openrouter/deepseek-v4.1-flash-1214`, `openrouter/deepseek-flash-latest` | low, high, max |
 | `opencode-go/deepseek-v4-pro` | high, max |
 | `opencode-go/deepseek-v4.1-flash` | low, high, max |
 
@@ -94,7 +97,7 @@ node $cli swap project gpt-6.3-astra gpt-6.4-luna low=low medium=medium high=hig
 
 Senza mappature `swap` conserva gli effort con lo stesso nome; se il nuovo modello non li supporta, indica `vecchio=nuovo` per ciascuno. `swap global` scrive nel file globale, `swap project` solo nel progetto. Dopo la sostituzione ripeti `check`.
 
-Un nuovo provider esterno usato con `swap project` deve essere già autorizzato globalmente: aggiungilo a `externalModels` e imposta `openaiOnly` a `false` prima della sostituzione. Il progetto può restringere i provider, non autorizzarne di nuovi.
+Per swap project l’ID di destinazione deve già essere autorizzato nel progetto, direttamente o per eredità.
 
 Una sostituzione rimuove il vecchio ID dalla lista esplicita dell’ambito e non concede permessi al nuovo. Autorizzalo separatamente se necessario.
 
@@ -103,14 +106,14 @@ Una sostituzione rimuove il vecchio ID dalla lista esplicita dell’ambito e non
 Questo esempio presuppone la registrazione del paragrafo 4. Le sostituzioni del paragrafo 4-bis sono indipendenti.
 
 ```powershell
-# 1. Autorizzazione globale, limitata ai soli modelli richiesti
-node $cli set global externalModels 'zai-coding/glm-5.3,deepseek/deepseek-v4.1-flash,provider/modello-42'
-node $cli set global openaiOnly false
+# 1. Autorizzazione solo nel progetto, per il modello registrato al paragrafo 4
+node $cli set project providerPolicy.allowedModels provider/modello-42
+node $cli set project providerPolicy.maxExternalRisk 0
 
-# 2. Il progetto può restringere, mai ampliare
-node $cli set project openaiOnly true
-node $cli plan explore 0 0 0        # solo OpenAI
-node $cli unset project openaiOnly  # torna a ereditare
+# 2. Blocco locale temporaneo
+node $cli set project providerPolicy.openaiOnly true
+node $cli plan explore 0 0 0
+node $cli unset project providerPolicy.openaiOnly
 
 # 3. Associazione di un livello Adaptive a un modello personale
 node $cli assign project profiles.Adaptive.levels.1 provider/modello-42 fast

@@ -1,11 +1,20 @@
-# Due configurazioni Adaptive con Astra e DeepSeek Flash
+# Esempi Adaptive per Codex Orchestrator
 
-Entrambe usano GPT‑6.3 Astra come supervisore e DeepSeek V4.1 Flash tramite API diretta oppure OpenRouter come alternativa per i soli task pubblici e reversibili. Scegli un file per volta. Nessuno dei due cambia i valori predefiniti del plugin.
+**Codex Router è facoltativo.** Segui [lo stesso progetto con e senza Router](progetto-router.md) per confrontare i ticket e le deleghe. Leggi i prerequisiti prima di importare una variante.
+
+- [Solo OpenAI](openai-only.json) senza servizi esterni
+- [OpenCode Go con DeepSeek Flash](go-deepseek.json)
+- [OpenCode Go con GLM 5.3 Flash e Kimi K3](go-glm-kimi.json)
+- [DeepSeek Flash Free per materiale pubblico](free-public.json)
+
+## Due strategie con Astra e DeepSeek Flash
+
+Entrambe usano GPT‑6.3 Astra come supervisore e DeepSeek V4.1 Flash tramite API diretta oppure OpenRouter come alternativa per task pubblici e codice interno ordinario autorizzato. Scegli un file per volta. Nessuno dei due cambia i valori predefiniti del plugin.
 
 - [Flash First](flash-first.json) affida a Flash anche compiti articolati, come scrivere test per una libreria pubblica. Il supervisore richiesto è Astra medium.
-- [Astra First](astra-first.json) usa Flash low, high e max ai livelli 0, 1 e 2 a rischio zero. Usa Astra medium ai livelli 3 e 4 e Astra high ai livelli 5 e 6. Il supervisore richiesto è Astra high. È il punto di partenza consigliato per confrontare i risultati.
+- [Astra First](astra-first.json) usa Flash low, high e max ai livelli 0, 1 e 2 a rischio zero. Usa Astra medium ai livelli 3–5 e Astra high al livello 6. Il supervisore richiesto è Astra medium. È il punto di partenza consigliato per confrontare i risultati.
 
-**Serve la versione 2.0.0 aggiornata del plugin prima di importare questi file.** La versione 1.6.0 non riconosce la nuova chiave `profiles.Adaptive.pairExternalFallback`. Il valore predefinito è false. Nei quattro esempi è true e vincola il primo recupero dopo Flash alla coppia OpenAI del livello scelto, sempre GPT‑6.3 Astra medium. Vale anche per una discesa suggerita dalle statistiche, per un errore o per un modello indisponibile. Il supervisore della chat resta distinto dal worker.
+**Serve la versione 2.2.0 aggiornata del plugin prima di importare questi file.** La versione 1.6.0 non riconosce la nuova chiave `profiles.Adaptive.pairExternalFallback`. Il valore predefinito è false. Nei quattro file Flash First e Astra First è true e vincola il primo recupero dopo Flash alla coppia OpenAI del livello scelto, sempre GPT‑6.3 Astra medium. Vale anche per una discesa suggerita dalle statistiche, per un errore o per un modello indisponibile. Il supervisore della chat resta distinto dal worker.
 
 ## Varianti per OpenRouter
 
@@ -16,7 +25,9 @@ Questi file usano l’ID di Codex Router `openrouter/deepseek-v4.1-flash-1214`. 
 
 Per usare l’alias mobile `openrouter/deepseek-flash-latest`, sostituisci l’ID in tutto il JSON e nei comandi. Lo storico distingue gli ID dei provider ma non le eventuali versioni che si alternano dietro lo stesso alias. Le varianti non passano automaticamente da un provider esterno all’altro.
 
-## Scelta iniziale con storico vuoto
+## Livelli con storico vuoto
+
+La partenza automatica è limitata a 5 anche se il punteggio è 6 o 7. Gli ultimi due livelli sono riservati alle difficoltà o a una richiesta esplicita. Consulta [strategia e AGENTS.md](../STRATEGIA.md).
 
 | Livello | Flash First a rischio 0 | Astra First a rischio 0 | Flash First con soli modelli OpenAI | Astra First con soli modelli OpenAI |
 |---|---|---|---|---|
@@ -25,13 +36,13 @@ Per usare l’alias mobile `openrouter/deepseek-flash-latest`, sostituisci l’I
 | 2 | Flash high | Flash max | Astra medium | Astra medium |
 | 3 | Flash max | Astra medium | Astra medium | Astra medium |
 | 4 | Flash max | Astra medium | Astra medium | Astra medium |
-| 5 | Astra medium | Astra high | Astra medium | Astra high |
+| 5 | Astra medium | Astra medium | Astra medium | Astra medium |
 | 6 | — | — | Astra high | Astra high |
 | 7 | — | — | Astra xhigh | Astra xhigh |
 
-A rischio 0 il punteggio teorico arriva a 5. Con rischio 1 o 2, oppure con Flash escluso dalle autorizzazioni, tutte le rotte usano Astra. Riserva il rischio 0 ai materiali che puoi inviare al provider. Per codice privato, dati personali o provenienza incerta usa almeno 1. Il plugin si basa sulla classificazione del supervisore.
+La tabella mostra le prime scelte a rischio 0. Anche a rischio 1 valgono le stesse associazioni per livello, con il punto di rischio incluso nel punteggio. Il rischio 2 e il flag --sensitive escludono sempre i provider esterni. Chi importa questi setup autorizza l’invio al provider indicato anche di codice privato ordinario del progetto. Leggi [precedenza e consenso](../PROVIDER.md) prima di procedere.
 
-I file impostano al massimo due assegnazioni per ciclo. Con le altre impostazioni predefinite, dopo Flash e Astra medium non c’è una terza assegnazione. Adaptive può cambiare il livello iniziale e riordinare i recuperi liberi. Un task che parte direttamente su Astra può già richiedere high o xhigh. I livelli indicati non sono soglie rigide. Il limite di rischio resta vincolante. Il valore max riguarda solo Flash. I costi sono pesi illustrativi del livello, condivisi con il modello di riserva, e non rappresentano prezzi misurati.
+I file impostano al massimo due assegnazioni per ciclo. Con le altre impostazioni predefinite, dopo Flash e Astra medium non c’è una terza assegnazione. Adaptive può cambiare il livello iniziale e riordinare i recuperi liberi. Per richiedere un avvio superiore usa --level=6 o --level=7 su una singola unità. Il limite di rischio resta vincolante. Il valore max riguarda solo Flash. I costi sono pesi illustrativi del livello, condivisi con il modello di riserva, e non rappresentano prezzi misurati.
 
 ## Confronto senza installazione o modifiche
 
@@ -43,33 +54,19 @@ node ./examples/preview.mjs
 
 ## Uso in un progetto
 
-Il provider deve essere già disponibile in Codex. L’ID diretto è deepseek/deepseek-v4.1-flash. Se usi OpenCode Go, sostituisci tutte le occorrenze dell’ID nel file scelto e nei comandi con opencode-go/deepseek-v4.1-flash. Entrambi gli ID sono già nel catalogo integrato. In una nuova sessione controlla gli effort effettivamente disponibili.
+Il provider deve essere già disponibile in Codex. L’ID diretto è deepseek/deepseek-v4.1-flash. Per OpenCode Go puoi usare direttamente [Go DeepSeek](go-deepseek.json). Per adattare invece una di queste strategie, sostituisci tutte le occorrenze dell’ID nel file scelto e nei comandi con opencode-go/deepseek-v4.1-flash. Entrambi gli ID sono già nel catalogo integrato. In una nuova sessione controlla gli effort effettivamente disponibili.
 
 Dalla cartella del pacchetto salva i percorsi e spostati nella radice del progetto interessato.
 
 ~~~powershell
 $pkg = (Resolve-Path .).Path
-$cli = Join-Path $pkg 'plugins/codex-orchestrator/cli.mjs'
+$cli = node (Join-Path $pkg 'resolve-cli.mjs')
 $setup = Join-Path $pkg 'examples/astra-first.json'  # oppure flash-first.json
-Set-Location 'C:\percorso\del\progetto'
+Set-Location $env:PROJECT_ROOT  # imposta prima PROJECT_ROOT alla radice del progetto
 node $cli status
 ~~~
 
-Per **OpenRouter**, dopo aver impostato i percorsi sopra, scegli uno dei due file e registra il modello globale se non è già presente in `model list`. Controlla prima che gli effort corrispondano alla sessione. La registrazione è necessaria anche per importare il progetto con il blocco globale attivo.
-
-~~~powershell
-$setup = Join-Path $pkg 'examples/astra-first-openrouter.json'  # oppure flash-first-openrouter.json
-node $cli model list
-node $cli model add openrouter/deepseek-v4.1-flash-1214 low,high,max
-~~~
-
-**Autorizzazione globale facoltativa.** I file sono override di progetto. Da soli non possono superare il blocco globale. I comandi seguenti abilitano la rotta del file scelto anche negli altri progetti che la prevedono. Adaptive predefinito usa la rotta diretta al livello 0. Il comando set global externalModels sostituisce la lista globale. Se vuoi conservare altri modelli includili nello stesso argomento separati da virgole. Per provare senza cambiare permessi usa soltanto preview.mjs.
-
-~~~powershell
-$flash = (Get-Content -Raw -LiteralPath $setup | ConvertFrom-Json).externalModels[0]
-node $cli set global externalModels $flash
-node $cli set global openaiOnly false
-~~~
+Per OpenRouter scegli invece il file astra-first-openrouter.json o flash-first-openrouter.json. Gli ID sono già registrati nella 2.2.0. Verifica che il modello sia disponibile ai subagenti. L’importazione non configura credenziali.
 
 **Importazione.** Chiudi i cicli aperti prima di procedere. Il comando import sostituisce tutto il file di progetto e conserva solo il backup precedente in config.json.bak. Se hai già override che desideri mantenere, fondili prima in una copia del JSON. Non importare questi esempi come configurazione globale.
 
@@ -77,10 +74,11 @@ node $cli set global openaiOnly false
 node $cli import project $setup
 node $cli status
 node $cli plan develop 2 0 1 coding
-node $cli plan develop 2 1 0 coding
+node $cli plan develop 1 1 0 coding
+node $cli plan develop 1 1 0 coding --sensitive
 ~~~
 
-Il primo piano corrisponde al livello 3 e distingue le due strategie. Il secondo ha lo stesso punteggio con rischio 1 e deve includere solo Astra. Per usare il supervisore richiesto apri una nuova sessione con il launcher del pacchetto. In una chat già aperta resta il modello corrente.
+Il primo piano corrisponde al livello 3 e distingue le due strategie. Il secondo ha punteggio 2 e rischio 1. Senza storico né blocchi usa Flash. Il terzo usa solo Astra. Per usare il supervisore richiesto apri una nuova sessione con il launcher del pacchetto. In una chat già aperta resta il modello corrente.
 
 ~~~powershell
 node "$pkg/start.mjs" --preview "Analizza il progetto"
@@ -92,4 +90,4 @@ Per bloccare immediatamente le deleghe esterne nel progetto usa il comando segue
 node $cli set project openaiOnly true
 ~~~
 
-Per tornare alle impostazioni precedenti ripristina gli override salvati prima delle prove e le precedenti autorizzazioni globali. Se partivi dai valori di fabbrica, imposta openaiOnly globale a true e usa unset global externalModels. Per tornare all’eredità globale da un progetto inizialmente privo di override importa un file JSON contenente solo {}.
+Per ripristinare il progetto importa una copia verificata del file precedente. Se partivi senza override, importa un JSON contenente solo {}. Questo rimuove anche i permessi specifici del progetto e ripristina le impostazioni ereditate.

@@ -21,13 +21,14 @@ test('Adaptive predefinito e otto livelli',()=>{
   assert.equal(plan(c,'review',3,2,2).score,7)
   assert.equal(plan(c,'debug',1,0,1).routes[0].effort,'high')
 })
-test('Astra entra ai livelli 5–7 sia direttamente sia dopo errori',()=>{
+test('Astra parte al massimo da 5 e sale a 6 e 7 dopo errori',()=>{
   let s=plan(c,'debug',3,2,0)
   for(const [i,effort] of ['medium','high','xhigh'].entries()){
     const direct=plan(c,'debug',3,2,i)
     assert.equal(direct.score,5+i)
-    assert.deepEqual(direct.routes[0],{model:'gpt-6.3-astra',effort})
-    assert.deepEqual(s.routes[s.attempt-1],direct.routes[0])
+    assert.equal(direct.initialLevel,5)
+    assert.equal(direct.routes[0].effort,'medium')
+    assert.deepEqual(s.routes[s.attempt-1],{model:'gpt-6.3-astra',effort})
     s=advance(c,s,'failed')
   }
   assert.equal(s.action,'takeover')
@@ -54,12 +55,12 @@ test('Tutti i ruoli statici e override parziale',()=>{
     }
   }
 })
-test('La policy globale prevale e il rischio esclude gli esterni',()=>{
-  assert.equal(start(resolveConfig({},external)).routes[0].model,'gpt-6-luna')
+test('Il progetto prevale salvo blocco esplicito, rischio predefinito zero',()=>{
+  assert.equal(start(resolveConfig({},external)).routes[0].model,flash)
   assert.equal(start(resolveConfig(external)).routes[0].model,flash)
   assert.ok(start(resolveConfig(external,{openaiOnly:true})).routes.every(r=>!r.model.includes('/')))
   assert.ok(plan(resolveConfig(external),'debug',1,1,1).routes.every(r=>!r.model.includes('/')))
-  assert.deepEqual(resolveConfig(external,{externalModels:['zai-coding/glm-5.3']}).externalModels,[])
+  assert.deepEqual(resolveConfig(external,{externalModels:['zai-coding/glm-5.3']}).externalModels,['zai-coding/glm-5.3'])
 })
 test('Configurazioni e richieste invalide respinte',()=>{
   for(const o of [{profile:'foo'},{unknown:true},{loop:{maxCorrections:3}},
@@ -367,9 +368,9 @@ test('CLI da sottocartella, backup, policy e revisione',t=>{
   assert.equal(run('plan','develop',1,0,0).routes[0].effort,'high')
   assert.equal(JSON.parse(readFileSync(run('status').paths.project+'.bak')).profile,'Adaptive')
   run('set','project','profiles.Adaptive.levels.7.effort','high')
-  assert.equal(run('plan','debug',3,2,2).routes[0].effort,'high')
+  assert.equal(run('plan','debug',3,2,2,'--level=7').routes[0].effort,'high')
   run('unset','project','profiles.Adaptive.levels.7.effort')
-  assert.equal(run('plan','debug',3,2,2).routes[0].effort,'xhigh')
+  assert.equal(run('plan','debug',3,2,2,'--level=7').routes[0].effort,'xhigh')
   const {run:id}=run('start','test',1,0,0)
   run('event',id,0,'help','H1')
   assert.throws(()=>run('event',id,0,'help','H1'),/Revisione/)
@@ -518,8 +519,8 @@ test('il progetto restringe la lista a uno o zero provider',()=>{
   for(const externalModels of [[glm],[]])
     assert.deepEqual(resolveConfig(both,{externalModels}).externalModels,externalModels)
 })
-test('il progetto non amplia le autorizzazioni',()=>{
-  assert.deepEqual(resolveConfig(external,both).externalModels,[flash])
+test('il progetto letto da disco senza consenso non amplia le autorizzazioni',()=>{
+  assert.deepEqual(resolveConfig(external,both,{}).externalModels,[flash])
 })
 test('swap non abilita provider con lista vuota',t=>{
   const run=fixture(t)
@@ -676,4 +677,136 @@ test('esempio provider eseguito dal README in ambiente isolato',t=>{
   let result
   for(const line of commands) result=run(...line.split(' ').slice(2))
   assert.deepEqual(result.routes[0],{model:'provider/modello-42',effort:'fast'})
+})
+
+import {resolveCli} from './resolve-cli.mjs'
+test('Adaptive mantiene il punteggio senza promozioni automatiche oltre 5',()=>{
+  for(const score of [5,6,7]) {
+    const s=plan(c,'debug',3,2,score-5)
+    const rows=[{role:'debug',risk:2,category:'general',score,stage:'initial',model:'gpt-6.3-astra',
+      effort:'medium',samples:10,assisted:0,autonomous:0,successEstimate:0.1,estimate:0.1}]
+    const choice=recommend(c,s,rows)
+    assert.equal(choice.feedback.level,5)
+    assert.equal(choice.score,score)
+    assert.equal(choice.routes[0].effort,'medium')
+    assert.equal(advance(c,choice,'unavailable').action,'takeover')
+  }
+})
+test('un livello esplicito vale per un solo ciclo, con rischio invariato',t=>{
+  const run=fixture(t)
+  for(const level of [6,7]) {
+    const s=run('start','review',0,1,0,'security','--level='+level)
+    assert.equal(s.feedback.reason,'explicit')
+    assert.equal(s.current.effort,level===6?'high':'xhigh')
+    assert.equal(run('event',s.run,0,'verified').score,1)
+  }
+  assert.equal(run('plan','review',3,2,2).feedback.level,5)
+  assert.throws(()=>run('plan','review',3,2,2,'--level=8'))
+  assert.throws(()=>run('start','review',3,2,2,'--level=6','--level=7'))
+  run('set','project','profile','Balanced')
+  assert.throws(()=>run('start','review',1,0,0,'--level=6'))
+})
+test('limite e recupero funzionano anche senza apprendimento',t=>{
+  const run=fixture(t)
+  run('set','global','learning.enabled',false)
+  const s=run('start','review',3,2,2)
+  assert.equal(s.current.effort,'medium')
+  assert.equal(run('event',s.run,0,'stalled').current.effort,'high')
+  assert.equal(run('event',s.run,1,'failed').current.effort,'xhigh')
+})
+test('la CLI usa CODEX_HOME e la versione attiva anche con spazi',t=>{
+  const home=temp(t)
+  const dir=join(home,'plugins','cache','orchestrator-local','codex-orchestrator','2.1.0')
+  mkdirSync(dir,{recursive:true})
+  const file=join(dir,'cli.mjs')
+  writeFileSync(file,'')
+  const listing={installed:[{pluginId:'codex-orchestrator@orchestrator-local',installed:true,enabled:true,version:'2.1.0'}]}
+  assert.equal(resolveCli({env:{CODEX_HOME:home},listing}),file)
+  listing.installed[0].enabled=false
+  assert.throws(()=>resolveCli({env:{CODEX_HOME:home},listing}),/attivo/)
+})
+test('la modalità sorgenti restituisce un percorso assoluto indipendente dalla cartella corrente',()=>{
+  assert.equal(resolveCli({source:true}),fileURLToPath(new URL('./plugins/codex-orchestrator/cli.mjs',import.meta.url)))
+})
+test('il supervisore Adaptive parte su Astra medium con entrambi i provider',()=>{
+  for(const file of ['flash-first','astra-first','flash-first-openrouter','astra-first-openrouter']) {
+    const example=JSON.parse(readFileSync(new URL('./examples/'+file+'.json',import.meta.url)))
+    const [id]=example.providerPolicy.allowedModels
+    const cfg=resolveConfig({},example)
+    assert.deepEqual(cfg.profiles.Adaptive.supervisor,{model:'gpt-6.3-astra',effort:'medium'})
+    assert.equal(plan(cfg,'develop',1,0,0).routes[0].model,id)
+    assert.equal(plan(cfg,'review',3,2,2).routes[0].effort,'medium')
+  }
+})
+
+const setupPath=name=>fileURLToPath(new URL('./examples/'+name+'.json',import.meta.url))
+test('i quattro setup importati autorizzano il solo modello indicato anche a rischio 1',t=>{
+  const run=fixture(t)
+  for(const name of ['flash-first','astra-first','flash-first-openrouter','astra-first-openrouter']) {
+    run('import','project',setupPath(name))
+    const id=name.endsWith('openrouter')?'openrouter/deepseek-v4.1-flash-1214':flash
+    const status=run('status')
+    assert.deepEqual(status.providerPolicy,{openaiOnly:false,allowedModels:[id],maxExternalRisk:1})
+    assert.equal(status.providerApprovalRequired,false)
+    assert.equal(existsSync(status.paths.global),false)
+    const s=run('start','develop',1,1,0,'coding')
+    assert.equal(s.current.model,id)
+    assert.deepEqual(run('event',s.run,0,'failed').current,{model:'gpt-6.3-astra',effort:'medium'})
+  }
+})
+test('un progetto non autorizza altri progetti e il blocco globale è reversibile',t=>{
+  const home=temp(t),a=fixture(t,home),b=fixture(t,home)
+  a('import','project',setupPath('flash-first'))
+  assert.deepEqual(b('status').externalModels,[])
+  b('set','global','providerPolicy.openaiOnly',true)
+  assert.equal(a('status').globalOpenaiOnly,true)
+  assert.deepEqual(a('status').externalModels,[])
+  b('unset','global','providerPolicy.openaiOnly')
+  assert.deepEqual(a('status').externalModels,[flash])
+  a('set','project','openaiOnly',true)
+  assert.deepEqual(a('status').externalModels,[])
+})
+test('un file clonato o modificato senza consenso non può aggiungere provider',t=>{
+  const run=fixture(t)
+  const {file}=run('init','project')
+  writeFileSync(file,readFileSync(setupPath('flash-first')))
+  assert.equal(run('status').providerApprovalRequired,true)
+  assert.deepEqual(run('status').externalModels,[])
+  run('set','project','profile','Adaptive')
+  assert.deepEqual(run('status').externalModels,[])
+  run('import','project',file)
+  writeFileSync(file,readFileSync(setupPath('flash-first-openrouter')))
+  assert.deepEqual(run('status').externalModels,[])
+})
+test('le modifiche locali possono restringere o ampliare il rischio solo con consenso',t=>{
+  const run=fixture(t)
+  const {file}=run('import','project',setupPath('flash-first'))
+  run('set','project','providerPolicy.maxExternalRisk',0)
+  const cfg=JSON.parse(readFileSync(file))
+  cfg.providerPolicy.maxExternalRisk=1
+  writeFileSync(file,JSON.stringify(cfg))
+  assert.equal(run('status').maxExternalRisk,0)
+  run('set','project','providerPolicy.maxExternalRisk',1)
+  assert.equal(run('status').maxExternalRisk,1)
+  assert.throws(()=>run('set','project','providerPolicy.maxExternalRisk',2))
+  assert.equal(run('status').maxExternalRisk,1)
+})
+test('il flag sensibile esclude i provider anche nelle rotte di recupero',t=>{
+  const run=fixture(t)
+  run('import','project',setupPath('flash-first'))
+  const task=run('plan','develop',0,0,0,'coding','--sensitive')
+  assert.equal(task.risk,2)
+  assert.ok(task.routes.every(r=>!r.model.includes('/')))
+  const s=run('start','develop',0,1,0,'--sensitive')
+  assert.equal(s.risk,2)
+  assert.equal(run('event',s.run,0,'verified').action,'verified')
+})
+test('i limiti dei provider valgono anche nei profili fissi e non ammettono chiavi ambigue',()=>{
+  const config=resolveConfig({profile:'Economy',providerPolicy:{allowedModels:[flash],maxExternalRisk:1}})
+  assert.equal(plan(config,'docs',0,1,0).routes[0].model,flash)
+  assert.ok(plan(config,'docs',0,2,0).routes.every(r=>!r.model.includes('/')))
+  assert.throws(()=>resolveConfig({openaiOnly:false,providerPolicy:{openaiOnly:true}}),/duplicata/)
+  assert.throws(()=>resolveConfig({providerPolicy:{maxExternalRisk:2}}))
+  assert.deepEqual(resolveConfig({externalModels:[flash]}).externalModels,[])
+  assert.deepEqual(resolveConfig({openaiOnly:true},{providerPolicy:{allowedModels:[flash],openaiOnly:false}}).externalModels,[])
 })

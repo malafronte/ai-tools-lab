@@ -20,7 +20,7 @@ Quando l'utente ti chiede di installare questo plugin:
 3. **Verifica post-installazione**:
    - l'installer termina con codice `0` e stampa «Plugin attivo nel marketplace orchestrator-local»;
    - `codex plugin list --marketplace orchestrator-local --json` mostra `codex-orchestrator` con `installed` ed `enabled` a `true`;
-   - dalla cartella del progetto, `node "<percorso plugin>/cli.mjs" status` risponde con un JSON valido (il percorso è `plugins/codex-orchestrator/cli.mjs` nei sorgenti, oppure la copia in `$CODEX_HOME/plugins/cache/orchestrator-local/codex-orchestrator/<versione>/`).
+   - dalla cartella del pacchetto risolvi la CLI installata con [resolve-cli.mjs](STRATEGIA.md). Dalla cartella del progetto controlla che node "$cli" status risponda con JSON valido.
 4. **Non modificare manualmente** `config.toml`, `AGENTS.md`, il modello predefinito dell'utente, le credenziali né gli hook: l'installer usa la CLI Codex per marketplace e plugin e crea solo `$CODEX_HOME/orchestrator/config.json` se manca.
 5. **Comunica all'utente nella risposta finale**:
    - il percorso del marketplace registrato e la versione installata;
