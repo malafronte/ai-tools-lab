@@ -1,5 +1,7 @@
 # codex-orchestrator — orchestrazione a effort adattivo per Codex
 
+**[Quick start · Prova il plugin in una nuova chat](QUICKSTART.md)** — Prompt da copiare, prima delega con OpenAI, verifica del feedback e confronto facoltativo con OpenCode Go.
+
 **Codex Router è facoltativo.** Con i soli modelli OpenAI puoi già pianificare, delegare e verificare i ticket. Il [progetto di esempio con e senza Codex Router](examples/progetto-router.md) confronta sei Task Unit e offre setup per OpenAI, OpenCode Go e modelli Free.
 
 [Provider e precedenza delle configurazioni](PROVIDER.md)
@@ -14,7 +16,7 @@ Non ha dipendenze npm, server MCP o daemon: quattro skill, un hook e un motore N
 
 - **Autore**: Gennaro Malafronte ([@malafronte](https://github.com/malafronte))
 - **Licenza**: [MIT](LICENSE)
-- **Versione plugin**: 2.2.0
+- [Manifest del plugin](plugins/codex-orchestrator/.codex-plugin/plugin.json)
 
 ---
 
@@ -128,18 +130,16 @@ node .\install.mjs --dry-run   # cosa farebbe
 node .\install.mjs             # test, marketplace, plugin, override globale, verifica
 ```
 
-Poi autorizza l'hook in **Settings → Hooks** (app) o con `/hooks` (CLI), apri una nuova chat e scrivi:
+### Prima prova in chat
 
-```text
-$orchestrate Delega l'analisi del modulo e la scrittura dei test a due subagenti. Verifica le modifiche e riporta quali modelli ed effort hai usato.
-```
+Apri una nuova chat nel progetto e segui il [Quick start guidato](QUICKSTART.md). La prima prova analizza quattro aspetti del repository senza modificare i sorgenti. Per il feedback implicito autorizza anche UserPromptSubmit in **Settings → Hooks** oppure con `/hooks` nella CLI.
 
 ## Prerequisiti e compatibilità
 
 | Componente | Requisito | Verificato con |
 | --- | --- | --- |
 | Node.js | 22.12 o successivo | 24.22.1 |
-| Codex CLI | Plugin e subagenti nativi | 0.179.0 per la versione 2.2.0; 0.174.0 su versioni precedenti (Windows) |
+| Codex CLI | Plugin e subagenti nativi | 0.179.0 (Windows) |
 | Skill e delega | Plugin abilitato, subagenti abilitati | app desktop e CLI |
 | Feedback implicito | Hook `UserPromptSubmit` autorizzato e identificativo della sessione esposto all'host | app desktop (autorizzazione) |
 
@@ -171,9 +171,9 @@ In [`agy/`](../../agy/README.md) esiste un plugin chiamato anch'esso `codex-orch
 Verificati su questa macchina:
 
 - **Suite di test** (`node --test orchestrator.test.mjs`): **63/63** passati con Node.js 24.22.1.
-- **Installer 2.2.0** verificato con Codex CLI 0.179.0 in un profilo temporaneo. Le prove storiche su chat e installazione personale sotto riportate riguardano la 1.6.0.
+- **Installer** verificato con Codex CLI 0.179.0 in un profilo temporaneo. Le prove storiche su chat e installazione personale sotto riportate riguardano una versione precedente.
 - **Launcher**: `--preview` identico tra `start.mjs` e `start.ps1`; scrittura atomica del profilo; profilo `codex-orchestrator.config.toml` accettato da `codex --strict-config` 0.179.0.
-- **Installazione con lo script PowerShell del pacchetto originale**: è quella usata dall'autore per installare e aggiornare il plugin fino alla versione 1.6.0, attiva con `codex-cli 0.179.0`; lo script era stato collaudato anche con `codex-cli 0.174.0` su versioni precedenti.
+- **Installazione con lo script PowerShell del pacchetto originale**: è quella usata dall'autore per installare e aggiornare il plugin con `codex-cli 0.179.0`; lo script era stato collaudato anche con `codex-cli 0.174.0` su versioni precedenti.
 - **Feedback implicito**: in una chat di prova il commento «va bene» ha prodotto una preferenza `source: "implicit"` collegata al ciclo verificato e un secondo messaggio utente reale («Il testo è chiaro, ma avrei preferito frasi più brevi.») ha prodotto una preferenza `style`; in un test CLI isolato con `codex-cli 0.179.0` l'hook `UserPromptSubmit` è stato eseguito con `marker: true` e ha inserito il richiamo `orchestrator-feedback` nel corpo della richiesta al modello. Dettagli in [`docs/feedback-preferenze.md`](docs/feedback-preferenze.md#8-verifica-del-feedback-implicito).
 
 Le cautele da dichiarare:
@@ -186,7 +186,7 @@ Le cautele da dichiarare:
 - **Subagenti**: ogni worker consuma token propri, eredita la sandbox e la policy di approvazione della chat, e i limiti dell'host prevalgono su `parallel`.
 - **Ciclo di supervisione**: la qualità delle stime e la correttezza degli eventi dipendono dal supervisore; le prove facoltative sono disabilitate inizialmente.
 
-## Guida operativa alla versione 2.2.0
+## Guida operativa
 
 ### Cambiare un modello e il suo effort insieme
 

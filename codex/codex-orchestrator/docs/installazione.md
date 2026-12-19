@@ -7,7 +7,7 @@
 | Requisito | Perché | Come verificarlo |
 | --- | --- | --- |
 | Node.js 22.12 o successivo | La CLI e l'installer usano gli attributi di import JSON senza dipendenze | `node --version` |
-| Codex CLI con supporto a plugin e subagent | Il plugin è installato come plugin Codex e delega ai subagenti nativi | `codex --version` (versione 2.2.0 verificata con 0.179.0; 0.174.0 su versioni precedenti) |
+| Codex CLI con supporto a plugin e subagent | Il plugin è installato come plugin Codex e delega ai subagenti nativi | `codex --version` |
 | `codex` nel `PATH` | L'installer e il launcher lo richiamano | `codex plugin --help` |
 | Un account con i modelli interessati | I valori predefiniti usano GPT-6 Luna, GPT-6.2 Sol e GPT-6.3 Astra | `list_agent_models` in una chat Codex |
 | Git (facoltativo) | La radice del progetto è la cartella con `.git`; fuori da Git si usa la cartella configurata più vicina | `git rev-parse --show-toplevel` |
@@ -107,11 +107,7 @@ node $cli status
 node $cli doctor
 ```
 
-Poi apri una **nuova chat** Codex e richiama la skill:
-
-```text
-$orchestrate Delega l'analisi del modulo e la scrittura dei test a due subagenti. Verifica le modifiche e riporta quali modelli ed effort hai usato.
-```
+Apri una **nuova chat** nel progetto e segui il [Quick start](../QUICKSTART.md) per controllare i modelli, delegare la prima analisi e verificare il feedback implicito.
 
 Dalla CLI, per applicare automaticamente il supervisore del profilo e il limite di worker:
 

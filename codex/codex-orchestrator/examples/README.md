@@ -14,7 +14,7 @@ Entrambe usano GPT‑6.3 Astra come supervisore e DeepSeek V4.1 Flash tramite AP
 - [Flash First](flash-first.json) affida a Flash anche compiti articolati, come scrivere test per una libreria pubblica. Il supervisore richiesto è Astra medium.
 - [Astra First](astra-first.json) usa Flash low, high e max ai livelli 0, 1 e 2 a rischio zero. Usa Astra medium ai livelli 3–5 e Astra high al livello 6. Il supervisore richiesto è Astra medium. È il punto di partenza consigliato per confrontare i risultati.
 
-**Serve la versione 2.2.0 aggiornata del plugin prima di importare questi file.** La versione 1.6.0 non riconosce la nuova chiave `profiles.Adaptive.pairExternalFallback`. Il valore predefinito è false. Nei quattro file Flash First e Astra First è true e vincola il primo recupero dopo Flash alla coppia OpenAI del livello scelto, sempre GPT‑6.3 Astra medium. Vale anche per una discesa suggerita dalle statistiche, per un errore o per un modello indisponibile. Il supervisore della chat resta distinto dal worker.
+**Prima di importare questi file**, verifica con `$orchestrator-config` che il plugin supporti `providerPolicy` e `profiles.Adaptive.pairExternalFallback`. Se una chiave è sconosciuta, aggiorna il plugin. Il valore predefinito di `pairExternalFallback` è false. Nei quattro file Flash First e Astra First è true e vincola il primo recupero dopo Flash alla coppia OpenAI del livello scelto, sempre GPT‑6.3 Astra medium. Vale anche per una discesa suggerita dalle statistiche, per un errore o per un modello indisponibile. Il supervisore della chat resta distinto dal worker.
 
 ## Varianti per OpenRouter
 
@@ -66,7 +66,7 @@ Set-Location $env:PROJECT_ROOT  # imposta prima PROJECT_ROOT alla radice del pro
 node $cli status
 ~~~
 
-Per OpenRouter scegli invece il file astra-first-openrouter.json o flash-first-openrouter.json. Gli ID sono già registrati nella 2.2.0. Verifica che il modello sia disponibile ai subagenti. L’importazione non configura credenziali.
+Per OpenRouter scegli invece il file astra-first-openrouter.json o flash-first-openrouter.json. Gli ID sono già registrati nel catalogo integrato. Verifica che il modello sia disponibile ai subagenti. L’importazione non configura credenziali.
 
 **Importazione.** Chiudi i cicli aperti prima di procedere. Il comando import sostituisce tutto il file di progetto e conserva solo il backup precedente in config.json.bak. Se hai già override che desideri mantenere, fondili prima in una copia del JSON. Non importare questi esempi come configurazione globale.
 

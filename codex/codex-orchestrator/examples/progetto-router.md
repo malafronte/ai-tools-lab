@@ -24,7 +24,7 @@ Parti da Flash per trasformazioni circoscritte e facili da verificare. Per confr
 
 ## Preparazione
 
-1. Installa il plugin 2.2.0 e apri una nuova chat nella radice del progetto. Per Solo OpenAI passa direttamente al punto 3.
+1. Installa il plugin e apri una nuova chat nella radice del progetto. Per Solo OpenAI passa direttamente al punto 3.
 2. Per Go verifica nella [console e guida OpenCode Go](https://opencode.ai/docs/console/go/) la sottoscrizione, i modelli inclusi, le regioni, le quote e l’eventuale uso del saldo oltre soglia. Configura il provider OpenCode Go in Codex Router con le credenziali del servizio. Tieni le chiavi fuori dal repository e dai JSON. Per Free verifica separatamente il provider `opencode-free`, distinto da `opencode-go`. Riapri la sessione dopo le modifiche.
 3. Chiedi in chat «Elenca gli ID e gli effort disponibili per i subagenti con list_agent_models e confrontali con il setup scelto. Segnala le combinazioni mancanti prima di delegare». Il selettore della chat può mostrare più modelli. Se l’host non espone un ID, aggiungerlo al catalogo del plugin non basta.
 4. Imposta `$pkg` e `$cli` seguendo la [guida portabile](../STRATEGIA.md). Esegui i comandi nella radice del progetto. Per Solo OpenAI e Go con DeepSeek il catalogo integrato è sufficiente.

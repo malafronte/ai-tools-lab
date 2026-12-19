@@ -2,7 +2,7 @@
 
 ## Cosa succede quando scegli un setup
 
-Nella versione 2.2.0 ogni chiave parte dal valore di fabbrica, eredita l’eventuale valore globale e infine usa l’override di progetto. Una lista locale sostituisce la lista globale. Una lista vuota esclude tutti i provider esterni nel progetto. Se manca la chiave, il progetto eredita il valore globale.
+Ogni chiave parte dal valore di fabbrica, eredita l’eventuale valore globale e infine usa l’override di progetto. Una lista locale sostituisce la lista globale. Una lista vuota esclude tutti i provider esterni nel progetto. Se manca la chiave, il progetto eredita il valore globale.
 
 La configurazione di fabbrica ha lista vuota, limite di rischio 0 e blocco globale disattivato. Senza setup esterno il motore suggerisce soltanto OpenAI. Il supervisore resta il modello della chat. Il launcher Adaptive richiede Astra medium.
 

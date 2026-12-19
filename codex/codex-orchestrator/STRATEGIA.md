@@ -35,7 +35,7 @@ Per provare i sorgenti prima dell’installazione usa `node ./resolve-cli.mjs --
 | [learning.mjs](plugins/codex-orchestrator/learning.mjs) | recommend confronta le statistiche e può adattare la partenza entro il limite. |
 | AGENTS.md | Guida il comportamento del supervisore. La CLI legge i JSON e gli argomenti, senza interpretare Markdown. |
 
-La versione 2.2.0 richiede **GPT‑6.3 Astra medium** come supervisore Adaptive predefinito. Il launcher applica il profilo all’avvio. Una chat già aperta conserva il suo modello. Economy, Balanced e Performance restano profili fissi.
+Il profilo Adaptive usa **GPT‑6.3 Astra medium** come supervisore predefinito. Il launcher applica il profilo all’avvio. Una chat già aperta conserva il suo modello. Economy, Balanced e Performance restano profili fissi.
 
 Per delegare a DeepSeek scegli uno dei [setup Flash First o Astra First](examples/README.md). L’importazione esplicita di un setup autorizza il modello indicato nel progetto fino al rischio 1. Di fabbrica la lista è vuota. Solo un blocco globale esplicito prevale sulle autorizzazioni locali. Il rischio 2 e --sensitive escludono comunque i provider esterni. Vedi [precedenza e consenso](PROVIDER.md). Con Flash First, senza storico, un task pubblico di punteggio 2 parte con Flash high e ha come riserva Astra medium. Con Astra First parte con Flash max. Entrambi i setup limitano il ciclo a due assegnazioni, quindi dopo Flash e Astra medium subentra il supervisore. Non sono garantiti ulteriori tentativi.
 

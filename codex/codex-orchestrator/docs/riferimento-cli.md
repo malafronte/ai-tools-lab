@@ -230,7 +230,7 @@ node $cli preferences global list
 
 `hook` è il comando richiamato da Codex per l'evento `UserPromptSubmit`. Legge l'evento da `stdin`, non stampa nulla di sensibile e risponde `{}` quando non deve intervenire. Il protocollo è descritto in [Feedback e preferenze](feedback-preferenze.md).
 
-## Comandi della versione 2.0.0
+## Assegnazioni, report e preferenze
 
 - `assign global|project profiles.PROFILO.PERCORSO ID EFFORT` aggiorna una coppia in modo atomico. Percorsi ammessi: supervisor, roles.RUOLO oppure levels.N in Adaptive. Un provider imposta l’alternativa senza concedere autorizzazioni. Anche swap non aggiunge ID alla lista autorizzata.
 - `report [global] [RUOLO] [CATEGORIA]` restituisce performance con confidence95, costCoverage e sufficient.
@@ -238,10 +238,10 @@ node $cli preferences global list
 - `doctor` include hook.started, hook.enabled, hook.threadKnown e hook.lastHookAt.
 - Le chiavi learning.explorationPct, learning.explorationBudget e learning.takeoverCost sono descritte nella [configurazione](configurazione.md). Consulta gli [esempi eseguibili](../README.md).
 
-## Partenza Adaptive 2.1
+## Livello iniziale in Adaptive
 
 Il limite automatico è 5. score indica la difficoltà originale, initialLevel la base di partenza e feedback.level la scelta dopo la raccomandazione, quando attiva. Le opzioni --level=6 e --level=7 sono alternative e valgono soltanto per una singola richiesta esplicita in Adaptive. I profili fissi le rifiutano. Vedi [strategia e regole](../STRATEGIA.md).
 
-## Provider nella versione 2.2
+## Autorizzazioni dei provider
 
 Usa providerPolicy.allowedModels, providerPolicy.openaiOnly e providerPolicy.maxExternalRisk. La lista locale autorizzata prevale sulla globale. status espone providerPolicy, globalOpenaiOnly e providerApprovalRequired. Aggiungi --sensitive a plan o start per portare il rischio a 2 ed escludere ogni rotta esterna. Consulta [esempi e consenso](../PROVIDER.md).

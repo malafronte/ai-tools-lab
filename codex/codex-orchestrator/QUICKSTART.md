@@ -1,0 +1,114 @@
+# Quick start · La prima chat con Codex Orchestrator
+
+In questa prova farai analizzare un repository a più subagenti, controllerai le deleghe e verificherai il feedback implicito. **Per la prima prova basta Codex con i modelli OpenAI.** Codex Router serve solo per la variante proposta al passo 5.
+
+Hai già installato il plugin? Apri il progetto in Codex e parti dal [passo 1](#1-controlla-la-sessione). Altrimenti segui il [README del pacchetto](README.md) per installarlo. I blocchi seguenti sono messaggi da inviare **uno alla volta in chat**, senza usare il terminale.
+
+## 1. Controlla la sessione
+
+Apri una **nuova chat** nella radice di un progetto con codice, test e documentazione. Se disponibile, scegli Astra con effort **Medium**. Al passo successivo verifica il supervisore previsto dal tuo profilo. Il supervisore è il modello della chat. Il profilo Adaptive non lo cambia automaticamente.
+
+Per provare anche il feedback implicito, apri **Settings → Hooks** oppure `/hooks` nella CLI. Seleziona **codex-orchestrator → UserPromptSubmit**, controlla il comando `node "${PLUGIN_ROOT}/cli.mjs" hook` e scegli **Trust** se richiesto. Puoi provare le deleghe anche senza autorizzare l’hook.
+
+Digita `$` per selezionare la skill oppure incolla il messaggio.
+
+```text
+$orchestrator-config
+Mostrami il profilo attivo, il supervisore previsto e i livelli di effort.
+Confronta i modelli e gli effort disponibili per i subagenti con quelli
+richiesti dal profilo. Segnala eventuali combinazioni mancanti.
+Quali provider sono autorizzati in questo progetto? Il feedback implicito
+è attivo? Non modificare la configurazione e non avviare deleghe.
+```
+
+**Cosa controllare** — Con le impostazioni di fabbrica vedrai Adaptive, Astra medium e una lista vuota di modelli esterni autorizzati. Se hai già personalizzato il progetto, verifica quali impostazioni eredita. Se manca un modello richiesto, valuta le alternative segnalate prima di procedere.
+
+## 2. Delega la prima analisi
+
+Usa la stessa chat. Il prompt lascia invariati i file del prodotto. Il plugin può scrivere i registri in `.orchestrator/` e aggiornare lo storico globale se abilitato. Le deleghe reali consumano la quota dei modelli.
+
+```text
+$orchestrate
+Analizza questo repository con Adaptive e usa solo modelli OpenAI.
+Prepara quattro Task Unit indipendenti, una per ciascun ticket.
+
+T1 — Architettura. Descrivi i moduli e una dipendenza importante.
+T2 — Qualità del codice. Individua un rischio concreto con file e riga.
+T3 — Test. Indica un comportamento che sembra privo di test e come provarlo.
+T4 — Documentazione. Confronta un esempio del README con il codice.
+
+Mostrami prima una tabella con ticket, modello, effort e motivo della scelta.
+Poi delega ai subagenti in parallelo entro i limiti della sessione.
+Non modificare codice, test, documenti o configurazione.
+Usa HELP H1 e H2 solo se necessario. Verifica le evidenze di ogni ticket.
+Nel report separa il piano dalle deleghe effettive e indica per ciascun
+ticket modello, effort, aiuti, sostituzioni, esito e limiti della verifica.
+```
+
+**Come riconoscere una delega riuscita** — Cerca nel report il subagente effettivo e una prova verificabile per ciascun ticket. Una tabella di modelli previsti da sola non dimostra l’esecuzione. Con il limite predefinito di tre worker, il quarto ticket attende che si liberi un posto. Se nessuno chiede aiuto, il ciclo può chiudersi senza H1 o H2. Se Codex ha lavorato direttamente, controlla la disponibilità dei subagenti al passo 1.
+
+## 3. Prova il feedback implicito
+
+Dopo il report, invia nella **stessa chat** un normale messaggio, senza richiamare una skill e senza usare un modulo di risposta. Esprimi un giudizio autentico. Il seguente esempio è adatto se rispecchia la tua valutazione.
+
+> L’analisi dell’architettura è chiara. Quella della documentazione è troppo generica. Nelle revisioni preferisco un esempio concreto per ogni suggerimento.
+
+Attendi la risposta, poi controlla che cosa è stato salvato.
+
+```text
+$orchestrator-preferences
+Mostrami le preferenze e le valutazioni del progetto con ID, categoria,
+provenienza e sintesi. Indica se è stata registrata una nuova preferenza
+implicita dopo il mio commento. Non aggiungere né modificare voci.
+```
+
+**Se non compare nulla**, chiedi una diagnosi nella stessa chat.
+
+```text
+$orchestrator-config
+Esegui doctor e spiegami feedback.implicit, hook.enabled, hook.threadKnown,
+hook.started e hook.lastHookAt. Non modificare le impostazioni.
+```
+
+- `feedback.implicit` e `hook.enabled` indicano se la configurazione consente la raccolta. L’autorizzazione personale si controlla in **Settings → Hooks**.
+- `threadKnown` e `started` indicano se il plugin riconosce la chat e vi ha avviato un’unità. Se manca l’avvio, verifica che il passo 2 abbia prodotto una delega.
+- `lastHookAt` indica l’ultimo passaggio registrato dall’hook, anche per un messaggio successivo. Solo una voce con provenienza `implicit` conferma il salvataggio. Un commento ambiguo, duplicato o riferito a un singolo requisito può non generare una nuova preferenza.
+
+Per registrare intenzionalmente una preferenza puoi usare `$orchestrator-feedback`. Sarà feedback diretto. Per eliminare una voce di prova usa `$orchestrator-preferences` e specifica progetto e ID.
+
+## 4. Leggi le statistiche
+
+```text
+$orchestrator-config
+Confronta le statistiche del progetto con quelle globali per ruolo,
+categoria, difficoltà, rischio, modello ed effort. Mostra il numero di
+campioni, i successi autonomi, quelli assistiti e i fallimenti.
+Separa i tentativi iniziali dalle sostituzioni. Indica dove mancano dati.
+```
+
+Le statistiche descrivono gli esiti delle unità verificate. Le preferenze descrivono i giudizi dell’utente. Un commento sul report complessivo non assegna automaticamente un voto ai quattro worker. Alla prima prova è normale che i campioni siano insufficienti per consigliare un modello.
+
+## 5. Facoltativo · Ripeti con OpenCode Go
+
+Usa un progetto dimostrativo condivisibile. Servono Codex Router configurato con OpenCode Go e l’ID `opencode-go/deepseek-v4.1-flash` disponibile per i subagenti con effort low, high e max. Indica a Codex dove si trova il [file Go DeepSeek](examples/go-deepseek.json) nella copia scaricata del pacchetto.
+
+**L’importazione sostituisce gli override locali** e mantiene una sola copia precedente. Il setup consente di condividere con il provider anche codice interno ordinario a rischio 1. Per dati sensibili o contesto non isolabile evita la delega esterna. Il veto globale esplicito resta valido.
+
+```text
+$orchestrator-config
+Verifica che il setup examples/go-deepseek.json del pacchetto sia
+compatibile con i subagenti di questa sessione e con la politica globale.
+Se manca il file, manca un effort, esiste un veto o ci sono override
+locali da preservare, fermati e spiegami il problema.
+Altrimenti importa il setup solo in questo progetto. Verifica con status
+e simula plan develop 1 1 0 feature con e senza --sensitive.
+Non modificare le impostazioni globali.
+```
+
+Senza storico che modifichi la scelta, il piano ordinario propone DeepSeek Flash max. Con `--sensitive` tutte le rotte restano su OpenAI. La simulazione non consuma chiamate ai worker.
+
+Apri una nuova chat nello stesso progetto e ripeti il passo 2 **sostituendo la prima frase** con «Analizza questo repository con Adaptive e usa i modelli autorizzati dal setup Go DeepSeek». Mantieni invariati i quattro ticket. Confronta prove, correzioni e deleghe effettive. Una singola prova non basta a stimare un risparmio.
+
+Per tornare alle sole rotte OpenAI senza sostituire gli altri override, chiedi a `$orchestrator-config` di impostare `openaiOnly` a `true` nel progetto. Per ripristinare anche la scala precedente usa la copia delle impostazioni conservata prima dell’importazione.
+
+[Confronta i sei ticket del progetto CSV](examples/progetto-router.md) · [Consulta le regole sui provider](PROVIDER.md) · [Scopri la strategia Adaptive](STRATEGIA.md)

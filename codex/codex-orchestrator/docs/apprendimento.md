@@ -19,7 +19,7 @@ Non producono alcun esito, e quindi non contano come fallimenti:
 - `stop`, cioè un impedimento reale esterno al worker (permessi mancanti, dipendenze inaccessibili, annullamenti);
 - `unavailable`, cioè una combinazione modello/effort assente o rifiutata dalla sessione;
 - i tentativi che il supervisore corregge senza sostituire il worker (`correct`) e che poi non si concludono con un esito esplicito;
-- i registri scritti prima della versione 1.2, che non contengono esiti espliciti.
+- i registri privi di esiti espliciti.
 
 La distinzione tra `initial` (prima assegnazione) e `replacement` (subentro dopo una sostituzione) è mantenuta separata in tutte le statistiche: i subentri non guidano mai la scelta iniziale.
 

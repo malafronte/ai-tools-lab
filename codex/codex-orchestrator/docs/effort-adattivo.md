@@ -110,7 +110,7 @@ Vincoli verificati dal motore:
 - il modello dev'essere un ID OpenAI presente nel catalogo effettivo (integrato oppure aggiunto con `model add`), con un effort ammesso per quel modello;
 - in Adaptive ogni voce GPT-6.3 Astra, supervisore incluso, deve stare tra `low` e `xhigh`;
 - `parallel` tra 1 e 12; i costi dei livelli non negativi;
-- un override scritto con la versione 1.0 (sei livelli) viene esteso automaticamente a otto posizioni e l'eventuale Astra `max` al livello 5 viene rimosso, senza modificare i file su disco.
+- un override a sei livelli viene esteso automaticamente a otto posizioni e l'eventuale Astra `max` al livello 5 viene rimosso, senza modificare i file su disco.
 
 Il catalogo effettivo con gli effort ammessi per ciascun modello è consultabile con `node $cli doctor` ed è descritto in [Provider esterni](provider-esterni.md#3-catalogo-dei-modelli). Per registrare un nuovo ID OpenAI o un modello esterno usa `node $cli model add`; per sostituire un modello non più disponibile usa `node $cli check` e `node $cli swap`.
 
