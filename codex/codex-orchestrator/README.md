@@ -24,7 +24,7 @@ Per esempio, durante la revisione di un progetto puoi affidare a subagenti diver
 
 Per impostazione predefinita le deleghe usano solo OpenAI. Codex Router è facoltativo. Per delegare a un servizio esterno servono un modello disponibile ai subagenti e la tua autorizzazione. Il servizio può richiedere credenziali e un piano separato.
 
-Il plugin usa quattro skill, un hook e un motore Node.js. Funziona senza dipendenze npm aggiuntive, server MCP o servizi in background.
+Il plugin usa cinque skill, un hook, una dashboard locale opzionale e un motore Node.js. Funziona senza dipendenze npm aggiuntive o server MCP.
 
 - **Autore**: Gennaro Malafronte ([@malafronte](https://github.com/malafronte))
 - **Licenza**: [MIT](LICENSE)
@@ -99,7 +99,7 @@ Il supervisore valuta complessità (0–3), rischio (0–2) e incertezza (0–2)
 
 La partenza automatica si ferma al livello 5 anche con punteggio 6 o 7. Il profilo predefinito usa Astra medium al livello 5; una verifica fallita porta ad Astra high, una seconda ad Astra xhigh, poi il supervisore subentra. Con l'apprendimento attivo, uno storico sufficiente può far partire lo stesso task da un livello inferiore (a rischio 0) o da quello superiore, e la scelta viene spiegata con fonte, campioni e stime. Dettagli in [Effort adattivo](docs/effort-adattivo.md) e [Apprendimento e statistiche](docs/apprendimento.md).
 
-## Le quattro skill
+## Le cinque skill
 
 | Skill | A cosa serve |
 | --- | --- |
@@ -107,6 +107,7 @@ La partenza automatica si ferma al livello 5 anche con punteggio 6 o 7. Il profi
 | `$orchestrator-config` | Configura e diagnostica: profili, livelli, cicli, apprendimento, provider, catalogo personale |
 | `$orchestrator-feedback` | Registra un voto diretto o una sintesi dei giudizi espressi dall'utente nella conversazione |
 | `$orchestrator-preferences` | Mostra, corregge ed elimina preferenze e valutazioni; attiva o disattiva il feedback implicito |
+| `$orchestrator-analytics` | Consulta statistiche aggregate, copertura, costi equivalenti API e suggerimenti locali senza leggere log grezzi o prompt |
 
 ## Documentazione e file in questa cartella
 
@@ -118,6 +119,7 @@ La partenza automatica si ferma al livello 5 anche con punteggio 6 o 7. Il profi
 | [`docs/installazione.md`](docs/installazione.md) | Prerequisiti, installazione, hook, aggiornamento, rimozione, dove stanno i file |
 | [`docs/effort-adattivo.md`](docs/effort-adattivo.md) | Punteggio, otto livelli, rotte ed escalation, profili fissi, personalizzazione |
 | [`docs/apprendimento.md`](docs/apprendimento.md) | Esiti, statistiche, storico locale e globale, algoritmo di raccomandazione, costi, esempio numerico |
+| [`docs/dashboard-analytics.md`](docs/dashboard-analytics.md) | Dashboard locale, comandi `dashboard` e `analytics`, fonti opt-in, privacy, costi e limiti |
 | [`docs/feedback-preferenze.md`](docs/feedback-preferenze.md) | Feedback diretto e implicito, hook, dimensioni, pesi, soddisfazione, gestione delle preferenze |
 | [`docs/provider-esterni.md`](docs/provider-esterni.md) | Regola del rischio, catalogo, modelli personali, autorizzazioni, associazioni |
 | [`docs/supervisione.md`](docs/supervisione.md) | Agent loop: eventi, azioni, transizioni, protocollo H1/H2, budget, registro |

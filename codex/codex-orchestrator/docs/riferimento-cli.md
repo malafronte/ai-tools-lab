@@ -266,3 +266,23 @@ Il limite automatico è 5. score indica la difficoltà originale, initialLevel l
 Controlla `mode`, `sensitive`, `supervisorApprovalRequired` e `blockedReason` in `status`. Il launcher accetta gli stessi flag per la sessione. Vedi [esempi e limiti](../PROVIDER.md#lavoro-sensibile).
 
 Usa providerPolicy.allowedModels, providerPolicy.openaiOnly e providerPolicy.maxExternalRisk. La lista locale autorizzata prevale sulla globale. status espone providerPolicy, globalOpenaiOnly e providerApprovalRequired. Aggiungi --sensitive a plan o start per portare il rischio a 2 e usare solo i [provider attendibili](../PROVIDER.md#provider-attendibili). Consulta [esempi e consenso](../PROVIDER.md).
+
+## Dashboard e analytics locali
+
+Per architettura, fonti opt-in, privacy, costi e limiti consulta [Dashboard e Analytics](dashboard-analytics.md).
+
+| Comando | Effetto |
+| --- | --- |
+| `cxo dashboard [--no-open] [--port N]` | Sincronizza, avvia il server locale su `127.0.0.1` e apre il browser (riutilizza l'istanza attiva). |
+| `cxo dashboard stop` | Arresta solo il server della dashboard locale. |
+| `cxo analytics status` | Stato delle fonti abilitate, statistiche DB e ultimo import. |
+| `cxo analytics sync` | Importazione incrementale delle fonti abilitate. |
+| `cxo analytics summary [--project] [--days N]` | Riepilogo aggregato e copertura delle attribuzioni. |
+| `cxo analytics models [--category CAT] [--days N]` | Performance modello × effort con intervalli di Wilson 95%. |
+| `cxo analytics savings [--baseline REF] [--mode constant_tokens\|historical_effort\|per_verified_task] [--days N]` | Confronto economico nelle tre modalità supportate (rifiuta confronti tra valute miste senza cambio). |
+| `cxo analytics recommendations [--project] [--mode project\|global\|adaptive] [--days N]` | Suggerimenti statistici locali (zero chiamate LLM), isolati per progetto/periodo e casi insufficienti. |
+| `cxo analytics doctor` | Verifica `node:sqlite`, fonti disponibili e stato del server. |
+| `cxo analytics export csv\|json [--out FILE]` | Esportazione anonimizzata (CSV protetto da formula injection). |
+| `cxo analytics disable` / `enable` | Sospende o ripristina la raccolta locale senza riattivare fonti non autorizzate. |
+
+I comandi `event` supportano inoltre i flag facoltativi `--worker-thread=<id>` e `--turn=<id>` per collegare esplicitamente un tentativo al thread del worker e al turno.

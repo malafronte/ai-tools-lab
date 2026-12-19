@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="it" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Codex Orchestrator · Dashboard locale</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/vendor/echarts/echarts.min.js" defer></script>
+  <script src="/app.js" type="module" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navigazione principale">
+      <div class="sidebar-head">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">◈</span>
+          <div>
+            <strong>Codex Orchestrator</strong>
+            <small>Analytics locale · zero LLM</small>
+          </div>
+        </div>
+        <button id="btnMenuToggle" class="btn menu-toggle" type="button" aria-expanded="false" aria-controls="navList">☰ Menu</button>
+      </div>
+
+      <nav class="nav-list" id="navList">
+        <button class="nav-item active" data-view="overview" type="button"><span class="nav-icon" aria-hidden="true">◫</span> Panoramica</button>
+        <button class="nav-item" data-view="chats" type="button"><span class="nav-icon" aria-hidden="true">◎</span> Conversazioni</button>
+        <button class="nav-item" data-view="projects" type="button"><span class="nav-icon" aria-hidden="true">▤</span> Progetti</button>
+        <button class="nav-item" data-view="models" type="button"><span class="nav-icon" aria-hidden="true">▦</span> Modelli ed effort</button>
+        <button class="nav-item" data-view="tasks" type="button"><span class="nav-icon" aria-hidden="true">⊞</span> Specializzazioni</button>
+        <button class="nav-item" data-view="costs" type="button"><span class="nav-icon" aria-hidden="true">◈</span> Costi e risparmio</button>
+        <button class="nav-item" data-view="orchestration" type="button"><span class="nav-icon" aria-hidden="true">⎇</span> Orchestrazione</button>
+        <button class="nav-item" data-view="recommendations" type="button"><span class="nav-icon" aria-hidden="true">✦</span> Suggerimenti</button>
+        <div class="nav-divider" role="separator"></div>
+        <button class="nav-item" data-view="settings" type="button"><span class="nav-icon" aria-hidden="true">⚙</span> Impostazioni</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <label class="demo-toggle">
+          <input type="checkbox" id="demoModeToggle" />
+          <span>Modalità Demo (sintetica)</span>
+        </label>
+        <div class="status-pill" id="connectionStatus">● Locale</div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="breadcrumb" id="breadcrumb">Globale / Panoramica</div>
+          <div class="filter-bar" aria-label="Filtri condivisi">
+            <select id="filterDays" aria-label="Intervallo temporale">
+              <option value="7">Ultimi 7 giorni</option>
+              <option value="30" selected>Ultimi 30 giorni</option>
+              <option value="90">Ultimi 90 giorni</option>
+              <option value="">Tutto lo storico</option>
+            </select>
+            <select id="filterBaseline" aria-label="Riferimento costi">
+              <option value="astra-medium">Ref: Astra medium</option>
+              <option value="astra-high">Ref: Astra high</option>
+              <option value="sol-medium">Ref: Sol medium</option>
+              <option value="luna-medium">Ref: Luna medium</option>
+            </select>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="btnSync" class="btn btn-primary" type="button">↻ Sincronizza</button>
+          <button id="btnExportCsv" class="btn" type="button" title="Esporta strategie (CSV)">CSV Strategie</button>
+          <button id="btnExportModelsCsv" class="btn" type="button" title="Esporta metriche individuali dei modelli (CSV)">CSV Modelli</button>
+          <button id="btnExportJson" class="btn" type="button">JSON</button>
+          <button id="btnTheme" class="btn" type="button" aria-label="Cambia tema chiaro/scuro">◐ Tema</button>
+        </div>
+      </header>
+
+      <div id="demoBanner" class="banner banner-demo hidden" role="status">
+        <strong>MODALITÀ DEMO:</strong> tutti i numeri visualizzati sono esempi sintetici illustrativi e non provengono dal database locale.
+      </div>
+
+      <div id="coverageBanner" class="banner banner-info" role="status">
+        Caricamento stato delle fonti…
+      </div>
+
+      <main id="content" class="content" tabindex="-1">
+        <section class="card empty-state">Inizializzazione dashboard locale…</section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="alert" aria-live="polite"></div>
+</body>
+</html>

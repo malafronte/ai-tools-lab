@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "description": "Dataset sintetico di riferimento (Golden Reference Dataset) per la verifica automatica multi-vista, multi-valuta, multi-provider, deduplicazione, riutilizzo worker e run stale della Codex Orchestrator Dashboard.",
+  "pricing": {
+    "currency": "USD",
+    "versions": [
+      { "provider": "provider-eur", "model": "alpha-eur", "currency": "EUR", "input_per_m": 1.0, "output_per_m": 2.0 },
+      { "provider": "openai", "model": "beta-usd", "currency": "USD", "input_per_m": 2.0, "output_per_m": 4.0 }
+    ]
+  },
+  "projects": [
+    { "key": "alpha", "displayName": "Alpha EUR" },
+    { "key": "beta", "displayName": "Beta Mixed" }
+  ],
+  "threads": {
+    "chatOrch": "golden-chat-orch",
+    "workerMain": "golden-worker-main",
+    "workerReused": "golden-worker-reused",
+    "chatStale": "golden-chat-stale",
+    "chatStandalone": "golden-chat-standalone"
+  },
+  "timestamps": {
+    "staleStart": "2026-12-17T10:00:00.000Z",
+    "activeStart": "2026-12-19T12:00:00.000Z",
+    "activeEnd": "2026-12-19T12:05:00.000Z",
+    "todayOrdinary": "2026-12-19T18:00:00.000Z"
+  },
+  "expected": {
+    "totalActiveTokens": 840,
+    "alpha": {
+      "currency": "EUR",
+      "mixedCurrencies": false,
+      "tokens": 250,
+      "supervisorTokens": 50,
+      "workerTokens": 200,
+      "recoveryTokens": 100
+    },
+    "beta": {
+      "currency": "MIXED",
+      "mixedCurrencies": true,
+      "tokens": 490,
+      "currencies": ["EUR", "USD"]
+    },
+    "chatOrch": {
+      "supervisorTokens": 50,
+      "workerTokens": 200,
+      "recoveryTokens": 100,
+      "totalTokens": 250,
+      "workerCalls": 2,
+      "supervisorCalls": 1,
+      "currency": "EUR"
+    },
+    "chatStale": {
+      "staleRuns": 1,
+      "ordinaryTokensUnrelated": 120,
+      "supervisorTokens": 0
+    },
+    "workerReused": {
+      "ambiguousTokens": 200,
+      "linkedTokens": 0
+    },
+    "codexRouter": {
+      "supersededCount": 1,
+      "conflictCount": 1,
+      "conflictTokens": 100
+    }
+  }
+}

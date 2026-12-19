@@ -272,9 +272,19 @@ function setup([action,...args]) {
   const name=action==='apply'?args[1]:args[0]
   check(names.includes(name),'Setup sconosciuto. Usa setup list e indica il nome senza .json')
   if(action==='show' && args.length===1) return read(file(name))
-  check(action==='apply' && args[0]==='project' && (args.length===2 || args.length===3 && args[2]==='--dry-run'),
-    'Uso: setup apply project NOME [--dry-run]')
-  return settings('import','project',[file(name)],args.length===3)
+  if(action==='apply' && args[0]==='project' && (args.length===2 || args.length===3 && args[2]==='--dry-run')) {
+    const res=settings('import','project',[file(name)],args.length===3)
+    if(!res.dryRun) {
+      try {
+        prepareDir()
+        const metaFile=join(dir,'.setup-meta.json')
+        rejectLink(metaFile)
+        save(metaFile,{setupName:name,appliedAt:Date.now(),configHash:hash(res.updated)})
+      } catch {}
+    }
+    return res
+  }
+  check(false,'Uso: setup apply project NOME [--dry-run]')
 }
 
 const axes=[
@@ -293,8 +303,69 @@ function taskValue(value,index) {
   return Number(text)
 }
 
-function main([cmd='status', ...args]) {
-  if(['help','--help','-h'].includes(cmd)) return ['status','doctor','setup list','setup show NOME','setup apply project NOME [--dry-run]','plan develop simple private low coding','plan --help','start --help','trust status']
+function readSetupMeta(projectConfig) {
+  try {
+    const metaFile=join(dir,'.setup-meta.json')
+    if(!fs.existsSync(metaFile)) return {setupName:null,setupOrigin:'custom'}
+    rejectLink(metaFile)
+    const meta=read(metaFile)
+    if(meta?.setupName && meta?.configHash && meta.configHash===hash(projectConfig)) {
+      return {setupName:meta.setupName,setupOrigin:'setup'}
+    }
+    return {setupName:meta?.setupName ?? null,setupOrigin:'custom'}
+  } catch {
+    return {setupName:null,setupOrigin:'custom'}
+  }
+}
+function isAnalyticsCollectionEnabled() {
+  try {
+    const settingsFile=join(dirname(paths.global),'analytics','settings.json')
+    if(!fs.existsSync(settingsFile)) return true
+    rejectLink(settingsFile)
+    const cfg=read(settingsFile)
+    return cfg?.enabled!==false
+  } catch {
+    return true
+  }
+}
+function hashRawId(value) {
+  return value ? createHash('sha256').update(String(value)).digest('hex') : null
+}
+function appendRunEvent(run,entry) {
+  if(!isAnalyticsCollectionEnabled()) return
+  try {
+    const eventFile=join(dir,run+'.events.jsonl')
+    rejectLink(eventFile)
+    fs.appendFileSync(eventFile,JSON.stringify({v:2,run,...entry})+'\n',{mode:0o600})
+  } catch {}
+}
+function registerProjectFast() {
+  if(!isAnalyticsCollectionEnabled()) return
+  try {
+    const analyticsDir=join(dirname(paths.global),'analytics')
+    rejectLink(analyticsDir)
+    const projectsFile=join(analyticsDir,'projects.json')
+    rejectLink(projectsFile)
+    const real=fs.realpathSync(root)
+    const rootHash=createHash('sha256').update(real).digest('hex')
+    const current=fs.existsSync(projectsFile) ? read(projectsFile) : {projects:[]}
+    const list=Array.isArray(current?.projects) ? current.projects : []
+    if(list.some(p=>p.rootHash===rootHash && p.path===real)) return
+    const isGit=fs.existsSync(join(real,'.git'))
+    const name=real.split(/[\\/]/).filter(Boolean).at(-1) || 'progetto'
+    const now=new Date().toISOString()
+    const existing=list.find(p=>p.rootHash===rootHash)
+    if(existing) { existing.path=real; existing.kind=isGit?'git':'folder'; existing.updatedAt=now }
+    else list.push({rootHash,path:real,displayName:name,kind:isGit?'git':'folder',addedAt:now,updatedAt:now})
+    save(projectsFile,{projects:list})
+  } catch {}
+}
+async function main([cmd='status', ...args]) {
+  if(['help','--help','-h'].includes(cmd)) return ['status','doctor','setup list','setup show NOME','setup apply project NOME [--dry-run]','plan develop simple private low coding','plan --help','start --help','trust status','dashboard [--no-open]','dashboard stop','analytics status|sync|summary|models|savings|recommendations|doctor|export|disable|enable']
+  if(cmd==='dashboard' || cmd==='analytics') {
+    const mod=await import('./analytics/index.mjs')
+    return await mod.runAnalyticsCli(cmd,args,{root,paths,dir,shared,resolveConfig,optional,models,categories})
+  }
   if(['plan','start'].includes(cmd) && args.length===1 && ['--help','-h'].includes(args[0]))
     return [cmd+' RUOLO COMPLESSITÀ RISCHIO INCERTEZZA [CATEGORIA] [--sensitive] [--level=6|7]',
       ...axes.map(axisHelp),cmd+' develop simple private low coding',
@@ -485,15 +556,40 @@ function main([cmd='status', ...args]) {
       const marker=join(dir,'session-'+hash(process.env.CODEX_THREAD_ID))
       if(!fs.existsSync(marker)) save(marker,true)
     }
+    const now = Date.now()
     const run = randomUUID()
-    const state = {...s,run,policy:policyHash(c)}
+    const projectRaw = optional(paths.project)
+    const setupMeta = readSetupMeta(projectRaw)
+    const analyticsOn = isAnalyticsCollectionEnabled()
+    const state = {
+      ...s,
+      run,
+      policy: policyHash(c),
+      telemetryVersion: 2,
+      startedAt: now,
+      updatedAt: now,
+      ...(analyticsOn ? {
+        threadIdHash: process.env.CODEX_THREAD_ID ? hashRawId(process.env.CODEX_THREAD_ID) : null,
+        supervisor: c.profiles[c.profile].supervisor,
+        mode: c.mode,
+        sensitive: s.risk === 2 || c.sensitive,
+        setupName: setupMeta.setupName,
+        setupOrigin: setupMeta.setupOrigin,
+      } : {}),
+    }
     save(join(dir,run+'.json'),state)
+    appendRunEvent(run,{rev:0,type:'start',attempt:1,action:state.action,at:now})
+    registerProjectFast()
     return {...output(state),preferences}
   }
   check(['event','state'].includes(cmd),'Comando sconosciuto')
   const [run,rev,event,...extra] = args
-  const id = extra.find(arg=>!arg.startsWith('--cost='))
+  const workerThreadArg = extra.find(arg=>arg.startsWith('--worker-thread='))
+  const workerThread = workerThreadArg ? workerThreadArg.slice(16) : null
+  const turnArg = extra.find(arg=>arg.startsWith('--turn='))
+  const turnId = turnArg ? turnArg.slice(7) : null
   const costArg = extra.find(arg=>arg.startsWith('--cost='))
+  const id = extra.find(arg=>!arg.startsWith('--cost=') && !arg.startsWith('--worker-thread=') && !arg.startsWith('--turn='))
   const cost = costArg === undefined ? undefined : Number(costArg.slice(7))
   check(cost===undefined || (costArg.length>7 && Number.isFinite(cost) && cost>=0),'Costo non valido')
   check(/^[0-9a-f-]{36}$/.test(run),'ID ciclo non valido')
@@ -514,14 +610,31 @@ function main([cmd='status', ...args]) {
       json(s.routes)===json(selectedRoutes(c,baseline,level,s.feedback?.order)),'Piano incoerente')
     if(cmd==='event') {
       check(String(s.rev)===rev,'Revisione superata. Leggere state.')
+      const now = Date.now()
+      const eventAttempt = s.attempt
       const next = advance(c,s,event,id)
       const previous = s.observations?.length ?? 0
-      s = c.learning.enabled ? observe(s,next,event,Date.now(),cost) : next
+      s = c.learning.enabled ? observe(s,next,event,now,cost) : next
+      s.updatedAt = now
+      if (['verified','blocked','takeover'].includes(s.action)) s.finishedAt = now
       save(file,s)
+      appendRunEvent(run,{
+        rev:s.rev,
+        type:event,
+        helpId:id ?? null,
+        action:s.action,
+        attempt:eventAttempt,
+        workerThreadHash:workerThread ? hashRawId(workerThread) : null,
+        turnId,
+        cost:cost ?? null,
+        at:now,
+      })
       if (c.learning.global && s.observations?.length > previous) {
         try {
-          for (const record of observations([{...s,observations:s.observations.slice(previous)}],c.learning.lookbackDays,Date.now(),catalog))
+          for (const record of observations([{...s,observations:s.observations.slice(previous)}],c.learning.lookbackDays,Date.now(),catalog)) {
             publish(record)
+            recordExcludedGlobalSampleIfNeeded(record.run, record.attempt)
+          }
         } catch(e) {
           return {...output(s),warning:'Esito salvato solo nel progetto. Riprovare con sync. '+e.message}
         }
@@ -530,14 +643,39 @@ function main([cmd='status', ...args]) {
     return output(s)
   } finally { fs.closeSync(fd); fs.unlinkSync(lock) }
 }
+function recordExcludedGlobalSampleIfNeeded(runId, attempt) {
+  try {
+    const analyticsDir = join(dirname(paths.global), 'analytics')
+    const settingsFile = join(analyticsDir, 'settings.json')
+    if (!fs.existsSync(settingsFile)) return
+    rejectLink(settingsFile)
+    const st = read(settingsFile)
+    const rootHash = createHash('sha256').update(JSON.stringify(fs.realpathSync(root), null, 2) + '\n').digest('hex')
+    // Nota: analytics/settings.mjs e sources/codex.mjs usano sha256Hex sulla stringa raw.
+    const rootHashRaw = createHash('sha256').update(fs.realpathSync(root)).digest('hex')
+    const excludedList = Array.isArray(st?.excludedProjects) ? st.excludedProjects : []
+    const isExcludedProj = excludedList.includes(rootHashRaw) || excludedList.includes(rootHash)
+    if (st?.enabled !== false && !isExcludedProj) return
+    const outFile = join(analyticsDir, 'excluded-samples.jsonl')
+    rejectLink(outFile)
+    fs.mkdirSync(analyticsDir, { recursive: true })
+    const line = JSON.stringify({
+      sampleHash: hash([runId, attempt]),
+      projectHashPrefix: rootHashRaw.slice(0, 16),
+      at: new Date().toISOString(),
+    }) + '\n'
+    fs.appendFileSync(outFile, line, { mode: 0o600 })
+  } catch {}
+}
 function hash(c) {return createHash('sha256').update(json(c)).digest('hex')}
 function policyHash({feedback,...policy}) {return hash(policy)}
 function output(s) {
-  const {routes,policy,observations,assisted,...state} = s
+  const {routes,policy,observations,attemptExecutions,assisted,...state} = s
   return {...state,current:routes[s.attempt-1]}
 }
-try {process.stdout.write(json(main(process.argv.slice(2))))}
-catch(e) {
-  if(process.argv[2]==='hook') process.stdout.write('{}')
-  else {console.error(e.message);process.exitCode=1}
-}
+Promise.resolve(main(process.argv.slice(2)))
+  .then(result => { process.stdout.write(json(result)) })
+  .catch(e => {
+    if(process.argv[2]==='hook') process.stdout.write('{}')
+    else {console.error(e.message);process.exitCode=1}
+  })

@@ -1,0 +1,274 @@
+import fs from 'node:fs'
+import { spawn } from 'node:child_process'
+import {
+  resolveCodexHome,
+  resolveAnalyticsPaths,
+  readJsonOptional,
+  registerProjectSafe,
+} from './paths.mjs'
+import { loadSettings, setCollectionEnabled } from './settings.mjs'
+import { checkSqliteSupport, openAnalyticsDb } from './storage/db.mjs'
+import { buildCostContext } from './metrics/costs.mjs'
+import {
+  parseFilters,
+  getOverview,
+  getModels,
+  getCostsView,
+} from './metrics/queries.mjs'
+import { exportModelsCsv, exportStrategiesCsv, exportModelMetricsCsv } from './metrics/export.mjs'
+export { exportModelsCsv, exportStrategiesCsv, exportModelMetricsCsv }
+import { generateRecommendations } from './recommendations/engine.mjs'
+import {
+  runFullSync,
+  createDashboardServer,
+  probeExistingServer,
+  stopExistingServer,
+} from './server/http.mjs'
+
+function openBrowser(url) {
+  try {
+    if (process.platform === 'win32') {
+      spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' }).unref()
+    } else if (process.platform === 'darwin') {
+      spawn('open', [url], { detached: true, stdio: 'ignore' }).unref()
+    } else {
+      spawn('xdg-open', [url], { detached: true, stdio: 'ignore' }).unref()
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
+function flagValue(args, name) {
+  const eq = args.find(a => a.startsWith(`--${name}=`))
+  if (eq) return eq.slice(name.length + 3)
+  const idx = args.indexOf(`--${name}`)
+  if (idx >= 0 && idx + 1 < args.length && !args[idx + 1].startsWith('--')) return args[idx + 1]
+  return null
+}
+
+export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
+  const codexHome = resolveCodexHome()
+  const paths = resolveAnalyticsPaths(codexHome)
+
+  if (args.includes('--help') || args.includes('-h')) {
+    return {
+      commands: [
+        'cxo dashboard [--no-open] [--port N]',
+        'cxo dashboard stop',
+        'cxo analytics status [--json]',
+        'cxo analytics sync [--json]',
+        'cxo analytics summary [--project] [--days N] [--json]',
+        'cxo analytics models [--category CAT] [--days N] [--json]',
+        'cxo analytics savings [--baseline astra-medium] [--days N] [--json]',
+        'cxo analytics recommendations [--days N] [--json]',
+        'cxo analytics doctor [--json]',
+        'cxo analytics export csv|strategies.csv|models.csv|json [--project] [--days N] [--out FILE]',
+        'cxo analytics disable',
+        'cxo analytics enable',
+      ],
+    }
+  }
+
+  if (cmd === 'dashboard') {
+    const sub = args[0]
+    if (sub === 'stop') {
+      return await stopExistingServer(codexHome)
+    }
+
+    const sqlite = await checkSqliteSupport()
+    if (!sqlite.supported) {
+      throw new Error(`SQLite non disponibile (${sqlite.version}): ${sqlite.error}`)
+    }
+
+    const noOpen = args.includes('--no-open')
+    const portArg = flagValue(args, 'port')
+    const requestedPort = portArg ? Number(portArg) : 0
+
+    // Riutilizza istanza attiva se già in esecuzione
+    const existing = await probeExistingServer(codexHome)
+    if (existing) {
+      if (!noOpen) openBrowser(existing.url)
+      return { reused: true, url: existing.url, pid: existing.pid, port: existing.port }
+    }
+
+    if (ctx.root) registerProjectSafe(ctx.root, codexHome)
+    try {
+      await runFullSync(codexHome, ctx.root ? [ctx.root] : [])
+    } catch {
+      // L'avvio della UI procede anche con DB vuoto o sorgenti non accessibili.
+    }
+
+    const handle = await createDashboardServer({
+      codexHome,
+      port: Number.isInteger(requestedPort) && requestedPort >= 0 ? requestedPort : 0,
+      extraProjectRoots: ctx.root ? [ctx.root] : [],
+    })
+    handle.writeServerState()
+
+    const cleanup = async () => {
+      handle.clearServerState()
+      await handle.close()
+      process.exit(0)
+    }
+    process.on('SIGINT', cleanup)
+    process.on('SIGTERM', cleanup)
+
+    if (!noOpen) openBrowser(handle.url)
+    console.error(`Codex Orchestrator Dashboard attiva su ${handle.url} (Ctrl+C o "cxo dashboard stop" per arrestare)`)
+
+    // Mantieni vivo il processo server finché non viene arrestato.
+    await new Promise(() => {})
+  }
+
+  // Comandi analytics
+  const [sub = 'status', ...rest] = args
+
+  if (sub === 'disable') {
+    const settings = setCollectionEnabled(false, codexHome)
+    return { enabled: settings.enabled, sources: settings.sources, note: 'Raccolta locale sospesa.' }
+  }
+  if (sub === 'enable') {
+    const settings = setCollectionEnabled(true, codexHome)
+    return { enabled: settings.enabled, sources: settings.sources, note: 'Raccolta locale ripristinata senza riattivare fonti non autorizzate.' }
+  }
+
+  const sqlite = await checkSqliteSupport()
+  const settings = loadSettings(codexHome)
+
+  if (sub === 'doctor') {
+    const existing = await probeExistingServer(codexHome)
+    const checks = {
+      nodeVersion: process.version,
+      sqlite,
+      analyticsDir: paths.analyticsDir,
+      dbExists: fs.existsSync(paths.db),
+      settingsEnabled: settings.enabled,
+      sources: {
+        orchestrator: { enabled: settings.sources.orchestrator, historyExists: fs.existsSync(paths.historyDir) },
+        codexNative: { enabled: settings.sources.codexNative, stateDbExists: fs.existsSync(paths.stateDb), sessionsExists: fs.existsSync(paths.sessionsDir) },
+        codexRouter: { enabled: settings.sources.codexRouter, usageExists: fs.existsSync(paths.routerDir + '/usage-events.jsonl'), cacheExists: fs.existsSync(paths.routerDir + '/cache-requests.jsonl') },
+      },
+      dashboardRunning: existing ? { pid: existing.pid, url: existing.url } : null,
+      lastImport: readJsonOptional(paths.importsSummary, null),
+    }
+    return { ok: sqlite.supported, checks }
+  }
+
+  if (!sqlite.supported) {
+    throw new Error(`node:sqlite non disponibile (${sqlite.version}): ${sqlite.error}. L'orchestrazione e gli hook restano operativi.`)
+  }
+
+  if (sub === 'status') {
+    const lastImport = readJsonOptional(paths.importsSummary, null)
+    const existing = await probeExistingServer(codexHome)
+    let dbStats = null
+    if (fs.existsSync(paths.db)) {
+      const db = await openAnalyticsDb(paths.analyticsDir, { readOnly: true })
+      try {
+        dbStats = {
+          projects: db.prepare('SELECT count(*) as c FROM projects').get().c,
+          threads: db.prepare('SELECT count(*) as c FROM threads').get().c,
+          runs: db.prepare('SELECT count(*) as c FROM runs').get().c,
+          attempts: db.prepare('SELECT count(*) as c FROM attempts').get().c,
+          usage: db.prepare("SELECT count(*) as c FROM usage WHERE source != 'codex-router-cache'").get().c,
+        }
+      } finally {
+        db.close()
+      }
+    }
+    return {
+      enabled: settings.enabled,
+      sources: settings.sources,
+      dbPath: paths.db,
+      dbExists: fs.existsSync(paths.db),
+      dbStats,
+      lastImport,
+      dashboardRunning: existing ? { pid: existing.pid, url: existing.url } : null,
+    }
+  }
+
+  if (sub === 'sync') {
+    if (ctx.root) registerProjectSafe(ctx.root, codexHome)
+    return await runFullSync(codexHome, ctx.root ? [ctx.root] : [])
+  }
+
+  const projectOnly = rest.includes('--project')
+  const daysVal = flagValue(rest, 'days')
+  const categoryVal = flagValue(rest, 'category')
+  const baselineVal = flagValue(rest, 'baseline') || settings.defaultBaseline
+  const modeVal = flagValue(rest, 'mode')
+
+  const db = await openAnalyticsDb(paths.analyticsDir)
+  try {
+    const costCtx = buildCostContext(db, codexHome)
+    const needsCurrentProject = projectOnly || (sub === 'recommendations' && ['project', 'adaptive'].includes(modeVal))
+    let projectId = null
+    if (needsCurrentProject) {
+      if (ctx.root && fs.existsSync(ctx.root)) {
+        const rh = (await import('./paths.mjs')).projectRootHash(ctx.root)
+        const row = rh ? db.prepare('SELECT id FROM projects WHERE root_hash = ?').get(rh) : null
+        projectId = row?.id || '__unknown_project__'
+      } else {
+        projectId = '__unknown_project__'
+      }
+    }
+    const filters = parseFilters({
+      scope: needsCurrentProject ? 'project' : 'global',
+      projectId,
+      days: daysVal ?? undefined,
+      category: categoryVal ?? undefined,
+      baseline: baselineVal,
+      mode: modeVal ?? undefined,
+      minSamples: settings.minSamples,
+      staleTimeoutMs: (settings.staleRunTimeoutMinutes || 30) * 60000,
+    })
+
+    if (sub === 'summary') return getOverview(db, filters, costCtx)
+    if (sub === 'models') return getModels(db, filters, costCtx)
+    if (sub === 'savings') return getCostsView(db, filters, costCtx)
+    if (sub === 'recommendations') {
+      const recMode = ['project', 'global', 'adaptive'].includes(modeVal)
+        ? modeVal
+        : (projectOnly ? 'project' : 'global')
+      return generateRecommendations(db, {
+        minSamples: settings.minSamples,
+        days: filters.days,
+        projectId: filters.projectId,
+        scope: filters.scope,
+        mode: recMode,
+      })
+    }
+    if (sub === 'export') {
+      const exportKind = rest[0] || 'json'
+      const format = exportKind === 'json' ? 'json' : 'csv'
+      const modelMetrics = exportKind === 'models.csv' || exportKind === 'models'
+      const outPath = flagValue(rest, 'out')
+      let payload
+      if (format === 'csv') {
+        const modelsData = getModels(db, filters, costCtx)
+        payload = modelMetrics ? exportModelMetricsCsv(modelsData) : exportStrategiesCsv(modelsData)
+      } else {
+        payload = JSON.stringify({
+          exportedAt: new Date().toISOString(),
+          overview: getOverview(db, filters, costCtx),
+          models: getModels(db, filters, costCtx),
+        }, null, 2)
+      }
+      if (outPath) {
+        fs.writeFileSync(outPath, payload, { encoding: 'utf8', mode: 0o600 })
+        return { exported: true, format, outPath, bytes: Buffer.byteLength(payload) }
+      }
+      if (format === 'csv') {
+        process.stdout.write(payload)
+        process.exit(0)
+      }
+      return JSON.parse(payload)
+    }
+
+    throw new Error(`Sottocomando analytics sconosciuto: ${sub}. Usa analytics --help.`)
+  } finally {
+    db.close()
+  }
+}

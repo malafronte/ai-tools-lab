@@ -1,0 +1,487 @@
+import http from 'node:http'
+import fs from 'node:fs'
+import { join, extname, normalize, resolve, relative, isAbsolute } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { randomBytes, createHash, timingSafeEqual } from 'node:crypto'
+import { resolveAnalyticsPaths, writeJsonAtomic0600, readJsonOptional, rejectLink } from '../paths.mjs'
+import { loadSettings, saveSettings } from '../settings.mjs'
+import { openAnalyticsDb, deleteByFilter } from '../storage/db.mjs'
+import { importOrchestrator } from '../sources/orchestrator.mjs'
+import { importCodexNative } from '../sources/codex.mjs'
+import { importCodexRouter } from '../sources/router.mjs'
+import { reconcileLinks } from '../correlation/reconcile.mjs'
+import {
+  buildCostContext,
+  loadPricingConfig,
+  savePricingConfig,
+  loadSubscriptions,
+  saveSubscriptions,
+} from '../metrics/costs.mjs'
+import {
+  parseFilters,
+  getOverview,
+  getChats,
+  getChatDetail,
+  getProjects,
+  getModels,
+  getTaskAnalytics,
+  getOrchestration,
+  getCostsView,
+} from '../metrics/queries.mjs'
+import { exportModelsCsv, exportStrategiesCsv, exportModelMetricsCsv } from '../metrics/export.mjs'
+export { sanitizeCsvCell, toCsv } from '../metrics/export.mjs'
+export { exportModelsCsv, exportStrategiesCsv, exportModelMetricsCsv }
+import { generateRecommendations, simulateRecommendationReadOnly } from '../recommendations/engine.mjs'
+import { getDemoPayload } from '../demo.mjs'
+
+const WEB_ROOT = fileURLToPath(new URL('../web/', import.meta.url))
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.txt': 'text/plain; charset=utf-8',
+  '.woff2': 'font/woff2',
+}
+
+function sha256(str) {
+  return createHash('sha256').update(str).digest('hex')
+}
+
+function parseCookies(header = '') {
+  const out = {}
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=')
+    if (idx < 0) continue
+    const k = part.slice(0, idx).trim()
+    const v = part.slice(idx + 1).trim()
+    if (k) out[k] = decodeURIComponent(v)
+  }
+  return out
+}
+
+function safeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false
+  const ba = Buffer.from(a)
+  const bb = Buffer.from(b)
+  if (ba.length !== bb.length) return false
+  return timingSafeEqual(ba, bb)
+}
+
+function isAllowedHost(hostHeader, port) {
+  if (!hostHeader) return false
+  const allowed = new Set([
+    `127.0.0.1:${port}`,
+    `localhost:${port}`,
+    '127.0.0.1',
+    'localhost',
+  ])
+  return allowed.has(hostHeader.toLowerCase())
+}
+
+function isAllowedOrigin(originHeader, port) {
+  if (!originHeader) return true // Richieste dirette same-origin senza Origin
+  const allowed = new Set([
+    `http://127.0.0.1:${port}`,
+    `http://localhost:${port}`,
+  ])
+  return allowed.has(originHeader.toLowerCase())
+}
+
+function sendJson(res, status, data, extraHeaders = {}) {
+  const body = JSON.stringify(data)
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    ...extraHeaders,
+  })
+  res.end(body)
+}
+
+function readJsonBody(req, maxBytes = 512 * 1024) {
+  return new Promise((resolvePromise, reject) => {
+    const chunks = []
+    let len = 0
+    req.on('data', chunk => {
+      len += chunk.length
+      if (len > maxBytes) {
+        reject(new Error('Body troppo grande'))
+        req.destroy()
+        return
+      }
+      chunks.push(chunk)
+    })
+    req.on('end', () => {
+      try {
+        const text = Buffer.concat(chunks).toString('utf8')
+        resolvePromise(text ? JSON.parse(text) : {})
+      } catch {
+        reject(new Error('JSON non valido'))
+      }
+    })
+    req.on('error', reject)
+  })
+}
+
+export async function runFullSync(codexHome, extraProjectRoots = []) {
+  const paths = resolveAnalyticsPaths(codexHome)
+  const settings = loadSettings(codexHome)
+  if (!settings.enabled) {
+    return { skipped: true, reason: 'Raccolta locale disattivata', sources: [] }
+  }
+  const db = await openAnalyticsDb(paths.analyticsDir)
+  try {
+    const results = []
+    if (settings.sources.orchestrator) {
+      results.push(importOrchestrator({ db, codexHome, settings, extraProjectRoots }))
+    }
+    if (settings.sources.codexNative) {
+      results.push(await importCodexNative({ db, codexHome, settings }))
+    }
+    if (settings.sources.codexRouter) {
+      results.push(importCodexRouter({ db, codexHome, settings }))
+    }
+    const reconciled = reconcileLinks(db)
+    let retentionApplied = null
+    if (Number.isInteger(settings.retentionDays) && settings.retentionDays > 0) {
+      const beforeIso = new Date(Date.now() - settings.retentionDays * 86400 * 1000).toISOString()
+      retentionApplied = deleteByFilter(db, { beforeIso })
+    }
+    const summary = {
+      skipped: false,
+      syncedAt: new Date().toISOString(),
+      sources: results,
+      reconciled,
+      retentionApplied,
+    }
+    writeJsonAtomic0600(paths.importsSummary, summary)
+    return summary
+  } finally {
+    db.close()
+  }
+}
+
+export async function createDashboardServer({ codexHome, port = 0, extraProjectRoots = [] } = {}) {
+  const paths = resolveAnalyticsPaths(codexHome)
+  const sessionToken = randomBytes(32).toString('hex')
+  const sseClients = new Set()
+
+  function broadcastEvent(eventName, payload) {
+    const msg = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`
+    for (const res of sseClients) {
+      try { res.write(msg) } catch { sseClients.delete(res) }
+    }
+  }
+
+  let actualPort = port
+
+  const server = http.createServer(async (req, res) => {
+    try {
+      const host = req.headers.host || ''
+      if (!isAllowedHost(host, actualPort)) {
+        return sendJson(res, 403, { error: 'Host non consentito' })
+      }
+      if (!isAllowedOrigin(req.headers.origin, actualPort)) {
+        return sendJson(res, 403, { error: 'Origin non consentito' })
+      }
+
+      const url = new URL(req.url || '/', `http://127.0.0.1:${actualPort}`)
+      const pathname = decodeURIComponent(url.pathname)
+
+      // Endpoint di health minimale (senza dati sensibili né cookie)
+      if (req.method === 'GET' && pathname === '/api/health') {
+        return sendJson(res, 200, { ok: true, service: 'codex-orchestrator-dashboard', port: actualPort })
+      }
+
+      // Verifica CSRF per tutte le mutazioni
+      const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)
+      if (isMutation) {
+        const csrfHeader = req.headers['x-csrf-token']
+        const cookies = parseCookies(req.headers.cookie)
+        if (!safeEqual(String(csrfHeader || ''), sessionToken) || !safeEqual(String(cookies.cxo_session || ''), sessionToken)) {
+          return sendJson(res, 403, { error: 'Token CSRF mancante o non valido' })
+        }
+      }
+
+      // API REST
+      if (pathname.startsWith('/api/')) {
+        if (pathname === '/api/session' && req.method === 'GET') {
+          return sendJson(res, 200, { ok: true, csrfToken: sessionToken }, {
+            'Set-Cookie': `cxo_session=${encodeURIComponent(sessionToken)}; HttpOnly; SameSite=Strict; Path=/`,
+          })
+        }
+
+        if (pathname === '/api/demo' && req.method === 'GET') {
+          return sendJson(res, 200, getDemoPayload())
+        }
+
+        if (pathname === '/api/events' && req.method === 'GET') {
+          res.writeHead(200, {
+            'Content-Type': 'text/event-stream; charset=utf-8',
+            'Cache-Control': 'no-cache',
+            Connection: 'keep-alive',
+          })
+          res.write(`event: connected\ndata: ${JSON.stringify({ ok: true })}\n\n`)
+          sseClients.add(res)
+          req.on('close', () => sseClients.delete(res))
+          return
+        }
+
+        const params = Object.fromEntries(url.searchParams.entries())
+        const currentSettings = loadSettings(codexHome)
+        const staleTimeoutMs = (currentSettings.staleRunTimeoutMinutes || 30) * 60000
+        const filters = parseFilters({ ...params, staleTimeoutMs })
+
+        if (pathname === '/api/sync' && req.method === 'POST') {
+          const syncRes = await runFullSync(codexHome, extraProjectRoots)
+          broadcastEvent('synced', syncRes)
+          return sendJson(res, 200, syncRes)
+        }
+
+        if (pathname === '/api/settings' && req.method === 'GET') {
+          return sendJson(res, 200, {
+            settings: loadSettings(codexHome),
+            pricing: loadPricingConfig(codexHome),
+            subscriptions: loadSubscriptions(codexHome),
+            lastImport: readJsonOptional(paths.importsSummary, null),
+          })
+        }
+
+        if (pathname === '/api/settings' && req.method === 'POST') {
+          const body = await readJsonBody(req)
+          const updated = saveSettings(body, codexHome)
+          broadcastEvent('settings', { updatedAt: new Date().toISOString() })
+          return sendJson(res, 200, { settings: updated })
+        }
+
+        if (pathname === '/api/pricing' && req.method === 'POST') {
+          const body = await readJsonBody(req)
+          const saved = savePricingConfig(body, codexHome)
+          return sendJson(res, 200, { pricing: saved })
+        }
+
+        if (pathname === '/api/subscriptions' && req.method === 'POST') {
+          const body = await readJsonBody(req)
+          const saved = saveSubscriptions(body, codexHome)
+          return sendJson(res, 200, { subscriptions: saved })
+        }
+
+        const db = await openAnalyticsDb(paths.analyticsDir)
+        try {
+          const costCtx = buildCostContext(db, codexHome)
+
+          if (pathname === '/api/overview' && req.method === 'GET') {
+            return sendJson(res, 200, getOverview(db, filters, costCtx))
+          }
+          if (pathname === '/api/chats' && req.method === 'GET') {
+            return sendJson(res, 200, getChats(db, filters, costCtx))
+          }
+          if (pathname.startsWith('/api/chats/') && req.method === 'GET') {
+            const threadId = pathname.slice('/api/chats/'.length)
+            const detail = getChatDetail(db, threadId, costCtx, { filters, staleTimeoutMs })
+            if (!detail) return sendJson(res, 404, { error: 'Chat non trovata' })
+            return sendJson(res, 200, detail)
+          }
+          if (pathname === '/api/projects' && req.method === 'GET') {
+            return sendJson(res, 200, getProjects(db, filters, costCtx))
+          }
+          if (pathname === '/api/models' && req.method === 'GET') {
+            return sendJson(res, 200, getModels(db, filters, costCtx))
+          }
+          if (pathname === '/api/tasks' && req.method === 'GET') {
+            return sendJson(res, 200, getTaskAnalytics(db, filters))
+          }
+          if (pathname === '/api/costs' && req.method === 'GET') {
+            return sendJson(res, 200, getCostsView(db, filters, costCtx))
+          }
+          if (pathname === '/api/orchestration' && req.method === 'GET') {
+            return sendJson(res, 200, getOrchestration(db, filters, costCtx))
+          }
+          if (pathname === '/api/recommendations' && req.method === 'GET') {
+            const settings = loadSettings(codexHome)
+            return sendJson(res, 200, generateRecommendations(db, {
+              minSamples: filters.minSamples || settings.minSamples || 10,
+              days: filters.days,
+              projectId: filters.projectId,
+              scope: filters.scope,
+              mode: filters.recMode || (filters.scope === 'project' ? 'project' : 'global'),
+            }))
+          }
+          if (pathname === '/api/recommendations/simulate' && req.method === 'POST') {
+            const body = await readJsonBody(req)
+            const settings = loadSettings(codexHome)
+            const simDays = body?.days !== undefined && body?.days !== null && body?.days !== ''
+              ? Number(body.days)
+              : filters.days
+            const simScope = body?.scope || filters.scope
+            const simProjectId = body?.projectId !== undefined ? body.projectId : filters.projectId
+            const simMode = body?.mode || filters.recMode || (simScope === 'project' ? 'project' : 'global')
+            const all = generateRecommendations(db, {
+              minSamples: settings.minSamples || 10,
+              days: Number.isFinite(simDays) ? simDays : null,
+              projectId: simProjectId,
+              scope: simScope,
+              mode: simMode,
+            })
+            const rec = all.items.find(r => r.id === body?.id)
+            return sendJson(res, 200, simulateRecommendationReadOnly(db, rec))
+          }
+          if (pathname === '/api/delete' && req.method === 'POST') {
+            const body = await readJsonBody(req)
+            const result = deleteByFilter(db, {
+              projectId: typeof body.projectId === 'string' ? body.projectId : null,
+              source: typeof body.source === 'string' ? body.source : null,
+              beforeIso: typeof body.beforeIso === 'string' ? body.beforeIso : null,
+              all: body.all === true,
+            })
+            broadcastEvent('deleted', result)
+            return sendJson(res, 200, result)
+          }
+          if ((pathname === '/api/export/csv' || pathname === '/api/export/strategies.csv' || pathname === '/api/export/models.csv') && req.method === 'GET') {
+            const data = getModels(db, filters, costCtx)
+            const modelsCsv = pathname === '/api/export/models.csv'
+            const csv = modelsCsv ? exportModelMetricsCsv(data) : exportStrategiesCsv(data)
+            res.writeHead(200, {
+              'Content-Type': 'text/csv; charset=utf-8',
+              'Content-Disposition': modelsCsv
+                ? 'attachment; filename="codex-orchestrator-models.csv"'
+                : 'attachment; filename="codex-orchestrator-strategies.csv"',
+              'Cache-Control': 'no-store',
+              'X-Content-Type-Options': 'nosniff',
+            })
+            return res.end(csv)
+          }
+          if (pathname === '/api/export/json' && req.method === 'GET') {
+            const overview = getOverview(db, filters, costCtx)
+            const models = getModels(db, filters, costCtx)
+            res.writeHead(200, {
+              'Content-Type': 'application/json; charset=utf-8',
+              'Content-Disposition': 'attachment; filename="codex-orchestrator-analytics.json"',
+              'Cache-Control': 'no-store',
+              'X-Content-Type-Options': 'nosniff',
+            })
+            return res.end(JSON.stringify({ exportedAt: new Date().toISOString(), overview, models }, null, 2))
+          }
+          return sendJson(res, 404, { error: 'Endpoint non trovato' })
+        } finally {
+          db.close()
+        }
+      }
+
+      // File statici con protezione path traversal rigorosa
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        return sendJson(res, 405, { error: 'Metodo non consentito' })
+      }
+      const reqRel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '')
+      const target = resolve(WEB_ROOT, normalize(reqRel))
+      const rel = relative(resolve(WEB_ROOT), target)
+      if (isAbsolute(rel) || rel.startsWith('..')) {
+        return sendJson(res, 403, { error: 'Percorso non consentito' })
+      }
+      rejectLink(target)
+      if (!fs.existsSync(target) || !fs.statSync(target).isFile()) {
+        return sendJson(res, 404, { error: 'Risorsa non trovata' })
+      }
+      const ext = extname(target).toLowerCase()
+      const headers = {
+        'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'",
+      }
+      if (rel === 'index.html') {
+        headers['Set-Cookie'] = `cxo_session=${encodeURIComponent(sessionToken)}; HttpOnly; SameSite=Strict; Path=/`
+        headers['Cache-Control'] = 'no-store'
+      }
+      res.writeHead(200, headers)
+      if (req.method === 'HEAD') return res.end()
+      fs.createReadStream(target).pipe(res)
+    } catch (err) {
+      sendJson(res, 500, { error: err?.message || 'Errore interno' })
+    }
+  })
+
+  await new Promise((resolvePromise, reject) => {
+    server.once('error', reject)
+    server.listen(port, '127.0.0.1', () => {
+      const addr = server.address()
+      actualPort = typeof addr === 'object' && addr ? addr.port : port
+      resolvePromise()
+    })
+  })
+
+  const state = {
+    pid: process.pid,
+    port: actualPort,
+    url: `http://127.0.0.1:${actualPort}`,
+    startedAt: new Date().toISOString(),
+    tokenHash: sha256(sessionToken),
+  }
+
+  return {
+    server,
+    port: actualPort,
+    url: state.url,
+    sessionToken,
+    state,
+    writeServerState() {
+      writeJsonAtomic0600(paths.server, state)
+    },
+    clearServerState() {
+      try {
+        const current = readJsonOptional(paths.server, null)
+        if (current?.pid === process.pid) {
+          fs.rmSync(paths.server, { force: true })
+        }
+      } catch {}
+    },
+    close() {
+      for (const res of sseClients) {
+        try { res.end() } catch {}
+      }
+      sseClients.clear()
+      return new Promise(resolvePromise => server.close(() => resolvePromise()))
+    },
+  }
+}
+
+export async function probeExistingServer(codexHome) {
+  const paths = resolveAnalyticsPaths(codexHome)
+  const info = readJsonOptional(paths.server, null)
+  if (!info || !Number.isInteger(info.pid) || !Number.isInteger(info.port)) return null
+  try {
+    const resp = await fetch(`http://127.0.0.1:${info.port}/api/health`, {
+      signal: AbortSignal.timeout(1200),
+    })
+    if (!resp.ok) return null
+    const body = await resp.json()
+    if (body?.ok && body?.service === 'codex-orchestrator-dashboard') {
+      return { ...info, url: `http://127.0.0.1:${info.port}` }
+    }
+  } catch {
+    return null
+  }
+  return null
+}
+
+export async function stopExistingServer(codexHome) {
+  const paths = resolveAnalyticsPaths(codexHome)
+  const info = await probeExistingServer(codexHome)
+  if (!info) {
+    try { fs.rmSync(paths.server, { force: true }) } catch {}
+    return { stopped: false, reason: 'Nessun server dashboard attivo' }
+  }
+  try {
+    process.kill(info.pid, 'SIGTERM')
+    try { fs.rmSync(paths.server, { force: true }) } catch {}
+    return { stopped: true, pid: info.pid, port: info.port }
+  } catch (err) {
+    return { stopped: false, reason: err?.message || 'Impossibile arrestare il processo' }
+  }
+}

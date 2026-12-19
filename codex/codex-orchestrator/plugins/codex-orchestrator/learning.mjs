@@ -14,7 +14,20 @@ export function observe(before,after,event,now=Date.now(),cost) {
     outcome = 'failed'
   const observations = [...(before.observations ?? [])]
   if (outcome) observations.push({attempt:before.attempt,outcome,at:now,cost})
-  return {...after,observations,assisted:!replaced && assisted}
+  // Lo stato operativo del tentativo è distinto dall'esito di apprendimento:
+  // unavailable viene registrato qui senza produrre un'osservazione negativa.
+  const executionStatus = event === 'unavailable' ? 'unavailable' : 'executed'
+  const attemptExecutions = [...(before.attemptExecutions ?? [])]
+  attemptExecutions.push({
+    attempt: before.attempt,
+    executionStatus,
+    executed: executionStatus !== 'unavailable',
+    learningEligible: outcome !== undefined,
+    telemetryRequired: executionStatus !== 'unavailable',
+    event,
+    at: now,
+  })
+  return {...after,observations,attemptExecutions,assisted:!replaced && assisted}
 }
 
 export function* observations(records,days,now=Date.now(),available=catalog) {
