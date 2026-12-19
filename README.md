@@ -27,6 +27,7 @@ Laboratorio personale di confronto, guide operative e ricette su strumenti per a
 [![ai-io](https://img.shields.io/badge/ai--io-docs%20I%2FO%20agenti-0EA5E9)](ai-io/come-leggono-i-documenti-gli-agenti.md)
 [![agy](https://img.shields.io/badge/agy-orchestrator%20plugins%20%7C%20Codex%20%7C%20OpenCode%20%7C%20%2Freview-059669)](agy/README.md)
 [![codex](https://img.shields.io/badge/codex-orchestrator%20plugin%20%7C%20effort%20adattivo%20%7C%20apprendimento%20%7C%20feedback-1F6FEB)](codex/codex-orchestrator/README.md)
+[![utilities](https://img.shields.io/badge/utilities-Herdr%20%7C%20Tailscale%20%7C%20SSH-0F172A)](utilities/README.md)
 <a href="#progetti-trattati"><img src="https://img.shields.io/badge/Windows-Claude%20Code%20%7C%20OpenCode%20%7C%20Codex%20%7C%20Antigravity-111827" alt="Platform" height="16"></a>
 [![License](https://img.shields.io/badge/license-MIT-16A34A)](LICENSE)
 
@@ -498,6 +499,17 @@ Plugin locale (licenza MIT) per **OpenAI Codex** — **`codex-orchestrator`** �
 | [`codex/codex-orchestrator/docs/supervisione.md`](codex/codex-orchestrator/docs/supervisione.md) | Agent loop: eventi, azioni, transizioni, protocollo H1/H2, budget, registro |
 | [`codex/codex-orchestrator/docs/`](codex/codex-orchestrator/docs/configurazione.md) | Configurazione, provider esterni, riferimento CLI, installazione, casi d'uso, risoluzione dei problemi |
 
+### utilities — controllo remoto degli agenti (Herdr, Tailscale e OpenSSH)
+
+Guide operative pensate per la pubblicazione online su come monitorare e controllare dal cellulare le sessioni dei coding agent in esecuzione su **Windows 11**, senza aprire porte sul router né passare da relay cloud di terze parti. Combinano **[Herdr](https://herdr.dev/)** (`herdr-app 0.1.21` + `herdr-core` / `hc 0.1.23` + **Herdr Mobile**), **[Tailscale](https://tailscale.com/)** (`1.106.6`) e **OpenSSH Server** (`Microsoft.OpenSSH.Preview` via `winget`, workaround verificato su Windows 11 26H2 build `26300.10253` per l'errore *«The source files could not be found»* di `Add-WindowsCapability`). Coprono anche la configurazione delle shell Windows (`pwsh`, Git Bash, WSL), il caricamento lazy di Conda in PowerShell e le regole di sicurezza (`100.64.0.0/10`, `administrators_authorized_keys` con SID universali).
+
+| Documento | Scopo |
+| --- | --- |
+| [`utilities/README.md`](utilities/README.md) | Panoramica, architettura Mermaid, setup verificato (19 dicembre 2026) e limiti noti |
+| [`utilities/guida-herdr.md`](utilities/guida-herdr.md) | Cos'è Herdr (`herdr-app` / `hc` / Mobile / TUI), installazione, uso, shell Windows (`pwsh`, Git Bash, WSL) e avvio lazy di Conda |
+| [`utilities/guida-tailscale-windows-openssh.md`](utilities/guida-tailscale-windows-openssh.md) | Setup Tailscale (PC e mobile) e OpenSSH Server su Windows 11 recente, firewall `100.64.0.0/10`, chiavi admin e sospensione |
+| [`utilities/controllo-remoto-agenti-tailscale-herdr.md`](utilities/controllo-remoto-agenti-tailscale-herdr.md) | Flusso integrato end-to-end, onboarding `Add the key yourself`, scenario illustrativo e troubleshooting |
+
 ## Quick Start Didattico
 
 Percorso consigliato per orientarsi:
@@ -562,6 +574,11 @@ Percorso consigliato per orientarsi:
 │   ├── skills/review/            # Skill /review standalone per Antigravity (nativa + delega Codex/OpenCode)
 │   ├── docs/                     # Guide complete, 11+11 casi d'uso e guida review-skill.md
 │   └── install.py                # Installer cross-platform (plugin + skill /review)
+├── utilities/                    # Guide controllo remoto agenti: Herdr, Tailscale e OpenSSH su Windows + mobile
+│   ├── README.md                 # Indice della sezione, architettura e setup verificato
+│   ├── guida-herdr.md            # Herdr desktop/core/mobile, shell Windows (pwsh/Git Bash/WSL) e Conda lazy
+│   ├── guida-tailscale-windows-openssh.md # Tailscale, OpenSSH su Windows 11 recente, firewall e chiavi admin
+│   └── controllo-remoto-agenti-tailscale-herdr.md # Guida integrata end-to-end e scenario illustrativo
 ├── .claudeignore                 # File esclusi dalla prompt cache di Claude Code
 ├── LICENSE
 └── README.md
@@ -679,6 +696,10 @@ le altre pipeline mantengono runtime precedenti quando i vincoli lo richiedono.
 
 [`codex/codex-orchestrator/`](codex/codex-orchestrator/README.md) è il plugin nativo per **OpenAI Codex** nato dallo stesso bisogno dei plugin di [`agy/`](agy/README.md) — un modello più capace pianifica e verifica, modelli meno costosi eseguono — ma che orchestra direttamente i **subagenti nativi di Codex** con quattro skill e un motore Node.js senza dipendenze né server MCP. Caratteristiche: quattro profili (**Adaptive** predefinito, Economy, Balanced, Performance), **effort adattivo** su otto livelli (GPT-6 Luna → GPT-6.2 Sol → GPT-6.3 Astra fino a `xhigh`, con `max` escluso per costo), **apprendimento** dagli esiti verificati con statistiche per ruolo, categoria, punteggio e rischio e storico locale e globale (una sola popolazione scelta tra `project`, `global` e `global_nearby`; costo atteso = worker + assistenza + recupero), **feedback diretto e implicito** (hook `UserPromptSubmit`, pesi che decadono, soddisfazione per modello), **agent loop H1/H2** ispirato a `Cord.md` e al paper [*Stop Wasting Your Tokens*](https://arxiv.org/abs/2510.26585) con budget di correzioni, tentativi ed eventi, **provider esterni** esclusi di default e ammessi fino al rischio 1 con autorizzazione esplicita, catalogo personale `provider/modello`, override globale e per progetto. Il pacchetto include il marketplace `orchestrator-local`, l'installer `install.mjs` (collaudato in un `CODEX_HOME` vuoto con `codex-cli 0.179.0`), il launcher CLI basato sui profili `-p` di Codex, test automatici e dieci guide in [`codex/codex-orchestrator/docs/`](codex/codex-orchestrator/docs/).
 
+### 25. utilities: Herdr, Tailscale e controllo remoto degli agenti da mobile (dicembre 2026)
+
+[`utilities/`](utilities/README.md) raccoglie tre guide operative (con segnaposto neutri, pronte per la pubblicazione online) per installare e integrare **Herdr** (`herdr-app 0.1.21`, `hc 0.1.23`, **Herdr Mobile**), **Tailscale** (`1.106.6`) e **OpenSSH Server** su **Windows 11 26H2** (build `26300.10253`). Include il workaround `winget install --id Microsoft.OpenSSH.Preview -e --override "ADDLOCAL=Server"` per l'errore di `Add-WindowsCapability`, il chiarimento che Tailscale SSH server non è supportato su Windows, la regola firewall limitata a `100.64.0.0/10`, la configurazione idempotente di `administrators_authorized_keys` con SID universali, il flusso `Add the key yourself` di Herdr Mobile, la gestione di shell multiple (`pwsh`, Git Bash, WSL), il caricamento lazy di Conda in PowerShell e uno scenario illustrativo completo di controllo remoto.
+
 </details>
 
 ## Come Leggere
@@ -716,10 +737,12 @@ Percorso consigliato:
 29. [`agy/README.md`](agy/README.md) — plugin orchestratori portatili per Antigravity (`codex-orchestrator` e `opencode-orchestrator`), skill `/review`, casi d'uso, interoperabilità ai sensi dei ToS e installazione assistita.
 30. [`colab/README.md`](colab/README.md) e [`colab/colab-colibri/README.md`](colab/colab-colibri/README.md) — `google-colab-cli`, integrazioni on-demand per agenti e inferenza MoE (`Qwen4-35B-A3B`, 256K) su Colab con tunnel SSH privato per OpenCode, Claude Code, Codex (`codex-router`) e Antigravity.
 31. [`codex/codex-orchestrator/README.md`](codex/codex-orchestrator/README.md) — plugin orchestratore per Codex: effort adattivo su otto livelli, apprendimento dagli esiti, feedback diretto e implicito, agent loop H1/H2, provider esterni, installazione assistita e dieci guide operative.
+32. [`utilities/README.md`](utilities/README.md) — **Herdr**, **Tailscale + OpenSSH Server** su Windows 11 e guida integrata per controllare dal cellulare gli agenti AI in esecuzione sul PC, con shell Windows (`pwsh`, Git Bash, WSL) e caricamento lazy di Conda.
 
 ## Limiti Noti
 
 - **Playwright:** verificati runtime, browser, screenshot e un form locale senza autenticazione. Non sono stati eseguiti benchmark CLI/MCP, test CAPTCHA/MFA o collaudi di account personali; i dettagli sono in [`playwright/`](playwright/README.md).
+- **Utilities (Herdr + Tailscale):** setup verificato su Windows 11 26H2 (build `26300.10253`) + Android (accesso alla Inbox confermato tramite Tailscale e `Microsoft.OpenSSH.Preview`). Le sezioni su macOS, Linux e iOS derivano dalla documentazione ufficiale; il collaudo fuori Wi-Fi in 4G/5G è documentato come passo finale in [`utilities/`](utilities/README.md).
 - **gbrain, graphify, book-to-skill, llm_wiki, ai-diagrams (Excalidraw/draw.io/Excalimate), markitdown, ocr-tools/paddle-ocr, ocr-tools/glm-ocr, notebooklm-py (login, elenco e flusso chat), wigolo, unPaper, frontend-slides, OfficeCLI, dom-to-pptx, ChatGPT/Codex, pandoc, voicebox e mcpctl sono testati personalmente nel mio ambiente** — con ricette eseguite, artefatti reali (esempi, render, test) e comandi verificati su questa macchina. Gli altri tool di memoria del confronto (mem0, Graphiti, supermemory, Cognee, Letta, hindsight, claude-obsidian, TencentDB, OB1) sono invece analizzati sulla base della documentazione pubblica; le raccomandazioni si basano su feature dichiarate e benchmark pubblicati, non su test diretti. Per wigolo: benchmark su 5 query in una giornata da IP domestico — indicativo, non statistico; parità vs Tavily/Exa verificata solo sul piano `/search` free tier. Per ChatGPT/Codex: gli esperimenti sono relativi alle sessioni documentate nelle cartelle `chatgpt-work/` e `codex-slides/`, non a un benchmark sistematico.
 - **Benchmark non confrontabili direttamente** tra tool diversi (LongMemEval vs LongMemEval**S** vs BEAM vs token-reduction di TencentDB). Sono indicativi, non definitivi. La sezione 9 del confronto esplicita fonti e tipo di validazione.
 - **Setup specifico Windows 11** con Opencode Go + Zai. Per use case, OS o provider diversi le raccomandazioni potrebbero cambiare.
@@ -767,6 +790,10 @@ Percorso consigliato:
 
 ### Google Colab e inferenza MoE
 - [google-colab-cli](https://github.com/googlecolab/google-colab-cli) · [Colibri (JustVugg)](https://github.com/JustVugg/colibri) · [codex-router](https://github.com/duolahypercho/codex-router) · [`colab/colab-colibri/`](colab/colab-colibri/README.md)
+
+### Controllo remoto degli agenti (Herdr, Tailscale, OpenSSH)
+- [Herdr](https://herdr.dev/) · [Herdr Mobile](https://herdr.dev/mobile/) · [herdr-core](https://herdr.dev/core/) · [herdrdev/herdr-app](https://github.com/herdrdev/herdr-app) · [herdrdev/herdr-core](https://github.com/herdrdev/herdr-core)
+- [Tailscale](https://tailscale.com/) · [Tailscale SSH](https://tailscale.com/kb/1193/tailscale-ssh) · [PowerShell/Win32-OpenSSH](https://github.com/PowerShell/Win32-OpenSSH) · [`utilities/`](utilities/README.md)
 
 ### Fonti: coding agent vs agente autonomo
 - [Lost in the Middle (Liu et al. 2023, arXiv)](https://arxiv.org/abs/2307.03172) — degradazione nei contesti lunghi
