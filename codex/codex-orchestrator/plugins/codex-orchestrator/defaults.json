@@ -1,6 +1,7 @@
 {
   "profile": "Adaptive",
   "enabled": true,
+  "providerMode": "auto",
   "openaiOnly": false,
   "maxExternalRisk": 0,
   "externalModels": [],
@@ -29,6 +30,7 @@
   "profiles": {
     "Adaptive": {
       "pairExternalFallback": false,
+      "reviewAndEscalation": false,
       "supervisor": {
         "model": "gpt-6.3-astra",
         "effort": "medium"
@@ -48,9 +50,10 @@
         },
         {
           "cost": 3,
-          "model": "gpt-6-luna",
-          "effort": "high",
-          "external": "zai-coding/glm-5.3"
+          "model": "gpt-6.2-sol",
+          "effort": "medium",
+          "external": "zai-coding/glm-5.3",
+          "externalEffort": "high"
         },
         {
           "cost": 4,

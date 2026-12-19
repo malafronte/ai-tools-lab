@@ -1,0 +1,65 @@
+{
+  "profile": "Adaptive",
+  "providerPolicy": {
+    "mode": "external-only",
+    "allowedModels": [
+      "opencode-go/deepseek-v4.1-flash",
+      "opencode-go/deepseek-v4-pro"
+    ],
+    "maxExternalRisk": 0
+  },
+  "loop": {
+    "maxAttempts": 4
+  },
+  "profiles": {
+    "Adaptive": {
+      "supervisor": {
+        "model": "opencode-go/deepseek-v4-pro",
+        "effort": "high"
+      },
+      "levels": [
+        {
+          "cost": 1,
+          "external": "opencode-go/deepseek-v4.1-flash",
+          "externalEffort": "low"
+        },
+        {
+          "cost": 2,
+          "external": "opencode-go/deepseek-v4.1-flash",
+          "externalEffort": "high"
+        },
+        {
+          "cost": 3,
+          "external": "opencode-go/deepseek-v4.1-flash",
+          "externalEffort": "max"
+        },
+        {
+          "cost": 6,
+          "external": "opencode-go/deepseek-v4-pro",
+          "externalEffort": "high"
+        },
+        {
+          "cost": 6,
+          "external": "opencode-go/deepseek-v4-pro",
+          "externalEffort": "high"
+        },
+        {
+          "cost": 6,
+          "external": "opencode-go/deepseek-v4-pro",
+          "externalEffort": "high"
+        },
+        {
+          "cost": 7,
+          "external": "opencode-go/deepseek-v4-pro",
+          "externalEffort": "max"
+        },
+        {
+          "cost": 8,
+          "external": "opencode-go/deepseek-v4-pro",
+          "externalEffort": "max"
+        }
+      ],
+      "pairExternalFallback": false
+    }
+  }
+}

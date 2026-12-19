@@ -4,6 +4,8 @@ Quando il modello meno potente non riesce a portare a termine il compito, serve 
 
 In Adaptive una semplice indisponibilità senza difficoltà precedente non sblocca i livelli 6 e 7. Se la rotta successiva è riservata, il supervisore subentra. Vedi la [strategia di avvio](../STRATEGIA.md).
 
+Prima della delega verifica [modalità e consenso](../PROVIDER.md). In External Only anche i recuperi e il subentro del supervisore restano esterni. Per dati sensibili verifica [la fiducia nel provider della chat](../PROVIDER.md#provider-attendibili) e aggiungi `-s` al mandato prima di leggere i file.
+
 ## 1. Divisione dei compiti
 
 | Componente | Chi decide | Cosa fa |
@@ -61,7 +63,7 @@ Lo stesso incidente non va contato due volte (`help` e poi `failed` per la stess
 
 ## 5. Transizioni
 
-Le regole vengono valutate in quest'ordine. I budget predefiniti sono due correzioni, quattro assegnazioni e sedici eventi per unità.
+Le regole vengono valutate in quest'ordine. I budget predefiniti sono due correzioni, due assegnazioni in Adaptive Solo OpenAI e sedici eventi per unità. Negli altri profili o modalità il limite di base è quattro assegnazioni, salvo override.
 
 | Evento | Condizione | Azione | Contatori |
 | --- | --- | --- | --- |
@@ -86,11 +88,13 @@ Le regole vengono valutate in quest'ordine. I budget predefiniti sono due correz
 Se `loop.enabled` è `false`, il supervisore subentra al primo impedimento.
 
 ```powershell
-node $cli set project loop.maxCorrections 1
-node $cli set project loop.maxAttempts 3
-node $cli set project loop.maxEvents 8
-node $cli set project loop.enabled false
+cxo set project loop.maxCorrections 1
+cxo set project loop.maxAttempts 3
+cxo set project loop.maxEvents 8
+cxo set project loop.enabled false
 ```
+
+[Significato degli altri parametri numerici](../PIANO.md#altri-numeri-della-cli)
 
 ## 6. Il protocollo H1/H2
 
@@ -105,7 +109,9 @@ Il mandato da trasmettere al worker:
 
 > Lavora autonomamente, senza delegare. Altri stanno lavorando nel repository. Rispetta le modifiche altrui. Prima di ripetere una strategia fallita, invia al supervisore un unico messaggio HELP Hn con passo, domanda precisa, tentativo, evidenza breve e bloccato sì/no. Se il canale non consente messaggi intermedi, usa la risposta finale del turno. Se bloccato termina il turno, altrimenti continua solo attività indipendenti. Nessun polling o reinvio. Applica REPLY Hn una volta e verifica. Alla fine riporta modifiche, prove, problemi residui. Non includere segreti o ragionamenti privati.
 
-## 7. Verifica e igiene del contesto
+## 7. Verifica
+
+L’installer crea `codex-orchestrator` e `cxo` in `~/.local/bin`. [Gestisci il PATH, cambia cartella con --bin-dir o escludi i comandi con --skip-shell](../STRATEGIA.md). Apri il terminale nella radice del progetto e controlla `paths.project` con `cxo status`. Per vedere gli esempi disponibili esegui `cxo setup list`. e igiene del contesto
 
 - Quando il worker dichiara di aver finito, il supervisore verifica direttamente diff, artefatti e criteri iniziali. Solo dopo un esito positivo registra `verified`. `verified` va usato solo se il lavoro del worker supera le verifiche **prima** di eventuali interventi diretti del supervisore: i risultati ottenuti dal supervisore non vanno attribuiti al worker.
 - Per lavori creativi ricava dal brief criteri osservabili e ispeziona pagine, slide, immagini, passaggi video o audio pertinenti: il solo salvataggio del file non prova la qualità.
@@ -121,7 +127,7 @@ Il mandato da trasmettere al worker:
 - Non eliminare registri o lock di cicli attivi. Dopo un arresto anomalo controlla che non vi siano processi attivi prima di rimuovere un lock residuo.
 
 ```powershell
-node $cli state RUN-ID
+cxo state RUN-ID
 ```
 
 ## 9. Casi tipici

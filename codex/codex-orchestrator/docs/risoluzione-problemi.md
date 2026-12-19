@@ -16,17 +16,17 @@
 
 ## Configurazione
 
-**`Configurazione non valida` / `Chiave sconosciuta` / `Tipo non valido`.** Un file di override contiene una chiave che non esiste nei valori predefiniti o un valore del tipo sbagliato. `node $cli show` mostra la configurazione effettiva quando è valida; per trovare l'errore ripristina il backup con `node $cli import project .\.orchestrator\config.json.bak` (o l'equivalente globale) e reintroduci le chiavi una alla volta.
+**`Configurazione non valida` / `Chiave sconosciuta` / `Tipo non valido`.** Un file di override contiene una chiave che non esiste nei valori predefiniti o un valore del tipo sbagliato. `cxo show` mostra la configurazione effettiva quando è valida; per trovare l'errore ripristina il backup con `cxo import project .\.orchestrator\config.json.bak` (o l'equivalente globale) e reintroduci le chiavi una alla volta.
 
-**`Modello o effort OpenAI non valido` / `Provider esterno sconosciuto`.** Il modello non è nel catalogo o l'effort non è ammesso. Confronta con `node $cli doctor`. Un nuovo ID OpenAI va prima registrato con `node $cli model add ID EFFORT,...`; un provider esterno deve essere anche presente in `externalModels`. Ricorda che in Adaptive GPT-6.3 Astra si ferma a `xhigh`.
+**`Modello o effort OpenAI non valido` / `Provider esterno sconosciuto`.** Il modello non è nel catalogo o l'effort non è ammesso. Confronta con `cxo doctor`. Un nuovo ID OpenAI va prima registrato con `cxo model add ID EFFORT,...`; un provider esterno deve essere anche presente in `externalModels`. Ricorda che in Adaptive GPT-6.3 Astra si ferma a `xhigh`.
 
-**Un modello configurato non è più disponibile.** Esegui `node $cli check` con i modelli e gli effort restituiti dalla sessione (`list_agent_models`). Se compare in `missing`, registra l'eventuale sostituto con `model add` e sostituiscilo con `node $cli swap global|project VECCHIO NUOVO [VECCHIO=NUOVO...]`, poi ripeti `check`. La skill fa lo stesso prima di delegare; durante un ciclo un modello assente genera `unavailable` e passa alla rotta successiva chiedendo indicazioni all'utente.
+**Un modello configurato non è più disponibile.** Esegui `cxo check` con i modelli e gli effort restituiti dalla sessione (`list_agent_models`). Se compare in `missing`, registra l'eventuale sostituto con `model add` e sostituiscilo con `cxo swap global|project VECCHIO NUOVO [VECCHIO=NUOVO...]`, poi ripeti `check`. La skill fa lo stesso prima di delegare; durante un ciclo un modello assente genera `unavailable` e passa alla rotta successiva chiedendo indicazioni all'utente.
 
-**`Mappare con ...` durante `swap`.** Il nuovo modello non ammette lo stesso nome di effort del vecchio. Aggiungi la mappatura, per esempio `node $cli swap global gpt-6-luna gpt-6.4-luna medium=high`.
+**`Mappare con ...` durante `swap`.** Il nuovo modello non ammette lo stesso nome di effort del vecchio. Aggiungi la mappatura, per esempio `cxo swap global gpt-6-luna gpt-6.4-luna medium=high`.
 
 **Provider non autorizzato nel progetto.** Controlla in status la lista effettiva, globalOpenaiOnly e providerApprovalRequired. Se il file proviene da un clone, esaminalo e importalo solo se approvi il rischio e gli ID indicati. Vedi [consenso locale](../PROVIDER.md).
 
-**`Modello nuovo non in catalogo. Registrarlo prima con model add`.** `swap` accetta solo ID già presenti nel catalogo effettivo. Esegui `node $cli model add` con gli ID e gli effort reali prima della sostituzione.
+**`Modello nuovo non in catalogo. Registrarlo prima con model add`.** `swap` accetta solo ID già presenti nel catalogo effettivo. Esegui `cxo model add` con gli ID e gli effort reali prima della sostituzione.
 
 **`Modello non usato dai profili`.** Il vecchio ID non compare in alcun profilo o supervisore: controlla di aver indicato l'ID esatto oppure modifica direttamente il campo con `set`/`unset`.
 
@@ -40,7 +40,7 @@
 
 ## Supervisione
 
-**`Revisione superata. Leggere state.`** L'evento è già stato registrato o la revisione non è l'ultima. Leggi `node $cli state RUN` e prosegui da lì, senza duplicare la consegna.
+**`Revisione superata. Leggere state.`** L'evento è già stato registrato o la revisione non è l'ultima. Leggi `cxo state RUN` e prosegui da lì, senza duplicare la consegna.
 
 **`Ciclo chiuso`.** L'unità è già in `verified`, `blocked` o `takeover`. Per nuovo lavoro sulla stessa unità esegui un nuovo `start`.
 
@@ -54,11 +54,11 @@
 
 ## Feedback e preferenze
 
-**L'hook non interviene.** Verifica, in ordine: `feedback.implicit` e `enabled` attivi in `node $cli status`; hook autorizzato in **Settings → Hooks** o `/hooks`; il ciclo avviato con `start` dalla stessa chat (l'indicatore di sessione viene creato solo se Codex espone l'identificativo del thread alla shell); `session_id` compatibile con quell'identificativo. In ogni caso resta la skill `$orchestrator-feedback` manuale.
+**L'hook non interviene.** Verifica, in ordine: `feedback.implicit` e `enabled` attivi in `cxo status`; hook autorizzato in **Settings → Hooks** o `/hooks`; il ciclo avviato con `start` dalla stessa chat (l'indicatore di sessione viene creato solo se Codex espone l'identificativo del thread alla shell); `session_id` compatibile con quell'identificativo. In ogni caso resta la skill `$orchestrator-feedback` manuale.
 
 **`Apprendimento implicito disattivato`.** `feedback.implicit` è `false` (nel globale o nel progetto). Un feedback `implicit` richiede il consenso attivo; `direct` funziona sempre.
 
-**`Il feedback richiede un ciclo verificato della stessa categoria`.** Il `RUN` passato non è `verified`, oppure la categoria del feedback differisce da quella del ciclo. Controlla con `node $cli state RUN`.
+**`Il feedback richiede un ciclo verificato della stessa categoria`.** Il `RUN` passato non è `verified`, oppure la categoria del feedback differisce da quella del ciclo. Controlla con `cxo state RUN`.
 
 **`Preferenza non trovata`.** L'ID non esiste nell'ambito indicato. Elenca con `preferences project list` e `preferences global list`.
 

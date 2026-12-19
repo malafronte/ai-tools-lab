@@ -1,0 +1,81 @@
+{
+  "profile": "Adaptive",
+  "providerPolicy": {
+    "mode": "hybrid",
+    "allowedModels": [
+      "deepseek/deepseek-v4.1-flash"
+    ],
+    "maxExternalRisk": 1
+  },
+  "loop": {
+    "maxAttempts": 2
+  },
+  "profiles": {
+    "Adaptive": {
+      "supervisor": {
+        "model": "gpt-6.3-astra",
+        "effort": "medium"
+      },
+      "levels": [
+        {
+          "model": "gpt-6-luna",
+          "effort": "low",
+          "cost": 1,
+          "external": "deepseek/deepseek-v4.1-flash",
+          "externalEffort": "low"
+        },
+        {
+          "model": "gpt-6-luna",
+          "effort": "medium",
+          "cost": 2,
+          "external": "deepseek/deepseek-v4.1-flash",
+          "externalEffort": "high"
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "medium",
+          "cost": 3,
+          "external": "deepseek/deepseek-v4.1-flash",
+          "externalEffort": "max"
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "high",
+          "cost": 4,
+          "external": null,
+          "externalEffort": null
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh",
+          "cost": 5,
+          "external": null,
+          "externalEffort": null
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "medium",
+          "cost": 6,
+          "external": null,
+          "externalEffort": null
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "cost": 7,
+          "external": null,
+          "externalEffort": null
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh",
+          "cost": 8,
+          "external": null,
+          "externalEffort": null
+        }
+      ],
+      "pairExternalFallback": false,
+      "reviewAndEscalation": true
+    }
+  }
+}

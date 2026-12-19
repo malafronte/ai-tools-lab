@@ -1,8 +1,51 @@
 # Percorsi portabili e strategia di avvio
 
+## Comandi della shell
+
+L’installer crea due comandi equivalenti, `codex-orchestrator` e `cxo`. Puoi usarli da PowerShell, dal prompt di Windows, da Bash o da zsh. Obiettivo del primo controllo è leggere `paths.project` e verificare che punti al progetto giusto.
+
+~~~sh
+codex-orchestrator status
+cxo setup list
+cxo setup show openai-only
+cxo setup apply project openai-only --dry-run
+~~~
+
+Esegui questi comandi **nel terminale del progetto**. In chat richiama invece `$orchestrate`. Per applicare la configurazione leggi [i passaggi e i permessi](examples/README.md#uso-in-un-progetto).
+
+### Se la shell non trova il comando
+
+L’installer scrive in `~/.local/bin` senza modificare il profilo della shell. In PowerShell controlla `Get-Command cxo -All`, in Bash o zsh `type -a cxo`. Se il nome breve è già utilizzato, usa `codex-orchestrator`. Se manca la cartella nel `PATH` puoi aggiungerla per il terminale corrente.
+
+~~~powershell
+$env:Path += [IO.Path]::PathSeparator + (Join-Path $HOME '.local/bin')
+Get-Command codex-orchestrator
+~~~
+
+~~~sh
+export PATH="$PATH:$HOME/.local/bin"
+command -v codex-orchestrator
+~~~
+
+Per rendere permanente la modifica su Windows aggiungi `%USERPROFILE%\.local\bin` al Path dell’utente e riapri il terminale. Su macOS o Linux puoi salvare la riga `export` in `~/.zshrc` o `~/.bashrc` secondo la shell. Se PowerShell blocca gli script locali prova `cxo.cmd status`.
+
+### Installazione e rimozione dei comandi
+
+Esegui queste operazioni **nella cartella di install.mjs**. Conserva quella cartella perché i comandi richiamano `resolve-cli.mjs` per trovare la versione attiva. Dopo l’aggiornamento nello stesso percorso continuano a funzionare.
+
+| Comando | Effetto |
+| --- | --- |
+| `node ./install.mjs --dry-run` | Mostra le operazioni previste senza scrivere. |
+| `node ./install.mjs` | Installa o aggiorna plugin e comandi. I file esistenti diversi dai comandi generati vengono preservati. |
+| `node ./install.mjs --bin-dir DIR` | Sceglie una cartella per i comandi. Sostituisci DIR con un percorso nel PATH. |
+| `node ./install.mjs --skip-shell` | Installa il plugin lasciando invariati i comandi della shell. |
+| `node ./install.mjs --remove-shell` | Rimuove solo i comandi generati da questa copia. Se hai usato `--bin-dir` ripeti la stessa opzione. |
+
+Prima di spostare il pacchetto rimuovi i comandi dalla vecchia copia e poi rilancia l’installazione dalla nuova posizione.
+
 ## Risolvere la CLI senza un percorso personale
 
-Apri una volta la cartella del pacchetto che contiene install.mjs. Dopo l’installazione, salva il percorso ottenuto da [resolve-cli.mjs](resolve-cli.mjs) nella variabile di shell `$cli`. Potrai cambiare directory e lavorare dalla radice di qualsiasi progetto. Ripeti la risoluzione dopo un aggiornamento o se cambi profilo Codex.
+Se hai scelto `--skip-shell` o preferisci gestire manualmente i percorsi, segui questa procedura. Apri una volta la cartella del pacchetto che contiene install.mjs. Dopo l’installazione, salva il percorso ottenuto da [resolve-cli.mjs](resolve-cli.mjs) nella variabile di shell `$cli`. Potrai cambiare directory e lavorare dalla radice di qualsiasi progetto. Ripeti la risoluzione dopo un aggiornamento o se cambi profilo Codex.
 
 **PowerShell su Windows, macOS o Linux**
 
@@ -37,17 +80,23 @@ Per provare i sorgenti prima dell’installazione usa `node ./resolve-cli.mjs --
 
 Il profilo Adaptive usa **GPT‑6.3 Astra medium** come supervisore predefinito. Il launcher applica il profilo all’avvio. Una chat già aperta conserva il suo modello. Economy, Balanced e Performance restano profili fissi.
 
-Per delegare a DeepSeek scegli uno dei [setup Flash First o Astra First](examples/README.md). L’importazione esplicita di un setup autorizza il modello indicato nel progetto fino al rischio 1. Di fabbrica la lista è vuota. Solo un blocco globale esplicito prevale sulle autorizzazioni locali. Il rischio 2 e --sensitive escludono comunque i provider esterni. Vedi [precedenza e consenso](PROVIDER.md). Con Flash First, senza storico, un task pubblico di punteggio 2 parte con Flash high e ha come riserva Astra medium. Con Astra First parte con Flash max. Entrambi i setup limitano il ciclo a due assegnazioni, quindi dopo Flash e Astra medium subentra il supervisore. Non sono garantiti ulteriori tentativi.
+Puoi configurare un [supervisore esterno](PROVIDER.md#autorizzare-un-supervisore-esterno) in Hybrid ed External Only. Per un [lavoro sensibile](PROVIDER.md#lavoro-sensibile) il launcher accetta `-s` e richiede un supervisore attendibile.
+
+Per usare solo Astra scegli [Astra Only](examples/README.md#come-scegliere-astra-only). Il worker parte con Astra low a L0–L1 e medium a L2–L5. Le revisioni partono da medium. Flash First usa la stessa scala quando Flash è escluso.
+
+Per delegare a DeepSeek scegli uno dei [setup Flash First o Astra First](examples/README.md). L’importazione esplicita di un setup autorizza il modello indicato nel progetto fino al rischio 1. Di fabbrica la lista è vuota. Solo un blocco globale esplicito prevale sulle autorizzazioni locali. Il rischio 2 e --sensitive usano esclusivamente i [provider attendibili](PROVIDER.md#provider-attendibili). Vedi [precedenza e consenso](PROVIDER.md). Con Flash First, senza storico, un task pubblico di punteggio 2 parte con Flash high e ha come riserva Astra medium. Con Astra First parte con Flash max se autorizzato, altrimenti con Sol medium. [Come lavora Astra First](examples/README.md#come-lavora-astra-first) descrive il ruolo di Luna, Sol e Astra e il trattamento delle revisioni. Entrambi i setup limitano il ciclo a due assegnazioni, quindi dopo Flash e Astra medium subentra il supervisore. Non sono garantiti ulteriori tentativi.
 
 ## Esempi di partenza e recupero
 
 Dalla radice del progetto, in entrambe le shell, con la variabile già risolta, puoi simulare il piano senza avviare worker.
 
 ~~~text
-node "$cli" plan review 3 2 2 security
-node "$cli" plan review 3 2 2 security --level=6
-node "$cli" plan review 3 2 2 security --level=7
+node "$cli" plan review complex sensitive high security
+node "$cli" plan review complex sensitive high security --level=6
+node "$cli" plan review complex sensitive high security --level=7
 ~~~
+
+[Numeri ed etichette di plan e start](PIANO.md)
 
 Nel primo caso il punteggio resta 7 per lo storico, la base iniziale è 5 e il worker parte su Astra medium con la tabella predefinita. Con apprendimento attivo, `feedback.reason` vale `initial_cap`. Una verifica fallita, uno stallo accertato o richieste di assistenza ripetute possono portare a 6 o 7 entro i limiti del ciclo. La semplice indisponibilità senza difficoltà precedente non autorizza da sola un recupero riservato. Se la prossima rotta è riservata subentra il supervisore.
 

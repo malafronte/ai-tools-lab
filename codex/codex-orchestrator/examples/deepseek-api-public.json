@@ -1,7 +1,7 @@
 {
   "profile": "Adaptive",
   "providerPolicy": {
-    "openaiOnly": false,
+    "mode": "hybrid",
     "allowedModels": [
       "deepseek/deepseek-v4.1-flash"
     ],

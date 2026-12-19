@@ -1,18 +1,17 @@
 # Riferimento della CLI `cli.mjs`
 
-Risolvi la versione attiva dalla directory del pacchetto. Il comando usa CODEX_HOME oppure la home di sistema (USERPROFILE su Windows, HOME su macOS e Linux) e la versione del plugin attivo. Per provare i sorgenti aggiungi --source a resolve-cli.mjs. Consulta la [guida portabile](../STRATEGIA.md).
+Dalla radice del progetto usa `codex-orchestrator` oppure `cxo`. Vedi [installazione dei comandi e PATH](../STRATEGIA.md).
 
-~~~powershell
-$cli = node ./resolve-cli.mjs
-if ($LASTEXITCODE -ne 0) { throw 'CLI non disponibile' }
-node "$cli" status
-~~~
+## Setup inclusi
 
-~~~bash
-cli="$(node ./resolve-cli.mjs)" && node "$cli" status
-~~~
+| Comando | Risultato |
+| --- | --- |
+| `cxo setup list` | Nomi, modalità, supervisori, worker e ID mancanti nel catalogo globale. |
+| `cxo setup show NOME` | Stampa il JSON incluso. Usa il nome senza estensione. |
+| `cxo setup apply project NOME --dry-run` | Verifica la configurazione e mostra file e autorizzazioni previste senza scrivere. |
+| `cxo setup apply project NOME` | Sostituisce gli override locali con un solo backup e registra i permessi dei worker. |
 
-Spostati poi nella radice del progetto. Negli esempi PowerShell $cli è una variabile già risolta. In Bash e zsh usa sempre node "$cli" per preservare gli spazi.
+Consulta [il flusso completo](../examples/README.md#uso-in-un-progetto). Per un JSON personalizzato usa `cxo import project FILE`.
 
 ## Convenzioni comuni
 
@@ -43,11 +42,11 @@ La CLI risale dalla directory corrente fino alla cartella che contiene `.git` e 
 | `categories` | Le 30 categorie ammesse. |
 
 ```powershell
-node $cli status
-node $cli show
-node $cli doctor
-node $cli check gpt-6-luna=low,medium,high gpt-6.2-sol=low,medium,high,xhigh gpt-6.3-astra=low,medium,high,xhigh
-node $cli categories
+cxo status
+cxo show
+cxo doctor
+cxo check gpt-6-luna=low,medium,high gpt-6.2-sol=low,medium,high,xhigh gpt-6.3-astra=low,medium,high,xhigh
+cxo categories
 ```
 
 ## Configurazione
@@ -64,17 +63,19 @@ node $cli categories
 | `swap global\|project VECCHIO NUOVO [VECCHIO=NUOVO...]` | Sostituisce un modello non più disponibile nei profili dell'ambito scelto, mappando gli effort e aggiornando le alternative esterne. |
 
 ```powershell
-node $cli init project
-node $cli set project profile Balanced
-node $cli set global learning.minSamples 10
-node $cli set project profiles.Adaptive.levels.2.cost 2.5
-node $cli unset project profile
-node $cli import project .\mio-override.json
-node $cli model add gpt-6.4-luna low,medium,high 1.25
-node $cli model add provider/modello low,high 0.75
-node $cli model list
-node $cli model remove provider/modello
+cxo init project
+cxo set project profile Balanced
+cxo set global learning.minSamples 10
+cxo set project profiles.Adaptive.levels.2.cost 2.5
+cxo unset project profile
+cxo import project .\mio-override.json
+cxo model add gpt-6.4-luna low,medium,high 1.25
+cxo model add provider/modello low,high 0.75
+cxo model list
+cxo model remove provider/modello
 ```
+
+[Significato degli altri parametri numerici](../PIANO.md#altri-numeri-della-cli)
 
 Regole di `set` e `unset`:
 
@@ -111,12 +112,12 @@ Il catalogo effettivo è formato dal catalogo integrato più il catalogo persona
 Se un modello OpenAI o un modello esterno non è più disponibile, l'orchestratore mostra `missing` all'utente, propone un sostituto presente in `available` e applica `swap` solo dopo la conferma. Un modello nuovo va prima registrato con `model add`:
 
 ```powershell
-node $cli model add gpt-6.4-luna low,medium,high
-node $cli swap global gpt-6-luna gpt-6.4-luna medium=high
+cxo model add gpt-6.4-luna low,medium,high
+cxo swap global gpt-6-luna gpt-6.4-luna medium=high
 
-node $cli model add provider/modello-42 fast,deep
-node $cli swap global zai-coding/glm-5.3 provider/modello-42 low=fast high=deep max=deep
-node $cli swap project gpt-6.3-astra gpt-6.4-luna low=low medium=medium high=high xhigh=high
+cxo model add provider/modello-42 fast,deep
+cxo swap global zai-coding/glm-5.3 provider/modello-42 low=fast high=deep max=deep
+cxo swap project gpt-6.3-astra gpt-6.4-luna low=low medium=medium high=high xhigh=high
 ```
 
 Regole di `swap`:
@@ -130,6 +131,8 @@ Regole di `swap`:
 
 ## Piano e ciclo di supervisione
 
+[Numeri ed etichette di plan e start](../PIANO.md). Puoi combinare numeri ed etichette. Usa `cxo plan --help` per visualizzare le scale nel terminale.
+
 | Comando | Descrizione |
 | --- | --- |
 | `plan RUOLO COMPLESSITÀ RISCHIO INCERTEZZA [CATEGORIA] [--level=6 oppure --level=7]` | Calcola punteggio, rotte e raccomandazione senza scrivere nulla. |
@@ -138,15 +141,17 @@ Regole di `swap`:
 | `state RUN` | Legge lo stato corrente del ciclo senza modificarlo. |
 
 ```powershell
-node $cli plan develop 2 0 1 refactor
-node $cli plan review 3 2 2 security           # punteggio 7, partenza 5
-node $cli plan review 3 2 2 security --level=7 # richiesta esplicita per questa unità
-node $cli start develop 2 0 1 refactor
-node $cli event RUN-ID 0 help H1
-node $cli event RUN-ID 1 reply H1
-node $cli event RUN-ID 2 verified
-node $cli state RUN-ID
+cxo plan develop moderate public medium refactor
+cxo plan review complex sensitive high security           # punteggio 7, partenza 5
+cxo plan review complex sensitive high security --level=7 # richiesta esplicita per questa unità
+cxo start develop moderate public medium refactor
+cxo event RUN-ID 0 help H1
+cxo event RUN-ID 1 reply H1
+cxo event RUN-ID 2 verified
+cxo state RUN-ID
 ```
+
+[Numeri ed etichette di plan e start](../PIANO.md) · [Significato degli altri parametri numerici](../PIANO.md#altri-numeri-della-cli)
 
 Output di `start` (campi principali):
 
@@ -172,11 +177,11 @@ Output di `start` (campi principali):
 | `sync` | Copia nell'archivio globale gli esiti locali nella finestra attiva. Richiede `learning.enabled` e `learning.global`. |
 
 ```powershell
-node $cli stats
-node $cli stats debug
-node $cli stats develop refactor
-node $cli stats global docs presentations
-node $cli sync
+cxo stats
+cxo stats debug
+cxo stats develop refactor
+cxo stats global docs presentations
+cxo sync
 ```
 
 Ogni riga aggrega gli esiti per ruolo, categoria, punteggio, rischio, modello, effort e fase (`initial` o `replacement`). I campi sono descritti in [Apprendimento e statistiche](apprendimento.md).
@@ -192,14 +197,16 @@ Ogni riga aggrega gli esiti per ruolo, categoria, punteggio, rischio, modello, e
 | `preferences SCOPO delete ID` | Elimina una voce. |
 
 ```powershell
-node $cli feedback project direct presentations layout - "Preferisco slide con molto spazio bianco"
-node $cli feedback project direct presentations overall 5 - RUN-ID
-node $cli feedback project implicit writing style - "Preferisce frasi brevi" RUN-ID
-node $cli preferences project list presentations
-node $cli preferences project edit ID - "Preferisco un solo grafico per slide"
-node $cli preferences project delete ID
-node $cli preferences global list
+cxo feedback project direct presentations layout - "Preferisco slide con molto spazio bianco"
+cxo feedback project direct presentations overall 5 - RUN-ID
+cxo feedback project implicit writing style - "Preferisce frasi brevi" RUN-ID
+cxo preferences project list presentations
+cxo preferences project edit ID - "Preferisco un solo grafico per slide"
+cxo preferences project delete ID
+cxo preferences global list
 ```
+
+[Significato degli altri parametri numerici](../PIANO.md#altri-numeri-della-cli)
 
 ## Riferimento rapido delle chiavi
 
@@ -221,7 +228,7 @@ node $cli preferences global list
 | `learning.lookbackDays` | `90` | 1–3650 |
 | `loop.enabled` | `true` | booleano |
 | `loop.maxCorrections` | `2` | 0–2 |
-| `loop.maxAttempts` | `4` | 1–10 |
+| `loop.maxAttempts` | 2 in Adaptive Solo OpenAI, altrimenti 4 salvo override | 1–10 |
 | `loop.maxEvents` | `16` | 1–100 |
 | `profiles.<nome>.parallel` | 2–6 | 1–12 |
 | `profiles.<nome>.levels[N].cost` | 1–8 | numero ≥ 0 |
@@ -232,7 +239,7 @@ node $cli preferences global list
 
 ## Assegnazioni, report e preferenze
 
-- `assign global|project profiles.PROFILO.PERCORSO ID EFFORT` aggiorna una coppia in modo atomico. Percorsi ammessi: supervisor, roles.RUOLO oppure levels.N in Adaptive. Un provider imposta l’alternativa senza concedere autorizzazioni. Anche swap non aggiunge ID alla lista autorizzata.
+- `assign global|project profiles.PROFILO.PERCORSO ID EFFORT` aggiorna una coppia in modo atomico. Percorsi ammessi: supervisor, roles.RUOLO oppure levels.N in Adaptive. Un provider imposta l’alternativa per i worker o il modello principale per il supervisore senza concedere autorizzazioni. Anche swap non aggiunge ID alla lista autorizzata.
 - `report [global] [RUOLO] [CATEGORIA]` restituisce performance con confidence95, costCoverage e sufficient.
 - `preferences global|project archive ID` e `preferences global|project restore ID` sospendono e ripristinano l’uso della voce.
 - `doctor` include hook.started, hook.enabled, hook.threadKnown e hook.lastHookAt.
@@ -244,4 +251,18 @@ Il limite automatico è 5. score indica la difficoltà originale, initialLevel l
 
 ## Autorizzazioni dei provider
 
-Usa providerPolicy.allowedModels, providerPolicy.openaiOnly e providerPolicy.maxExternalRisk. La lista locale autorizzata prevale sulla globale. status espone providerPolicy, globalOpenaiOnly e providerApprovalRequired. Aggiungi --sensitive a plan o start per portare il rischio a 2 ed escludere ogni rotta esterna. Consulta [esempi e consenso](../PROVIDER.md).
+| Comando | Effetto |
+|---|---|
+| `set project providerPolicy.mode MODALITÀ` | Imposta `openai-only`, `hybrid` o `external-only`. Usa `unset project providerPolicy.mode` per ereditare la scelta globale. |
+| `supervisor approve ID --allow-context` | Consenso al contesto per il supervisore esterno del progetto e del profilo attivo. Verifica prima ID e soglia con `status`. |
+| `supervisor revoke` | Ritira il consenso del progetto. Non chiude sessioni aperte. |
+| `trust status` | Mostra le liste globale e locale, la fonte e la lista effettiva. |
+| `trust global set openai,azienda` | Sostituisce i provider attendibili per i progetti senza override. |
+| `trust project set openai` | Consente solo OpenAI per i dati sensibili in questo progetto. Con `none` blocca tutti. |
+| `trust project reset` e `trust global reset` | Ripristinano rispettivamente l’eredità dal globale e la lista di fabbrica. |
+| `sensitive on`, `sensitive off`, `sensitive status` | Attiva, disattiva o controlla la protezione persistente del progetto. |
+| `plan … -s`, `start … -s` | Alias di `--sensitive` per una singola unità. Con supervisore non attendibile blocca il piano. |
+
+Controlla `mode`, `sensitive`, `supervisorApprovalRequired` e `blockedReason` in `status`. Il launcher accetta gli stessi flag per la sessione. Vedi [esempi e limiti](../PROVIDER.md#lavoro-sensibile).
+
+Usa providerPolicy.allowedModels, providerPolicy.openaiOnly e providerPolicy.maxExternalRisk. La lista locale autorizzata prevale sulla globale. status espone providerPolicy, globalOpenaiOnly e providerApprovalRequired. Aggiungi --sensitive a plan o start per portare il rischio a 2 e usare solo i [provider attendibili](../PROVIDER.md#provider-attendibili). Consulta [esempi e consenso](../PROVIDER.md).

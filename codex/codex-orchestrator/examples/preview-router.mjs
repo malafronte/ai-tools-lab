@@ -20,7 +20,7 @@ const astra='gpt-6.3-astra medium'
 const luna='gpt-6-luna'
 const externalCatalog=[glm,kimi,free].map(id=>({id,efforts:['low','high','max']}))
 const expected={
-  'openai-only':[luna+' medium',luna+' high',luna+' medium',luna+' low','gpt-6.2-sol xhigh',astra],
+  'openai-only':[luna+' medium','gpt-6.2-sol medium',luna+' medium',luna+' low','gpt-6.2-sol xhigh',astra],
   'go-deepseek':[flash+' high',flash+' max',flash+' high',flash+' low',astra,astra],
   'go-glm-kimi':[glm+' high',kimi+' high',glm+' high',glm+' low',astra,astra],
   'deepseek-api-public':[api+' high',astra,api+' high',api+' low',astra,astra],

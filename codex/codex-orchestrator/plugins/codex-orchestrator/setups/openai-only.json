@@ -1,0 +1,16 @@
+{
+  "profile": "Adaptive",
+  "providerPolicy": {
+    "mode": "openai-only",
+    "allowedModels": [],
+    "maxExternalRisk": 0
+  },
+  "profiles": {
+    "Adaptive": {
+      "supervisor": {
+        "model": "gpt-6.3-astra",
+        "effort": "medium"
+      }
+    }
+  }
+}

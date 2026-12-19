@@ -1,7 +1,7 @@
 {
   "profile": "Adaptive",
   "providerPolicy": {
-    "openaiOnly": false,
+    "mode": "hybrid",
     "allowedModels": [
       "openrouter/deepseek-v4.1-flash-1214"
     ],
@@ -18,37 +18,37 @@
       },
       "levels": [
         {
-          "model": "gpt-6.3-astra",
-          "effort": "medium",
+          "model": "gpt-6-luna",
+          "effort": "low",
           "cost": 1,
           "external": "openrouter/deepseek-v4.1-flash-1214",
           "externalEffort": "low"
         },
         {
-          "model": "gpt-6.3-astra",
+          "model": "gpt-6-luna",
           "effort": "medium",
           "cost": 2,
           "external": "openrouter/deepseek-v4.1-flash-1214",
           "externalEffort": "high"
         },
         {
-          "model": "gpt-6.3-astra",
+          "model": "gpt-6.2-sol",
           "effort": "medium",
           "cost": 3,
           "external": "openrouter/deepseek-v4.1-flash-1214",
           "externalEffort": "max"
         },
         {
-          "model": "gpt-6.3-astra",
-          "effort": "medium",
-          "cost": 6,
+          "model": "gpt-6.2-sol",
+          "effort": "high",
+          "cost": 4,
           "external": null,
           "externalEffort": null
         },
         {
-          "model": "gpt-6.3-astra",
-          "effort": "medium",
-          "cost": 6,
+          "model": "gpt-6.2-sol",
+          "effort": "xhigh",
+          "cost": 5,
           "external": null,
           "externalEffort": null
         },
@@ -74,7 +74,8 @@
           "externalEffort": null
         }
       ],
-      "pairExternalFallback": true
+      "pairExternalFallback": false,
+      "reviewAndEscalation": true
     }
   }
 }

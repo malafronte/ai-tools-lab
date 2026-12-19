@@ -4,7 +4,13 @@
 
 Il plugin consente provider esterni esplicitamente autorizzati. Di fabbrica non sono presenti ID autorizzati e il blocco globale è disattivato. Per importare un setup senza modificare gli altri progetti leggi [precedenza e consenso](../PROVIDER.md).
 
-## 1. I tre livelli che governano un modello esterno
+Prima di configurare i worker scegli [OpenAI Only, Hybrid o External Only](../PROVIDER.md#tre-modalità-di-delega). Per il supervisore segui la [procedura di autorizzazione del contesto](../PROVIDER.md#autorizzare-un-supervisore-esterno).
+
+## Dove leggere le autorizzazioni
+
+La cartella personale `$CODEX_HOME/orchestrator/sensitive-trust/` contiene `global.json` e un file per percorso reale di progetto. Consulta [struttura, precedenza ed esempi JSON](../PROVIDER.md#dove-vengono-salvati-i-provider-attendibili) oppure [esegui i tre workflow in un ambiente temporaneo](../examples/fiducia-provider.md).
+
+## 1. I tre livelli che governano un worker esterno
 
 | Livello | Dove si configura | Cosa decide |
 | --- | --- | --- |
@@ -16,17 +22,19 @@ Un modello esterno entra in gioco solo se tutti e tre i livelli lo consentono. R
 
 ## 2. La regola del rischio
 
-La soglia maxExternalRisk può essere 0 (predefinita) o 1 (setup Flash). Il rischio 2 e --sensitive escludono gli esterni anche dal recupero. Le associazioni per livello e i permessi restano necessari.
+La soglia maxExternalRisk può essere 0 (predefinita) o 1 (setup Flash). Per rischio 2 e `--sensitive` vale la [lista dei provider attendibili](../PROVIDER.md#provider-attendibili), inizialmente solo OpenAI. Il filtro vale anche per i recuperi. Le associazioni per livello e i permessi restano necessari.
 
 Con soglia 0 e Adaptive, autorizzando `zai-coding/glm-5.3` e `deepseek/deepseek-v4.1-flash`:
 
 ```text
-explore 0 0 0        deepseek-v4.1-flash/low → luna/low → luna/medium → glm-5.3/high → luna/high → sol/high → sol/xhigh → astra/medium → astra/high → astra/xhigh
-debug 1 0 1          glm-5.3/high → luna/high → sol/high → sol/xhigh → astra/medium → astra/high → astra/xhigh
-develop 1 0 0 refactor  luna/medium → glm-5.3/high → luna/high → sol/high → sol/xhigh → astra/medium → astra/high → astra/xhigh
-develop 2 1 1 feature   sol/xhigh → astra/medium → astra/high → astra/xhigh        (rischio 1: nessun esterno)
-debug 3 2 0          astra/medium → astra/high → astra/xhigh                       (rischio 2: nessun esterno)
+explore trivial public low        deepseek-v4.1-flash/low → luna/low → luna/medium → glm-5.3/high → sol/medium → sol/high → sol/xhigh → astra/medium → astra/high → astra/xhigh
+debug simple public medium          glm-5.3/high → sol/medium → sol/high → sol/xhigh → astra/medium → astra/high → astra/xhigh
+develop simple public low refactor  luna/medium → glm-5.3/high → sol/medium → sol/high → sol/xhigh → astra/medium → astra/high → astra/xhigh
+develop moderate private medium feature   sol/xhigh → astra/medium → astra/high → astra/xhigh        (rischio 1: nessun esterno)
+debug complex sensitive low          astra/medium → astra/high → astra/xhigh                       (rischio 2: nessun esterno)
 ```
+
+[Come leggere i tre valori dopo il ruolo](../PIANO.md)
 
 Il livello 1 non ha alternativa esterna predefinita e il livello 0 usa Flash perché è l'alternativa configurata per quel livello: le associazioni sono visibili in `defaults.json` e modificabili.
 
@@ -46,7 +54,7 @@ Modelli integrati ed effort ammessi:
 | `opencode-go/deepseek-v4-pro` | high, max |
 | `opencode-go/deepseek-v4.1-flash` | low, high, max |
 
-Il catalogo riflette i modelli disponibili nell'account dell'autore nel dicembre 2026. In Adaptive ogni voce GPT-6.3 Astra è limitata a `xhigh`. L'elenco effettivo (integrato più personale) si consulta con `node $cli doctor` e va confrontato con i modelli realmente disponibili nella sessione (lo strumento `list_agent_models`): la skill verifica questa disponibilità prima di avviare un worker e, se la combinazione manca, avvisa l'utente e registra `unavailable` durante il ciclo.
+Il catalogo riflette i modelli disponibili nell'account dell'autore nel dicembre 2026. In Adaptive ogni voce GPT-6.3 Astra è limitata a `xhigh`. L'elenco effettivo (integrato più personale) si consulta con `cxo doctor` e va confrontato con i modelli realmente disponibili nella sessione (lo strumento `list_agent_models`): la skill verifica questa disponibilità prima di avviare un worker e, se la combinazione manca, avvisa l'utente e registra `unavailable` durante il ciclo.
 
 ### Nuovi modelli e modelli non più disponibili
 
@@ -62,10 +70,12 @@ Lo stesso flusso vale per i modelli non OpenAI: se un provider o un modello este
 ## 4. Registrare un modello personale
 
 ```powershell
-node $cli model add gpt-6.4-luna low,medium,high 1.25      # nuovo ID OpenAI, costo relativo facoltativo
-node $cli model add provider/modello-42 fast,deep 0.75   # costo relativo facoltativo
-node $cli model list
+cxo model add gpt-6.4-luna low,medium,high 1.25      # nuovo ID OpenAI, costo relativo facoltativo
+cxo model add provider/modello-42 fast,deep 0.75   # costo relativo facoltativo
+cxo model list
 ```
+
+[Significato degli altri parametri numerici](../PIANO.md#altri-numeri-della-cli)
 
 Regole:
 
@@ -79,20 +89,20 @@ Regole:
 Passa alla CLI l'elenco dei modelli disponibili nella sessione, nel formato `ID=EFFORT[,EFFORT...]`:
 
 ```powershell
-node $cli check gpt-6-luna=low,medium,high gpt-6.2-sol=low,medium,high,xhigh gpt-6.3-astra=low,medium,high,xhigh
+cxo check gpt-6-luna=low,medium,high gpt-6.2-sol=low,medium,high,xhigh gpt-6.3-astra=low,medium,high,xhigh
 ```
 
 La risposta contiene `ok` per il profilo attivo, `missing` con profilo, ruolo o livello, modello ed effort mancanti, e `available` con quanto dichiarato. Se `ok` è `false`, l'orchestratore mostra i mancanti all'utente e propone un sostituto. Dopo aver verificato che il sostituto esiste nella sessione e averlo eventualmente registrato con `model add`:
 
 ```powershell
 # OpenAI: sostituisce un ID OpenAI in tutti i profili
-node $cli swap global gpt-6-luna gpt-6.4-luna medium=high
+cxo swap global gpt-6-luna gpt-6.4-luna medium=high
 
 # Esterno: sostituisce un provider con un altro e mappa gli effort
-node $cli swap global zai-coding/glm-5.3 provider/modello-42 low=fast high=deep max=deep
+cxo swap global zai-coding/glm-5.3 provider/modello-42 low=fast high=deep max=deep
 
 # Solo un progetto
-node $cli swap project gpt-6.3-astra gpt-6.4-luna low=low medium=medium high=high xhigh=high
+cxo swap project gpt-6.3-astra gpt-6.4-luna low=low medium=medium high=high xhigh=high
 ```
 
 Senza mappature `swap` conserva gli effort con lo stesso nome; se il nuovo modello non li supporta, indica `vecchio=nuovo` per ciascuno. `swap global` scrive nel file globale, `swap project` solo nel progetto. Dopo la sostituzione ripeti `check`.
@@ -107,20 +117,22 @@ Questo esempio presuppone la registrazione del paragrafo 4. Le sostituzioni del 
 
 ```powershell
 # 1. Autorizzazione solo nel progetto, per il modello registrato al paragrafo 4
-node $cli set project providerPolicy.allowedModels provider/modello-42
-node $cli set project providerPolicy.maxExternalRisk 0
+cxo set project providerPolicy.allowedModels provider/modello-42
+cxo set project providerPolicy.maxExternalRisk 0
 
 # 2. Blocco locale temporaneo
-node $cli set project providerPolicy.openaiOnly true
-node $cli plan explore 0 0 0
-node $cli unset project providerPolicy.openaiOnly
+cxo set project providerPolicy.openaiOnly true
+cxo plan explore trivial public low
+cxo unset project providerPolicy.openaiOnly
 
 # 3. Associazione di un livello Adaptive a un modello personale
-node $cli assign project profiles.Adaptive.levels.1 provider/modello-42 fast
+cxo assign project profiles.Adaptive.levels.1 provider/modello-42 fast
 
 # 4. Associazione di un ruolo di un profilo fisso (modello già registrato)
-node $cli assign project profiles.Balanced.roles.test provider/modello-42 deep
+cxo assign project profiles.Balanced.roles.test provider/modello-42 deep
 ```
+
+[Numeri ed etichette di plan e start](../PIANO.md) · [Significato degli altri parametri numerici](../PIANO.md#altri-numeri-della-cli)
 
 Note:
 
@@ -128,10 +140,10 @@ Note:
 - senza `externalEffort` si usa l'effort della voce OpenAI del livello; imposta `externalEffort` se il provider usa nomi diversi;
 - per rimuovere un'alternativa esterna imposta `external` a `null`, prima di scegliere un effort incompatibile con quella;
 - non indebolire una restrizione globale per soddisfare una richiesta locale.
-- un nuovo ID OpenAI registrato con `model add` non richiede `externalModels`: si usa direttamente in `profiles`, per esempio `node $cli set global profiles.Balanced.roles.test.model gpt-6.4-luna`.
+- un nuovo ID OpenAI registrato con `model add` non richiede `externalModels`: si usa direttamente in `profiles`, per esempio `cxo set global profiles.Balanced.roles.test.model gpt-6.4-luna`.
 
 ## 6. Cosa resta sotto il controllo dell'host
 
 Il filtro del plugin controlla gli ID che il motore propone. Non controlla ciò che fa Codex del resto: un proxy personalizzato, una chat già aperta, gli strumenti e il traffico di rete restano sotto il controllo dell'host. Con soli modelli OpenAI il launcher CLI aggiunge `model_provider = "openai"` al profilo, così la sessione parte dal provider OpenAI; per lavori riservati verifica comunque endpoint e provider effettivi prima di aprire il progetto.
 
-Il supervisore resta sempre un modello OpenAI: `supervisor` accetta solo ID OpenAI presenti nel catalogo effettivo.
+La CLI blocca un supervisore non attendibile per il lavoro sensibile. La chat riceve il messaggio prima della skill. Verifica `trust status`, `status -s` e l’endpoint effettivo prima di inviare dati. [Esempio con provider aziendale](../examples/README.md#esempio-con-un-provider-aziendale).

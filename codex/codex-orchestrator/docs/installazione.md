@@ -98,13 +98,14 @@ Dopo un aggiornamento che modifica lo script dell'hook la fiducia può essere ri
 
 ## 7. Verifica
 
+L’installer crea `codex-orchestrator` e `cxo` in `~/.local/bin`. [Gestisci il PATH, cambia cartella con --bin-dir o escludi i comandi con --skip-shell](../STRATEGIA.md). Apri il terminale nella radice del progetto e controlla `paths.project` con `cxo status`. Per vedere gli esempi disponibili esegui `cxo setup list`.
+
 Per macOS e Linux vedi [CLI portabile e avvio](../STRATEGIA.md).
 
 ```powershell
 codex plugin list --marketplace orchestrator-local --json   # installed, enabled, version
-$cli = node ./resolve-cli.mjs   # dalla cartella del pacchetto
-node $cli status
-node $cli doctor
+cxo status
+cxo doctor
 ```
 
 Apri una **nuova chat** nel progetto e segui il [Quick start](../QUICKSTART.md) per controllare i modelli, delegare la prima analisi e verificare il feedback implicito.

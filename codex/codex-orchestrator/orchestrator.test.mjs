@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
-import {join} from 'node:path'
+import {join,dirname} from 'node:path'
 import {spawnSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {resolveConfig,plan,advance,models,catalog,requirements,missing,applyPatch,swapModel} from './plugins/codex-orchestrator/engine.mjs'
@@ -10,18 +10,20 @@ import {observe,summarize,recommend} from './plugins/codex-orchestrator/learning
 import {weigh,ratings} from './plugins/codex-orchestrator/preferences.mjs'
 
 const c = resolveConfig()
+const solWorker=resolveConfig({profile:'Balanced',profiles:{Balanced:{roles:{develop:{model:'gpt-6.2-sol',effort:'medium',external:null}}}}})
 const start = (config=c) => plan(config,'develop',0,0,0)
 const flash = 'deepseek/deepseek-v4.1-flash'
 const external = {openaiOnly:false,externalModels:[flash]}
 
 test('Adaptive predefinito e otto livelli',()=>{
   assert.equal(c.profile,'Adaptive')
-  assert.deepEqual(start().routes.map(r=>r.effort),['low','medium','high','high','xhigh','medium','high','xhigh'])
+  assert.deepEqual(start().routes.map(r=>r.effort),['low','medium','high','xhigh'])
   assert.equal(plan(c,'review',0,2,0).score,4)
   assert.equal(plan(c,'review',3,2,2).score,7)
-  assert.equal(plan(c,'debug',1,0,1).routes[0].effort,'high')
+  assert.equal(plan(c,'debug',1,0,1).routes[0].effort,'medium')
 })
 test('Astra parte al massimo da 5 e sale a 6 e 7 dopo errori',()=>{
+  const c=resolveConfig({loop:{maxAttempts:3}})
   let s=plan(c,'debug',3,2,0)
   for(const [i,effort] of ['medium','high','xhigh'].entries()){
     const direct=plan(c,'debug',3,2,i)
@@ -88,7 +90,8 @@ test('H1 riprende, H2 cambia effort, limite condiviso e terminale',()=>{
   assert.throws(()=>send('help','H3'))
 })
 test('Stallo, modello assente e budget',()=>{
-  let s=advance(c,start(),'stalled')
+  const c=resolveConfig({loop:{maxAttempts:4}})
+  let s=advance(c,start(c),'stalled')
   assert.equal(s.attempt,2)
   s=advance(c,s,'unavailable')
   assert.equal(s.corrections,1)
@@ -141,9 +144,9 @@ test('La raccomandazione richiede task confrontabili e rispetta profilo e rischi
   assert.equal(recommend(c,plan(c,'develop',0,1,0),[{...good[0],risk:1}]).feedback.level,1)
   assert.equal(recommend(c,plan(c,'develop',1,0,0),rows).feedback.level,1)
 })
-test('Luna high su task complessi e ritorno diretto ad Astra medium',()=>{
+test('Sol medium su task complessi e ritorno diretto ad Astra medium',()=>{
   const task=plan(c,'develop',3,0,2)
-  const balanced=plan(resolveConfig({profile:'Balanced'}),'develop',3,0,2)
+  const balanced=plan(solWorker,'develop',3,0,2)
   const success=step(balanced,'verified')
   const failure=step(step(step(balanced,'failed'),'failed'),'failed')
   assert.equal(failure.action,'takeover')
@@ -152,7 +155,7 @@ test('Luna high su task complessi e ritorno diretto ad Astra medium',()=>{
   assert.equal(decision.score,5)
   assert.equal(decision.feedback.level,2)
   assert.equal(decision.feedback.evidence.find(r=>r.level===2).estimate,20/22)
-  assert.deepEqual(decision.routes[0],{model:'gpt-6-luna',effort:'high'})
+  assert.deepEqual(decision.routes[0],{model:'gpt-6.2-sol',effort:'medium'})
   const fallback=step(decision,'failed')
   assert.deepEqual(fallback.routes[fallback.attempt-1],{model:'gpt-6.3-astra',effort:'medium'})
   assert.equal(recommend(c,task,[],()=>[{...global[0],score:4}]).feedback.level,5)
@@ -164,7 +167,7 @@ test('Luna high su task complessi e ritorno diretto ad Astra medium',()=>{
 })
 test('La specializzazione può invertire la scelta a parità di ruolo e difficoltà',()=>{
   const task=(category,config=c)=>plan(config,'develop',3,0,2,category)
-  const balanced=resolveConfig({profile:'Balanced'})
+  const balanced=solWorker
   const records=[]
   for(const category of ['refactor','feature']){
     for (const config of [c,balanced]){
@@ -186,7 +189,7 @@ test('La specializzazione può invertire la scelta a parità di ruolo e difficol
 })
 test('Priorità al successo, poi costo atteso e costo di recupero',()=>{
   const task=plan(c,'develop',3,0,2)
-  const lower=plan(resolveConfig({profile:'Balanced'}),'develop',3,0,2)
+  const lower=plan(solWorker,'develop',3,0,2)
   const samples=(s,n,cost)=>Array.from({length:100},(_,i)=>
     observe(s,{...s,action:i<n?'verified':'takeover'},i<n?'verified':'failed',Date.now(),cost))
   const choose=(wins,cost,config=c)=>recommend(config,task,
@@ -262,7 +265,7 @@ test('Feedback implicito, consenso, voto diretto, modifica e cancellazione',t=>{
 })
 test('La soddisfazione decade e interviene solo tra candidati affidabili',()=>{
   const task=plan(c,'develop',3,0,2,'feature')
-  const lower=plan(resolveConfig({profile:'Balanced'}),'develop',3,0,2,'feature')
+  const lower=plan(solWorker,'develop',3,0,2,'feature')
   const records=[...Array(20).fill(step(task,'verified')),...Array(20).fill(step(lower,'verified'))]
   const rows=summarize(records,90)
   const votes=[task,lower].flatMap((t,i)=>Array.from({length:3},(_,n)=>({
@@ -320,7 +323,7 @@ test('Due repository condividono esiti senza duplicati e i campioni locali preva
   assert.equal(feedback().level,1)
   assert.equal(feedback().evidence[0].source,'global')
   assert.equal(second('plan','docs',0,0,0,'creative-writing').feedback.level,0)
-  assert.equal(second('plan','review',0,0,0,'presentations').feedback.level,0)
+  assert.equal(second('plan','review',0,0,0,'presentations').feedback.level,5)
   second('event',tasks[0].run,0,'verified')
   assert.equal(feedback().evidence[0].samples,4)
   for(const task of tasks.slice(1)) second('event',task.run,0,'verified')
@@ -401,7 +404,7 @@ test('check elenca i requisiti e segnala i modelli non disponibili per profilo',
   assert.equal(requirements(c).length,30)
   assert.deepEqual(missing(c,catalog),[])
   const absent=missing(c,{...catalog,'gpt-6-luna':['low','medium']})
-  assert.deepEqual([...new Set(absent.map(r=>r.profile))],['Adaptive','Economy','Balanced'])
+  assert.deepEqual([...new Set(absent.map(r=>r.profile))],['Economy','Balanced'])
   assert.ok(absent.every(r=>r.model==='gpt-6-luna'&&r.effort==='high'))
   // Le alternative esterne contano solo se autorizzate, con il loro effort.
   const open=resolveConfig({openaiOnly:false,externalModels:['zai-coding/glm-5.3']})
@@ -412,7 +415,7 @@ test('check elenca i requisiti e segnala i modelli non disponibili per profilo',
 test('swap sostituisce un modello in tutti i profili, mappa gli effort e gestisce le alternative',()=>{
   const luna={externalCatalog:[{id:'gpt-6.4-luna',efforts:['low','medium','high']}]}
   const next=resolveConfig(applyPatch(structuredClone(luna),swapModel(resolveConfig(luna),'gpt-6-luna','gpt-6.4-luna')))
-  assert.deepEqual(next.profiles.Adaptive.levels.slice(0,3).map(r=>r.model),['gpt-6.4-luna','gpt-6.4-luna','gpt-6.4-luna'])
+  assert.deepEqual(next.profiles.Adaptive.levels.slice(0,3).map(r=>r.model),['gpt-6.4-luna','gpt-6.4-luna','gpt-6.2-sol'])
   assert.equal(next.profiles.Economy.roles.develop.model,'gpt-6.4-luna')
   assert.equal(next.profiles.Economy.roles.develop.external,'zai-coding/glm-5.3')
   assert.equal(next.profiles.Performance.roles.develop.model,'gpt-6.2-sol')
@@ -423,7 +426,7 @@ test('swap sostituisce un modello in tutti i profili, mappa gli effort e gestisc
   assert.throws(()=>swapModel(resolveConfig(custom),'gpt-6-luna','gpt-test'),/Mappare con low=/)
   const mapped=resolveConfig(applyPatch(structuredClone(custom),
     swapModel(resolveConfig(custom),'gpt-6-luna','gpt-test',{low:'fast',medium:'deep',high:'deep'})))
-  assert.deepEqual(mapped.profiles.Adaptive.levels.slice(0,3).map(r=>r.effort),['fast','deep','deep'])
+  assert.deepEqual(mapped.profiles.Adaptive.levels.slice(0,3).map(r=>r.effort),['fast','deep','medium'])
   assert.throws(()=>swapModel(c,'gpt-6-luna','zai-coding/glm-5.3'),/altro ID OpenAI/)
   assert.throws(()=>swapModel(c,'gpt-6-luna','gpt-6.9-inesistente'),/model add/)
   assert.throws(()=>swapModel(c,'gpt-6-astra','gpt-6.2-sol'),/non usato/)
@@ -527,7 +530,7 @@ test('swap non abilita provider con lista vuota',t=>{
   run('set','global','openaiOnly',false)
   run('swap','global',glm,flash)
   assert.deepEqual(run('status').externalModels,[])
-  assert.equal(run('plan','develop',2,0,0).routes[0].model,'gpt-6-luna')
+  assert.equal(run('plan','develop',2,0,0).routes[0].model,'gpt-6.2-sol')
 })
 test('swap di un provider autorizzato richiede permesso separato per il nuovo',t=>{
   const run=fixture(t)
@@ -629,12 +632,12 @@ const trials={explorationPct:100,explorationBudget:1}
 test('il budget ammette una sola prova e plan non consuma',t=>{
   const run=fixture(t)
   for(const [k,v] of Object.entries(trials)) run('set','global','learning.'+k,v)
-  const args=['develop',2,0,0]
-  assert.equal(run('plan',...args).feedback.level,2)
+  const args=['develop',3,0,0]
+  assert.equal(run('plan',...args).feedback.level,3)
   const trial=run('start',...args)
   assert.equal(trial.feedback.reason,'exploration')
-  assert.equal(run('event',trial.run,0,'failed').current.effort,'high')
-  assert.equal(run('start',...args).feedback.level,2)
+  assert.equal(run('event',trial.run,0,'failed').current.effort,'medium')
+  assert.equal(run('start',...args).feedback.level,3)
 })
 test('esplorazione esclusa a rischio positivo e senza permesso globale',()=>{
   const cfg=resolveConfig({learning:trials})
@@ -642,7 +645,8 @@ test('esplorazione esclusa a rischio positivo e senza permesso globale',()=>{
   assert.equal(resolveConfig({},{learning:trials}).learning.explorationBudget,0)
 })
 test('i subentri riordinano solo il recupero',()=>{
-  const task=start()
+  const c=resolveConfig({profiles:{Adaptive:{reviewAndEscalation:false}}})
+  const task=start(c)
   const rows=[1,2].map(i=>({...task.routes[i],role:'develop',category:'general',risk:0,stage:'replacement',
     score:0,samples:10,assisted:0,successEstimate:i===2?0.9:0.2}))
   const result=recommend(c,task,rows)
@@ -651,7 +655,7 @@ test('i subentri riordinano solo il recupero',()=>{
   assert.throws(()=>selectedRoutes(c,task,0,[1,0]),/Ordine/)
 })
 test('il costo atteso considera la catena entro il budget e il supervisore',()=>{
-  const cfg=resolveConfig({learning:{takeoverCost:8}})
+  const cfg=resolveConfig({learning:{takeoverCost:8},loop:{maxAttempts:4},profiles:{Adaptive:{reviewAndEscalation:false}}})
   const rows=summarize(Array(5).fill(step(start(),'verified')),90)
   const item=recommend(cfg,start(cfg),rows).feedback.evidence[0]
   assert.equal(item.recovery.length,2)
@@ -672,10 +676,10 @@ test('esempio provider eseguito dal README in ambiente isolato',t=>{
   const run=fixture(t)
   const doc=readFileSync(new URL('./README.md',import.meta.url),'utf8')
   const example=doc.split('<!-- esempio-provider -->')[1].split('<!-- fine-esempio -->')[0]
-  const commands=example.split(/\r?\n/).filter(line=>line.startsWith('node $cli '))
+  const commands=example.split(/\r?\n/).filter(line=>line.startsWith('cxo '))
   assert.equal(commands.length,5)
   let result
-  for(const line of commands) result=run(...line.split(' ').slice(2))
+  for(const line of commands) result=run(...line.split(' ').slice(1))
   assert.deepEqual(result.routes[0],{model:'provider/modello-42',effort:'fast'})
 })
 
@@ -709,6 +713,7 @@ test('un livello esplicito vale per un solo ciclo, con rischio invariato',t=>{
 test('limite e recupero funzionano anche senza apprendimento',t=>{
   const run=fixture(t)
   run('set','global','learning.enabled',false)
+  run('set','project','loop.maxAttempts',3)
   const s=run('start','review',3,2,2)
   assert.equal(s.current.effort,'medium')
   assert.equal(run('event',s.run,0,'stalled').current.effort,'high')
@@ -746,7 +751,7 @@ test('i quattro setup importati autorizzano il solo modello indicato anche a ris
     run('import','project',setupPath(name))
     const id=name.endsWith('openrouter')?'openrouter/deepseek-v4.1-flash-1214':flash
     const status=run('status')
-    assert.deepEqual(status.providerPolicy,{openaiOnly:false,allowedModels:[id],maxExternalRisk:1})
+    assert.deepEqual(status.providerPolicy,{mode:'hybrid',openaiOnly:false,allowedModels:[id],maxExternalRisk:1})
     assert.equal(status.providerApprovalRequired,false)
     assert.equal(existsSync(status.paths.global),false)
     const s=run('start','develop',1,1,0,'coding')
@@ -809,4 +814,395 @@ test('i limiti dei provider valgono anche nei profili fissi e non ammettono chia
   assert.throws(()=>resolveConfig({providerPolicy:{maxExternalRisk:2}}))
   assert.deepEqual(resolveConfig({externalModels:[flash]}).externalModels,[])
   assert.deepEqual(resolveConfig({openaiOnly:true},{providerPolicy:{allowedModels:[flash],openaiOnly:false}}).externalModels,[])
+})
+
+const goPro='opencode-go/deepseek-v4-pro'
+const goFlash='opencode-go/deepseek-v4.1-flash'
+function approve(run,id=goPro){return run('supervisor','approve',id,'--allow-context')}
+function launcher(t,home,run,...args) {
+  const cwd=dirname(dirname(run('status').paths.project))
+  const script=fileURLToPath(new URL('./start.mjs',import.meta.url))
+  const r=spawnSync(process.execPath,[script,'--preview',...args],{cwd,encoding:'utf8',env:{...process.env,CODEX_HOME:home}})
+  if(r.status!==0) throw Error(r.stderr)
+  return JSON.parse(r.stdout)
+}
+test('modalità esplicite, compatibilità e veto globale',()=>{
+  assert.equal(resolveConfig().mode,'openai-only')
+  assert.equal(resolveConfig(external).mode,'hybrid')
+  assert.throws(()=>resolveConfig({providerPolicy:{mode:'sconosciuta'}}))
+  const blocked=resolveConfig({providerPolicy:{mode:'openai-only'}},external)
+  assert.deepEqual(blocked.externalModels,[])
+  assert.equal(blocked.mode,'openai-only')
+  assert.ok(start(blocked).routes.every(r=>!r.model.includes('/')))
+  assert.throws(()=>start(resolveConfig({providerPolicy:{mode:'external-only'}})),/supervisore esterno/)
+})
+test('un import, un clone e la lista dei worker non autorizzano la chat',t=>{
+  const home=temp(t),a=fixture(t,home),b=fixture(t,home)
+  for(const run of [a,b]) run('import','project',setupPath('external-only-go'))
+  assert.equal(a('status').supervisorApprovalRequired,true)
+  assert.throws(()=>a('supervisor','approve',goPro),/allow-context/)
+  assert.throws(()=>approve(a,goFlash),/ID diverso/)
+  assert.throws(()=>a('start','develop',0,0,0),/Consenso/)
+  assert.throws(()=>launcher(t,home,a,'prova'),/Consenso/)
+  approve(a)
+  assert.equal(a('status').blockedReason,null)
+  assert.throws(()=>b('plan','develop',0,0,0),/Consenso/)
+  const preview=launcher(t,home,a,'prova')
+  assert.equal(preview.options[1],goPro)
+  assert.doesNotMatch(preview.toml,/model_provider = "openai"/)
+  const s=a('start','develop',0,0,0)
+  a('supervisor','revoke')
+  assert.throws(()=>a('event',s.run,0,'verified'),/Configurazione cambiata/)
+  assert.throws(()=>a('plan','develop',0,0,0),/Consenso/)
+})
+test('External Only esclude OpenAI da requisiti attivi, apprendimento e recuperi',t=>{
+  const run=fixture(t,temp(t))
+  run('import','project',setupPath('external-only-go'))
+  approve(run)
+  const check=run('check',goPro+'=high,max',goFlash+'=low,high,max')
+  assert.equal(check.ok,true)
+  const cfg=run('show')
+  assert.ok(requirements(cfg).filter(r=>r.profile===cfg.profile).every(r=>r.model.includes('/')))
+  for(const [x,y] of [[0,0],[1,1],[2,1],[3,2]]){
+    const s=recommend(cfg,plan(cfg,'develop',x,0,y),[])
+    assert.ok(s.routes.length && s.routes.every(r=>r.model.includes('/')))
+  }
+  const task=run('start','develop',0,0,0)
+  assert.equal(task.current.model,goFlash)
+  const next=run('event',task.run,0,'failed')
+  assert.equal(next.current.effort,'high')
+  assert.equal(next.current.model,goFlash)
+  assert.throws(()=>run('start','develop',0,1,0),/Rischio/)
+  assert.throws(()=>run('plan','develop',0,2,0),/sensibile/)
+  run('set','project','providerPolicy.allowedModels',goFlash)
+  assert.throws(()=>run('plan','develop',0,0,0),/worker autorizzato/)
+  run('set','global','openaiOnly',true)
+  assert.throws(()=>run('start','develop',0,0,0),/blocco/)
+})
+test('Hybrid distingue il consenso del supervisore dal permesso dei worker',t=>{
+  const home=temp(t),run=fixture(t,home)
+  run('import','project',setupPath('hybrid-go'))
+  approve(run)
+  const s=run('plan','develop',0,0,0)
+  assert.equal(s.routes[0].model,goFlash)
+  assert.equal(s.routes[1].model,'gpt-6.3-astra')
+  assert.ok(!s.routes.some(r=>r.model===goPro))
+  assert.throws(()=>launcher(t,home,run,'--sensitive','prova'),/sensibile/)
+  run('set','project','providerPolicy.maxExternalRisk',1)
+  assert.throws(()=>run('plan','develop',0,1,0),/Consenso/)
+  approve(run)
+  assert.equal(run('plan','develop',0,1,0).routes[0].model,goFlash)
+  run('assign','project','profiles.Adaptive.supervisor',goFlash,'high')
+  assert.equal(run('status').supervisorApprovalRequired,true)
+  assert.throws(()=>run('start','develop',0,0,0),/Consenso/)
+})
+test('protezione sensibile per task, launcher e progetto, indipendente dal setup',t=>{
+  const home=temp(t),run=fixture(t,home),other=fixture(t,home)
+  run('import','project',setupPath('go-deepseek'))
+  for(const flag of ['--sensitive','-s']){
+    const s=run('start','develop',0,0,0,flag)
+    assert.equal(s.risk,2)
+    assert.ok(!run('event',s.run,0,'failed').current.model.includes('/'))
+    const preview=launcher(t,home,run,flag,'prova')
+    assert.match(preview.toml,/model_provider = "openai"/)
+    assert.match(preview.options.at(-1),/--sensitive/)
+  }
+  run('sensitive','on')
+  assert.equal(other('sensitive','status').sensitive,false)
+  run('import','project',setupPath('flash-first'))
+  assert.equal(run('status').sensitive,true)
+  assert.ok(run('plan','develop',0,0,0).routes.every(r=>!r.model.includes('/')))
+  assert.ok(run('check').required.every(r=>!r.model.includes('/')))
+  run('sensitive','off')
+  assert.equal(run('plan','develop',0,0,0).routes[0].model,flash)
+})
+
+test('profili fissi External Only, consenso separato per profilo e recupero senza OpenAI',()=>{
+  const profile='Economy'
+  const roles=Object.fromEntries(Object.keys(c.profiles.Economy.roles)
+    .map(key=>[key,{external:goFlash,externalEffort:'high'}]))
+  const input={profile,providerPolicy:{mode:'external-only',allowedModels:[goFlash],maxExternalRisk:1},
+    profiles:{Economy:{supervisor:{model:goPro,effort:'high'},roles}}}
+  const consent={supervisor:goPro,profile,maxExternalRisk:1}
+  const cfg=resolveConfig({},input,undefined,consent)
+  const unit=plan(cfg,'develop',1,1,1)
+  assert.deepEqual(unit.routes,[{model:goFlash,effort:'high'}])
+  assert.equal(advance(cfg,unit,'unavailable').action,'takeover')
+  assert.throws(()=>start(resolveConfig({},input,undefined,{...consent,profile:'Adaptive'})),/Consenso/)
+  assert.throws(()=>plan(cfg,'review',2,2,1),/sensibile/)
+  assert.throws(()=>resolveConfig({}, {...input,supervisorApproved:true}),/sconosciuta/)
+})
+test('un progetto non può falsificare il consenso e la revoca funziona con JSON non valido',t=>{
+  const run=fixture(t,temp(t))
+  run('import','project',setupPath('external-only-go'))
+  const status=run('status')
+  const cfg=JSON.parse(readFileSync(status.paths.project))
+  cfg.providerPolicy.supervisorApproved=true
+  writeFileSync(status.paths.project,JSON.stringify(cfg))
+  assert.throws(()=>run('plan','develop',0,0,0),/sconosciuta/)
+  delete cfg.providerPolicy.supervisorApproved
+  writeFileSync(status.paths.project,JSON.stringify(cfg))
+  approve(run)
+  writeFileSync(status.paths.project,'{')
+  assert.equal(run('supervisor','revoke').revoked,true)
+  writeFileSync(status.paths.project,JSON.stringify(cfg))
+  assert.equal(run('status').supervisorApprovalRequired,true)
+})
+test('una sessione protetta forza OpenAI e non può essere sbloccata dal progetto',t=>{
+  const home=temp(t),run=fixture(t,home)
+  run('import','project',setupPath('go-deepseek'))
+  const cwd=dirname(dirname(run('status').paths.project))
+  const cli=fileURLToPath(new URL('./plugins/codex-orchestrator/cli.mjs',import.meta.url))
+  const child=(...args)=>{
+    const r=spawnSync(process.execPath,[cli,...args],{cwd,encoding:'utf8',
+      env:{...process.env,CODEX_HOME:home,CODEX_ORCHESTRATOR_SENSITIVE:'1'}})
+    assert.equal(r.status,0,r.stderr)
+    return JSON.parse(r.stdout)
+  }
+  assert.equal(child('sensitive','off').sensitive,true)
+  assert.equal(child('start','develop',0,0,0).risk,2)
+  assert.equal(run('sensitive').sensitive,false)
+})
+
+test('fiducia globale, sostituzione locale, ripristino e isolamento tra progetti',t=>{
+  const inside=fixture(t)
+  assert.throws(()=>inside('trust','project','set','azienda'),/fuori dal progetto/)
+  assert.deepEqual(inside('status').sensitiveProviders,['openai'])
+  const home=temp(t),a=fixture(t,home),b=fixture(t,home)
+  assert.deepEqual(a('trust','status'),{global:null,project:null,source:'default',effective:['openai']})
+  a('trust','global','set','openai,azienda,azienda')
+  assert.deepEqual(b('status').sensitiveProviders,['openai','azienda'])
+  a('trust','project','set','ollama')
+  assert.deepEqual(a('trust').effective,['ollama'])
+  assert.match(a('status','-s').blockedReason,/non attendibile/)
+  assert.equal(b('trust').source,'global')
+  a('trust','project','reset')
+  assert.deepEqual(a('trust').effective,['openai','azienda'])
+  b('trust','global','reset')
+  assert.equal(a('trust').source,'default')
+  assert.throws(()=>a('trust','project','set','azienda/*'),/Provider/)
+  assert.throws(()=>a('trust','global','set','*'),/Provider/)
+  assert.throws(()=>a('trust','project','set','openai,,azienda'),/Provider/)
+  assert.throws(()=>a('set','project','providerPolicy.sensitiveProviders','azienda'),/sconosciuta/)
+})
+test('un provider fidato non sostituisce il consenso al supervisore o ai worker',t=>{
+  const home=temp(t),run=fixture(t,home)
+  run('trust','project','set','opencode-go')
+  run('import','project',setupPath('external-only-go'))
+  assert.throws(()=>run('plan','develop',0,0,0,'-s'),/Consenso/)
+  run('sensitive','on')
+  approve(run)
+  assert.equal(run('status').sensitive,true)
+  run('sensitive','off')
+  const task=run('start','develop',0,1,0,'-s')
+  assert.equal(task.risk,2)
+  assert.equal(task.current.model,goPro)
+  assert.equal(run('event',task.run,0,'failed').current.model,goPro)
+  assert.throws(()=>run('plan','develop',0,1,0),/Rischio/)
+  assert.deepEqual(run('plan','develop',0,2,0).routes,run('plan','develop',0,0,0,'--sensitive').routes)
+  assert.doesNotMatch(launcher(t,home,run,'-s','prova').toml,/model_provider = "openai"/)
+  run('trust','project','set','opencode-go-alt')
+  assert.throws(()=>launcher(t,home,run,'-s','prova'),/non attendibile/)
+  assert.throws(()=>run('state',task.run),/Configurazione cambiata/)
+  run('trust','project','set','opencode-go')
+  run('set','project','providerPolicy.allowedModels',goFlash)
+  assert.throws(()=>run('plan','develop',0,2,0),/worker autorizzato/)
+})
+test('rischio 2 in Hybrid filtra per provider esatto anche durante i recuperi',t=>{
+  const home=temp(t),run=fixture(t,home)
+  run('model','add','azienda/worker','high')
+  run('import','project',setupPath('hybrid-azienda'))
+  assert.ok(run('plan','develop',1,0,0,'-s').routes.every(r=>!r.model.includes('/')))
+  run('trust','global','set','openai,azienda')
+  run('sensitive','on')
+  const s=run('plan','develop',1,0,0)
+  assert.equal(s.routes[0].model,'azienda/worker')
+  assert.ok(s.routes.every(r=>!r.model.includes('/') || r.model==='azienda/worker'))
+  assert.deepEqual(run('status').sensitiveExternalModels,['azienda/worker'])
+  assert.doesNotMatch(launcher(t,home,run,'prova').toml,/model_provider = "openai"/)
+  run('trust','project','set','openai')
+  assert.ok(run('plan','develop',1,0,0).routes.every(r=>!r.model.includes('/')))
+  assert.match(launcher(t,home,run,'prova').toml,/model_provider = "openai"/)
+  run('trust','project','reset')
+  run('set','global','providerPolicy.mode','openai-only')
+  assert.ok(run('plan','develop',1,0,0).routes.every(r=>!r.model.includes('/')))
+  run('trust','project','set','none')
+  assert.throws(()=>run('plan','develop',0,0,0),/non attendibile/)
+})
+test('Hybrid con fiducia solo esterna non ripiega su OpenAI o su livelli superiori',()=>{
+  const levels=Array.from({length:8},(_,i)=>({external:i===4?goFlash:flash,externalEffort:'high'}))
+  const cfg=resolveConfig({providerPolicy:{mode:'hybrid',allowedModels:[flash,goFlash]},
+    profiles:{Adaptive:{pairExternalFallback:true,supervisor:{model:goPro,effort:'high'},levels}}},{},undefined,
+    {profile:'Adaptive',supervisor:goPro,maxExternalRisk:0,sensitiveProviders:['opencode-go']})
+  const s=recommend(cfg,plan(cfg,'develop',1,2,0),[])
+  assert.deepEqual(s.routes,[{model:goFlash,effort:'high'}])
+  assert.equal(advance(cfg,s,'unavailable').action,'takeover')
+  assert.throws(()=>plan(cfg,'develop',3,2,0),/nessun worker attendibile/)
+})
+
+import {readdirSync} from 'node:fs'
+import {shellCommands} from './shell-commands.mjs'
+test('setup inclusi identici agli esempi e selezione limitata al progetto',t=>{
+  const run=fixture(t)
+  const names=readdirSync(new URL('./examples/',import.meta.url)).filter(f=>f.endsWith('.json')).map(f=>f.slice(0,-5)).sort()
+  assert.deepEqual(run('setup','list').map(x=>x.name),names)
+  for(const name of names) assert.deepEqual(run('setup','show',name),JSON.parse(readFileSync(setupPath(name))))
+  assert.throws(()=>run('setup','show','../defaults'))
+  assert.throws(()=>run('setup','apply','global','astra-first'))
+  assert.throws(()=>run('setup','apply','project','astra-first','--dryrun'))
+})
+test('setup dry-run senza scritture, backup e consenso separato',t=>{
+  const run=fixture(t)
+  const apply=(name,...flags)=>run('setup','apply','project',name,...flags)
+  const preview=apply('astra-first','--dry-run')
+  assert.equal(preview.dryRun,true)
+  assert.equal(existsSync(preview.file),false)
+  assert.deepEqual(apply('astra-first').projectGrant,preview.projectGrant)
+  const original=readFileSync(preview.file,'utf8')
+  apply('external-only-go','--dry-run')
+  assert.equal(existsSync(preview.file+'.bak'),false)
+  apply('external-only-go')
+  assert.equal(readFileSync(preview.file+'.bak','utf8'),original)
+  assert.equal(run('status').supervisorApprovalRequired,true)
+})
+test('shell preserva nomi occupati, cartella, argomenti e codice di uscita',t=>{
+  const dir=temp(t),bin=join(dir,'bin'),target=join(dir,"test d'uso.mjs")
+  const win=process.platform==='win32',ext=win?'.ps1':''
+  const alias=join(bin,'cxo'+ext),full=join(bin,'codex-orchestrator'+ext)
+  const install=opts=>shellCommands({bin,target,path:bin,...opts})
+  install({dry:true})
+  assert.equal(existsSync(bin),false)
+  mkdirSync(bin)
+  writeFileSync(alias,'privato')
+  writeFileSync(target,"console.log(JSON.stringify([process.cwd(),...process.argv.slice(2)]));process.exitCode=7")
+  install()
+  install()
+  const args=['setup','con spazi','--dry-run']
+  const ps=win && !spawnSync('pwsh.exe',['-Version']).error?'pwsh.exe':'powershell.exe'
+  const result=spawnSync(win?ps:full,win?['-NoProfile','-File',full,...args]:args,{cwd:dir,encoding:'utf8'})
+  assert.equal(result.status,7,result.stderr)
+  const [cwd,...received]=JSON.parse(result.stdout)
+  assert.equal(win?cwd.toLowerCase():cwd,win?dir.toLowerCase():dir)
+  assert.deepEqual(received,['--run',...args])
+  install({remove:true})
+  assert.equal(existsSync(full),false)
+  assert.equal(readFileSync(alias,'utf8'),'privato')
+})
+
+test('plan e start accettano le etichette inglesi e le combinazioni numeriche',t=>{
+  const run=fixture(t)
+  for(const [a,b,d,x,y,z] of [
+    ['trivial','public','low',0,0,0],
+    ['simple','private','medium',1,1,1],
+    ['moderate','sensitive','high',2,2,2],
+    ['complex','public','high',3,0,2]
+  ]) assert.deepEqual(run('plan','develop',a,b,d,'coding'),run('plan','develop',x,y,z,'coding'))
+  const task=run('start','develop','SIMPLE',1,'low','coding')
+  assert.deepEqual([task.complexity,task.risk,task.uncertainty,task.score],[1,1,0,2])
+  assert.equal(run('plan','develop','simple','public','low','-s').score,4)
+  assert.equal(run('plan','review','complex','sensitive','high','--level=7').initialLevel,7)
+  assert.throws(()=>run('plan','develop','low',1,0),/Complessità/)
+  assert.throws(()=>run('start','develop',1,'privtae',0,'-s'),/Rischio/)
+  assert.throws(()=>run('plan','develop',1,1,'private'),/Incertezza/)
+  assert.match(run('plan','--help').join(' '),/1=private/)
+})
+
+test('Astra First riserva Luna alle basi, Sol al lavoro ordinario e Astra alle revisioni e ai recuperi',t=>{
+  for(const name of ['astra-first','astra-first-openrouter']){
+    const run=fixture(t)
+    run('setup','apply','project',name)
+    const review=run('start','review','trivial','public','low','coding')
+    assert.equal(review.initialLevel,5)
+    assert.equal(review.current.model,'gpt-6.3-astra')
+    assert.equal(run('event',review.run,0,'verified').action,'verified')
+    assert.equal(run('plan','review',0,0,0,'--level=7').routes[0].effort,'xhigh')
+    run('set','project','openaiOnly','true')
+    for(const [i,[model,effort]] of [
+      ['gpt-6-luna','low'],['gpt-6-luna','medium'],['gpt-6.2-sol','medium'],
+      ['gpt-6.2-sol','high'],['gpt-6.2-sol','xhigh'],['gpt-6.3-astra','medium']
+    ].entries()){
+      const s=run('start','develop',Math.min(3,i),0,Math.max(0,i-3),'coding')
+      assert.deepEqual(s.current,{model,effort})
+      if(i<5) assert.deepEqual(run('event',s.run,0,'failed').current,{model:'gpt-6.3-astra',effort:'medium'})
+    }
+  }
+})
+test('Astra First protegge i livelli base anche con storico ed esplorazione',()=>{
+  const cfg=resolveConfig({openaiOnly:true},JSON.parse(readFileSync(setupPath('astra-first'))))
+  const s=plan(cfg,'develop',3,0,0,'coding')
+  const history=[{role:'develop',category:'coding',risk:0,score:3,stage:'initial',model:'gpt-6-luna',
+    effort:'medium',samples:50,autonomous:50,assisted:0,estimate:0.98,successEstimate:0.98}]
+  const chosen=recommend(cfg,s,history,()=>[],[],true)
+  assert.ok(chosen.feedback.level>=2)
+  assert.equal(chosen.routes[0].model,'gpt-6.2-sol')
+  assert.deepEqual(chosen.routes[1],{model:'gpt-6.3-astra',effort:'medium'})
+})
+
+test('i livelli documentati di Astra First corrispondono ai piani e alla scala della skill',()=>{
+  const readDoc=f=>readFileSync(new URL(f,import.meta.url),'utf8')
+  const rows=readDoc('./examples/README.md').split(/\r?\n/).filter(l=>/^\| L\d \|/.test(l))
+  const guide=readDoc('./plugins/codex-orchestrator/skills/orchestrate/SKILL.md')
+  const axes=[['trivial','simple','moderate','complex'],['public','private','sensitive'],['low','medium','high']]
+  assert.equal(rows.length,16)
+  for(const [i,row] of rows.slice(8).entries()){
+    const [role,a,b,d,category,flag]=row.split('`')[1].split(' ')
+    const values=[a,b,d].map((x,j)=>axes[j].indexOf(x))
+    const skill=guide.split('\n').find(l=>l.startsWith('| L'+i+' |'))
+    assert.ok(skill && (i>5 || skill.includes([a,b,d].join(' '))))
+    const cols=rows[i].split('|').map(v=>v.trim().toLowerCase())
+    for(const [j,name] of ['openai-only','astra-first','flash-first','astra-only'].entries()){
+      const cfg=resolveConfig({},JSON.parse(readFileSync(setupPath(name))))
+      const s=plan(cfg,role,...values,category,flag?Number(flag.split('=')[1]):undefined)
+      assert.equal(s.initialLevel,i)
+      const first=s.routes[0]
+      assert.equal(first.model.split('-').at(-1)+' '+first.effort,cols[j+2])
+    }
+  }
+})
+
+test('Astra Only e Flash First bloccato usano Astra low solo a L0 e L1, con recupero medium',t=>{
+  for(const name of ['astra-only','flash-first','flash-first-openrouter']){
+    const run=fixture(t)
+    run('setup','apply','project',name)
+    if(name!=='astra-only'){
+      const active=run('plan','develop',0,0,0)
+      assert.ok(active.routes[0].model.includes('/'))
+      assert.deepEqual(active.routes[1],{model:'gpt-6.3-astra',effort:'medium'})
+      run('set','project','openaiOnly','true')
+    }
+    const status=run('status')
+    assert.equal(status.mode,'openai-only')
+    assert.deepEqual(status.externalModels,[])
+    assert.deepEqual(status.supervisor,{model:'gpt-6.3-astra',effort:'medium'})
+    for(const i of [0,1]){
+      const task=run('start','develop',i,0,0)
+      assert.deepEqual(task.current,{model:'gpt-6.3-astra',effort:'low'})
+      assert.deepEqual(run('event',task.run,0,'failed').current,{model:'gpt-6.3-astra',effort:'medium'})
+    }
+    assert.equal(run('plan','review',0,0,0).routes[0].effort,'medium')
+    assert.equal(run('plan','develop',2,0,0).routes[0].effort,'medium')
+    assert.equal(run('plan','develop',0,0,0,'--sensitive').routes[0].effort,'medium')
+  }
+})
+
+test('Solo OpenAI di fabbrica equivale ad Astra First bloccato e mantiene gli override',()=>{
+  const solo=resolveConfig({},JSON.parse(readFileSync(setupPath('openai-only'))))
+  const blocked=resolveConfig({openaiOnly:true},JSON.parse(readFileSync(setupPath('astra-first'))))
+  for(const cfg of [resolveConfig(),solo]){
+    assert.equal(cfg.mode,'openai-only')
+    assert.deepEqual(cfg.loop,blocked.loop)
+    assert.equal(cfg.profiles.Adaptive.reviewAndEscalation,true)
+    assert.deepEqual(cfg.profiles.Adaptive.supervisor,blocked.profiles.Adaptive.supervisor)
+    for(const role of ['develop','review','docs','debug','explore','test'])
+      for(let a=0;a<4;a++) for(let b=0;b<3;b++) for(let d=0;d<3;d++){
+        const run=x=>plan(x,role,a,b,d)
+        assert.deepEqual(run(cfg),run(blocked))
+        assert.deepEqual(advance(cfg,run(cfg),'failed'),advance(blocked,run(blocked),'failed'))
+      }
+  }
+  const custom=resolveConfig({loop:{maxAttempts:3},profiles:{Adaptive:{reviewAndEscalation:false}}})
+  assert.equal(custom.loop.maxAttempts,3)
+  assert.equal(plan(custom,'review',0,0,0).initialLevel,0)
+  assert.equal(resolveConfig({profile:'Balanced'}).loop.maxAttempts,4)
+  assert.equal(resolveConfig(external).profiles.Adaptive.reviewAndEscalation,false)
 })

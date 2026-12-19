@@ -30,17 +30,19 @@ Da terminale, con lo stesso effetto:
 
 ```powershell
 # Preferenza di layout per le presentazioni, senza voto
-node $cli feedback project direct presentations layout - "Preferisco slide con molto spazio bianco"
+cxo feedback project direct presentations layout - "Preferisco slide con molto spazio bianco"
 # Voto complessivo 5 attribuito al worker del ciclo verificato RUN-ID
-node $cli feedback project direct presentations overall 5 - RUN-ID
+cxo feedback project direct presentations overall 5 - RUN-ID
 # Preferenza valida in tutti i progetti (usare global solo se lo si vuole davvero)
-node $cli feedback global direct presentations style - "Preferisco titoli in forma di domanda"
+cxo feedback global direct presentations style - "Preferisco titoli in forma di domanda"
 ```
+
+[Significato degli altri parametri numerici](../PIANO.md#altri-numeri-della-cli)
 
 Regole:
 
 - il voto viene mantenuto esattamente come ricevuto; per un giudizio senza voto si usa `-`;
-- per attribuire un voto al worker serve `RUN`, che deve essere un ciclo **verificato** della stessa categoria (controlla con `node $cli state RUN-ID`); se più worker hanno contribuito al risultato non si attribuisce il voto a uno a caso;
+- per attribuire un voto al worker serve `RUN`, che deve essere un ciclo **verificato** della stessa categoria (controlla con `cxo state RUN-ID`); se più worker hanno contribuito al risultato non si attribuisce il voto a uno a caso;
 - un voto senza ciclo resta consultabile ma non alimenta il confronto tra modelli.
 
 ## 3. Feedback implicito
@@ -81,12 +83,14 @@ $orchestrator-preferences Disattiva l'apprendimento implicito in questo progetto
 ```
 
 ```powershell
-node $cli preferences project list presentations
-node $cli preferences global list
-node $cli preferences project edit ID - "Preferisco un solo grafico per slide"
-node $cli preferences project delete ID
-node $cli preferences project edit ID 5 -
+cxo preferences project list presentations
+cxo preferences global list
+cxo preferences project edit ID - "Preferisco un solo grafico per slide"
+cxo preferences project delete ID
+cxo preferences project edit ID 5 -
 ```
+
+[Significato degli altri parametri numerici](../PIANO.md#altri-numeri-della-cli)
 
 Regole:
 
@@ -121,11 +125,13 @@ Come le preferenze influenzano l'orchestratore:
 - La disattivazione globale prevale su quella locale e sospende anche l'**uso** dei dati impliciti esistenti, che restano consultabili.
 
 ```powershell
-node $cli set global feedback.implicit false     # ovunque
-node $cli set project feedback.implicit false    # solo questo progetto
-node $cli unset project feedback.implicit        # torna a ereditare dal globale
-node $cli set global feedback.halfLifeDays 90    # decadimento più rapido
+cxo set global feedback.implicit false     # ovunque
+cxo set project feedback.implicit false    # solo questo progetto
+cxo unset project feedback.implicit        # torna a ereditare dal globale
+cxo set global feedback.halfLifeDays 90    # decadimento più rapido
 ```
+
+[Significato degli altri parametri numerici](../PIANO.md#altri-numeri-della-cli)
 
 ## 8. Verifica del feedback implicito
 
@@ -134,7 +140,7 @@ La verifica del 18 dicembre 2026 ha controllato entrambi i lati del meccanismo:
 - **Richiamo dell'hook.** Con `codex-cli 0.179.0`, in un `CODEX_HOME` temporaneo e una cartella di progetto temporanea, il primo prompt ha eseguito `UserPromptSubmit` con `marker: false`; dopo un `start` con lo stesso identificativo di sessione, il secondo messaggio utente ha eseguito l'hook con `marker: true` e il corpo della richiesta inviata al modello conteneva il richiamo `orchestrator-feedback`. La prova ha usato un server locale al posto del provider del modello e una traccia temporanea, rimossa dal plugin prima della consegna.
 - **Registrazione della preferenza.** In una chat di prova separata, il commento «va bene» ha creato una preferenza `source: "implicit"`, categoria `writing`, dimensione `overall`, collegata al ciclo verificato `ID-CICLO-DI-PROVA`. Un secondo messaggio utente reale, «Il testo è chiaro, ma avrei preferito frasi più brevi.», ha creato una preferenza `style` con sintesi «Preferisce frasi più brevi.». La raccolta è rimasta confinata al progetto (`learning.global: false`) e non è stata creata alcuna preferenza globale.
 
-Per ripetere la prova in una chat normale: apri una chat nella cartella di prova, richiama `$orchestrate`, attendi un ciclo `verified`, invia un commento naturale sul risultato e controlla `node $cli preferences project list CATEGORIA`. Se la voce non compare, verifica nell'ordine `feedback.implicit` in `status`, l'autorizzazione in **Settings → Hooks** e la presenza di `session-<hash>` in `.orchestrator/runs/`.
+Per ripetere la prova in una chat normale: apri una chat nella cartella di prova, richiama `$orchestrate`, attendi un ciclo `verified`, invia un commento naturale sul risultato e controlla `cxo preferences project list CATEGORIA`. Se la voce non compare, verifica nell'ordine `feedback.implicit` in `status`, l'autorizzazione in **Settings → Hooks** e la presenza di `session-<hash>` in `.orchestrator/runs/`.
 
 ## 9. Dove vivono i dati
 

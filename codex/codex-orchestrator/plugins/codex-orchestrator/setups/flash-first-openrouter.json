@@ -1,0 +1,81 @@
+{
+  "profile": "Adaptive",
+  "providerPolicy": {
+    "mode": "hybrid",
+    "allowedModels": [
+      "openrouter/deepseek-v4.1-flash-1214"
+    ],
+    "maxExternalRisk": 1
+  },
+  "loop": {
+    "maxAttempts": 2
+  },
+  "profiles": {
+    "Adaptive": {
+      "supervisor": {
+        "model": "gpt-6.3-astra",
+        "effort": "medium"
+      },
+      "levels": [
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "low",
+          "cost": 1,
+          "external": "openrouter/deepseek-v4.1-flash-1214",
+          "externalEffort": "low"
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "low",
+          "cost": 2,
+          "external": "openrouter/deepseek-v4.1-flash-1214",
+          "externalEffort": "high"
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "medium",
+          "cost": 2,
+          "external": "openrouter/deepseek-v4.1-flash-1214",
+          "externalEffort": "high"
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "medium",
+          "cost": 3,
+          "external": "openrouter/deepseek-v4.1-flash-1214",
+          "externalEffort": "max"
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "medium",
+          "cost": 3,
+          "external": "openrouter/deepseek-v4.1-flash-1214",
+          "externalEffort": "max"
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "medium",
+          "cost": 6,
+          "external": null,
+          "externalEffort": null
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "cost": 7,
+          "external": null,
+          "externalEffort": null
+        },
+        {
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh",
+          "cost": 8,
+          "external": null,
+          "externalEffort": null
+        }
+      ],
+      "pairExternalFallback": false,
+      "reviewAndEscalation": true
+    }
+  }
+}

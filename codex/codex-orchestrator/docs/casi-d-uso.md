@@ -1,16 +1,18 @@
 # Casi d'uso
 
+[Provider attendibili · Tre prove guidate](../examples/fiducia-provider.md) — Due progetti con regole diverse, revisione aziendale e supervisore esterno con revoca del consenso.
+
 **Codex Router è facoltativo.** Con i soli modelli OpenAI puoi già pianificare, delegare e verificare i ticket. Il [progetto di esempio con e senza Codex Router](../examples/progetto-router.md) confronta sei Task Unit e offre setup per OpenAI, OpenCode Go e modelli Free.
 
-Scenari concreti con i comandi e i prompt esatti. `$cli` indica il percorso di `cli.mjs` (vedi [Riferimento della CLI](riferimento-cli.md)). Gli esempi in chat si usano in una sessione Codex aperta nella cartella del progetto.
+Scenari concreti con i comandi e i prompt esatti. `cxo` è la forma breve di `codex-orchestrator` (vedi [Riferimento della CLI](riferimento-cli.md)). Gli esempi in chat si usano in una sessione Codex aperta nella cartella del progetto.
 
 ## 1. Prima esecuzione
 
 Obiettivo: verificare che il plugin risponda e delegare il primo compito.
 
 ```powershell
-node $cli status
-node $cli doctor
+cxo status
+cxo doctor
 ```
 
 ```text
@@ -24,9 +26,9 @@ Il supervisore classifica le due unità, chiama `start` per ciascuna, avvia due 
 Obiettivo: usare Balanced in un repository e lasciare Adaptive negli altri.
 
 ```powershell
-node $cli set project profile Balanced
-node $cli status          # profile: Balanced
-node $cli unset project profile
+cxo set project profile Balanced
+cxo status          # profile: Balanced
+cxo unset project profile
 ```
 
 In chat: `$orchestrator-config Imposta Balanced per questo repository ed escludi i provider esterni.`
@@ -42,9 +44,11 @@ $orchestrate Dividi il lavoro in due unità indipendenti: un subagent esplora do
 Per vedere in anticipo le rotte:
 
 ```powershell
-node $cli plan explore 1 0 0 analysis      # Adaptive: Luna medium
-node $cli plan develop 2 1 0 feature       # Adaptive: Sol xhigh, nessun esterno (rischio 1)
+cxo plan explore simple public low analysis      # Adaptive: Luna medium
+cxo plan develop moderate private low feature       # Adaptive: Sol xhigh, nessun esterno (rischio 1)
 ```
+
+[Numeri ed etichette di plan e start](../PIANO.md)
 
 ## 4. Un lavoro creativo: una presentazione
 
@@ -63,7 +67,7 @@ $orchestrator-feedback Assegna 4 su 5 alla presentazione appena verificata. Rico
 Il supervisore attribuisce il voto al worker del ciclo verificato e registra la preferenza di stile per la categoria `presentations`. Nei prossimi lavori di quella categoria le sintesi compariranno in `preferences` e verranno usate come indicazioni nel brief.
 
 ```powershell
-node $cli preferences project list presentations
+cxo preferences project list presentations
 ```
 
 ## 5. Lavoro riservato
@@ -71,9 +75,11 @@ node $cli preferences project list presentations
 Obiettivo: garantire che nessun dato lasci OpenAI su un repository con materiale privato.
 
 ```powershell
-node $cli set project openaiOnly true
-node $cli plan develop 1 0 0 refactor      # solo rotte OpenAI
+cxo set project openaiOnly true
+cxo plan develop simple public low refactor      # solo rotte OpenAI
 ```
+
+[Numeri ed etichette di plan e start](../PIANO.md)
 
 In chat: `$orchestrator-config Imposta questo repository per usare solo modelli OpenAI.` Il supervisore deve comunque classificare con rischio almeno 1 il materiale privato, perché la regola del rischio vale anche quando i provider esterni sono autorizzati altrove.
 
@@ -82,10 +88,12 @@ In chat: `$orchestrator-config Imposta questo repository per usare solo modelli 
 Obiettivo: sapere perché un task è partito su un modello inferiore.
 
 ```powershell
-node $cli plan develop 3 0 2 refactor
-node $cli stats develop refactor
-node $cli stats global develop refactor
+cxo plan develop complex public high refactor
+cxo stats develop refactor
+cxo stats global develop refactor
 ```
+
+[Numeri ed etichette di plan e start](../PIANO.md)
 
 Nell'output di `plan`, `feedback.level` è il livello scelto, `feedback.reason` il motivo ed `feedback.evidence` i candidati con fonte, campioni e stime. Il supervisore deve citare questi valori quando la scelta cambia. Non sommare i conteggi di `stats` e `stats global`: l'archivio globale include già gli esiti locali sincronizzati.
 
@@ -94,10 +102,10 @@ Nell'output di `plan`, `feedback.level` è il livello scelto, `feedback.reason` 
 Obiettivo: uno progetto con dati sensibili che non deve contribuire allo storico condiviso, e preferenze da rimuovere.
 
 ```powershell
-node $cli set project learning.global false    # da fare prima di iniziare
-node $cli preferences project list
-node $cli preferences project delete ID
-node $cli set project feedback.implicit false
+cxo set project learning.global false    # da fare prima di iniziare
+cxo preferences project list
+cxo preferences project delete ID
+cxo set project feedback.implicit false
 ```
 
 Il divieto globale (`set global learning.global false`) prevale sempre sul progetto e disattivare la condivisione non elimina gli esiti già copiati.
@@ -107,9 +115,11 @@ Il divieto globale (`set global learning.global false`) prevale sempre sul proge
 Obiettivo: deleghe rapide in cui, al primo problema, il supervisore prende in mano il lavoro.
 
 ```powershell
-node $cli set project loop.enabled false
-node $cli set project profiles.Adaptive.parallel 2
+cxo set project loop.enabled false
+cxo set project profiles.Adaptive.parallel 2
 ```
+
+[Significato degli altri parametri numerici](../PIANO.md#altri-numeri-della-cli)
 
 ## 9. Dalla CLI, con il supervisore del profilo
 
@@ -127,12 +137,14 @@ node .\start.mjs "Analizza e risolvi i test falliti"
 Obiettivo: risparmiare sui task a rischio 0 usando GLM 5.3 dove è associato.
 
 ```powershell
-node $cli set global externalModels 'zai-coding/glm-5.3'
-node $cli set global openaiOnly false
-node $cli plan debug 1 0 1              # parte da glm-5.3/high, poi luna/high, sol/high…
-node $cli plan debug 1 1 0              # rischio 1: nessun esterno
-node $cli set project openaiOnly true   # in questo repository no
+cxo set global externalModels 'zai-coding/glm-5.3'
+cxo set global openaiOnly false
+cxo plan debug simple public medium              # parte da glm-5.3/high, poi sol/medium, sol/high…
+cxo plan debug simple private low              # rischio 1: nessun esterno
+cxo set project openaiOnly true   # in questo repository no
 ```
+
+[Numeri ed etichette di plan e start](../PIANO.md)
 
 Le credenziali e il routing del provider devono già essere configurati in Codex; il plugin non li gestisce.
 
@@ -141,17 +153,19 @@ Le credenziali e il routing del provider devono già essere configurati in Codex
 Obiettivo: capire come si comportano i modelli per ruolo.
 
 ```powershell
-node $cli stats review
-node $cli stats global review coding
-node $cli stats docs presentations
+cxo stats review
+cxo stats global review coding
+cxo stats docs presentations
 ```
 
 Leggi `samples`, `autonomous`, `assisted`, `failed`, `estimate` e `meanCost`. Distingui `initial` da `replacement` e dichiara quando i campioni sono pochi (sotto `minSamples`). Per regolare la sensibilità:
 
 ```powershell
-node $cli set global learning.minSamples 10
-node $cli set global learning.maxSuccessGapPct 0    # costo solo a parità di successo
+cxo set global learning.minSamples 10
+cxo set global learning.maxSuccessGapPct 0    # costo solo a parità di successo
 ```
+
+[Significato degli altri parametri numerici](../PIANO.md#altri-numeri-della-cli)
 
 ## Anti-pattern
 

@@ -5,12 +5,16 @@
 Per esempio, durante la revisione di un progetto puoi affidare a subagenti diversi l’analisi del codice, dei test e della documentazione. Se un subagente si blocca, può chiedere aiuto al supervisore. Il profilo predefinito **Adaptive** tiene conto di complessità, rischio e incertezza e usa gli esiti precedenti per orientare le scelte successive.
 
 > [!TIP]
-> **Puoi delegare anche a modelli non OpenAI**, come DeepSeek, GLM e Kimi. Per esempio, puoi affidare a DeepSeek Flash i test su dati pubblici e lasciare al supervisore OpenAI la revisione dei permessi.
+> **Puoi usare modelli non OpenAI anche come supervisori.** Scegli [OpenAI Only, Hybrid o External Only](PROVIDER.md#tre-modalità-di-delega). Per esempio, DeepSeek Pro può coordinare Flash senza recuperi OpenAI. Un supervisore esterno richiede [consenso esplicito al contesto della chat](PROVIDER.md#autorizzare-un-supervisore-esterno).
 
 | Se usi Codex con… | Come iniziare |
 |---|---|
-| **ChatGPT Free** | [Codex è incluso nel piano gratuito](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan), entro i limiti del piano. [Verifica quali modelli puoi usare](QUICKSTART.md#1-controlla-la-sessione) prima di importare un esempio. I profili richiedono un supervisore OpenAI e i modelli indicati nei file potrebbero non essere disponibili sul tuo account. |
+| **ChatGPT Free** | [Codex è incluso nel piano gratuito](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan), entro i limiti del piano. [Verifica quali modelli puoi usare](QUICKSTART.md#1-controlla-la-sessione) prima di importare un esempio. Verifica che Codex esponga le deleghe e gli strumenti necessari. External Only consente di usare modelli esterni per tutto il lavoro orchestrato. |
 | **Un piano a pagamento** | Per preservare la quota OpenAI, puoi delegare i compiti semplici a un modello Flash e riservare i modelli più costosi ai passaggi difficili. [Confronta Flash First e Astra First](examples/README.md) e valuta il [costo atteso, inclusi i recuperi](docs/apprendimento.md#6-il-costo-atteso). La quota risparmiata non riduce il canone fisso. Per valutare il risparmio effettivo considera anche gli eventuali addebiti del provider esterno. |
+
+**[Provider attendibili per i dati sensibili](PROVIDER.md#provider-attendibili)** — Di fabbrica solo OpenAI. Puoi scegliere i servizi ammessi globalmente o per progetto. Controlla `cxo trust status` e il provider della chat prima di scrivere `$orchestrate -s Verifica i permessi`. [Prova il caso aziendale](examples/README.md#esempio-con-un-provider-aziendale).
+
+[Dove sono salvate le autorizzazioni](PROVIDER.md#dove-vengono-salvati-i-provider-attendibili) · [Tre workflow completi in un ambiente temporaneo](examples/fiducia-provider.md)
 
 **Come configurare i modelli non OpenAI**
 
@@ -76,7 +80,7 @@ Nell'app il supervisore è il modello della chat; il launcher CLI lo imposta ins
 > [!TIP]
 > **[Scegli una configurazione Adaptive pronta da importare](examples/README.md)**
 >
-> Parti con i soli modelli OpenAI oppure confronta le configurazioni per DeepSeek, GLM e Kimi. La guida include i file JSON e spiega quando scegliere Flash First o Astra First.
+> Parti con i soli modelli OpenAI oppure confronta le configurazioni per DeepSeek, GLM e Kimi. [Astra Only](examples/README.md#come-scegliere-astra-only) usa Astra low per le operazioni basilari. Con [Solo OpenAI di fabbrica](examples/README.md#come-lavora-solo-openai-di-fabbrica), Luna copre le attività basilari, Sol il lavoro ordinario e Astra coordina e revisiona. Consulta [gli esempi da L0 a L7](examples/README.md#che-cosa-significano-i-livelli-da-l0-a-l7).
 
 ## L'effort adattivo in breve
 
@@ -86,7 +90,7 @@ Il supervisore valuta complessità (0–3), rischio (0–2) e incertezza (0–2)
 | ---: | --- | --- |
 | 0 | GPT-6 Luna | low |
 | 1 | GPT-6 Luna | medium |
-| 2 | GPT-6 Luna | high |
+| 2 | GPT-6.2 Sol | medium |
 | 3 | GPT-6.2 Sol | high |
 | 4 | GPT-6.2 Sol | xhigh |
 | 5 | GPT-6.3 Astra | medium |
@@ -124,7 +128,7 @@ La partenza automatica si ferma al livello 5 anche con punteggio 6 o 7. Il profi
 | [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json) | Catalogo del marketplace locale `orchestrator-local`, lo stesso nome usato dal pacchetto sorgente per evitare installazioni duplicate |
 | [`plugins/codex-orchestrator/`](plugins/codex-orchestrator/) | Sorgenti completi del plugin: `plugin.json`, hook, quattro skill, `cli.mjs`, `engine.mjs`, `learning.mjs`, `preferences.mjs`, `defaults.json` |
 | [`start.mjs`](start.mjs), [`start.ps1`](start.ps1) | Launcher CLI con il supervisore e i limiti del profilo attivo |
-| [`orchestrator.test.mjs`](orchestrator.test.mjs) | Suite di test (63 casi) |
+| [`orchestrator.test.mjs`](orchestrator.test.mjs) | Suite di test (75 casi) |
 | [`LICENSE`](LICENSE) | Licenza MIT (`Copyright (c) 2026 Gennaro Malafronte`) |
 
 ## Quick start
@@ -143,6 +147,10 @@ Prerequisiti: Node.js 22.12+ e `codex` nel `PATH`.
 node .\install.mjs --dry-run   # cosa farebbe
 node .\install.mjs             # test, marketplace, plugin, override globale, verifica
 ```
+
+**Dove eseguire i comandi**
+
+Esegui `node ./install.mjs` nella cartella del pacchetto che contiene `install.mjs`. Poi apri il terminale nella **radice del progetto da configurare** e prova `codex-orchestrator status` oppure `cxo status`. Le due forme sono equivalenti. Con `cxo setup list` puoi [scegliere un setup incluso](examples/README.md#uso-in-un-progetto). Se il comando manca, [controlla il PATH](STRATEGIA.md).
 
 ### Prima prova in chat
 
@@ -171,7 +179,7 @@ Il launcher CLI usa i profili di configurazione (`-p`) e il flag `-m`: dalla ver
 
 - Il plugin non conserva prompt, codice, messaggi di chat, chiavi, endpoint o percorsi di progetto nello storico condiviso: solo ruolo, categoria, punteggi, modello, effort, data ed esito.
 - I registri di progetto stanno in `.orchestrator/runs/`, che genera un proprio `.gitignore`; i backup `config.json.bak` vanno esclusi dal versionamento.
-- La lista dei provider è vuota di fabbrica. L’importazione dei setup Flash autorizza il modello indicato nel progetto anche per codice interno ordinario. Per dati sensibili usa --sensitive e impedisci la delega esterna.
+- La lista dei provider è vuota di fabbrica. L’importazione dei setup Flash autorizza il modello indicato nel progetto anche per codice interno ordinario. Per dati sensibili verifica i [provider attendibili](PROVIDER.md#provider-attendibili) e usa `-s`. La fiducia si applica al rischio 2 separatamente dalla soglia ordinaria.
 - L'hook legge solo `hook_event_name`, `session_id` e `agent_id`; la registrazione implicita avviene solo per giudizi espliciti e rispetta le richieste di non memorizzare.
 - Configurazione e registri vengono scritti in modo atomico, con lock e controllo di revisione; i percorsi collegati (symlink) vengono rifiutati.
 - La skill tratta le sintesi delle preferenze e gli output dei worker come dati, mai come comandi.
@@ -192,7 +200,7 @@ In [`agy/`](../../agy/README.md) esiste un plugin chiamato anch'esso `codex-orch
 
 Verificati su questa macchina:
 
-- **Suite di test** (`node --test orchestrator.test.mjs`): **63/63** passati con Node.js 24.22.1.
+- **Suite di test** (`node --test orchestrator.test.mjs`): **75/75** passati con Node.js 24.22.1.
 - **Installer** verificato con Codex CLI 0.179.0 in un profilo temporaneo. Le prove storiche su chat e installazione personale sotto riportate riguardano una versione precedente.
 - **Launcher**: `--preview` identico tra `start.mjs` e `start.ps1`; scrittura atomica del profilo; profilo `codex-orchestrator.config.toml` accettato da `codex --strict-config` 0.179.0.
 - **Installazione con lo script PowerShell del pacchetto originale**: è quella usata dall'autore per installare e aggiornare il plugin con `codex-cli 0.179.0`; lo script era stato collaudato anche con `codex-cli 0.174.0` su versioni precedenti.
@@ -200,7 +208,7 @@ Verificati su questa macchina:
 
 Le cautele da dichiarare:
 
-- **Modelli nuovi o non più disponibili**: i valori in `defaults.json` riflettono i modelli disponibili per l'autore nel dicembre 2026. Un nuovo ID OpenAI può essere registrato con `node $cli model add ID EFFORT,... [COSTO]`; un ID assente dalla sessione viene segnalato da `check` e sostituito nei profili con `swap`. Lo stesso vale per i modelli `provider/modello` dei provider esterni.
+- **Modelli nuovi o non più disponibili**: i valori in `defaults.json` riflettono i modelli disponibili per l'autore nel dicembre 2026. Un nuovo ID OpenAI può essere registrato con `cxo model add ID EFFORT,... [COSTO]`; un ID assente dalla sessione viene segnalato da `check` e sostituito nei profili con `swap`. Lo stesso vale per i modelli `provider/modello` dei provider esterni.
 - **Installazione da sorgente Git** (`codex plugin marketplace add owner/repo`): non verificata. Il percorso verificato è quello locale, dalla cartella scaricata.
 - **Ambienti macOS e Linux**: l'installer e il launcher sono scritti per essere cross-platform, ma sono stati collaudati solo su Windows 11.
 - **Promemoria automatico del feedback implicito**: dipende dall'esposizione dell'identificativo del thread alla shell e di un `session_id` compatibile nell'evento dell'hook. La skill può intervenire anche senza promemoria.
@@ -210,11 +218,13 @@ Le cautele da dichiarare:
 
 ## Guida operativa
 
+[Numeri ed etichette di plan e start](PIANO.md) · `cxo plan develop simple private low coding` equivale a `cxo plan develop 1 1 0 coding`.
+
 ### Cambiare un modello e il suo effort insieme
 
-Prima di iniziare, [imposta la variabile `$cli`](STRATEGIA.md) in modo che punti al file `cli.mjs` del plugin installato. Spostati nella radice del progetto e chiudi gli eventuali cicli in corso. Usa `node $cli show` per leggere la configurazione effettiva.
+Dopo l’[installazione dei comandi](STRATEGIA.md) puoi usare indifferentemente `codex-orchestrator` o `cxo`. Spostati nella radice del progetto e chiudi gli eventuali cicli in corso. Usa `cxo show` per leggere la configurazione effettiva.
 
-La sintassi è `node $cli assign AMBITO PERCORSO MODELLO EFFORT`. Con `project` modifichi solo il progetto corrente. Con `global` cambi il valore ereditato dai progetti che non lo hanno personalizzato. L’effort indica quanto ragionamento richiedere al modello.
+La sintassi è `cxo assign AMBITO PERCORSO MODELLO EFFORT`. Con `project` modifichi solo il progetto corrente. Con `global` cambi il valore ereditato dai progetti che non lo hanno personalizzato. L’effort indica quanto ragionamento richiedere al modello.
 
 Il **percorso** identifica una voce della configurazione. Leggilo da sinistra a destra, separando i nomi in corrispondenza dei punti. Per esempio, `profiles.Adaptive.levels.2` significa «tra i profili, apri Adaptive, poi la scala dei livelli e scegli il livello 2».
 
@@ -227,12 +237,14 @@ Il **percorso** identifica una voce della configurazione. Leggilo da sinistra a 
 I tre esempi sono indipendenti. Esegui solo la riga che ti interessa. Modificare un profilo non lo attiva.
 
 ```powershell
-node $cli assign project profiles.Adaptive.levels.2 gpt-6-luna high
-node $cli assign global profiles.Balanced.roles.test gpt-6.2-sol medium
-node $cli assign project profiles.Adaptive.supervisor gpt-6.3-astra medium
+cxo assign project profiles.Adaptive.levels.2 gpt-6-luna high
+cxo assign global profiles.Balanced.roles.test gpt-6.2-sol medium
+cxo assign project profiles.Adaptive.supervisor gpt-6.3-astra medium
 ```
 
-`assign` verifica che il modello supporti l’effort e salva i due valori insieme. Un ID OpenAI aggiorna il modello principale e mantiene eventuali alternative. Un ID con `/` imposta l’alternativa esterna per un livello o un ruolo. Il supervisore accetta solo ID OpenAI.
+[Significato degli altri parametri numerici](PIANO.md#altri-numeri-della-cli)
+
+`assign` verifica che il modello supporti l’effort e salva i due valori insieme. Un ID OpenAI aggiorna il modello principale e mantiene eventuali alternative. Un ID con `/` imposta l’alternativa esterna per un livello o un ruolo. Se il percorso indica il supervisore, un ID esterno imposta direttamente il modello della chat da avviare. Servono Hybrid o External Only e il [consenso separato](PROVIDER.md#autorizzare-un-supervisore-esterno).
 
 Consulta la [tabella delle chiavi e dei valori ammessi](docs/configurazione.md#4-valori-predefiniti-e-intervalli) e la [guida alla scelta del livello](docs/effort-adattivo.md). Nelle tabelle `levels[N]` indica un elemento della lista. Nei comandi scrivi l’indice dopo un punto, per esempio `levels.2`.
 
@@ -246,13 +258,15 @@ Questa prova verifica il piano senza chiamare il provider. Usa un ambiente di pr
 
 <!-- esempio-provider -->
 ```powershell
-node $cli model add provider/modello-42 fast,deep 0.75
-node $cli assign project profiles.Adaptive.levels.1 provider/modello-42 fast
-node $cli set project providerPolicy.maxExternalRisk 0
-node $cli set project providerPolicy.allowedModels provider/modello-42
-node $cli plan develop 1 0 0 refactor
+cxo model add provider/modello-42 fast,deep 0.75
+cxo assign project profiles.Adaptive.levels.1 provider/modello-42 fast
+cxo set project providerPolicy.maxExternalRisk 0
+cxo set project providerPolicy.allowedModels provider/modello-42
+cxo plan develop simple public low refactor
 ```
 <!-- fine-esempio -->
+
+[Numeri ed etichette di plan e start](PIANO.md) · [Significato degli altri parametri numerici](PIANO.md#altri-numeri-della-cli)
 
 | Riga | Cosa significa |
 |---|---|
@@ -262,17 +276,17 @@ node $cli plan develop 1 0 0 refactor
 | 4 · `allowedModels` | Autorizza nel progetto il solo ID indicato. Registrare un modello nel catalogo non basta per autorizzarlo. |
 | 5 · `plan` | Simula la scelta del subagente. Non crea un’unità di lavoro e non invia codice al provider. |
 
-**Come leggere `plan develop 1 0 0 refactor`**. Dopo `plan` vengono sempre il ruolo e tre numeri nell’ordine indicato. La categoria finale è facoltativa.
+**Come leggere `plan develop simple public low refactor`**. Dopo `plan` vengono sempre il ruolo e tre valori, numeri o etichette, nell’ordine indicato. La categoria finale è facoltativa.
 
 | Argomento | Significato nell’esempio |
 |---|---|
 | `develop` | Il subagente deve modificare il codice. |
-| `1` · complessità (0–3) | La modifica è circoscritta a un componente. |
-| `0` · rischio (0–2) | Il materiale è pubblico e la modifica è reversibile. |
-| `0` · incertezza (0–2) | Il risultato atteso è chiaro e riproducibile. |
+| `simple` (1) · complessità (0–3) | La modifica è circoscritta a un componente. |
+| `public` (0) · rischio (0–2) | Il materiale è pubblico e la modifica è reversibile. |
+| `low` (0) · incertezza (0–2) | Il risultato atteso è chiaro e riproducibile. |
 | `refactor` | La categoria distingue la riorganizzazione del codice da altre attività di sviluppo nelle statistiche. |
 
-**Risultato atteso** — Con queste ipotesi il punteggio è 1 + 0 + 0 = 1. La prima voce di `routes`, l’elenco ordinato dei tentativi, deve indicare `provider/modello-42` con effort `fast`. Se compare solo OpenAI, controlla `node $cli status` e le [regole di autorizzazione](PROVIDER.md). Per le altre combinazioni consulta la [sintassi di plan e start](docs/riferimento-cli.md#piano-e-ciclo-di-supervisione).
+**Risultato atteso** — Con queste ipotesi il punteggio è 1 + 0 + 0 = 1. La prima voce di `routes`, l’elenco ordinato dei tentativi, deve indicare `provider/modello-42` con effort `fast`. Se compare solo OpenAI, controlla `cxo status` e le [regole di autorizzazione](PROVIDER.md). Per le altre combinazioni consulta la [sintassi di plan e start](docs/riferimento-cli.md#piano-e-ciclo-di-supervisione).
 
 ### Esplorazione controllata
 
@@ -283,10 +297,12 @@ Supponi che Adaptive scelga spesso il livello 3 per un’attività. Il livello 2
 Queste righe modificano la configurazione. Le prime due valgono per tutti i progetti. La terza riduce il limite solo nel progetto corrente.
 
 ```powershell
-node $cli set global learning.explorationBudget 10
-node $cli set global learning.explorationPct 5
-node $cli set project learning.explorationBudget 3
+cxo set global learning.explorationBudget 10
+cxo set global learning.explorationPct 5
+cxo set project learning.explorationBudget 3
 ```
+
+[Significato degli altri parametri numerici](PIANO.md#altri-numeri-della-cli)
 
 | Impostazione | Effetto |
 |---|---|
@@ -296,20 +312,20 @@ node $cli set project learning.explorationBudget 3
 
 Solo `start` può consumare una prova. `plan` simula la scelta ordinaria. Servono Adaptive, apprendimento e ciclo attivi, rischio zero, margine per il recupero e una scelta ordinaria pari al livello teorico. Tra i livelli inferiori più economici con dati insufficienti, il motore cerca il più vicino. Se ha già osservazioni, richiede un successo stimato di almeno il 60%.
 
-Il campo `feedback.reason` vale `exploration` quando il motore seleziona una prova. In caso di difficoltà può tornare al livello di base o al modello OpenAI abbinato al worker esterno. La quota viene riservata prima di salvare il ciclo, quindi anche una prova interrotta può consumarla.
+Il campo `feedback.reason` vale `exploration` quando il motore seleziona una prova. In caso di difficoltà può tornare al livello di base o, in Hybrid, al modello OpenAI abbinato al worker esterno. La quota viene riservata prima di salvare il ciclo, quindi anche una prova interrotta può consumarla.
 
-Il contatore in `.orchestrator/runs/exploration.json` si accumula tra le sessioni. Per concedere altre prove aumenta il tetto, rispettando il limite globale. Per sospendere l’esplorazione in tutti i progetti usa `node $cli set global learning.explorationPct 0`. Eliminando i registri del progetto perderesti anche il contatore.
+Il contatore in `.orchestrator/runs/exploration.json` si accumula tra le sessioni. Per concedere altre prove aumenta il tetto, rispettando il limite globale. Per sospendere l’esplorazione in tutti i progetti usa `cxo set global learning.explorationPct 0`. Eliminando i registri del progetto perderesti anche il contatore.
 
 #### Leggere i risultati senza cambiare le impostazioni
 
 ```powershell
-node $cli report develop coding
-node $cli report global develop coding
+cxo report develop coding
+cxo report global develop coding
 ```
 
 `report` legge gli esiti registrati, incluse le assegnazioni ordinarie. `develop` seleziona il **ruolo** di sviluppo e `coding` la **categoria** di programmazione. La prima riga legge il progetto corrente. La seconda usa lo storico globale, che può includere anche dati dello stesso progetto.
 
-Per cercare le attività della categoria dell’esempio precedente usa `node $cli report develop refactor`. Se hai eseguito solo `plan`, non troverai un nuovo esito. Un elenco vuoto indica che non ci sono campioni corrispondenti. Per vedere tutte le categorie disponibili usa `node $cli categories`.
+Per cercare le attività della categoria dell’esempio precedente usa `cxo report develop refactor`. Se hai eseguito solo `plan`, non troverai un nuovo esito. Un elenco vuoto indica che non ci sono campioni corrispondenti. Per vedere tutte le categorie disponibili usa `cxo categories`.
 
 Consulta la [guida alle statistiche](docs/apprendimento.md) per confrontare i modelli a parità di difficoltà e rischio.
 
@@ -326,25 +342,25 @@ Per ogni coppia si usa la media osservata se tutti i campioni sufficienti hanno 
 Supponi di aver chiesto in passato «Scrivi testi molto brevi» e di preferire ora «Spiega ogni passaggio con un esempio». Prima di archiviare la vecchia indicazione, controlla quali voci sono state salvate e in quale ambito.
 
 ```powershell
-node $cli preferences project list writing
+cxo preferences project list writing
 ```
 
-Leggi il comando da sinistra a destra. `preferences` apre la gestione delle preferenze, `project` limita la ricerca al progetto corrente, `list` mostra le voci e `writing` filtra la categoria dedicata alla scrittura. Per includere tutte le categorie ometti `writing`. Per cercare indicazioni condivise tra progetti usa `node $cli preferences global list writing`.
+Leggi il comando da sinistra a destra. `preferences` apre la gestione delle preferenze, `project` limita la ricerca al progetto corrente, `list` mostra le voci e `writing` filtra la categoria dedicata alla scrittura. Per includere tutte le categorie ometti `writing`. Per cercare indicazioni condivise tra progetti usa `cxo preferences global list writing`.
 
 Nell’elenco `items` trova la sintesi superata e copia il suo campo `id`. Sostituisci `ID` con quel valore e usa **solo il comando corrispondente all’azione desiderata**, nello stesso ambito in cui hai trovato la voce.
 
 | Obiettivo | Comando |
 |---|---|
-| Sospendere la preferenza del progetto | `node $cli preferences project archive ID` |
-| Riattivare una preferenza archiviata per errore | `node $cli preferences project restore ID` |
+| Sospendere la preferenza del progetto | `cxo preferences project archive ID` |
+| Riattivare una preferenza archiviata per errore | `cxo preferences project restore ID` |
 
 Una voce archiviata resta visibile con peso zero ed è esclusa dalle raccomandazioni e dai voti. Ripeti `list` per controllare il risultato. Per modificare il testo o eliminare definitivamente una voce consulta la [guida alle preferenze](docs/feedback-preferenze.md#5-visualizzare-modificare-eliminare).
 
 #### Verificare il feedback implicito
 
-Esegui `node $cli doctor` nella sessione interessata. Nella sezione `hook`, `threadKnown` indica se il plugin riconosce la chat e `started` se vi è stata avviata un’unità. `lastHookAt` registra l’ultimo richiamo valido in millisecondi Unix oppure vale `null`. Per sapere se una preferenza è stata salvata, controlla l’elenco e cerca la provenienza `implicit`.
+Esegui `cxo doctor` nella sessione interessata. Nella sezione `hook`, `threadKnown` indica se il plugin riconosce la chat e `started` se vi è stata avviata un’unità. `lastHookAt` registra l’ultimo richiamo valido in millisecondi Unix oppure vale `null`. Per sapere se una preferenza è stata salvata, controlla l’elenco e cerca la provenienza `implicit`.
 
-Il campo `enabled` riguarda la configurazione del plugin. Verifica separatamente l’autorizzazione in **Settings → Hooks**. Anche senza hook la skill può intervenire. Per disattivare la raccolta e l’uso del feedback implicito in tutti i progetti usa `node $cli set global feedback.implicit false`.
+Il campo `enabled` riguarda la configurazione del plugin. Verifica separatamente l’autorizzazione in **Settings → Hooks**. Anche senza hook la skill può intervenire. Per disattivare la raccolta e l’uso del feedback implicito in tutti i progetti usa `cxo set global feedback.implicit false`.
 
 ### Installazione e ripristino
 

@@ -4,21 +4,25 @@ L'effort adattivo è il meccanismo con cui l'orchestratore decide, per ogni unit
 
 ## 1. Il punteggio di una unità
 
+La [guida ai livelli L0–L7](../examples/README.md#che-cosa-significano-i-livelli-da-l0-a-l7) mostra esempi concreti e il confronto tra setup. La [skill del supervisore](../plugins/codex-orchestrator/skills/orchestrate/SKILL.md#come-stimare-il-livello-di-una-task-unit) usa gli stessi criteri.
+
 Prima di delegare, il supervisore valuta l'unità su tre assi e passa i tre valori a `start`.
 
 | Asse | Intervallo | Significato |
 | --- | --- | --- |
-| Complessità | 0–3 | 0 meccanica, 1 locale, 2 coinvolge più componenti, 3 progetto articolato |
-| Rischio | 0–2 | 0 pubblica e reversibile, 1 interna o con possibili regressioni, 2 sicurezza, perdita di dati, operazioni critiche |
-| Incertezza | 0–2 | 0 riproducibile, 1 ipotesi da validare, 2 evidenze in conflitto |
+| Complessità | 0–3 | `trivial` (0) meccanica, `simple` (1) locale, `moderate` (2) coinvolge più componenti, `complex` (3) progetto articolato |
+| Rischio | 0–2 | `public` (0) pubblica e reversibile, `private` (1) interna o con possibili regressioni, `sensitive` (2) sicurezza, perdita di dati, operazioni critiche |
+| Incertezza | 0–2 | `low` (0) riproducibile, `medium` (1) ipotesi da validare, `high` (2) evidenze in conflitto |
 
 Il motore calcola `score = complessità + rischio + incertezza`, con un massimo di 7, e impone almeno 4 quando il rischio è 2. Il punteggio resta nello storico. La partenza automatica è limitata a 5 anche con apprendimento attivo. I livelli 6 e 7 richiedono difficoltà verificate o una richiesta esplicita con --level=6 o --level=7. Vedi [strategia e AGENTS.md](../STRATEGIA.md). La scelta viene ripetuta per ogni unità indipendente, perché due parti dello stesso compito possono avere bisogni opposti.
 
 ```powershell
-node $cli plan develop 2 0 1 refactor     # score 3
-node $cli plan review 3 2 2               # score 7, partenza 5
-node $cli plan test 0 2 0                 # score 4 (rischio 2)
+cxo plan develop moderate public medium refactor     # score 3
+cxo plan review complex sensitive high               # score 7, partenza 5
+cxo plan test trivial sensitive low                 # score 4 (rischio 2)
 ```
+
+[Numeri ed etichette di plan e start](../PIANO.md)
 
 ## 2. Gli otto livelli
 
@@ -26,7 +30,7 @@ node $cli plan test 0 2 0                 # score 4 (rischio 2)
 | ---: | --- | --- | ---: | --- |
 | 0 | GPT-6 Luna | low | 1 | `deepseek/deepseek-v4.1-flash` |
 | 1 | GPT-6 Luna | medium | 2 | — |
-| 2 | GPT-6 Luna | high | 3 | `zai-coding/glm-5.3` |
+| 2 | GPT-6.2 Sol | medium | 3 | `zai-coding/glm-5.3` (high) |
 | 3 | GPT-6.2 Sol | high | 4 | — |
 | 4 | GPT-6.2 Sol | xhigh | 5 | — |
 | 5 | GPT-6.3 Astra | medium | 6 | — |
@@ -43,14 +47,16 @@ Con i valori predefiniti e soli modelli OpenAI:
 
 | Comando | Livello iniziale | Rotte |
 | --- | ---: | --- |
-| `start explore 0 0 0` | 0 | Luna low → Luna medium → Luna high → Sol high → Sol xhigh → Astra medium → Astra high → Astra xhigh |
-| `start debug 1 0 1` | 2 | Luna high → Sol high → Sol xhigh → Astra medium → Astra high → Astra xhigh |
-| `start docs 2 0 1 presentations` | 3 | Sol high → Sol xhigh → Astra medium → Astra high → Astra xhigh |
-| `start debug 3 2 0` | 5 | Astra medium → Astra high → Astra xhigh |
-| `start review 3 2 2` | 7 | Astra medium → Astra high → Astra xhigh |
-| `start review 3 2 2 --level=7` | 7 | Astra xhigh |
+| `start explore trivial public low` | 0 | Luna low → Astra medium → Astra high → Astra xhigh |
+| `start debug simple public medium` | 2 | Sol medium → Astra medium → Astra high → Astra xhigh |
+| `start docs moderate public medium presentations` | 3 | Sol high → Astra medium → Astra high → Astra xhigh |
+| `start debug complex sensitive low` | 5 | Astra medium → Astra high → Astra xhigh |
+| `start review complex sensitive high` | 5 | Astra medium → Astra high → Astra xhigh |
+| `start review complex sensitive high --level=7` | 7 | Astra xhigh |
 
-Una verifica fallita porta alla rotta successiva: un task con punteggio 5 parte su Astra medium, una verifica fallita passa ad Astra high, una seconda ad Astra xhigh. Dopo due correzioni inefficaci il supervisore subentra direttamente (`takeover`). Un nuovo effort richiede sempre un nuovo worker: il motore non cambia l'effort di un worker già attivo. Il dettaglio di eventi e azioni è in [Supervisione e agent loop](supervisione.md).
+[Numeri ed etichette di plan e start](../PIANO.md)
+
+Con Solo OpenAI di fabbrica sono disponibili due assegnazioni. Da L0–L4 si passa direttamente ad Astra medium, mentre da L5 si può passare ad Astra high. Le rotte ulteriori richiedono un budget sufficiente. Una revisione parte da L5 salvo richiesta esplicita superiore. Un nuovo effort richiede sempre un nuovo worker: il motore non cambia l'effort di un worker già attivo. Il dettaglio di eventi e azioni è in [Supervisione e agent loop](supervisione.md).
 
 Se l'apprendimento ha scelto un livello inferiore a quello teorico (vedi sotto), le rotte mettono prima la coppia del livello scelto e poi tornano direttamente al livello teorico: una scorciatoia che fallisce non costa un secondo gradino intermedio.
 
@@ -89,7 +95,7 @@ La skill `$orchestrate` chiede al supervisore di:
 - rivalutare i tre assi per ogni unità indipendente, invece di ereditare il punteggio dal compito complessivo;
 - non alterare il punteggio per forzare un modello;
 - mantenere criteri coerenti tra task simili, perché le statistiche confrontano solo task con lo stesso punteggio, ruolo, categoria e rischio;
-- usare rischio almeno 1 per codice interno ordinario. Con maxExternalRisk pari a 1 il provider autorizzato può riceverlo. Per materiale sensibile o incerto usa --sensitive e non delegare all’esterno.
+- usare rischio almeno 1 per codice interno ordinario. Con maxExternalRisk pari a 1 il provider autorizzato può riceverlo. Per materiale sensibile o incerto usa `--sensitive` dopo aver verificato i [provider attendibili](../PROVIDER.md#provider-attendibili).
 
 Il ruolo indica la responsabilità, la categoria la specializzazione del prodotto (per esempio `develop` con `video` per un montaggio, `review` con `video` per la sua verifica). L'elenco completo delle categorie è in [Configurazione](configurazione.md#6-categorie).
 
@@ -98,12 +104,14 @@ Il ruolo indica la responsabilità, la categoria la specializzazione del prodott
 Ogni livello di Adaptive è sovrascrivibile a livello globale o di progetto. Gli indici vanno da 0 a 7.
 
 ```powershell
-node $cli set project profiles.Adaptive.levels.1.effort high
-node $cli set project profiles.Adaptive.levels.2.cost 2.5
-node $cli set project profiles.Adaptive.levels.3.model gpt-6.2-astra
-node $cli set global profiles.Performance.roles.test.effort xhigh
-node $cli set global profiles.Balanced.parallel 2
+cxo set project profiles.Adaptive.levels.1.effort high
+cxo set project profiles.Adaptive.levels.2.cost 2.5
+cxo set project profiles.Adaptive.levels.3.model gpt-6.2-astra
+cxo set global profiles.Performance.roles.test.effort xhigh
+cxo set global profiles.Balanced.parallel 2
 ```
+
+[Significato degli altri parametri numerici](../PIANO.md#altri-numeri-della-cli)
 
 Vincoli verificati dal motore:
 
@@ -112,7 +120,7 @@ Vincoli verificati dal motore:
 - `parallel` tra 1 e 12; i costi dei livelli non negativi;
 - un override a sei livelli viene esteso automaticamente a otto posizioni e l'eventuale Astra `max` al livello 5 viene rimosso, senza modificare i file su disco.
 
-Il catalogo effettivo con gli effort ammessi per ciascun modello è consultabile con `node $cli doctor` ed è descritto in [Provider esterni](provider-esterni.md#3-catalogo-dei-modelli). Per registrare un nuovo ID OpenAI o un modello esterno usa `node $cli model add`; per sostituire un modello non più disponibile usa `node $cli check` e `node $cli swap`.
+Il catalogo effettivo con gli effort ammessi per ciascun modello è consultabile con `cxo doctor` ed è descritto in [Provider esterni](provider-esterni.md#3-catalogo-dei-modelli). Per registrare un nuovo ID OpenAI o un modello esterno usa `cxo model add`; per sostituire un modello non più disponibile usa `cxo check` e `cxo swap`.
 
 ## 7. Dal punteggio alla scelta: apprendimento
 

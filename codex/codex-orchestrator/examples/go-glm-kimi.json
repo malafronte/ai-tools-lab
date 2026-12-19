@@ -1,7 +1,7 @@
 {
   "profile": "Adaptive",
   "providerPolicy": {
-    "openaiOnly": false,
+    "mode": "hybrid",
     "allowedModels": [
       "opencode-go/glm-5.3-flash",
       "opencode-go/kimi-k3"

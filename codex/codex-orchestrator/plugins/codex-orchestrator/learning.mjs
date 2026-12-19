@@ -1,4 +1,4 @@
-import {automaticCeiling, isProvider, catalog, categories, levelCount, routesAt} from './engine.mjs'
+import {minimumLevel, reviewRoute, automaticCeiling, isProvider, catalog, categories, levelCount, routesAt} from './engine.mjs'
 import defaults from './defaults.json' with { type: 'json' }
 
 // Un solo esito per assegnazione. Le correzioni nello stesso turno non
@@ -80,9 +80,10 @@ export function summarize(records,days,now=Date.now(),available=catalog) {
 }
 
 function paired(c,s,first) {
-  return s.profile==='Adaptive' && c.profiles.Adaptive.pairExternalFallback && isProvider(first.model)
+  return (s.risk!==2 || c.sensitiveProviders.includes('openai')) && c.mode!=='external-only' && s.profile==='Adaptive' && c.profiles.Adaptive.pairExternalFallback && isProvider(first.model)
 }
 function fixedCount(c,s,level,first) {
+  if(s.profile==='Adaptive' && c.profiles.Adaptive.reviewAndEscalation) return 2
   return level<s.initialLevel || paired(c,s,first) ? 2 : 1
 }
 
@@ -98,7 +99,7 @@ export function selectedRoutes(c,s,level,order) {
 }
 function initialRoutes(c,s,level) {
   const routes = routesAt(c,s.role,s.risk,level)
-  if (level>=s.initialLevel) return routes
+  if (level>=s.initialLevel || c.profiles.Adaptive.reviewAndEscalation) return routes
   // Anche una discesa appresa conserva la riserva OpenAI del livello scelto.
   if(paired(c,s,routes[0])) {
     const pair=routes.slice(0,2)
@@ -141,12 +142,15 @@ function recovery(c,s,item,local,getGlobal) {
 export function recommend(c,s,rows,getGlobal=()=>[],ratings=[],explore=false) {
   if (!c.learning.enabled || s.profile !== 'Adaptive') return s
   if(s.requestedLevel!==undefined) return {...s,feedback:{level:s.requestedLevel,reason:'explicit',evidence:[]}}
+  if(reviewRoute(c,s.role)) return {...s,feedback:{level:s.initialLevel,reason:'review',evidence:[]}}
   const {score,role,risk,initialLevel} = s
   const min = c.learning.minSamples
   const levels = c.profiles.Adaptive.levels
   const evidence = []
   function candidate(level) {
-    const {model,effort} = routesAt(c,role,risk,level)[0]
+    const first = routesAt(c,role,risk,level)[0]
+    if(!first) return null
+    const {model,effort} = first
     const required = score-level>1 ? 2*min : min
     const matches = r=>r.role===role && (r.category ?? 'general')===(s.category ?? 'general') &&
       r.risk===risk && r.stage==='initial' &&
@@ -194,7 +198,7 @@ export function recommend(c,s,rows,getGlobal=()=>[],ratings=[],explore=false) {
     return item
   }
   const base = candidate(initialLevel)
-  if (risk===0) for(let i=0;i<score;i++) candidate(i)
+  if (risk===0) for(let i=minimumLevel(c,role,score);i<score;i++) candidate(i)
   const higher = score<automaticCeiling ? candidate(score+1) : null
   const eligible = evidence.filter(r=>r.enough && (r.level===initialLevel ||
     (r.level>score ? base.enough : r.estimate >= (score-r.level>1 ? 0.9 : 0.85))))

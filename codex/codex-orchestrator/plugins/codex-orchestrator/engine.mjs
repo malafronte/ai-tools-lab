@@ -3,7 +3,7 @@ import defaults from './defaults.json' with { type: 'json' }
 export const levelCount = defaults.profiles.Adaptive.levels.length
 
 // Gli override della versione 1.0 avevano sei posizioni, anche se vuote.
-export const policyKeys={openaiOnly:'openaiOnly',allowedModels:'externalModels',maxExternalRisk:'maxExternalRisk'}
+export const policyKeys={mode:'providerMode',openaiOnly:'openaiOnly',allowedModels:'externalModels',maxExternalRisk:'maxExternalRisk'}
 export function upgrade(config) {
   if(config && Object.hasOwn(config,'providerPolicy')) {
     const {providerPolicy,...rest}=config
@@ -80,6 +80,7 @@ function merge(base, patch, path = '') {
   return patch
 }
 function validate(c) {
+  check(['auto','openai-only','hybrid','external-only'].includes(c.providerMode),'Modalità provider non valida')
   integer(c.maxExternalRisk,0,1)
   integer(c.feedback.halfLifeDays,1,3650)
   const ids = new Set()
@@ -113,8 +114,8 @@ function validate(c) {
     for (const r of [p.supervisor,...(p.levels ?? Object.values(p.roles))]) {
       if (p.levels && r.model === 'gpt-6.3-astra')
         check(['low','medium','high','xhigh'].includes(r.effort),'Adaptive limita GPT-6.3 Astra a xhigh')
-      check(!isProvider(r.model) && Object.hasOwn(available,r.model) && available[r.model].includes(r.effort),
-        'Modello o effort OpenAI non valido ' + r.model + '/' + r.effort)
+      check(typeof r.model==='string' && (r===p.supervisor || !isProvider(r.model)) && Object.hasOwn(available,r.model) && available[r.model].includes(r.effort),
+        'Modello o effort non valido ' + r.model + '/' + r.effort)
       if (r.external != null)
         check(isProvider(r.external) && available[r.external]?.includes(r.externalEffort ?? r.effort),
           'Modello o effort esterno non valido ' + r.external + '/' + r.effort)
@@ -124,14 +125,14 @@ function validate(c) {
 }
 // Gli argomenti espliciti del motore sono già autorizzati. Per i file provenienti
 // dal repository la CLI passa i permessi confermati fuori dal progetto.
-export function resolveConfig(global = {}, project = {}, approval) {
+export function resolveConfig(global = {}, project = {}, approval, consent = {}) {
   check(!Object.hasOwn(project,'externalCatalog'),'Il catalogo esterno è solo globale')
   const g = validate(merge(defaults,upgrade(global)))
   const local=upgrade(project)
   const c = validate(merge(g,local))
   for (const key of ['explorationPct','explorationBudget'])
     c.learning[key] = Math.min(g.learning[key],c.learning[key])
-  c.openaiOnly ||= g.openaiOnly
+  c.openaiOnly ||= g.openaiOnly || g.providerMode==='openai-only' || c.providerMode==='openai-only'
   c.learning.global &&= g.learning.global
   c.feedback.implicit &&= g.feedback.implicit
   // Una vecchia lista globale senza opt-in era inattiva anche nella 2.1.
@@ -150,7 +151,77 @@ export function resolveConfig(global = {}, project = {}, approval) {
     if(!riskAllowed) c.maxExternalRisk=0
   }
   if(c.openaiOnly) c.externalModels=[]
+  const supervisor=c.profiles[c.profile].supervisor.model
+  const external=isProvider(supervisor)
+  c.mode=c.openaiOnly ? 'openai-only' : c.providerMode==='auto'
+    ? (c.externalModels.length ? 'hybrid' : 'openai-only') : c.providerMode
+  // Solo OpenAI adotta la strategia di Astra First senza abilitare Flash.
+  // Rispetta gli override espliciti e non mutare gli oggetti ereditati.
+  if(c.profile==='Adaptive' && c.mode==='openai-only') {
+    const reviewAndEscalation=local.profiles?.Adaptive?.reviewAndEscalation ??
+      global.profiles?.Adaptive?.reviewAndEscalation ?? true
+    c.profiles={...c.profiles,Adaptive:{...c.profiles.Adaptive,reviewAndEscalation}}
+    c.loop={...c.loop,maxAttempts:local.loop?.maxAttempts ?? global.loop?.maxAttempts ?? 2}
+  }
+  c.supervisorApprovalRequired=external && (consent.supervisor!==supervisor ||
+    consent.profile!==c.profile || !(consent.maxExternalRisk>=c.maxExternalRisk))
+  c.sensitive=consent.sensitive===true
+  c.sensitiveProviders=validateTrust(consent.sensitiveProviders ?? ['openai'])
+  c.sensitiveExternalModels=c.externalModels.filter(id=>trustedForSensitive(c,id))
+  c.blockedReason=policyBlock(c)
   return c
+}
+
+// La fiducia si riferisce al primo segmento esatto dell'ID. Il nome openai
+// è riservato ai modelli nativi, non a una rotta di terze parti openai/...
+export function validateTrust(ids) {
+  check(Array.isArray(ids) && ids.every(id=>typeof id==='string' &&
+    /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(id) && id!=='none' &&
+    (id.toLowerCase()!=='openai' || id==='openai')), 'Provider non valido: usare nomi esatti, ad esempio openai,azienda')
+  return [...new Set(ids)]
+}
+export function trustedForSensitive(c,id) {
+  if(!isProvider(id)) return c.sensitiveProviders.includes('openai')
+  const provider=id.split('/')[0]
+  return provider!=='openai' && c.sensitiveProviders.includes(provider)
+}
+function nativeAllowed(c,risk) {
+  return c.mode!=='external-only' && (!(c.sensitive || risk===2) || c.sensitiveProviders.includes('openai'))
+}
+function externalAllowed(c,id,risk) {
+  if(!id || c.mode==='openai-only' || !c.externalModels.includes(id)) return false
+  return c.sensitive || risk===2 ? trustedForSensitive(c,id) : risk<=c.maxExternalRisk
+}
+
+// Il consenso del supervisore è distinto dalla lista dei worker autorizzati.
+// Una configurazione incompleta resta ispezionabile e correggibile.
+export function policyBlock(c, risk=0) {
+  const profile=c.profiles[c.profile]
+  const external=isProvider(profile.supervisor.model)
+  const onlyExternal=c.mode==='external-only'
+  if(c.openaiOnly && c.providerMode==='external-only')
+    return 'External Only incompatibile con il blocco OpenAI Only'
+  if(external && (c.mode==='openai-only' || c.providerMode==='auto'))
+    return 'Supervisore esterno non consentito: scegliere esplicitamente hybrid o external-only senza blocco OpenAI'
+  if(onlyExternal && !external) return 'External Only richiede un supervisore esterno'
+  const sensitive=c.sensitive || risk===2
+  if(sensitive && !trustedForSensitive(c,profile.supervisor.model))
+    return 'Task sensibile: supervisore non attendibile. Verificare trust status prima di aprire la chat'
+  if(external && c.supervisorApprovalRequired)
+    return 'Consenso del supervisore esterno mancante: verificare status e autorizzare il modello nel progetto'
+  if(!sensitive && external && risk>c.maxExternalRisk)
+    return 'Rischio superiore al limite del provider esterno'
+  if(onlyExternal) {
+    const rows=profile.levels ?? Object.values(profile.roles)
+    const missing=rows.findIndex(r=>!r.external || !c.externalModels.includes(r.external))
+    if(missing>=0) return 'External Only: manca un worker autorizzato per '+
+      (profile.levels?'L'+missing:Object.keys(profile.roles)[missing])
+  }
+  if(sensitive && !nativeAllowed(c,2)){
+    const rows=profile.levels ?? Object.values(profile.roles)
+    if(!rows.some(r=>externalAllowed(c,r.external,2))) return 'Task sensibile: nessun worker attendibile nel profilo'
+  }
+  return null
 }
 
 // Modelli ed effort richiesti dalla configurazione, una voce per ciascuno.
@@ -158,11 +229,12 @@ export function resolveConfig(global = {}, project = {}, approval) {
 export function requirements(c) {
   const rows = []
   for (const [name, p] of Object.entries(c.profiles)) {
+    if(name!==c.profile && (c.mode==='external-only' || c.sensitive || (c.mode==='openai-only' && isProvider(p.supervisor.model)))) continue
     rows.push({profile:name, where:'supervisor', model:p.supervisor.model, effort:p.supervisor.effort})
     const entries = p.levels ? p.levels.map((r,i)=>['levels.'+i,r]) : Object.entries(p.roles)
     for (const [where, r] of entries) {
-      rows.push({profile:name, where, model:r.model, effort:r.effort})
-      if (r.external && c.externalModels.includes(r.external))
+      if(nativeAllowed(c,0)) rows.push({profile:name, where, model:r.model, effort:r.effort})
+      if (externalAllowed(c,r.external,0))
         rows.push({profile:name, where, model:r.external, effort:r.externalEffort ?? r.effort, external:true})
     }
   }
@@ -247,29 +319,48 @@ export const categories = ['general','coding','feature','refactor','bugfix','alg
   'audio','multimedia']
 
 export const automaticCeiling=5
+// Con questa strategia L5 è la base delle revisioni e il primo recupero.
+export function reviewRoute(c,role) {
+  return c.profile==='Adaptive' && c.profiles.Adaptive.reviewAndEscalation && role==='review'
+}
+export function minimumLevel(c,role,score) {
+  if(reviewRoute(c,role)) return automaticCeiling
+  return c.profiles.Adaptive.reviewAndEscalation && score>=2 ? 2 : 0
+}
 export function plan(c, role, complexity, risk, uncertainty, category='general',requestedLevel) {
   check(c.enabled, 'Orchestrazione disattivata')
   check(Object.hasOwn(defaults.profiles.Economy.roles,role), 'Ruolo non valido')
   check(categories.includes(category),'Categoria non valida. Usare ' + categories.join(', '))
   integer(complexity,0,3)
   integer(risk,0,2)
+  if(c.sensitive) risk=2
+  const blocked=policyBlock(c,risk)
+  check(!blocked,blocked)
   integer(uncertainty,0,2)
   const score = Math.max(complexity + risk + uncertainty, risk === 2 ? 4 : 0)
   const adaptive=c.profile==='Adaptive'
   check(requestedLevel===undefined || adaptive && [6,7].includes(requestedLevel),
     'Solo Adaptive accetta --level=6 o --level=7 su richiesta esplicita')
-  const initialLevel=adaptive ? requestedLevel ?? Math.min(score,automaticCeiling) : undefined
+  const initialLevel=adaptive ? requestedLevel ?? Math.max(minimumLevel(c,role,score),Math.min(score,automaticCeiling)) : undefined
   const routes = routesAt(c,role,risk,initialLevel ?? score)
+  check(routes.length,'Task sensibile: nessun worker attendibile per il livello o ruolo scelto')
   return {profile:c.profile,role,category,complexity,risk,uncertainty,score,initialLevel,requestedLevel,routes,rev:0,attempt:1,
     corrections:0,help:0,pending:null,action:'spawn'}
 }
 export function routesAt(c,role,risk,level) {
   const p = c.profiles[c.profile]
-  const levels = p.levels?.slice(level) ?? [p.roles[role]]
+  const escalate=p.reviewAndEscalation && level<automaticCeiling
+  const levels = escalate ? [p.levels[level],...p.levels.slice(automaticCeiling)] :
+    p.levels?.slice(level) ?? [p.roles[role]]
   const routes = []
   for (const r of levels) {
-    // Solo dati pubblici o esplicitamente autorizzati possono lasciare OpenAI.
-    const models = risk <= c.maxExternalRisk && c.externalModels.includes(r.external) ? [r.external,r.model] : [r.model]
+    const models = externalAllowed(c,r.external,risk) ? [r.external] : []
+    if(nativeAllowed(c,risk)) models.push(r.model)
+    // Non promuovere automaticamente un livello iniziale privo di rotte.
+    if(!models.length && !routes.length) return []
+    // Quando Flash è ammesso, il modello locale dello stesso livello
+    // è alternativo alla partenza. Il recupero passa direttamente a L5.
+    if(escalate && r===levels[0]) models.splice(1)
     for (const model of models) {
       const prev = routes.at(-1)
       const effort = model===r.external ? r.externalEffort ?? r.effort : r.effort

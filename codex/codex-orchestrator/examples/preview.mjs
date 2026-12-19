@@ -3,11 +3,12 @@ import {readFileSync} from 'node:fs'
 import {resolveConfig,plan,advance,missing} from '../plugins/codex-orchestrator/engine.mjs'
 import {recommend,selectedRoutes} from '../plugins/codex-orchestrator/learning.mjs'
 
+const luna='gpt-6-luna', sol='gpt-6.2-sol'
 const astra='gpt-6.3-astra'
 for(const [suffix,flash] of [['','deepseek/deepseek-v4.1-flash'],['-openrouter','openrouter/deepseek-v4.1-flash-1214']]) {
   const efforts=['low','high','max']
-  const session={[astra]:['low','medium','high','xhigh'],[flash]:efforts}
-  const label=r=>(r.model===flash?'Flash':'Astra')+' '+r.effort
+  const session={[luna]:['low','medium'],[sol]:['medium','high','xhigh'],[astra]:['low','medium','high','xhigh'],[flash]:efforts}
+  const label=r=>(r.model===flash?'Flash':r.model===luna?'Luna':r.model===sol?'Sol':'Astra')+' '+r.effort
   const table=[]
   for(const [name,limit] of [['flash-first',4],['astra-first',2]]) {
     const example=JSON.parse(readFileSync(new URL('./'+name+suffix+'.json',import.meta.url),'utf8'))
@@ -21,7 +22,7 @@ for(const [suffix,flash] of [['','deepseek/deepseek-v4.1-flash'],['-openrouter',
     const hard=plan(config,'develop',3,0,2,'coding')
     // Punteggio 5 con storico favorevole a una discesa su Flash.
     const history=[{role:'develop',category:'coding',risk:0,score:5,stage:'initial',
-      model:flash,effort:'high',samples:20,autonomous:20,assisted:0,estimate:21/22,successEstimate:21/22}]
+      model:flash,effort:name==='astra-first'?'max':'high',samples:20,autonomous:20,assisted:0,estimate:21/22,successEstimate:21/22}]
     const learned=recommend(config,hard,history)
     assert.equal(learned.routes[0].model,flash)
     assert.deepEqual(learned.routes[1],medium)
@@ -39,13 +40,19 @@ for(const [suffix,flash] of [['','deepseek/deepseek-v4.1-flash'],['-openrouter',
           const s=task(config)
           assert.ok(s.feedback.level<=5)
           if(s.score>=5) assert.deepEqual(s.routes[0],medium)
-          assert.ok(task(blocked).routes.every(r=>r.model===astra))
+          const local=name==='flash-first' && s.score<2?{model:astra,effort:'low'}:
+            name==='flash-first'||s.score>=5?medium:{
+            model:s.score<2?luna:sol,effort:['low','medium','medium','high','xhigh'][s.score]}
+          const restricted=task(blocked)
+          assert.deepEqual(restricted.routes[0],local)
+          assert.ok(restricted.routes.every(r=>r.model!==flash))
+          if(local.model!==astra) assert.deepEqual(restricted.routes[1],medium)
           assert.ok(s.routes.every(r=>session[r.model].includes(r.effort)))
-          if(risk===2) assert.ok(s.routes.every(r=>r.model===astra))
+          if(risk===2) assert.ok(s.routes.every(r=>r.model!==flash))
           const external=risk<=1 && s.score<=limit
-          assert.equal(s.routes[0].model,external?flash:astra)
+          assert.equal(s.routes[0].model,external?flash:local.model)
           if(name==='astra-first' && risk===0)
-            assert.equal(s.routes[0].effort,['low','high','max','medium','medium','medium'][s.score])
+            assert.equal(s.routes[0].effort,['low','high','max','high','xhigh','medium'][s.score])
           if(external) {
             const next=advance(config,s,'failed')
             assert.equal(next.action,'replace')
@@ -53,7 +60,7 @@ for(const [suffix,flash] of [['','deepseek/deepseek-v4.1-flash'],['-openrouter',
             assert.deepEqual(advance(config,s,'unavailable').routes[1],medium)
           }
           if(uncertainty===0 && complexity<=2 || complexity===3) {
-            table.push({setup:name,risk,score:s.score,worker:label(s.routes[0]),
+            table.push({setup:name,risk,score:s.score,worker:label(s.routes[0]),openaiOnly:label(restricted.routes[0]),
               recovery:s.routes[1]?label(s.routes[1]):'supervisore'})
           }
         }

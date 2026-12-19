@@ -1,7 +1,7 @@
 {
   "profile": "Adaptive",
   "providerPolicy": {
-    "openaiOnly": false,
+    "mode": "hybrid",
     "allowedModels": [
       "openrouter/deepseek-v4.1-flash-1214"
     ],
@@ -19,14 +19,14 @@
       "levels": [
         {
           "model": "gpt-6.3-astra",
-          "effort": "medium",
+          "effort": "low",
           "cost": 1,
           "external": "openrouter/deepseek-v4.1-flash-1214",
           "externalEffort": "low"
         },
         {
           "model": "gpt-6.3-astra",
-          "effort": "medium",
+          "effort": "low",
           "cost": 2,
           "external": "openrouter/deepseek-v4.1-flash-1214",
           "externalEffort": "high"
@@ -74,7 +74,8 @@
           "externalEffort": null
         }
       ],
-      "pairExternalFallback": true
+      "pairExternalFallback": false,
+      "reviewAndEscalation": true
     }
   }
 }

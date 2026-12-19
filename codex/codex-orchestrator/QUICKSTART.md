@@ -4,6 +4,21 @@ In questa prova farai analizzare un repository a più subagenti, controllerai le
 
 Hai già installato il plugin? Apri il progetto in Codex e parti dal [passo 1](#1-controlla-la-sessione). Altrimenti segui il [README del pacchetto](README.md) per installarlo. I blocchi seguenti sono messaggi da inviare **uno alla volta in chat**, senza usare il terminale.
 
+## Scegli chi può coordinare il lavoro
+
+| Voglio… | Configurazione |
+|---|---|
+| Usare solo OpenAI | [OpenAI Only](examples/openai-only.json), comportamento iniziale senza autorizzazioni esterne |
+| Affidare alcune attività a Flash | [Hybrid con supervisore Astra](examples/go-deepseek.json) |
+| Far coordinare Flash e Astra da DeepSeek Pro | [Hybrid con supervisore esterno](examples/hybrid-go.json) |
+| Usare esclusivamente modelli esterni | [External Only](examples/external-only-go.json) con DeepSeek Pro e Flash |
+
+Per le ultime due opzioni segui prima la [procedura di autorizzazione del supervisore](PROVIDER.md#autorizzare-un-supervisore-esterno). L’importazione del file non concede accesso al contesto della chat. Dopo aver verificato il consenso apri una nuova chat con il modello scelto e usa solo materiale pubblico per questi due esempi.
+
+**Scorciatoia per dati sensibili.** Verifica con `cxo trust status` quali servizi sono ammessi e controlla che la chat usi un provider attendibile prima di inviare dati. Di fabbrica è ammesso solo OpenAI. Scrivi `$orchestrate -s Verifica i permessi` per una richiesta o attiva `sensitive on` per il progetto. [Configura i provider attendibili](PROVIDER.md#provider-attendibili) oppure [simula una delega aziendale](examples/README.md#esempio-con-un-provider-aziendale).
+
+Il percorso seguente parte dal setup OpenAI di fabbrica. Se hai scelto un supervisore esterno, usa la prova pubblica descritta nella [guida ai provider](PROVIDER.md#autorizzare-un-supervisore-esterno) al posto del prompt del passo 2.
+
 ## 1. Controlla la sessione
 
 Apri una **nuova chat** nella radice di un progetto con codice, test e documentazione. Se disponibile, scegli Astra con effort **Medium**. Al passo successivo verifica il supervisore previsto dal tuo profilo. Il supervisore è il modello della chat. Il profilo Adaptive non lo cambia automaticamente.
@@ -25,7 +40,7 @@ Quali provider sono autorizzati in questo progetto? Il feedback implicito
 
 ### Scegli la prima prova in base al tuo piano
 
-- **ChatGPT Free**. Controlla che il supervisore e i modelli di recupero siano disponibili. Se manca una combinazione, chiedi a `$orchestrator-config` di proporti solo alternative presenti nella sessione. Per una prova breve esegui il solo ticket T4 del passo 2. Anche usando un [modello esterno Free](examples/free-public.json) per il subagente, il supervisore continua a usare la quota OpenAI.
+- **ChatGPT Free**. Controlla che il supervisore e i modelli di recupero siano disponibili. Se manca una combinazione, chiedi a `$orchestrator-config` di proporti solo alternative presenti nella sessione. Per una prova breve esegui il solo ticket T4 del passo 2. Anche usando un [modello esterno Free](examples/free-public.json) per il subagente, il supervisore OpenAI di questo esempio continua a usare la propria quota.
 - **Piano a pagamento**. Se vuoi ridurre il consumo della quota OpenAI, esegui gli stessi ticket prima con OpenAI e poi con una [configurazione ibrida](examples/README.md). Confronta risultati verificati, richieste di aiuto e sostituzioni. Controlla i consumi nei rispettivi account, includendo eventuali costi a consumo. I pesi di costo del plugin servono a confrontare le alternative e non rappresentano una fattura.
 
 ## 2. Delega la prima analisi
@@ -106,9 +121,11 @@ compatibile con i subagenti di questa sessione e con la politica globale.
 Se manca il file, manca un effort, esiste un veto o ci sono override
 locali da preservare, fermati e spiegami il problema.
 Altrimenti importa il setup solo in questo progetto. Verifica con status
-e simula plan develop 1 1 0 feature con e senza --sensitive.
+e simula plan develop simple private low feature con e senza --sensitive.
 Non modificare le impostazioni globali.
 ```
+
+[Numeri ed etichette di plan e start](PIANO.md)
 
 Senza storico che modifichi la scelta, il piano ordinario propone DeepSeek Flash max. Con `--sensitive` tutte le rotte restano su OpenAI. La simulazione non consuma chiamate ai worker.
 

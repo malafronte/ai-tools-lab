@@ -1,6 +1,6 @@
 # Configurazione
 
-Il supervisore Adaptive predefinito è Astra medium. Per il percorso di $cli, il limite di avvio e i due esempi di AGENTS.md consulta la [guida operativa](../STRATEGIA.md).
+Il supervisore Adaptive predefinito è Astra medium. Per il comando `cxo`, il limite di avvio e i due esempi di AGENTS.md consulta la [guida operativa](../STRATEGIA.md).
 
 Il plugin funziona senza alcuna configurazione: i valori predefiniti stanno in `plugins/codex-orchestrator/defaults.json` e tutto il resto è sovrascrivibile. La configurazione automatica copre profili, livelli di effort, cicli di supervisione, apprendimento e feedback; l'utente interviene solo sulle chiavi che vuole cambiare.
 
@@ -14,10 +14,10 @@ Il plugin funziona senza alcuna configurazione: i valori predefiniti stanno in `
 I file contengono solo le chiavi da cambiare, in JSON. Un file mancante equivale a `{}`. L'installer crea quello globale vuoto. Non inserire segreti ed escludere i backup dal versionamento.
 
 ```powershell
-node $cli init project     # crea .orchestrator/config.json con {} se manca
-node $cli init global
-node $cli status           # mostra paths, profilo e valori effettivi
-node $cli show             # configurazione effettiva completa
+cxo init project     # crea .orchestrator/config.json con {} se manca
+cxo init global
+cxo status           # mostra paths, profilo e valori effettivi
+cxo show             # configurazione effettiva completa
 ```
 
 ## 2. Precedenza
@@ -28,6 +28,8 @@ Il motore unisce, nell'ordine: valori predefiniti → override globale → overr
 
 | Chiave | Regola |
 | --- | --- |
+| `providerPolicy.mode` | [OpenAI Only](../PROVIDER.md#tre-modalità-di-delega) globale impedisce l’uso di provider esterni anche se attendibili. |
+| [Fiducia per dati sensibili](../PROVIDER.md#provider-attendibili) | `trust project set` sostituisce la lista globale. `trust project reset` ripristina l’eredità. Il consenso è separato dai JSON importabili. |
 | `openaiOnly` | Se è `true` nel globale, resta `true` anche nel progetto. |
 | `externalModels` | La lista locale autorizzata sostituisce quella globale. Vedi [precedenza e consenso](../PROVIDER.md). |
 | `learning.global` | Se è `false` nel globale, resta `false` anche nel progetto. |
@@ -39,23 +41,25 @@ Ogni scrittura viene validata prima di essere salvata: un valore fuori intervall
 ## 3. Comandi
 
 ```powershell
-node $cli set global profile Adaptive
-node $cli set project profile Balanced
-node $cli unset project profile
-node $cli set project profiles.Adaptive.parallel 2
-node $cli set project profiles.Adaptive.levels.1.effort high
-node $cli set project profiles.Balanced.roles.test.effort high
-node $cli set global learning.maxSuccessGapPct 2
-node $cli set project learning.helpCost 1
-node $cli set global learning.minSamples 10
-node $cli set project learning.lookbackDays 60
-node $cli set project learning.enabled false
-node $cli set project loop.maxAttempts 3
-node $cli set project loop.enabled false
-node $cli set global feedback.implicit false
-node $cli set global enabled false
-node $cli import project .\mio-override.json
+cxo set global profile Adaptive
+cxo set project profile Balanced
+cxo unset project profile
+cxo set project profiles.Adaptive.parallel 2
+cxo set project profiles.Adaptive.levels.1.effort high
+cxo set project profiles.Balanced.roles.test.effort high
+cxo set global learning.maxSuccessGapPct 2
+cxo set project learning.helpCost 1
+cxo set global learning.minSamples 10
+cxo set project learning.lookbackDays 60
+cxo set project learning.enabled false
+cxo set project loop.maxAttempts 3
+cxo set project loop.enabled false
+cxo set global feedback.implicit false
+cxo set global enabled false
+cxo import project .\mio-override.json
 ```
+
+[Significato degli altri parametri numerici](../PIANO.md#altri-numeri-della-cli)
 
 | Comando | Effetto |
 | --- | --- |
@@ -89,18 +93,18 @@ Prima di ogni modifica la versione precedente viene copiata in `config.json.bak`
 | `learning.lookbackDays` | `90` | 1–3650 | Finestra temporale delle osservazioni. |
 | `loop.enabled` | `true` | booleano | Ciclo di supervisione. Con `false` il supervisore subentra al primo impedimento. |
 | `loop.maxCorrections` | `2` | 0–2 | Correzioni per unità. |
-| `loop.maxAttempts` | `4` | 1–10 | Assegnazioni per unità. |
+| `loop.maxAttempts` | 2 in Adaptive Solo OpenAI, altrimenti 4 salvo override | 1–10 | Assegnazioni per unità. |
 | `loop.maxEvents` | `16` | 1–100 | Eventi per unità. |
 | `profiles.<nome>.parallel` | 2–6 | 1–12 | Worker simultanei oltre al supervisore. |
-| `profiles.<nome>.supervisor` | vedi profili | ID OpenAI con effort | Supervisore usato dal launcher CLI. |
+| `profiles.<nome>.supervisor` | vedi profili | ID con effort | Supervisore usato dal launcher. Per un provider esterno occorre il consenso al contesto. |
 | `profiles.Adaptive.levels[N]` | vedi livelli | `cost`, `model`, `effort`, `external`, `externalEffort` | Gli otto livelli, indici 0–7. |
 | `profiles.<fisso>.roles.<ruolo>` | vedi ruoli | `model`, `effort`, `external`, `externalEffort` | I sei ruoli di Economy, Balanced, Performance. |
 
 ## 5. Catalogo dei modelli
 
-I modelli e gli effort ammessi sono in [Provider esterni](provider-esterni.md#3-catalogo-dei-modelli). `node $cli doctor` restituisce il catalogo effettivo (integrato più personale) insieme alle categorie e ai requisiti dei profili (`required`). I valori predefiniti riflettono i modelli disponibili per l'autore nel dicembre 2026: verifica con `list_agent_models` quali sono disponibili nella propria sessione prima di delegare.
+I modelli e gli effort ammessi sono in [Provider esterni](provider-esterni.md#3-catalogo-dei-modelli). `cxo doctor` restituisce il catalogo effettivo (integrato più personale) insieme alle categorie e ai requisiti dei profili (`required`). I valori predefiniti riflettono i modelli disponibili per l'autore nel dicembre 2026: verifica con `list_agent_models` quali sono disponibili nella propria sessione prima di delegare.
 
-Un modello nuovo può essere aggiunto al catalogo globale con `node $cli model add ID EFFORT[,EFFORT...] [COSTO]`. L'ID può essere un nuovo modello OpenAI senza `/` (per esempio `gpt-6.4-luna`) oppure un modello esterno `provider/modello`. Se un modello configurato non è più disponibile, `node $cli check ID=EFFORT[,EFFORT...]…` lo segnala in `missing` per profilo; `node $cli swap global|project VECCHIO NUOVO [VECCHIO=NUOVO…]` lo sostituisce nei profili mappando gli effort. Dettagli in [Riferimento della CLI](riferimento-cli.md#catalogo-e-sostituzione-dei-modelli).
+Un modello nuovo può essere aggiunto al catalogo globale con `cxo model add ID EFFORT[,EFFORT...] [COSTO]`. L'ID può essere un nuovo modello OpenAI senza `/` (per esempio `gpt-6.4-luna`) oppure un modello esterno `provider/modello`. Se un modello configurato non è più disponibile, `cxo check ID=EFFORT[,EFFORT...]…` lo segnala in `missing` per profilo; `cxo swap global|project VECCHIO NUOVO [VECCHIO=NUOVO…]` lo sostituisce nei profili mappando gli effort. Dettagli in [Riferimento della CLI](riferimento-cli.md#catalogo-e-sostituzione-dei-modelli).
 
 ## 6. Categorie
 
@@ -125,21 +129,25 @@ Come combinare ruolo e categoria:
 - Per attività indipendenti, per esempio sceneggiatura e montaggio, classifica separatamente le unità ed evita doppie registrazioni dello stesso prodotto.
 
 ```powershell
-node $cli categories
-node $cli plan docs 2 0 1 presentations
-node $cli stats global docs presentations
+cxo categories
+cxo plan docs moderate public medium presentations
+cxo stats global docs presentations
 ```
+
+[Numeri ed etichette di plan e start](../PIANO.md)
 
 ## 7. Attivare e disattivare
 
 ```powershell
-node $cli set project enabled false    # solo questo progetto
-node $cli set global enabled false     # ovunque
-node $cli unset project enabled        # torna a ereditare
+cxo set project enabled false    # solo questo progetto
+cxo set global enabled false     # ovunque
+cxo unset project enabled        # torna a ereditare
 ```
 
 Con `enabled` a `false` la skill `$orchestrate` lo dichiara e, se consentito, lavora direttamente senza delegare; `stats` e `preferences` restano consultabili.
 
 La [guida operativa](../README.md) mostra come usare assign per convalidare insieme modello ed effort. I limiti di esplorazione del progetto possono solo restringere quelli globali.
+
+Con `profiles.Adaptive.reviewAndEscalation` attivo, Solo OpenAI di fabbrica, [Astra Only](../examples/README.md#come-scegliere-astra-only), Flash First e [Astra First](../examples/README.md#come-lavora-astra-first) assegnano le revisioni e il primo recupero da L0–L4 a L5. La scelta vale anche con Flash escluso. In Adaptive Solo OpenAI il valore predefinito è attivo. Gli override espliciti del progetto prevalgono su quelli globali.
 
 Con `profiles.Adaptive.pairExternalFallback` attivo il primo recupero dopo un modello esterno è riservato al modello OpenAI dello stesso livello, anche dopo una discesa adattiva. Il valore predefinito è false. Vedi gli [esempi Astra e Flash](../examples/README.md).

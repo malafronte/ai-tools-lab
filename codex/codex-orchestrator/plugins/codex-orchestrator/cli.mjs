@@ -1,9 +1,10 @@
+import {fileURLToPath} from 'node:url'
 import fs from 'node:fs'
-import {join,dirname,resolve} from 'node:path'
+import {join,dirname,resolve,relative,isAbsolute} from 'node:path'
 import {homedir} from 'node:os'
 import {randomUUID,createHash} from 'node:crypto'
 import {check, resolveConfig, plan, advance, models, categories, levelCount, upgrade, isProvider,
-  policyKeys, automaticCeiling, requirements, missing, applyPatch, swapModel} from './engine.mjs'
+  validateTrust, trustedForSensitive, policyKeys, minimumLevel, reviewRoute, automaticCeiling, requirements, missing, applyPatch, swapModel} from './engine.mjs'
 import {update,weigh,ratings} from './preferences.mjs'
 import {observe,recommend,summarize,observations,selectedRoutes} from './learning.mjs'
 
@@ -44,6 +45,56 @@ function approval() {
   rejectLink(approvalFile)
   return optional(approvalFile)
 }
+// Il repository e gli import non possono concedere il consenso alla chat.
+const controlFile=join(dirname(paths.global),'session-controls',hash(fs.realpathSync(root))+'.json')
+function controls() {
+  rejectLink(dirname(controlFile))
+  rejectLink(controlFile)
+  if(!fs.existsSync(controlFile)) return {}
+  const rel=relative(fs.realpathSync(root),fs.realpathSync(controlFile))
+  check(isAbsolute(rel) || /^\.\.(?:[\\/]|$)/.test(rel),'Tenere CODEX_HOME fuori dal progetto per i consensi')
+  return read(controlFile)
+}
+function updateControls(value) {
+  fs.mkdirSync(dirname(controlFile),{recursive:true})
+  const rel=relative(fs.realpathSync(root),fs.realpathSync(dirname(controlFile)))
+  check(isAbsolute(rel) || /^\.\.(?:[\\/]|$)/.test(rel),'Tenere CODEX_HOME fuori dal progetto per i consensi')
+  save(controlFile,value)
+}
+// I comandi generici di configurazione e gli import non scrivono questo archivio.
+const trustDir=join(dirname(paths.global),'sensitive-trust')
+const trustFiles={global:join(trustDir,'global.json'),project:join(trustDir,hash(fs.realpathSync(root))+'.json')}
+function trustPath(scope,writing=false) {
+  const file=trustFiles[scope]
+  rejectLink(trustDir)
+  rejectLink(file)
+  if(writing || fs.existsSync(file)){
+    const rel=relative(fs.realpathSync(root),fs.realpathSync(trustDir))
+    check(isAbsolute(rel) || /^\.\.(?:[\\/]|$)/.test(rel),'Tenere CODEX_HOME fuori dal progetto per i consensi')
+  }
+  return file
+}
+function trustStatus(){
+  function providers(scope){
+    const file=trustPath(scope)
+    if(!fs.existsSync(file)) return null
+    const list=read(file).providers
+    return list===null ? null : validateTrust(list)
+  }
+  const global=providers('global'),project=providers('project')
+  return {global,project,source:project!==null?'project':global!==null?'global':'default',
+    effective:project ?? global ?? ['openai']}
+}
+function trustCommand(args){
+  if(!args.length || (args.length===1 && args[0]==='status')) return trustStatus()
+  const [scope,op,value]=args
+  check(Object.hasOwn(trustFiles,scope) && ((op==='reset' && args.length===2) ||
+    (op==='set' && args.length===3)), 'Usare trust status, trust global|project set openai,azienda oppure trust global|project reset')
+  const providers=op==='reset'?null:validateTrust(value==='none'?[]:value.split(','))
+  fs.mkdirSync(trustDir,{recursive:true})
+  save(trustPath(scope,true),{providers})
+  return trustStatus()
+}
 function encodeSettings(config,nested) {
   if(!nested) return config
   const result={...config},providerPolicy={}
@@ -53,7 +104,7 @@ function encodeSettings(config,nested) {
   }
   return {...result,providerPolicy}
 }
-function settings(command,scope,args) {
+function settings(command,scope,args,preview=false) {
   check(Object.hasOwn(paths,scope),'Indicare global o project')
   const file = paths[scope]
   if(command === 'init' && fs.existsSync(file)) return {file,created:false}
@@ -76,7 +127,11 @@ function settings(command,scope,args) {
       const [path,id,effort]=args
       check(args.length===3 && /^profiles\.(Adaptive\.levels\.[0-7]|(Economy|Balanced|Performance)\.roles\.\w+|(Adaptive|Economy|Balanced|Performance)\.supervisor)$/.test(path),
         'Usare assign global|project profiles.PROFILO.PERCORSO ID EFFORT')
-      check(!path.endsWith('.supervisor') || !isProvider(id),'Supervisore solo OpenAI')
+      if(path.endsWith('.supervisor') && isProvider(id)){
+        const policy=scope==='global'?resolveConfig(cfg):resolveConfig(optional(paths.global),cfg)
+        check(!policy.openaiOnly && ['hybrid','external-only'].includes(policy.providerMode),
+          'Supervisore solo OpenAI finché non si imposta hybrid o external-only senza blocco globale')
+      }
     }
     const keys = args[0]?.split('.')
     check(keys?.every(k=>/^[a-zA-Z0-9]+$/.test(k) && !Object.hasOwn(Object.prototype,k)), 'Chiave non valida')
@@ -88,7 +143,7 @@ function settings(command,scope,args) {
     if(command === 'assign') {
       const [,id,effort]=args
       const row=target[key] ??= {}
-      if(isProvider(id)) Object.assign(row,{external:id,externalEffort:effort})
+      if(isProvider(id) && key!=='supervisor') Object.assign(row,{external:id,externalEffort:effort})
       else Object.assign(row,{model:id,effort})
     } else if(command === 'unset') delete target[key]
     else {
@@ -117,6 +172,7 @@ function settings(command,scope,args) {
       grant={allowedModels:approved,maxExternalRisk:risk}
     }
   }
+  if(preview) return {dryRun:true,file,replacesExisting:fs.existsSync(file),updated,projectGrant:grant}
   if(fs.existsSync(file)) {
     rejectLink(file+'.bak')
     save(file+'.bak',fs.readFileSync(file,'utf8'),true)
@@ -188,7 +244,7 @@ function change(scope,args,c) {
   } finally { fs.closeSync(fd); fs.unlinkSync(lock) }
 }
 function hook(c) {
-  if(!c.enabled || !c.feedback.implicit) return {}
+  if(!c.enabled || c.blockedReason || !c.feedback.implicit) return {}
   const input=JSON.parse(fs.readFileSync(0,'utf8'))
   if(input.hook_event_name!=='UserPromptSubmit' || !input.session_id || input.agent_id) return {}
   const marker=join(dir,'session-'+hash(input.session_id))
@@ -198,12 +254,88 @@ function hook(c) {
   return {hookSpecificOutput:{hookEventName:'UserPromptSubmit',
     additionalContext:'Se il messaggio utente contiene un giudizio sul lavoro di Codex Orchestrator in questa chat, applica la skill orchestrator-feedback. Ignora silenzio, ambiguità, citazioni e ampliamenti del compito. Non salvare chat o dati sensibili. Rispetta eventuali richieste di non memorizzare.'}}
 }
+function setup([action,...args]) {
+  const folder=join(dirname(fileURLToPath(import.meta.url)),'setups')
+  const names=fs.readdirSync(folder,{withFileTypes:true})
+    .filter(f=>f.isFile() && /^[a-z0-9-]+\.json$/.test(f.name))
+    .map(f=>f.name.slice(0,-5)).sort()
+  const file=name=>join(folder,name+'.json')
+  if(action==='list' && !args.length) {
+    const catalog=models(resolveConfig(optional(paths.global)))
+    return names.map(name=>{
+      const {providerPolicy:policy,profiles,profile}=read(file(name))
+      const {mode,allowedModels=[],maxExternalRisk}=policy
+      return {name,mode,supervisor:profiles?.[profile]?.supervisor,allowedModels,maxExternalRisk,
+        missingCatalog:allowedModels.filter(id=>!Object.hasOwn(catalog,id))}
+    })
+  }
+  const name=action==='apply'?args[1]:args[0]
+  check(names.includes(name),'Setup sconosciuto. Usa setup list e indica il nome senza .json')
+  if(action==='show' && args.length===1) return read(file(name))
+  check(action==='apply' && args[0]==='project' && (args.length===2 || args.length===3 && args[2]==='--dry-run'),
+    'Uso: setup apply project NOME [--dry-run]')
+  return settings('import','project',[file(name)],args.length===3)
+}
+
+const axes=[
+  {name:'Complessità',labels:['trivial','simple','moderate','complex']},
+  {name:'Rischio',labels:['public','private','sensitive']},
+  {name:'Incertezza',labels:['low','medium','high']}
+]
+const axisHelp=({name,labels})=>name+' — '+labels.map((label,i)=>i+'='+label).join(', ')
+function taskValue(value,index) {
+  const axis=axes[index]
+  const text=value.trim().toLowerCase()
+  const number=axis.labels.indexOf(text)
+  if(number>=0) return number
+  check(text!=='' && Number.isInteger(Number(text)) && Number(text)>=0 && Number(text)<axis.labels.length,
+    'Valore non valido «'+value+'». '+axisHelp(axis))
+  return Number(text)
+}
+
 function main([cmd='status', ...args]) {
+  if(['help','--help','-h'].includes(cmd)) return ['status','doctor','setup list','setup show NOME','setup apply project NOME [--dry-run]','plan develop simple private low coding','plan --help','start --help','trust status']
+  if(['plan','start'].includes(cmd) && args.length===1 && ['--help','-h'].includes(args[0]))
+    return [cmd+' RUOLO COMPLESSITÀ RISCHIO INCERTEZZA [CATEGORIA] [--sensitive] [--level=6|7]',
+      ...axes.map(axisHelp),cmd+' develop simple private low coding',
+      cmd==='plan'?'Simula senza aprire un ciclo':'Registra un nuovo ciclo']
+  if(cmd==='setup') return setup(args)
+  if(cmd==='trust') return trustCommand(args)
   if(['init','set','unset','import','assign'].includes(cmd)) return settings(cmd,args[0],args.slice(1))
   if(cmd==='model' && args[0]!=='list') return settings('model','global',args)
+  if(cmd==='supervisor' && args[0]==='revoke' && args.length===1){
+    const previous=controls()
+    if(previous.supervisor) updateControls({sensitive:previous.sensitive===true})
+    return {revoked:true}
+  }
   const global=optional(paths.global)
   const globalSwap=cmd==='swap' && args[0]==='global'
-  const c=globalSwap ? resolveConfig(global) : resolveConfig(global,optional(paths.project),approval())
+  const localControls=controls()
+  const trust=trustStatus()
+  const forced=process.env.CODEX_ORCHESTRATOR_SENSITIVE==='1'
+  const sensitive=forced || localControls.sensitive===true ||
+    (['status','doctor','check'].includes(cmd) && args.some(a=>['--sensitive','-s'].includes(a)))
+  if(cmd==='check') args=args.filter(a=>!['--sensitive','-s'].includes(a))
+  const c=globalSwap ? resolveConfig(global) : resolveConfig(global,optional(paths.project),approval(),{...localControls,sensitive,sensitiveProviders:trust.effective})
+  if(cmd==='supervisor'){
+    const [action,id,flag]=args
+    check(action==='approve' && args.length===3 && flag==='--allow-context',
+      'Usare supervisor approve ID --allow-context solo dopo avere autorizzato la condivisione del contesto, o supervisor revoke')
+    check(id===c.profiles[c.profile].supervisor.model && isProvider(id),'ID diverso dal supervisore esterno del profilo attivo')
+    check(!c.openaiOnly && ['hybrid','external-only'].includes(c.providerMode),'Supervisore esterno bloccato dalla modalità OpenAI')
+    check(!sensitive || trustedForSensitive(c,id),'Protezione sensibile attiva: supervisore non attendibile')
+    const grant={supervisor:id,profile:c.profile,maxExternalRisk:c.maxExternalRisk}
+    updateControls({...grant,sensitive:localControls.sensitive===true})
+    return {project:root,...grant,contextApproved:true}
+  }
+  if(cmd==='sensitive'){
+    check(args.length<=1 && ['on','off','status'].includes(args[0]??'status'),'Usare sensitive on|off|status')
+    if(args[0]==='on' || args[0]==='off') {
+      localControls.sensitive=args[0]==='on'
+      updateControls(localControls)
+    }
+    return {project:root,sensitive:forced || localControls.sensitive===true,forced}
+  }
   const catalog=models(c)
   if(cmd==='hook') return hook(c)
   if(cmd==='model') return {catalog:c.externalCatalog,allowed:c.externalModels,openaiOnly:c.openaiOnly}
@@ -216,9 +348,9 @@ function main([cmd='status', ...args]) {
     })
     check(given.every(([id]) => id && !/\s|=/.test(id)),'Usare check ID=EFFORT[,EFFORT]…')
     const available = Object.fromEntries(given.map(([id, list]) => [id, list ?? catalog[id] ?? []]))
-    if (!given.length) return {profile:c.profile, required:requirements(c)}
+    if (!given.length) return {profile:c.profile, blockedReason:c.blockedReason, required:requirements(c)}
     const absent = missing(c, available)
-    return {profile:c.profile, ok:!absent.some(r => r.profile===c.profile), missing:absent, available, catalog}
+    return {profile:c.profile, blockedReason:c.blockedReason, ok:!c.blockedReason && !absent.some(r => r.profile===c.profile), missing:absent, available, catalog}
   }
   if(cmd==='swap') {
     const [scope, oldId, newId, ...pairs] = args
@@ -259,9 +391,9 @@ function main([cmd='status', ...args]) {
   }
   const stats=global=>summarize(history(global),c.learning.lookbackDays,Date.now(),catalog)
   const p = c.profiles[c.profile]
-  const summary = {paths,automaticCeiling:c.profile==='Adaptive'?automaticCeiling:undefined,enabled:c.enabled,profile:c.profile,supervisor:p.supervisor,parallel:p.parallel,
+  const summary = {paths,mode:c.mode,sensitiveProviders:c.sensitiveProviders,trustSource:trust.source,sensitiveExternalModels:c.sensitiveExternalModels,sensitive:c.sensitive,blockedReason:c.blockedReason,supervisorApprovalRequired:c.supervisorApprovalRequired,automaticCeiling:c.profile==='Adaptive'?automaticCeiling:undefined,enabled:c.enabled,profile:c.profile,supervisor:p.supervisor,parallel:p.parallel,
     globalOpenaiOnly:resolveConfig(global).openaiOnly,providerApprovalRequired:!!c.providerApprovalRequired,
-    providerPolicy:{openaiOnly:c.openaiOnly,allowedModels:c.externalModels,maxExternalRisk:c.maxExternalRisk},
+    providerPolicy:{mode:c.mode,openaiOnly:c.openaiOnly,allowedModels:c.externalModels,maxExternalRisk:c.maxExternalRisk},
     openaiOnly:c.openaiOnly,externalModels:c.externalModels,maxExternalRisk:c.maxExternalRisk,loop:c.loop,learning:c.learning,feedback:c.feedback}
   if(cmd==='status') return summary
   if(cmd==='show') return c
@@ -301,15 +433,15 @@ function main([cmd='status', ...args]) {
     return {synced}
   }
   if(cmd==='plan' || cmd==='start') {
-    const sensitive=args.includes('--sensitive')
-    args=args.filter(a=>a!=='--sensitive')
+    const sensitive=c.sensitive || args.includes('--sensitive') || args.includes('-s')
+    args=args.filter(a=>a!=='--sensitive' && a!=='-s')
     const flags=args.filter(a=>a.startsWith('--level'))
     check(flags.length===0 || flags.length===1 && /^--level=[67]$/.test(flags[0]),'Usare --level=6 o --level=7 una sola volta')
     const requestedLevel=flags.length ? Number(flags[0].slice(8)) : undefined
     args=args.filter(a=>!a.startsWith('--level'))
     check(args.length===4 || args.length===5,'Indicare ruolo, complessità, rischio, incertezza e categoria facoltativa')
-    let s = plan(c,args[0],...args.slice(1,4).map(Number),args[4],requestedLevel)
-    if(sensitive && s.risk<2) s=plan(c,s.role,s.complexity,2,s.uncertainty,s.category,requestedLevel)
+    const [complexity,risk,uncertainty]=args.slice(1,4).map(taskValue)
+    let s=plan(c,args[0],complexity,sensitive?2:risk,uncertainty,args[4],requestedLevel)
     const prefs=weigh([...entries('project'),...entries('global')],c)
       .filter(e=>e.category===s.category && e.weight>0)
     const preferences=prefs.filter(e=>e.summary).slice(0,5).map(({summary,dimension,source})=>({summary,dimension,source}))
@@ -377,7 +509,8 @@ function main([cmd='status', ...args]) {
     const level = s.feedback?.level ?? baseline.initialLevel ?? score
     check(score===s.score && Number.isInteger(level) && level>=0 && level<levelCount &&
       (s.profile!=='Adaptive' ? level===score : s.requestedLevel!==undefined ? level===s.requestedLevel :
-        level<=automaticCeiling && (level>=baseline.initialLevel || s.risk===0) && level<=score+1) &&
+        reviewRoute(c,s.role) ? level===baseline.initialLevel :
+        level>=minimumLevel(c,s.role,score) && level<=automaticCeiling && (level>=baseline.initialLevel || s.risk===0) && level<=score+1) &&
       json(s.routes)===json(selectedRoutes(c,baseline,level,s.feedback?.order)),'Piano incoerente')
     if(cmd==='event') {
       check(String(s.rev)===rev,'Revisione superata. Leggere state.')

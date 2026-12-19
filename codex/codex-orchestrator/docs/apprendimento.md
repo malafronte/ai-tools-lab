@@ -28,10 +28,10 @@ La distinzione tra `initial` (prima assegnazione) e `replacement` (subentro dopo
 `stats` aggrega gli esiti per ruolo, categoria, punteggio, rischio, modello, effort e fase.
 
 ```powershell
-node $cli stats                          # progetto, tutte le righe
-node $cli stats debug                    # solo ruolo debug
-node $cli stats develop refactor          # ruolo develop, categoria refactor
-node $cli stats global docs presentations # storico globale, filtrato
+cxo stats                          # progetto, tutte le righe
+cxo stats debug                    # solo ruolo debug
+cxo stats develop refactor          # ruolo develop, categoria refactor
+cxo stats global docs presentations # storico globale, filtrato
 ```
 
 | Campo | Significato |
@@ -58,13 +58,15 @@ Lo storico globale serve soprattutto nelle fasi iniziali, quando un progetto nuo
 Comandi e interruttori:
 
 ```powershell
-node $cli sync                                  # copia gli esiti locali nella finestra attiva
-node $cli set project learning.global false     # isola questo repository
-node $cli set global learning.global false      # disattiva ovunque (prevale sul progetto)
-node $cli set global learning.lookbackDays 60   # finestra temporale
-node $cli set global learning.minSamples 10     # campioni minimi per decidere
-node $cli set project learning.enabled false    # sospende raccolta e adattamento nel progetto
+cxo sync                                  # copia gli esiti locali nella finestra attiva
+cxo set project learning.global false     # isola questo repository
+cxo set global learning.global false      # disattiva ovunque (prevale sul progetto)
+cxo set global learning.lookbackDays 60   # finestra temporale
+cxo set global learning.minSamples 10     # campioni minimi per decidere
+cxo set project learning.enabled false    # sospende raccolta e adattamento nel progetto
 ```
+
+[Significato degli altri parametri numerici](../PIANO.md#altri-numeri-della-cli)
 
 Regole da conoscere:
 
@@ -125,33 +127,35 @@ costo atteso = costo del worker
              + (1 − stima di successo) × costo del recupero
 ```
 
-Il calcolo si ripete per ogni recupero previsto fino al limite di tentativi, correzioni o eventi. Alla fine si applica learning.takeoverCost (0 di default). Un recupero con dati insufficienti ha probabilità stimata 0,5 e assistenza 0. I campioni replacement riordinano solo i recuperi confrontabili, lasciando fissi il primo worker e il ritorno al livello teorico. Se profiles.Adaptive.pairExternalFallback è attivo, dopo un worker esterno ha precedenza la riserva OpenAI del livello scelto. I dettagli sono nella [guida operativa](../README.md).
+Il calcolo si ripete per ogni recupero previsto fino al limite di tentativi, correzioni o eventi. Alla fine si applica learning.takeoverCost (0 di default). Un recupero con dati insufficienti ha probabilità stimata 0,5 e assistenza 0. I campioni replacement riordinano solo i recuperi confrontabili, lasciando fissi il primo worker e il ritorno al livello teorico. In Solo OpenAI di fabbrica, Flash First, [Astra Only](../examples/README.md#come-scegliere-astra-only) e [Astra First](../examples/README.md#come-lavora-astra-first) un punteggio da 2 in su esclude L0 e L1 dalle discese, anche durante l’esplorazione. La revisione resta a L5 salvo richiesta esplicita superiore. Il primo recupero dai livelli inferiori resta a L5. Se profiles.Adaptive.pairExternalFallback è attivo, dopo un worker esterno ha precedenza la riserva OpenAI del livello scelto. I dettagli sono nella [guida operativa](../README.md).
 
 Per usare costi reali, aggiungi `--cost=VALORE` all'evento che conclude l'assegnazione, con lo stesso totale del worker (supervisore escluso) e la stessa scala in tutti i progetti che condividono l'archivio:
 
 ```powershell
-node $cli event RUN-ID 2 verified --cost=2.5
+cxo event RUN-ID 2 verified --cost=2.5
 ```
+
+[Significato degli altri parametri numerici](../PIANO.md#altri-numeri-della-cli)
 
 Quando tutti gli esiti di un campione sufficiente hanno un costo, si usa la media osservata (`costSource: "observed"`), altrimenti il costo del catalogo personale, se presente, o il peso del livello (`"configured"`). Il campo `feedback.evidence` di `start` riporta per ogni candidato fonte, campioni, stime, costo e costo atteso, così il supervisore può spiegare la decisione e distinguere i dati misurati da quelli configurati.
 
 ## 7. Un esempio con i numeri
 
-Balanced accumula, in `develop` con punteggio 5 e rischio 0, 19 successi autonomi e un fallimento per GPT-6 Luna `high` (livello 2). La stima di autonomia è `(19 + 1) / (20 + 2) = 0,909`, cioè il 90,9%.
+Un profilo personalizzato accumula, in `develop` con punteggio 5 e rischio 0, 19 successi autonomi e un fallimento per GPT-6.2 Sol `medium` (livello 2). La stima di autonomia è `(19 + 1) / (20 + 2) = 0,909`, cioè il 90,9%.
 
-In un repository nuovo, Adaptive riceve `start develop 3 0 2` (punteggio 5, rischio 0).
+In un repository nuovo, Adaptive riceve `start develop complex public high` (punteggio 5, rischio 0).
 
 | Candidato | Campioni | Stima autonomia | Ammissibile |
 | --- | ---: | ---: | --- |
 | Livello 5, Astra medium | 0 | — | no |
-| Livelli 0, 1 | 0 | — | no |
-| Livello 2, Luna high | 20 (fonte `global`) | 0,909 | sì, perché serve 0,90 con almeno 10 campioni |
+| Livelli 0, 1 | — | — | esclusi per i punteggi da 2 in su |
+| Livello 2, Sol medium | 20 (fonte `global`) | 0,909 | sì, perché serve 0,90 con almeno 10 campioni |
 | Livelli 3, 4 | 0 | — | no |
 | Livello 6, Astra high | — | — | riservato ai recuperi o alle richieste esplicite |
 
-Risultato: livello scelto 2, motivo `higher_success`, costo atteso `3 + (1 − 20/22) × (6 + 0,5 × 7) ≈ 3,86`. Rotte: Luna high → Astra medium → Astra high → Astra xhigh. Con due correzioni disponibili, la stima include i primi tre worker. Se Luna high fallisce, si torna direttamente al livello teorico e il punteggio registrato resta 5.
+Adaptive sceglie Sol medium a L2 con motivo `higher_success`. Il costo atteso è `3 + (1 − 20/22) × 6 ≈ 3,55`. Con due assegnazioni disponibili, se Sol fallisce subentra Astra medium e il punteggio registrato resta 5.
 
-Il limite è nella natura stessa dei dati: se nessuno assegna mai task difficili a Luna, non esistono prove per scegliere Luna sui task difficili. Per raccogliere prove facoltative su task reali consulta il [README](../README.md). Solo start può impegnare il budget. report mostra confidence95 e costCoverage per fase e gruppo.
+Il limite è nella natura stessa dei dati: se nessuno assegna mai task difficili a Sol, non esistono prove per scegliere Sol sui task difficili. Per raccogliere prove facoltative su task reali consulta il [README](../README.md). Solo start può impegnare il budget. report mostra confidence95 e costCoverage per fase e gruppo.
 
 ## 8. Limiti dichiarati
 

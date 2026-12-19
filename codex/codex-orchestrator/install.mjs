@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {shellCommands} from './shell-commands.mjs'
 import {spawnSync} from 'node:child_process'
 import * as fs from 'node:fs'
 import {dirname,join,resolve} from 'node:path'
@@ -102,8 +103,12 @@ export function transaction(home,markets,apply) {
 
 export function install(argv,run=execute,home=resolve(process.env.CODEX_HOME || join(homedir(),'.codex'))) {
   const {values:o}=parseArgs({args:argv,options:{'dry-run':{type:'boolean',short:'n'},
+    'skip-shell':{type:'boolean'},'remove-shell':{type:'boolean'},'bin-dir':{type:'string'},
     'skip-init':{type:'boolean'},'skip-tests':{type:'boolean'},help:{type:'boolean',short:'h'}}})
-  if(o.help) return console.log('node install.mjs [--dry-run|-n] [--skip-tests] [--skip-init]')
+  if(o.help) return console.log('node install.mjs [--dry-run|-n] [--skip-tests] [--skip-init] [--skip-shell | --remove-shell] [--bin-dir DIR]')
+  if(o['skip-shell'] && o['remove-shell']) throw Error('Opzioni shell incompatibili')
+  const shell=()=>!o['skip-shell'] && shellCommands({bin:o['bin-dir'],remove:o['remove-shell'],dry:o['dry-run']})
+  if(o['remove-shell']) return shell()
   const [major,minor]=process.versions.node.split('.').map(Number)
   if(major<22 || major===22 && minor<12) throw Error('Serve Node.js 22.12+')
   const folder=join(root,'plugins',name)
@@ -122,7 +127,7 @@ export function install(argv,run=execute,home=resolve(process.env.CODEX_HOME || 
   if(o['dry-run']) {
     for(const action of [...(o['skip-tests']?[]:[tests]),...actions,['codex',...list]])
       console.log('[SIMULAZIONE]',JSON.stringify(action))
-    return
+    return shell()
   }
   if(!o['skip-tests']) run('node',tests.slice(1))
   const names=installed.filter(x=>x.name===name && x.installed).map(x=>x.marketplaceName)
@@ -134,6 +139,7 @@ export function install(argv,run=execute,home=resolve(process.env.CODEX_HOME || 
     const active=inventory().filter(x=>x.name===name && x.installed)
     if(active.length!==1 || active[0].pluginId!==id || !active[0].enabled || active[0].version!==plugin.version)
       throw Error('Versione errata, plugin inattivo o duplicato')
+    shell()
   })
   console.log('Installato',id,plugin.version,'\nControlla Settings → Hooks o /hooks. Apri una nuova chat e usa $orchestrate.')
 }
