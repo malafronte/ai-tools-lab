@@ -5,7 +5,11 @@
 - [Solo OpenAI](openai-only.json) senza servizi esterni
 - [OpenCode Go con DeepSeek Flash](go-deepseek.json)
 - [OpenCode Go con GLM 5.3 Flash e Kimi K3](go-glm-kimi.json)
+- [DeepSeek Flash via API diretta, solo materiale pubblico](deepseek-api-public.json)
+- [DeepSeek Flash via OpenRouter, solo materiale pubblico](deepseek-openrouter-public.json)
 - [DeepSeek Flash Free per materiale pubblico](free-public.json)
+
+Le due varianti DeepSeek per materiale pubblico usano Flash ai livelli 0–2 solo a rischio 0. Per leggere le differenze rispetto ai file seguenti e provare i comandi consulta il [confronto tra API diretta e OpenRouter](progetto-router.md#deepseek-via-api-diretta-o-openrouter).
 
 ## Due strategie con Astra e DeepSeek Flash
 

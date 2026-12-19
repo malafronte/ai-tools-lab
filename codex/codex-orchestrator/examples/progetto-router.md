@@ -3,33 +3,79 @@
 **Codex Orchestrator funziona anche senza Codex Router.** Il plugin divide il lavoro in unità, suggerisce modello ed effort e segue le verifiche. Codex esegue le deleghe con i subagenti nativi. La chat principale resta sul modello scelto all’apertura. Negli esempi scegli GPT‑6.3 Astra medium.
 
 - **Solo OpenAI**. Bastano il plugin, i subagenti di Codex e i modelli OpenAI indicati nel profilo. Puoi usare questa modalità anche con Router installato.
-- **OpenAI e modelli esterni**. Qui usiamo Codex Router (`codex-router`) per rendere disponibili in Codex i modelli della sottoscrizione OpenCode Go. Router gestisce l’accesso al provider. L’orchestratore decide quali combinazioni proporre in base al setup e ai dati del ticket. OpenRouter è un altro servizio e non serve per questi esempi.
+- **OpenAI e modelli esterni**. Negli esempi Codex Router (`codex-router`) rende disponibili ai subagenti i modelli dei servizi che hai configurato. OpenRouter è uno di questi servizi. Puoi anche scegliere l’API diretta di DeepSeek oppure OpenCode Go.
 
-[Salta al piano di lavoro](#piano-di-lavoro) · [Precedenza e consenso](../PROVIDER.md) · [Percorsi della CLI](../STRATEGIA.md)
+[DeepSeek via API diretta o OpenRouter](#deepseek-via-api-diretta-o-openrouter) · [Salta al piano di lavoro](#piano-di-lavoro) · [Precedenza e consenso](../PROVIDER.md) · [Percorsi della CLI](../STRATEGIA.md)
 
 ## Scegli un setup
 
-Le colonne descrivono il primo tentativo senza storico, con tutte le combinazioni disponibili e autorizzate. I nomi brevi Flash e GLM indicano rispettivamente DeepSeek V4.1 Flash e GLM 5.3 Flash.
+Le [colonne da L0 a L5](#come-leggere-i-livelli-da-l0-a-l5) mostrano il modello e l’effort previsti per il primo tentativo senza storico, quando la delega è consentita. L’ultima colonna indica quali attività possono essere delegate fuori da OpenAI. Se il rischio supera il limite del setup, si applica la scelta OpenAI del livello. I nomi brevi Flash e GLM indicano rispettivamente DeepSeek V4.1 Flash e GLM 5.3 Flash.
 
-| File importabile | L0 | L1 | L2 | L3 e L4 | L5 | Uso esterno ammesso |
-|---|---|---|---|---|---|---|
-| [Solo OpenAI](openai-only.json) | Luna low | Luna medium | Luna high | Sol high e xhigh | Astra medium | Mai |
-| [Go con DeepSeek](go-deepseek.json) | Flash low | Flash high | Flash max | Astra medium | Astra medium | Rischio 0 e 1 |
-| [Go con GLM e Kimi](go-glm-kimi.json) | GLM low | GLM high | Kimi K3 high | Astra medium | Astra medium | Rischio 0 e 1 |
-| [Free per materiale pubblico](free-public.json) | Flash Free low | Flash Free high | Astra medium | Astra medium | Astra medium | Solo rischio 0 |
+| File importabile | L0 | L1 | L2 | L3 | L4 | L5 | Uso esterno ammesso |
+|---|---|---|---|---|---|---|---|
+| [Solo OpenAI](openai-only.json) | Luna low | Luna medium | Luna high | Sol high | Sol xhigh | Astra medium | Mai, solo OpenAI |
+| [Go con DeepSeek](go-deepseek.json) | Flash low | Flash high | Flash max | Astra medium | Astra medium | Astra medium | Pubblico e interno condivisibile (0–1) |
+| [Go con GLM e Kimi](go-glm-kimi.json) | GLM low | GLM high | Kimi K3 high | Astra medium | Astra medium | Astra medium | Pubblico e interno condivisibile (0–1) |
+| [DeepSeek via API diretta](deepseek-api-public.json) | Flash low | Flash high | Flash max | Astra medium | Astra medium | Astra medium | Solo pubblico (0) |
+| [DeepSeek via OpenRouter](deepseek-openrouter-public.json) | Flash low | Flash high | Flash max | Astra medium | Astra medium | Astra medium | Solo pubblico (0) |
+| [Free per materiale pubblico](free-public.json) | Flash Free low | Flash Free high | Astra medium | Astra medium | Astra medium | Astra medium | Solo pubblico (0) |
 
-Il setup Solo OpenAI conserva la scala globale di Adaptive. La tabella assume i valori di fabbrica. Gli altri tre definiscono la scala completa. I livelli 6 e 7 sono riservati ad Astra high e xhigh dopo difficoltà verificate o su richiesta esplicita. Lo storico può modificare la scelta iniziale. Controlla sempre `current` prima della delega.
+Il setup Solo OpenAI conserva la scala globale di Adaptive. La tabella assume i valori di fabbrica. Gli altri file definiscono la scala completa. Controlla sempre `current` prima della delega.
 
 Parti da Flash per trasformazioni circoscritte e facili da verificare. Per confrontare GLM e Kimi mantieni invariati i test e confronta esiti autonomi, correzioni e consumo della quota per la stessa categoria e difficoltà. I pesi `cost` sono relativi. Un nome Flash o Free non garantisce disponibilità, qualità o risparmio.
+
+### Come leggere i livelli da L0 a L5
+
+**L indica il livello scelto da Adaptive per un singolo ticket.** Per trovare il modello, incrocia la colonna del livello con la riga del setup. Per esempio, a L2 la riga Solo OpenAI indica Luna high, mentre la riga API diretta indica Flash max se il materiale è pubblico. Lo stesso livello può quindi corrispondere a modelli ed effort diversi.
+
+Il supervisore somma **complessità (0–3) + rischio (0–2) + incertezza (0–2)**. La complessità descrive l’estensione della modifica, il rischio le conseguenze di un errore e la sensibilità dei dati, l’incertezza quanto resta da chiarire. Ecco come si ottiene il livello iniziale senza storico.
+
+| Livello | Calcolo di esempio | Attività nel progetto CSV | Perché |
+|---|---|---|---|
+| **L0** | 0 + 0 + 0 | Copiare l’intestazione CSV nella guida pubblica | Operazione meccanica con risultato già noto |
+| **L1** | 1 + 0 + 0 | Scrivere un test sulle virgolette con dati sintetici | Un caso circoscritto con risultato atteso chiaro |
+| **L2** | 1 + 1 + 0 | Correggere il formato di una colonna nel modulo interno | Modifica locale con rischio di regressione |
+| **L3** | 2 + 1 + 0 | Collegare il filtro del catalogo al modulo di esportazione | Due componenti con un contratto già definito |
+| **L4** | 2 + 1 + 1 | Indagare perché il CSV ignora talvolta il filtro attivo | Stessi componenti di L3, con un’ipotesi da verificare |
+| **L5** | 2 + 2 + 1 | Verificare che i permessi impediscano esportazioni non autorizzate | Controllo critico su più componenti con un’ipotesi da verificare |
+
+Con rischio 2 il punteggio minimo è 4, anche se la somma è inferiore. Con un punteggio di 6 o 7 la partenza automatica resta L5. **L6 e L7** sono riservati ad Astra high e xhigh in caso di difficoltà verificate o su richiesta esplicita. Le statistiche possono modificare la scelta iniziale entro i limiti previsti.
+
+Per approfondire consulta [come assegnare i tre punteggi](../docs/effort-adattivo.md#1-il-punteggio-di-una-unità) e [gli otto livelli predefiniti](../docs/effort-adattivo.md#2-gli-otto-livelli).
+
+### Quali attività possono essere affidate a un provider esterno?
+
+La colonna **Uso esterno ammesso** indica quando l’orchestratore può delegare a un modello servito da un provider diverso da OpenAI. Il provider può ricevere le istruzioni, i frammenti di codice e gli altri dati condivisi con il subagente. Il supervisore valuta il rischio di ogni ticket prima di delegarlo.
+
+| Rischio del ticket | Esempio nel progetto CSV | Chi può ricevere il lavoro |
+|---|---|---|
+| **0 · Pubblico** | Scrivere la guida partendo da specifiche pubbliche ed esempi sintetici | OpenAI o un provider autorizzato per il livello scelto |
+| **1 · Interno o con rischio di regressioni** | Modificare il modulo di esportazione del progetto | Un provider esterno solo se il setup ammette il rischio 1 e il materiale è condivisibile con quel servizio. Altrimenti solo OpenAI |
+| **2 · Sensibile o critico** | Verificare i permessi di accesso, trattare dati personali o credenziali | Solo OpenAI, anche nei tentativi di recupero. Escludi dal contesto ogni segreto non necessario |
+
+**Rischio e livello di ragionamento sono due scelte diverse.** Il rischio stabilisce a chi si può affidare il ticket. Il livello L0–L5 indica quale modello ed effort provare. Per esempio, un ticket L2 può andare a Flash max se è pubblico e rimanere su Astra medium se contiene codice interno.
+
+Nel JSON, `providerPolicy.allowedModels` elenca gli ID esterni autorizzati e `maxExternalRisk` fissa il rischio massimo ammesso. Con `0` sono ammesse solo attività pubbliche, con `1` anche quelle interne condivisibili. Una lista vuota o `openaiOnly: true` esclude tutti i modelli esterni. L’autorizzazione rende il modello disponibile, senza obbligare l’orchestratore a sceglierlo. Se non puoi isolare il contesto, usa `--sensitive` con `plan` e `start`.
+
+### DeepSeek via API diretta o OpenRouter
+
+I due file seguenti usano le stesse regole per confrontare i servizi sullo stesso lavoro. Entrambi riservano Flash ai ticket pubblici di livello L0–L2. In caso di difficoltà, il primo modello di recupero dopo Flash è Astra medium.
+
+| Come accedi a DeepSeek | Configurazione da importare | ID che Codex deve offrire ai subagenti |
+|---|---|---|
+| Hai una chiave API di DeepSeek | [API diretta](deepseek-api-public.json) | `deepseek/deepseek-v4.1-flash` |
+| Hai una chiave di OpenRouter | [OpenRouter](deepseek-openrouter-public.json) | `openrouter/deepseek-v4.1-flash-1214` |
+
+Ogni file autorizza un solo servizio. Se DeepSeek non è disponibile tramite quel servizio, il setup non passa automaticamente all’altro. Per delegare anche codice interno condivisibile, confronta le varianti [Astra First e Flash First](README.md) per API diretta e OpenRouter.
 
 ## Preparazione
 
 1. Installa il plugin e apri una nuova chat nella radice del progetto. Per Solo OpenAI passa direttamente al punto 3.
-2. Per Go verifica nella [console e guida OpenCode Go](https://opencode.ai/docs/console/go/) la sottoscrizione, i modelli inclusi, le regioni, le quote e l’eventuale uso del saldo oltre soglia. Configura il provider OpenCode Go in Codex Router con le credenziali del servizio. Tieni le chiavi fuori dal repository e dai JSON. Per Free verifica separatamente il provider `opencode-free`, distinto da `opencode-go`. Riapri la sessione dopo le modifiche.
+2. Per DeepSeek configura in Codex Router il provider scelto, DeepSeek oppure OpenRouter, con la chiave del rispettivo servizio. Per Go verifica nella [console e guida OpenCode Go](https://opencode.ai/docs/console/go/) la sottoscrizione, i modelli inclusi, le regioni, le quote e l’eventuale uso del saldo oltre soglia. Configura il provider OpenCode Go in Codex Router con le credenziali del servizio. Tieni le chiavi fuori dal repository e dai JSON. Per Free verifica separatamente il provider `opencode-free`, distinto da `opencode-go`. Riapri la sessione dopo le modifiche.
 3. Chiedi in chat «Elenca gli ID e gli effort disponibili per i subagenti con list_agent_models e confrontali con il setup scelto. Segnala le combinazioni mancanti prima di delegare». Il selettore della chat può mostrare più modelli. Se l’host non espone un ID, aggiungerlo al catalogo del plugin non basta.
-4. Imposta `$pkg` e `$cli` seguendo la [guida portabile](../STRATEGIA.md). Esegui i comandi nella radice del progetto. Per Solo OpenAI e Go con DeepSeek il catalogo integrato è sufficiente.
+4. Imposta `$pkg` e `$cli` seguendo la [guida portabile](../STRATEGIA.md). Esegui i comandi nella radice del progetto. Per Solo OpenAI e per le tre varianti DeepSeek a pagamento il catalogo integrato è sufficiente.
 
-### Registrazione per le altre due varianti
+### Registrazione per GLM, Kimi e Free
 
 Esegui solo le righe del setup scelto, una volta per ID mancante e solo se gli effort coincidono con quelli della sessione. Il catalogo è globale. La registrazione non concede permessi.
 
@@ -59,9 +105,37 @@ Per ripetere il confronto senza Router usa `openai-only.json` al posto di `go-de
 
 Con Go e senza veto, il primo piano propone Flash max, il secondo solo rotte OpenAI. Con Solo OpenAI il primo propone Luna high. `plan` simula la scelta e non invoca il modello. Il supervisore deve riconoscere i dati sensibili e usare `--sensitive` anche con `start`. Se il contesto non è isolabile, evita il worker esterno.
 
+#### Prova con DeepSeek
+
+Dopo aver configurato il servizio scelto, esegui **una sola** delle due importazioni al posto di quella per Go. Valgono le stesse precauzioni sugli override del progetto.
+
+**API diretta DeepSeek**
+
+```sh
+node "$cli" import project "$pkg/examples/deepseek-api-public.json"
+```
+
+**DeepSeek tramite OpenRouter**
+
+```sh
+node "$cli" import project "$pkg/examples/deepseek-openrouter-public.json"
+```
+
+Confronta ora due attività dello stesso livello L2. Il primo comando di pianificazione descrive una modifica pubblica di complessità 2, il secondo una modifica interna di complessità 1. Entrambe hanno incertezza zero.
+
+```sh
+node "$cli" status
+node "$cli" plan develop 2 0 0 feature
+node "$cli" plan develop 1 1 0 feature
+```
+
+Senza storico né veto globale, controlla il primo elemento di `routes`. Per l’attività pubblica vedrai l’ID DeepSeek del servizio scelto con effort `max`. Per quella interna vedrai Astra `medium` e nessun provider esterno tra i recuperi. Questo confronto mostra l’effetto di `maxExternalRisk: 0` a parità di livello.
+
 ## Piano di lavoro
 
-Una biblioteca vuole esportare in CSV il catalogo filtrato. Il file deve conservare accenti, virgole e virgolette, contenere solo le colonne pubbliche e rispettare i permessi già presenti. Il team usa fixture sintetiche e un repository dimostrativo. Nessun dato di lettori reali entra nei ticket.
+> **Progetto ipotetico.** I sei ticket e le assegnazioni ai subagenti illustrano come Codex Orchestrator potrebbe organizzare lo stesso lavoro con i soli modelli OpenAI oppure con DeepSeek tramite OpenCode Go.
+
+Immagina che una biblioteca voglia esportare in CSV il catalogo filtrato. Il file deve conservare accenti, virgole e virgolette, contenere solo le colonne pubbliche e rispettare i permessi già presenti. Il team usa fixture sintetiche e un repository dimostrativo. Nessun dato di lettori reali entra nei ticket.
 
 **Prompt per la chat principale**
 
@@ -78,7 +152,7 @@ Una **Task Unit** è un obiettivo verificabile con un responsabile, un perimetro
 | 3 · CSV-05 | E · `develop 2 1 1 ui` | Integra il pulsante in `src/catalog.tsx`. Con due record visibili su dieci esporta solo i due selezionati dal filtro | Sol xhigh | Astra medium |
 | 4 · CSV-06 | F · `review 2 2 1 security --sensitive` | Controlla in sola lettura permessi e colonne escluse. Verifica che un utente privo di accesso non ottenga il file | Astra medium | Astra medium |
 
-Le tre cifre indicano complessità, rischio e incertezza. Ad esempio CSV-02 vale 1 + 1 + 0 = 2. Nel setup alternativo GLM/Kimi, CSV-02 andrebbe a Kimi K3 high e CSV-03 a GLM 5.3 Flash high. Nel setup Free solo CSV-01, CSV-03 e CSV-04 sono candidati esterni.
+Le tre cifre indicano complessità, rischio e incertezza. Ad esempio CSV-02 vale 1 + 1 + 0 = 2. Nel setup alternativo GLM/Kimi, CSV-02 andrebbe a Kimi K3 high e CSV-03 a GLM 5.3 Flash high. Con i due file per API diretta e OpenRouter, Flash riceve CSV-01 e CSV-03 con effort high e CSV-04 con effort low. CSV-02 resta su Astra medium perché il suo rischio è 1, anche se il livello L2 prevede Flash max. CSV-05 e CSV-06 restano su Astra medium. Anche il setup Free ammette solo CSV-01, CSV-03 e CSV-04 per la delega esterna.
 
 **Dipendenze**. Dopo CSV-01 il supervisore fissa la firma `exportCsv(rows)` e un esempio condiviso. B, C e D lavorano contemporaneamente su file diversi. C può preparare i test prima che B finisca. Il supervisore attende entrambi per eseguirli e confronta l’esempio di D con l’output. E parte solo dopo questa verifica. F esamina il diff integrato. Se il limite della sessione è inferiore a tre, le assegnazioni in eccesso attendono.
 
@@ -92,4 +166,4 @@ Supponiamo che Flash non gestisca una virgoletta interna e chieda aiuto con H1. 
 
 ### Riprodurre il confronto offline
 
-Dalla radice del pacchetto esegui `node examples/preview-router.mjs`. Lo script stampa la prima scelta per i sei ticket e i quattro setup con catalogo simulato, senza modificare configurazioni, creare subagenti o usare quote. Non verifica le credenziali né l’accesso effettivo ai modelli.
+Dalla radice del pacchetto esegui `node examples/preview-router.mjs`. Lo script stampa la prima scelta per i sei ticket e i sei setup della tabella con catalogo simulato, senza modificare configurazioni, creare subagenti o usare quote. Non verifica le credenziali né l’accesso effettivo ai modelli.

@@ -1,18 +1,10 @@
 # codex-orchestrator — orchestrazione a effort adattivo per Codex
 
-**[Quick start · Prova il plugin in una nuova chat](QUICKSTART.md)** — Prompt da copiare, prima delega con OpenAI, verifica del feedback e confronto facoltativo con OpenCode Go.
+**Codex Orchestrator** è un plugin per l’app desktop e la CLI di OpenAI Codex. La chat principale divide un lavoro in attività, sceglie per ciascuna un subagente con il modello e il livello di ragionamento (*effort*) adatti e verifica il risultato.
 
-**Codex Router è facoltativo.** Con i soli modelli OpenAI puoi già pianificare, delegare e verificare i ticket. Il [progetto di esempio con e senza Codex Router](examples/progetto-router.md) confronta sei Task Unit e offre setup per OpenAI, OpenCode Go e modelli Free.
+Per esempio, durante la revisione di un progetto puoi affidare a subagenti diversi l’analisi del codice, dei test e della documentazione. Se un subagente si blocca, può chiedere aiuto al supervisore. Il profilo predefinito **Adaptive** tiene conto di complessità, rischio e incertezza e usa gli esiti precedenti per orientare le scelte successive.
 
-[Provider e precedenza delle configurazioni](PROVIDER.md)
-
-[CLI portabile per Windows, macOS e Linux, strategia Adaptive ed esempi AGENTS.md](STRATEGIA.md)
-
-[Confronta Flash First e Astra First](examples/README.md) per usare Adaptive con GPT‑6.3 Astra e DeepSeek V4.1 Flash.
-
-Plugin locale per **OpenAI Codex** (app desktop e CLI) che trasforma la chat principale in un orchestratore: pianifica, delega le unità di lavoro ai subagenti nativi scegliendo per ciascuna il modello e il livello di ragionamento adatti, supervisiona con un agent loop quando il worker non riesce, e impara dagli esiti e dai giudizi dell'utente per scegliere meglio la prossima volta.
-
-Non ha dipendenze npm, server MCP o daemon: quattro skill, un hook e un motore Node.js (`cli.mjs`) che la skill richiama. Adaptive, il profilo predefinito, regola l'effort sul punteggio di complessità, rischio e incertezza di ogni unità.
+Il plugin usa quattro skill, un hook e un motore Node.js. Funziona senza dipendenze npm aggiuntive, server MCP o servizi in background.
 
 - **Autore**: Gennaro Malafronte ([@malafronte](https://github.com/malafronte))
 - **Licenza**: [MIT](LICENSE)
@@ -65,6 +57,11 @@ La skill affida al modello la consegna dei messaggi, l'avvio e la chiusura dei w
 
 Nell'app il supervisore è il modello della chat; il launcher CLI lo imposta insieme al limite di worker. I limiti dell'host prevalgono sempre. I tre profili fissi assegnano i ruoli `explore`, `develop`, `test`, `debug`, `review` e `docs` secondo una tabella fissa; Adaptive sale di livello dopo gli errori.
 
+> [!TIP]
+> **[Scegli una configurazione Adaptive pronta da importare](examples/README.md)**
+>
+> Parti con i soli modelli OpenAI oppure confronta le configurazioni per DeepSeek, GLM e Kimi. La guida include i file JSON e spiega quando scegliere Flash First o Astra First.
+
 ## L'effort adattivo in breve
 
 Il supervisore valuta complessità (0–3), rischio (0–2) e incertezza (0–2); il motore somma fino a 7 e impone almeno 4 con rischio 2. La scelta riparte per ogni unità indipendente.
@@ -95,6 +92,7 @@ La partenza automatica si ferma al livello 5 anche con punteggio 6 o 7. Il profi
 
 | Percorso | Contenuto |
 | --- | --- |
+| **[Esempi di configurazione](examples/README.md)** | File JSON per Adaptive, prerequisiti e confronto tra le strategie di delega |
 | [`INSTALL.md`](INSTALL.md) | Runbook per l'installazione assistita da Codex e procedura manuale |
 | [`install.mjs`](install.mjs) | Installer cross-platform (`--dry-run`, `--skip-tests`, `--skip-init`) |
 | [`docs/installazione.md`](docs/installazione.md) | Prerequisiti, installazione, hook, aggiornamento, rimozione, dove stanno i file |
@@ -132,7 +130,15 @@ node .\install.mjs             # test, marketplace, plugin, override globale, ve
 
 ### Prima prova in chat
 
-Apri una nuova chat nel progetto e segui il [Quick start guidato](QUICKSTART.md). La prima prova analizza quattro aspetti del repository senza modificare i sorgenti. Per il feedback implicito autorizza anche UserPromptSubmit in **Settings → Hooks** oppure con `/hooks` nella CLI.
+**[Prova il plugin in una nuova chat](QUICKSTART.md)**. La guida contiene prompt da copiare per delegare una prima analisi con OpenAI, controllare il feedback implicito e confrontare facoltativamente i risultati con OpenCode Go. Per il feedback implicito autorizza `UserPromptSubmit` in **Settings → Hooks** oppure con `/hooks` nella CLI.
+
+**Codex Router è facoltativo.** Con i soli modelli OpenAI puoi già pianificare, delegare e verificare i ticket. Il [progetto di esempio con e senza Codex Router](examples/progetto-router.md) confronta sei unità di lavoro (*Task Unit*) e offre configurazioni per OpenAI, OpenCode Go e modelli Free.
+
+### Personalizza la configurazione
+
+- [Provider e precedenza delle configurazioni](PROVIDER.md) spiega quali modelli puoi autorizzare per un singolo progetto.
+- [CLI portabile per Windows, macOS e Linux, strategia Adaptive ed esempi AGENTS.md](STRATEGIA.md) mostra come trovare la CLI e impostare il comportamento iniziale.
+- [Esplora tutte le configurazioni di esempio](examples/README.md) e scegli il file JSON da importare nel progetto.
 
 ## Prerequisiti e compatibilità
 
@@ -190,49 +196,106 @@ Le cautele da dichiarare:
 
 ### Cambiare un modello e il suo effort insieme
 
-Esegui i comandi dalla cartella del progetto con $cli risolto tramite [resolve-cli.mjs](STRATEGIA.md). Chiudi i cicli in corso prima di cambiare configurazione.
+Prima di iniziare, [imposta la variabile `$cli`](STRATEGIA.md) in modo che punti al file `cli.mjs` del plugin installato. Spostati nella radice del progetto e chiudi gli eventuali cicli in corso. Usa `node $cli show` per leggere la configurazione effettiva.
 
-`assign` convalida la coppia e salva entrambe le proprietà in una sola scrittura. Un ID OpenAI aggiorna il modello principale e mantiene eventuali alternative. Un ID con `/` imposta l'alternativa esterna. Il supervisore accetta solo ID OpenAI.
+La sintassi è `node $cli assign AMBITO PERCORSO MODELLO EFFORT`. Con `project` modifichi solo il progetto corrente. Con `global` cambi il valore ereditato dai progetti che non lo hanno personalizzato. L’effort indica quanto ragionamento richiedere al modello.
+
+Il **percorso** identifica una voce della configurazione. Leggilo da sinistra a destra, separando i nomi in corrispondenza dei punti. Per esempio, `profiles.Adaptive.levels.2` significa «tra i profili, apri Adaptive, poi la scala dei livelli e scegli il livello 2».
+
+| Percorso | Quale scelta cambia | Quando si applica |
+|---|---|---|
+| `profiles.Adaptive.levels.2` | La coppia modello ed effort del livello 2, terza voce della scala da 0 a 7 | Quando Adaptive seleziona quel livello per un’unità di lavoro |
+| `profiles.Balanced.roles.test` | Il subagente incaricato dei test nel profilo Balanced | Quando è attivo Balanced e il ruolo assegnato è `test` |
+| `profiles.Adaptive.supervisor` | Il modello che coordina il lavoro e il relativo effort | Quando il launcher avvia una sessione Adaptive. La chat già aperta mantiene il proprio modello |
+
+I tre esempi sono indipendenti. Esegui solo la riga che ti interessa. Modificare un profilo non lo attiva.
 
 ```powershell
 node $cli assign project profiles.Adaptive.levels.2 gpt-6-luna high
 node $cli assign global profiles.Balanced.roles.test gpt-6.2-sol medium
-node $cli assign project profiles.Adaptive.supervisor gpt-6.3-astra high
+node $cli assign project profiles.Adaptive.supervisor gpt-6.3-astra medium
 ```
 
-Per sostituire un modello in tutti i profili, usa `swap global` oppure `swap project`. La variante globale ignora gli override locali. Entrambe eliminano il vecchio ID dalla lista esplicita dell'ambito scelto se presente e non aggiungono mai il nuovo ID alle autorizzazioni. Controlla `status` e `check` dopo la sostituzione.
+`assign` verifica che il modello supporti l’effort e salva i due valori insieme. Un ID OpenAI aggiorna il modello principale e mantiene eventuali alternative. Un ID con `/` imposta l’alternativa esterna per un livello o un ruolo. Il supervisore accetta solo ID OpenAI.
+
+Consulta la [tabella delle chiavi e dei valori ammessi](docs/configurazione.md#4-valori-predefiniti-e-intervalli) e la [guida alla scelta del livello](docs/effort-adattivo.md). Nelle tabelle `levels[N]` indica un elemento della lista. Nei comandi scrivi l’indice dopo un punto, per esempio `levels.2`.
+
+Per sostituire un modello in tutti i profili usa [`swap`](docs/riferimento-cli.md#catalogo-e-sostituzione-dei-modelli). La variante globale lascia invariati gli override locali. Entrambe le varianti rimuovono il vecchio ID dalla lista esplicita dell’ambito scelto e non autorizzano automaticamente il nuovo modello.
 
 ### Esempio verificato con un provider personale
 
-Esegui questo esempio solo in un ambiente di prova. Usa un ID fittizio, sostituisce la lista globale e abilita modelli esterni a rischio zero. Per l'uso reale scegli ID ed effort esposti dalla tua sessione e conserva nella lista gli altri modelli desiderati. La CLI calcola un piano senza inviare dati al provider.
+Immagina di voler provare un modello esterno per una piccola riorganizzazione del codice. **`provider/modello-42` è un nome inventato**. La parte prima di `/` identifica il servizio, quella dopo identifica il modello nel suo catalogo. Anche `fast` e `deep` sono nomi di esempio. Per una delega reale copia l’ID completo e gli effort disponibili per i subagenti nella tua sessione.
+
+Questa prova verifica il piano senza chiamare il provider. Usa un ambiente di prova con Adaptive, impostazioni di fabbrica e storico vuoto. Il primo comando scrive nel catalogo globale. I successivi cambiano il livello 1 e sostituiscono la lista dei modelli esterni autorizzati **solo nel progetto corrente**. Un eventuale blocco globale resta valido.
 
 <!-- esempio-provider -->
 ```powershell
 node $cli model add provider/modello-42 fast,deep 0.75
 node $cli assign project profiles.Adaptive.levels.1 provider/modello-42 fast
-node $cli set global externalModels provider/modello-42
-node $cli set global openaiOnly false
+node $cli set project providerPolicy.maxExternalRisk 0
+node $cli set project providerPolicy.allowedModels provider/modello-42
 node $cli plan develop 1 0 0 refactor
 ```
 <!-- fine-esempio -->
 
-Il primo elemento di `routes` deve essere `provider/modello-42` con effort `fast` se usi i valori predefiniti e uno storico vuoto. Per escludere tutti i provider nel progetto usa `set project openaiOnly true`. Per autorizzarne un sottoinsieme usa `set project externalModels ID1,ID2`. La lista autorizzata localmente sostituisce quella globale, salvo il blocco esplicito openaiOnly.
+| Riga | Cosa significa |
+|---|---|
+| 1 · `model add` | Registra il modello. `fast,deep` elenca due effort supportati, separati da una virgola. `0.75` è un peso di costo facoltativo per confrontare i modelli. Se il riferimento vale 1, il peso è inferiore del 25%. Non indica una tariffa o un risparmio misurato. |
+| 2 · `assign` | Al livello 1 di Adaptive propone il modello esterno con il solo effort `fast`. Il modello OpenAI del livello rimane disponibile per il recupero. |
+| 3 · `maxExternalRisk 0` | Limita le deleghe esterne alle attività pubbliche e reversibili. |
+| 4 · `allowedModels` | Autorizza nel progetto il solo ID indicato. Registrare un modello nel catalogo non basta per autorizzarlo. |
+| 5 · `plan` | Simula la scelta del subagente. Non crea un’unità di lavoro e non invia codice al provider. |
+
+**Come leggere `plan develop 1 0 0 refactor`**. Dopo `plan` vengono sempre il ruolo e tre numeri nell’ordine indicato. La categoria finale è facoltativa.
+
+| Argomento | Significato nell’esempio |
+|---|---|
+| `develop` | Il subagente deve modificare il codice. |
+| `1` · complessità (0–3) | La modifica è circoscritta a un componente. |
+| `0` · rischio (0–2) | Il materiale è pubblico e la modifica è reversibile. |
+| `0` · incertezza (0–2) | Il risultato atteso è chiaro e riproducibile. |
+| `refactor` | La categoria distingue la riorganizzazione del codice da altre attività di sviluppo nelle statistiche. |
+
+**Risultato atteso** — Con queste ipotesi il punteggio è 1 + 0 + 0 = 1. La prima voce di `routes`, l’elenco ordinato dei tentativi, deve indicare `provider/modello-42` con effort `fast`. Se compare solo OpenAI, controlla `node $cli status` e le [regole di autorizzazione](PROVIDER.md). Per le altre combinazioni consulta la [sintassi di plan e start](docs/riferimento-cli.md#piano-e-ciclo-di-supervisione).
 
 ### Esplorazione controllata
 
-La configurazione iniziale non avvia prove esplorative. Se decidi di usarle, ad esempio con probabilità del 5% e al massimo 10 assegnazioni per progetto, imposta entrambi i limiti globali. Puoi abbassarli nel progetto. Il limite globale è un tetto applicato a ciascun progetto, non un fondo comune.
+Supponi che Adaptive scelga spesso il livello 3 per un’attività. Il livello 2 costa meno, ma ha troppo pochi risultati per un confronto affidabile. Con l’esplorazione puoi affidargli occasionalmente un’attività a rischio zero e verificare come se la cava. **Di fabbrica le prove sono disattivate.**
+
+#### Quante prove consentire
+
+Queste righe modificano la configurazione. Le prime due valgono per tutti i progetti. La terza riduce il limite solo nel progetto corrente.
 
 ```powershell
 node $cli set global learning.explorationBudget 10
 node $cli set global learning.explorationPct 5
 node $cli set project learning.explorationBudget 3
+```
+
+| Impostazione | Effetto |
+|---|---|
+| `learning.explorationBudget 10` | Ogni progetto può usare al massimo 10 assegnazioni esplorative cumulative. L’unità è una prova, non un euro o un token. |
+| `learning.explorationPct 5` | Ogni avvio idoneo ha il 5% di probabilità di tentare l’esplorazione. Il numero di prove effettive può variare. |
+| `set project … 3` | Questo progetto si ferma a 3 prove totali. Se ne ha già usate 2, ne resta una. Gli altri progetti conservano il proprio limite. |
+
+Solo `start` può consumare una prova. `plan` simula la scelta ordinaria. Servono Adaptive, apprendimento e ciclo attivi, rischio zero, margine per il recupero e una scelta ordinaria pari al livello teorico. Tra i livelli inferiori più economici con dati insufficienti, il motore cerca il più vicino. Se ha già osservazioni, richiede un successo stimato di almeno il 60%.
+
+Il campo `feedback.reason` vale `exploration` quando il motore seleziona una prova. In caso di difficoltà può tornare al livello di base o al modello OpenAI abbinato al worker esterno. La quota viene riservata prima di salvare il ciclo, quindi anche una prova interrotta può consumarla.
+
+Il contatore in `.orchestrator/runs/exploration.json` si accumula tra le sessioni. Per concedere altre prove aumenta il tetto, rispettando il limite globale. Per sospendere l’esplorazione in tutti i progetti usa `node $cli set global learning.explorationPct 0`. Eliminando i registri del progetto perderesti anche il contatore.
+
+#### Leggere i risultati senza cambiare le impostazioni
+
+```powershell
 node $cli report develop coding
 node $cli report global develop coding
 ```
 
-Solo `start` può consumare una prova. `plan` mostra la scelta ordinaria. Adaptive considera il livello inferiore più vicino che costi meno e abbia dati insufficienti, con successo stimato almeno al 60% se già osservato. Occorrono rischio 0, apprendimento e ciclo attivi, margine per il recupero e una scelta ordinaria pari al livello teorico. `feedback.reason = exploration` identifica la prova. Un errore riporta al livello di base, salvo il recupero abbinato al worker esterno. Anche una prova interrotta può consumare una quota, riservata prima del salvataggio del ciclo.
+`report` legge gli esiti registrati, incluse le assegnazioni ordinarie. `develop` seleziona il **ruolo** di sviluppo e `coding` la **categoria** di programmazione. La prima riga legge il progetto corrente. La seconda usa lo storico globale, che può includere anche dati dello stesso progetto.
 
-Il contatore cumulativo è in `.orchestrator/runs/exploration.json`. Per sospendere usa `set global learning.explorationPct 0`. Per concedere altre prove aumenta il tetto. Il limite conta assegnazioni, non euro o token. Se cancelli i registri del progetto perdi anche il contatore.
+Per cercare le attività della categoria dell’esempio precedente usa `node $cli report develop refactor`. Se hai eseguito solo `plan`, non troverai un nuovo esito. Un elenco vuoto indica che non ci sono campioni corrispondenti. Per vedere tutte le categorie disponibili usa `node $cli categories`.
+
+Consulta la [guida alle statistiche](docs/apprendimento.md) per confrontare i modelli a parità di difficoltà e rischio.
 
 ### Recupero, costi e affidabilità
 
@@ -244,15 +307,28 @@ Per ogni coppia si usa la media osservata se tutti i campioni sufficienti hanno 
 
 ### Feedback e preferenze in conflitto
 
-`doctor` mostra in `hook` se la shell conosce il thread (`threadKnown`), se esiste un indicatore di avvio (`started`) e il momento dell'ultimo richiamo valido registrato (`lastHookAt`, millisecondi Unix o `null`). Un richiamo registrato non dimostra che sia stata salvata una preferenza. Il campo `enabled` riguarda la configurazione del plugin. Controlla separatamente la fiducia in **Settings → Hooks**. Senza hook può ancora intervenire la skill. Per impedire raccolta e uso impliciti usa `set global feedback.implicit false`.
-
-Se due sintesi sono in conflitto, elencale e archivia quella superata tramite il suo ID. Le voci archiviate rimangono visibili con peso zero e sono escluse da raccomandazioni e voti. Per eliminarle definitivamente usa `delete`.
+Supponi di aver chiesto in passato «Scrivi testi molto brevi» e di preferire ora «Spiega ogni passaggio con un esempio». Prima di archiviare la vecchia indicazione, controlla quali voci sono state salvate e in quale ambito.
 
 ```powershell
 node $cli preferences project list writing
-node $cli preferences project archive ID
-node $cli preferences project restore ID
 ```
+
+Leggi il comando da sinistra a destra. `preferences` apre la gestione delle preferenze, `project` limita la ricerca al progetto corrente, `list` mostra le voci e `writing` filtra la categoria dedicata alla scrittura. Per includere tutte le categorie ometti `writing`. Per cercare indicazioni condivise tra progetti usa `node $cli preferences global list writing`.
+
+Nell’elenco `items` trova la sintesi superata e copia il suo campo `id`. Sostituisci `ID` con quel valore e usa **solo il comando corrispondente all’azione desiderata**, nello stesso ambito in cui hai trovato la voce.
+
+| Obiettivo | Comando |
+|---|---|
+| Sospendere la preferenza del progetto | `node $cli preferences project archive ID` |
+| Riattivare una preferenza archiviata per errore | `node $cli preferences project restore ID` |
+
+Una voce archiviata resta visibile con peso zero ed è esclusa dalle raccomandazioni e dai voti. Ripeti `list` per controllare il risultato. Per modificare il testo o eliminare definitivamente una voce consulta la [guida alle preferenze](docs/feedback-preferenze.md#5-visualizzare-modificare-eliminare).
+
+#### Verificare il feedback implicito
+
+Esegui `node $cli doctor` nella sessione interessata. Nella sezione `hook`, `threadKnown` indica se il plugin riconosce la chat e `started` se vi è stata avviata un’unità. `lastHookAt` registra l’ultimo richiamo valido in millisecondi Unix oppure vale `null`. Per sapere se una preferenza è stata salvata, controlla l’elenco e cerca la provenienza `implicit`.
+
+Il campo `enabled` riguarda la configurazione del plugin. Verifica separatamente l’autorizzazione in **Settings → Hooks**. Anche senza hook la skill può intervenire. Per disattivare la raccolta e l’uso del feedback implicito in tutti i progetti usa `node $cli set global feedback.implicit false`.
 
 ### Installazione e ripristino
 
