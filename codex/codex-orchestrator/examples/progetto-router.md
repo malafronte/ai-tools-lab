@@ -41,7 +41,7 @@ Il supervisore somma **complessità (0–3) + rischio (0–2) + incertezza (0–
 
 Con rischio 2 il punteggio minimo è 4, anche se la somma è inferiore. Con un punteggio di 6 o 7 la partenza automatica resta L5. **L6 e L7** sono riservati ad Astra high e xhigh in caso di difficoltà verificate o su richiesta esplicita. Le statistiche possono modificare la scelta iniziale entro i limiti previsti.
 
-Per approfondire consulta [come assegnare i tre punteggi](../docs/effort-adattivo.md#1-il-punteggio-di-una-unità) e [gli otto livelli predefiniti](../docs/effort-adattivo.md#2-gli-otto-livelli).
+Per approfondire consulta [come assegnare i tre punteggi](https://github.com/malafronte/ai-tools-lab/blob/main/codex/codex-orchestrator/docs/effort-adattivo.md#1-il-punteggio-di-una-unità) e [gli otto livelli predefiniti](https://github.com/malafronte/ai-tools-lab/blob/main/codex/codex-orchestrator/docs/effort-adattivo.md#2-gli-otto-livelli).
 
 ### Quali attività possono essere affidate a un provider esterno?
 

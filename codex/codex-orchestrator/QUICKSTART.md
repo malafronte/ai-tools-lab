@@ -23,6 +23,11 @@ Quali provider sono autorizzati in questo progetto? Il feedback implicito
 
 **Cosa controllare** — Con le impostazioni di fabbrica vedrai Adaptive, Astra medium e una lista vuota di modelli esterni autorizzati. Se hai già personalizzato il progetto, verifica quali impostazioni eredita. Se manca un modello richiesto, valuta le alternative segnalate prima di procedere.
 
+### Scegli la prima prova in base al tuo piano
+
+- **ChatGPT Free**. Controlla che il supervisore e i modelli di recupero siano disponibili. Se manca una combinazione, chiedi a `$orchestrator-config` di proporti solo alternative presenti nella sessione. Per una prova breve esegui il solo ticket T4 del passo 2. Anche usando un [modello esterno Free](examples/free-public.json) per il subagente, il supervisore continua a usare la quota OpenAI.
+- **Piano a pagamento**. Se vuoi ridurre il consumo della quota OpenAI, esegui gli stessi ticket prima con OpenAI e poi con una [configurazione ibrida](examples/README.md). Confronta risultati verificati, richieste di aiuto e sostituzioni. Controlla i consumi nei rispettivi account, includendo eventuali costi a consumo. I pesi di costo del plugin servono a confrontare le alternative e non rappresentano una fattura.
+
 ## 2. Delega la prima analisi
 
 Usa la stessa chat. Il prompt lascia invariati i file del prodotto. Il plugin può scrivere i registri in `.orchestrator/` e aggiornare lo storico globale se abilitato. Le deleghe reali consumano la quota dei modelli.

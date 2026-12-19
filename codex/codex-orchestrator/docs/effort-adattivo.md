@@ -91,7 +91,7 @@ La skill `$orchestrate` chiede al supervisore di:
 - mantenere criteri coerenti tra task simili, perché le statistiche confrontano solo task con lo stesso punteggio, ruolo, categoria e rischio;
 - usare rischio almeno 1 per codice interno ordinario. Con maxExternalRisk pari a 1 il provider autorizzato può riceverlo. Per materiale sensibile o incerto usa --sensitive e non delegare all’esterno.
 
-Il ruolo indica la responsabilità, la categoria la specializzazione del prodotto (per esempio `develop` con `video` per un montaggio, `review` con `video` per la sua verifica). L'elenco completo delle categorie è in [Configurazione](configurazione.md#categorie).
+Il ruolo indica la responsabilità, la categoria la specializzazione del prodotto (per esempio `develop` con `video` per un montaggio, `review` con `video` per la sua verifica). L'elenco completo delle categorie è in [Configurazione](configurazione.md#6-categorie).
 
 ## 6. Personalizzare i livelli
 

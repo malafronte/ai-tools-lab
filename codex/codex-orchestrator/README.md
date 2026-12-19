@@ -4,6 +4,22 @@
 
 Per esempio, durante la revisione di un progetto puoi affidare a subagenti diversi l’analisi del codice, dei test e della documentazione. Se un subagente si blocca, può chiedere aiuto al supervisore. Il profilo predefinito **Adaptive** tiene conto di complessità, rischio e incertezza e usa gli esiti precedenti per orientare le scelte successive.
 
+> [!TIP]
+> **Puoi delegare anche a modelli non OpenAI**, come DeepSeek, GLM e Kimi. Per esempio, puoi affidare a DeepSeek Flash i test su dati pubblici e lasciare al supervisore OpenAI la revisione dei permessi.
+
+| Se usi Codex con… | Come iniziare |
+|---|---|
+| **ChatGPT Free** | [Codex è incluso nel piano gratuito](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan), entro i limiti del piano. [Verifica quali modelli puoi usare](QUICKSTART.md#1-controlla-la-sessione) prima di importare un esempio. I profili richiedono un supervisore OpenAI e i modelli indicati nei file potrebbero non essere disponibili sul tuo account. |
+| **Un piano a pagamento** | Per preservare la quota OpenAI, puoi delegare i compiti semplici a un modello Flash e riservare i modelli più costosi ai passaggi difficili. [Confronta Flash First e Astra First](examples/README.md) e valuta il [costo atteso, inclusi i recuperi](docs/apprendimento.md#6-il-costo-atteso). La quota risparmiata non riduce il canone fisso. Per valutare il risparmio effettivo considera anche gli eventuali addebiti del provider esterno. |
+
+**Come configurare i modelli non OpenAI**
+
+- **DeepSeek** — [Confronta API diretta e OpenRouter](examples/progetto-router.md#deepseek-via-api-diretta-o-openrouter) e scarica il JSON per il servizio che usi.
+- **OpenCode Go o modelli Free** — [Scegli un esempio per DeepSeek, GLM o Kimi](examples/README.md) e [configura l’accesso tramite Codex Router](examples/progetto-router.md#preparazione).
+- **Altri modelli** — [Registra il tuo modello](docs/provider-esterni.md#4-registrare-un-modello-personale), [associalo a un livello o a un ruolo](docs/provider-esterni.md#5-autorizzare-e-associare) e [scegli quali dati puoi condividere](PROVIDER.md).
+
+Per impostazione predefinita le deleghe usano solo OpenAI. Codex Router è facoltativo. Per delegare a un servizio esterno servono un modello disponibile ai subagenti e la tua autorizzazione. Il servizio può richiedere credenziali e un piano separato.
+
 Il plugin usa quattro skill, un hook e un motore Node.js. Funziona senza dipendenze npm aggiuntive, server MCP o servizi in background.
 
 - **Autore**: Gennaro Malafronte ([@malafronte](https://github.com/malafronte))
