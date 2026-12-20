@@ -1,5 +1,6 @@
 import {fileURLToPath} from 'node:url'
 import fs from 'node:fs'
+import {isDeepStrictEqual} from 'node:util'
 import {join,dirname,resolve,relative,isAbsolute} from 'node:path'
 import {homedir} from 'node:os'
 import {randomUUID,createHash} from 'node:crypto'
@@ -105,11 +106,11 @@ function encodeSettings(config,nested) {
   }
   return {...result,providerPolicy}
 }
-function settings(command,scope,args,preview=false) {
+function settings(command,scope,args,preview=false,prepared) {
   check(Object.hasOwn(paths,scope),'Indicare global o project')
   const file = paths[scope]
   if(command === 'init' && fs.existsSync(file)) return {file,created:false}
-  const input=command==='import' ? read(args[0]) : optional(file)
+  const input=prepared ?? (command==='import' ? read(args[0]) : optional(file))
   const nested=Object.hasOwn(input,'providerPolicy') || ['set','unset'].includes(command) && args[0]?.startsWith('providerPolicy.')
   if(['set','unset'].includes(command) && args[0]?.startsWith('providerPolicy.')) {
     const key=args[0].slice('providerPolicy.'.length)
@@ -263,6 +264,28 @@ function ensureSessionMarker() {
   rejectLink(marker)
   if(!fs.existsSync(marker)) save(marker,true)
 }
+// Separa le chiavi dei setup da catalogo, feedback, review, parallelismo e limiti personali.
+function splitSetup(raw) {
+  const rest=structuredClone(upgrade(raw)), routing={}
+  function take(from,to,keys) {
+    for(const key of keys) if(Object.hasOwn(from,key)) {to[key]=from[key];delete from[key]}
+  }
+  take(rest,routing,['profile','providerMode','externalModels','maxExternalRisk'])
+  if(rest.loop && Object.hasOwn(rest.loop,'maxAttempts')) {
+    routing.loop={maxAttempts:rest.loop.maxAttempts}
+    delete rest.loop.maxAttempts
+    if(!Object.keys(rest.loop).length) delete rest.loop
+  }
+  const a=rest.profiles?.Adaptive
+  if(a) {
+    const fields={}
+    take(a,fields,['supervisor','levels','pairExternalFallback','reviewAndEscalation','flashWorkersOnly','flashReviewLimit'])
+    if(Object.keys(fields).length) routing.profiles={Adaptive:fields}
+    if(!Object.keys(a).length) delete rest.profiles.Adaptive
+    if(!Object.keys(rest.profiles).length) delete rest.profiles
+  }
+  return {rest,routing}
+}
 function setup([action,...args]) {
   const folder=join(dirname(fileURLToPath(import.meta.url)),'setups')
   const names=fs.readdirSync(folder,{withFileTypes:true})
@@ -278,12 +301,55 @@ function setup([action,...args]) {
         missingCatalog:allowedModels.filter(id=>!Object.hasOwn(catalog,id))}
     })
   }
+  const identify=raw=>{
+    const {routing}=splitSetup(raw)
+    if(!Object.keys(routing).length) return null
+    return names.find(n=>isDeepStrictEqual(upgrade(read(file(n))),routing)) ?? 'custom'
+  }
+  if(action==='current' && !args.length) {
+    const global=optional(paths.global), project=optional(paths.project)
+    const globalSetup=identify(global), projectSetup=identify(project)
+    const control=controls(), sensitive=process.env.CODEX_ORCHESTRATOR_SENSITIVE==='1'||control.sensitive===true
+    const c=resolveConfig(global,project,approval(),{...control,sensitive,sensitiveProviders:trustStatus().effective})
+    const p=c.profiles[c.profile]
+    return {globalSetup,projectSetup,source:projectSetup?'project':globalSetup?'global':'factory',
+      setup:projectSetup??globalSetup??'openai-only',profile:c.profile,mode:c.mode,supervisor:p.supervisor,
+      flashWorkersOnly:!!p.flashWorkersOnly,flashReviewLimit:p.flashReviewLimit??0,
+      allowedModels:c.externalModels,providerApprovalRequired:!!c.providerApprovalRequired,
+      supervisorApprovalRequired:c.supervisorApprovalRequired,blockedReason:c.blockedReason,paths}
+  }
+  if(action==='reset') {
+    check(args[0]==='project' && (args.length===1 || args.length===2 && args[1]==='--dry-run'),
+      'Uso: setup reset project [--dry-run]')
+    const old=optional(paths.project)
+    const {rest,routing}=splitSetup(old)
+    if(!Object.keys(routing).length) return {changed:false,dryRun:args.length===2,file:paths.project}
+    check(identify(old)!=='custom','Setup personalizzato: conserva gli override e usa unset per le singole chiavi')
+    const previous=controls()
+    const meta=join(dir,'.setup-meta.json')
+    rejectLink(meta)
+    const result=settings('import','project',[],args.length===2,rest)
+    if(!result.dryRun) {
+      if(previous.supervisor) updateControls({sensitive:previous.sensitive===true})
+      if(fs.existsSync(meta)) fs.unlinkSync(meta)
+    }
+    return {...result,changed:true}
+  }
   const name=action==='apply'?args[1]:args[0]
   check(names.includes(name),'Setup sconosciuto. Usa setup list e indica il nome senza .json')
   if(action==='show' && args.length===1) return read(file(name))
-  if(action==='apply' && args[0]==='project' && (args.length===2 || args.length===3 && args[2]==='--dry-run')) {
-    const res=settings('import','project',[file(name)],args.length===3)
-    if(!res.dryRun) {
+  if(action==='apply' && ['global','project'].includes(args[0]) && (args.length===2 || args.length===3 && args[2]==='--dry-run')) {
+    const scope=args[0], preset=read(file(name))
+    let prepared
+    if(scope==='global') {
+      const existing=optional(paths.global)
+      resolveConfig(existing)
+      const {rest}=splitSetup(existing)
+      check(!rest.openaiOnly || preset.providerPolicy.mode==='openai-only','Blocco globale openaiOnly attivo')
+      prepared=encodeSettings(applyPatch(rest,upgrade(preset)),true)
+    }
+    const res=settings('import',scope,[file(name)],args.length===3,prepared)
+    if(!res.dryRun && scope==='project') {
       try {
         prepareDir()
         const metaFile=join(dir,'.setup-meta.json')
@@ -293,7 +359,7 @@ function setup([action,...args]) {
     }
     return res
   }
-  check(false,'Uso: setup apply project NOME [--dry-run]')
+  check(false,'Uso: setup apply global|project NOME [--dry-run]')
 }
 
 const axes=[
@@ -370,7 +436,7 @@ function registerProjectFast() {
   } catch {}
 }
 async function main([cmd='status', ...args]) {
-  if(['help','--help','-h'].includes(cmd)) return ['status','doctor','setup list','setup show NOME','setup apply project NOME [--dry-run]','plan develop simple private low coding','plan --help','start --help','review-loop --help','trust status','dashboard [--no-open]','dashboard stop','analytics status|sync|summary|models|reviews|savings|recommendations|doctor|export|disable|enable']
+  if(['help','--help','-h'].includes(cmd)) return ['status','doctor','setup list','setup show NOME','setup current','setup apply global|project NOME [--dry-run]','setup reset project [--dry-run]','plan develop simple private low coding','plan --help','start --help','review-loop --help','trust status','dashboard [--no-open]','dashboard stop','analytics status|sync|summary|models|reviews|savings|recommendations|doctor|export|disable|enable']
   if(cmd==='dashboard' || cmd==='analytics') {
     const mod=await import('./analytics/index.mjs')
     return await mod.runAnalyticsCli(cmd,args,{root,paths,dir,shared,resolveConfig,optional,models,categories})
@@ -573,6 +639,10 @@ async function main([cmd='status', ...args]) {
     const run = randomUUID()
     const projectRaw = optional(paths.project)
     const setupMeta = readSetupMeta(projectRaw)
+    if(global.profile && !setupMeta.setupName && !Object.keys(splitSetup(projectRaw).routing).length) {
+      const active=setup(['current'])
+      if(active.source==='global' && active.setup!=='custom') Object.assign(setupMeta,{setupName:active.setup,setupOrigin:'setup'})
+    }
     const analyticsOn = isAnalyticsCollectionEnabled()
     const state = {
       ...s,

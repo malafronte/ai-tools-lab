@@ -1,9 +1,9 @@
 # Un progetto, due modalità di delega
 
-**Codex Orchestrator funziona anche senza Codex Router.** Il plugin divide il lavoro in unità, suggerisce modello ed effort e segue le verifiche. Codex esegue le deleghe con i subagenti nativi. La chat principale resta sul modello scelto all’apertura. Nei sei esempi di questa pagina scegli GPT‑6.3 Astra medium. Per usare invece un supervisore esterno consulta [Hybrid ed External Only con OpenCode Go](README.md#supervisore-esterno-con-opencode-go).
+**Solo OpenAI funziona senza Codex Router. Per i provider non OpenAI descritti in questa guida occorre Codex Router.** Il plugin divide il lavoro in unità, suggerisce modello ed effort e segue le verifiche. Codex esegue le deleghe con i subagenti nativi. La chat principale resta sul modello scelto all’apertura. Nei sei esempi di questa pagina scegli GPT‑6.3 Astra medium. Per usare invece un supervisore esterno consulta [Hybrid ed External Only con OpenCode Go](README.md#supervisore-esterno-con-opencode-go).
 
 - **Solo OpenAI**. Bastano il plugin, i subagenti di Codex e i modelli OpenAI indicati nel profilo. Puoi usare questa modalità anche con Router installato.
-- **OpenAI e modelli esterni**. Negli esempi Codex Router (`codex-router`) rende disponibili ai subagenti i modelli dei servizi che hai configurato. OpenRouter è uno di questi servizi. Puoi anche scegliere l’API diretta di DeepSeek oppure OpenCode Go.
+- **OpenAI e modelli esterni**. Configura prima il provider e verifica i [permessi](../QUICKSTART.md#permessi-e-blocchi). Codex Router (`codex-router`) rende disponibili ai subagenti i modelli dei servizi che hai configurato. OpenRouter è uno di questi servizi. Puoi anche scegliere l’API diretta di DeepSeek oppure OpenCode Go.
 
 [DeepSeek via API diretta o OpenRouter](#deepseek-via-api-diretta-o-openrouter) · [Salta al piano di lavoro](#piano-di-lavoro) · [Precedenza e consenso](../PROVIDER.md) · [Percorsi della CLI](../STRATEGIA.md)
 

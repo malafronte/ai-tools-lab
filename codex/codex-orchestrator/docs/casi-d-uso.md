@@ -2,7 +2,7 @@
 
 [Provider attendibili · Tre prove guidate](../examples/fiducia-provider.md) — Due progetti con regole diverse, revisione aziendale e supervisore esterno con revoca del consenso.
 
-**Codex Router è facoltativo.** Con i soli modelli OpenAI puoi già pianificare, delegare e verificare i ticket. Il [progetto di esempio con e senza Codex Router](../examples/progetto-router.md) confronta sei Task Unit e offre setup per OpenAI, OpenCode Go e modelli Free.
+**Solo OpenAI funziona senza Codex Router. Per i provider non OpenAI di questa guida occorre Codex Router.** Consulta i [permessi richiesti](../QUICKSTART.md#permessi-e-blocchi). Il [progetto di esempio con e senza Codex Router](../examples/progetto-router.md) confronta sei Task Unit e offre setup per OpenAI, OpenCode Go e modelli Free.
 
 Scenari concreti con i comandi e i prompt esatti. `cxo` è la forma breve di `codex-orchestrator` (vedi [Riferimento della CLI](riferimento-cli.md)). Gli esempi in chat si usano in una sessione Codex aperta nella cartella del progetto.
 

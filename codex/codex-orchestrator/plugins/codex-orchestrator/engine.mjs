@@ -132,7 +132,15 @@ export function resolveConfig(global = {}, project = {}, approval, consent = {})
   const {reviewLoop:globalLoop,...base}=upgrade(global)
   const {reviewLoop:projectLoop,...local}=upgrade(project)
   const g = validate(merge(defaults,base))
-  const c = validate(merge(g,local))
+  // Un setup completo locale sceglie la propria scala. Le restrizioni e
+  // i consensi globali continuano a essere verificati sul profilo originale.
+  let inheritedConfig=g
+  if(local.profile==='Adaptive' && local.providerMode && local.profiles?.Adaptive?.supervisor &&
+      g.profiles.Adaptive.flashWorkersOnly) {
+    const Adaptive={...defaults.profiles.Adaptive,parallel:g.profiles.Adaptive.parallel}
+    inheritedConfig={...g,profiles:{...g.profiles,Adaptive},loop:{...g.loop,maxAttempts:defaults.loop.maxAttempts}}
+  }
+  const c = validate(merge(inheritedConfig,local))
   c.reviewLoop=resolveReviewConfig(globalLoop,projectLoop,{},c.profiles[c.profile].flashReviewLimit).effective
   for (const key of ['explorationPct','explorationBudget'])
     c.learning[key] = Math.min(g.learning[key],c.learning[key])

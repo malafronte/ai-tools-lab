@@ -1,8 +1,20 @@
 # Esempi Adaptive per Codex Orchestrator
 
+## Tre setup per iniziare
+
+Apri il terminale nella radice del progetto oppure usa i [prompt da incollare in chat](../QUICKSTART.md#un-nuovo-progetto-in-tre-passi). Se vuoi vedere prima le modifiche, aggiungi `--dry-run` al comando di applicazione.
+
+| Scenario | File incluso | Comando |
+|---|---|---|
+| Astra coordina e Flash esegue in tutti i progetti senza override | [Flash First](flash-first.json) | `cxo setup apply global flash-first` |
+| Solo OpenAI nel progetto corrente | [Solo OpenAI](openai-only.json) | `cxo setup apply project openai-only` |
+| DeepSeek Flash max coordina e Flash esegue nel progetto corrente | [Tutto DeepSeek](deepseek-only.json) | `cxo setup apply project deepseek-only` |
+
+I due setup DeepSeek usano le API dirette e autorizzano i worker fino al codice privato ordinario. Per **Tutto DeepSeek**, segui la [procedura di consenso per la chat principale](../QUICKSTART.md#un-nuovo-progetto-in-tre-passi) e apri una nuova chat Flash max. Con `cxo setup reset project` torni alla configurazione globale. Controlla il risultato con `cxo setup current`.
+
 **[Come applicare un setup al tuo progetto](#uso-in-un-progetto)** · Dal terminale del progetto prova `cxo setup list` e `cxo setup show openai-only`.
 
-**Codex Router è facoltativo.** Segui [lo stesso progetto con e senza Router](progetto-router.md) per confrontare i ticket e le deleghe. Leggi i prerequisiti prima di importare una variante.
+**Solo OpenAI funziona senza Codex Router. Per i provider non OpenAI descritti in questa guida occorre Codex Router.** [Permessi e blocchi](../QUICKSTART.md#permessi-e-blocchi). Segui [lo stesso progetto con e senza Router](progetto-router.md) per confrontare i ticket e le deleghe. Leggi i prerequisiti prima di importare una variante.
 
 **Review automatica.** Gli esempi del ciclo di review sono separati dal catalogo dei setup e non abilitano provider. Consulta [prompt, configurazioni, AGENTS.md e report sintetici](review-loop/README.md) e la [guida completa](../docs/automatic-review-loop.md). Funzionano con e senza Codex Router e rispettano il setup attivo, compresi i limiti di Flash First.
 
@@ -209,4 +221,4 @@ Per bloccare immediatamente le deleghe esterne nel progetto usa il comando segue
 cxo set project openaiOnly true
 ~~~
 
-Per ripristinare il progetto importa una copia verificata del file precedente. Se partivi senza override, importa un JSON contenente solo {}. Questo rimuove anche i permessi specifici del progetto e ripristina le impostazioni ereditate.
+Per rimuovere un setup incluso usa `cxo setup reset project --dry-run`, poi `cxo setup reset project`. Per ripristinare personalizzazioni precedenti importa una copia verificata del file precedente. Se partivi senza override, importa un JSON contenente solo {}. Questo rimuove anche i permessi specifici del progetto e ripristina le impostazioni ereditate.

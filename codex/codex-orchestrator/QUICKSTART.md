@@ -1,8 +1,118 @@
 # Quick start · La prima chat con Codex Orchestrator
 
-In questa guida parti dalla review automatica e prosegui, se vuoi, con una prima analisi delegata, il feedback implicito e il confronto tra configurazioni. **Per la prima prova basta Codex con i modelli OpenAI.** Codex Router serve solo per la variante proposta al passo 5.
+Hai già [installato il plugin](README.md)? Apri la cartella o il repository in Codex e seleziona la menzione effettiva di `@Codex Orchestrator`. Puoi chiedere all’agente di configurare il progetto direttamente in chat. I comandi da terminale sono facoltativi.
 
-Hai già installato il plugin? Apri il progetto in Codex. Altrimenti segui il [README del pacchetto](README.md) per installarlo. I blocchi seguenti sono messaggi da inviare **uno alla volta in chat**, senza usare il terminale.
+**Per i provider non OpenAI serve Codex Router.** Per Solo OpenAI basta Codex con accesso ai modelli richiesti. [Quali autorizzazioni servono e come risolvere i blocchi](#permessi-e-blocchi).
+
+## Un nuovo progetto in tre passi
+
+### 1. Controlla cosa erediti
+
+> @Codex Orchestrator controlla il setup attivo, da dove proviene, il modello della chat e i worker disponibili. Non cambiare impostazioni e non avviare deleghe.
+
+Se il setup va bene, passa al punto 3. **Il plugin si installa una volta per ambiente.** Ogni progetto aperto con lo stesso `CODEX_HOME` eredita le impostazioni globali, salvo override locali. Di fabbrica si parte con Solo OpenAI. Il profilo Adaptive decide il livello di difficoltà, il setup stabilisce quali modelli possono lavorare.
+
+### 2. Scegli una delle tre configurazioni
+
+| Scelta | Chat principale | Esecuzione e review | Quando usarla |
+|---|---|---|---|
+| [Flash First](examples/flash-first.json) | Astra medium | DeepSeek V4.1 Flash via API diretta | Vuoi conservare la quota OpenAI per il coordinamento |
+| [Solo OpenAI](examples/openai-only.json) | Astra medium | Modelli OpenAI | Vuoi escludere deleghe esterne nel progetto |
+| [Tutto DeepSeek](examples/deepseek-only.json) | DeepSeek V4.1 Flash max | DeepSeek V4.1 Flash via API diretta | Vuoi usare Flash anche per coordinare |
+
+Per Flash First e Tutto DeepSeek configura prima [Codex Router](examples/progetto-router.md#preparazione) e verifica che la sessione esponga `deepseek/deepseek-v4.1-flash` con gli effort low, high e max. Il setup non installa il provider né configura le credenziali. Le API possono comportare costi.
+
+**A. Flash First come default personale.** Invia una volta questo messaggio se vuoi delegare anche codice privato ordinario a DeepSeek nei progetti nuovi **e in quelli esistenti senza override**.
+
+> @Codex Orchestrator imposta flash-first come setup globale. Autorizzo DeepSeek Flash via API diretta per attività pubbliche e codice privato ordinario. Mantieni Astra medium come supervisore e conserva le preferenze personali. Verifica il risultato senza fare chiamate ai modelli.
+
+Se vuoi limitare la scelta alla cartella aperta, sostituisci “come setup globale” con “solo per questo progetto”. Nei due setup Flash, L0 usa low, L1 e L2 high, da L3 a L7 max. Anche il revisore usa Flash max. Se Flash è indisponibile o vietato, la delega si ferma.
+
+**B. Solo OpenAI in un repository.** Puoi conservare Flash First negli altri progetti.
+
+> @Codex Orchestrator applica openai-only solo a questo progetto. Controlla che il piano di sviluppo e quello di review usino solo OpenAI. Segnalami eventuali personalizzazioni locali prima di sostituirle.
+
+**C. Tutto DeepSeek, chat compresa.** Prima di condividere contenuti privati, controlla che il modello sia selezionabile come chat principale e che supporti i subagenti.
+
+> @Codex Orchestrator applica deepseek-only solo a questo progetto. Autorizzo i worker DeepSeek Flash per attività pubbliche e codice privato ordinario. Verifica il setup e attendi il mio consenso separato per il supervisore.
+
+Il supervisore può ricevere **l’intera conversazione, i file condivisi e i risultati degli strumenti**. Se accetti, invia un secondo messaggio.
+
+> @Codex Orchestrator autorizzo esplicitamente deepseek/deepseek-v4.1-flash come supervisore di questo progetto e la condivisione del contesto della chat. Registra il consenso con --allow-context.
+
+Apri una **nuova chat** scegliendo DeepSeek V4.1 Flash con effort max. Il plugin non cambia il modello della chat in corso. Se l’host offre Flash solo come worker, scegli Flash First. Per revocare il consenso usa `cxo supervisor revoke`.
+
+Il consenso al supervisore è separato dalla [fiducia per i dati sensibili](PROVIDER.md#provider-attendibili). Quest’ultima resta limitata a OpenAI di fabbrica. Un blocco globale esplicito dei provider esterni prevale sulle scelte locali.
+
+### 3. Avvia il lavoro
+
+> @Codex Orchestrator usa il setup attivo per implementare [descrivi la modifica]. Suddividi il lavoro, esegui i test e riportami il risultato.
+
+Per aggiungere una review indipendente scrivi anche “Usa la review automatica e correggi i difetti fino alla convergenza”. Nei due setup Flash sono ammessi al massimo due round e un passaggio di correzione. Il limite da solo non attiva la review.
+
+**Per tornare al default** chiedi “@Codex Orchestrator rimuovi il setup di questo progetto e verifica che erediti quello globale”. Non occorre reinstallare il plugin.
+
+### Comandi equivalenti da terminale
+
+Apri il terminale nella radice del progetto. Scegli una delle righe di applicazione della tabella. Aggiungi `--dry-run` per vedere l’anteprima senza scritture.
+
+| Obiettivo | Comando |
+|---|---|
+| Leggere setup globale, locale ed effettivo | `cxo setup current` |
+| Usare Flash First come default personale | `cxo setup apply global flash-first` |
+| Usare Flash First solo qui | `cxo setup apply project flash-first` |
+| Usare Solo OpenAI solo qui | `cxo setup apply project openai-only` |
+| Usare DeepSeek anche come supervisore | `cxo setup apply project deepseek-only` |
+| Consentire al supervisore di ricevere il contesto, solo se accetti | `cxo supervisor approve deepseek/deepseek-v4.1-flash --allow-context` |
+| Tornare al setup ereditato | `cxo setup reset project` |
+| Verificare permessi e modelli configurati | `cxo status` e `cxo trust status` |
+
+`source` indica `factory`, `global` oppure `project`. Il valore `custom` indica un assetto personalizzato. Verifica anche `mode`, `blockedReason` e `supervisorApprovalRequired`. Per provare un piano senza chiamate API usa [`cxo plan develop moderate private low coding`](PIANO.md).
+
+**Prima di cambiare setup** chiudi le attività aperte. L’applicazione locale sostituisce `.orchestrator/config.json` e conserva una copia `config.json.bak`. Il reset rimuove un setup riconosciuto, conserva le preferenze indipendenti e la fiducia per i dati sensibili, revoca l’autorizzazione del supervisore esterno e si ferma se la configurazione dei modelli è personalizzata. L’applicazione globale aggiorna profilo, modelli, provider e tentativi in `$CODEX_HOME/orchestrator/config.json` conservando catalogo e preferenze. Per i dettagli consulta gli [esempi](examples/README.md#uso-in-un-progetto).
+
+## Permessi e blocchi
+
+**Solo OpenAI** funziona senza Codex Router. **Per usare provider non OpenAI nell’app Codex con i setup di questa guida occorre [Codex Router](examples/progetto-router.md#preparazione)**, anche quando il modello esterno lavora solo come subagente. Vale per DeepSeek via API diretta, OpenRouter e OpenCode Go. Codex Router collega l’app ai servizi configurati. OpenRouter è uno di questi servizi. “API diretta” significa che usi l’account DeepSeek senza passare per OpenRouter.
+
+| Cosa serve | Solo OpenAI | Flash First | Tutto DeepSeek |
+|---|---|---|---|
+| Codex Router attivo e accesso al provider | No | Sì | Sì |
+| Autorizzazione dei worker esterni | No | Inclusa quando applichi il setup | Inclusa quando applichi il setup |
+| Consenso a condividere il contesto della chat con il supervisore esterno | No | No, coordina Astra | Sì, per ogni progetto |
+| Fiducia in DeepSeek per dati sensibili | No | Solo per delegare dati sensibili | Prima di usare una chat DeepSeek con dati sensibili |
+| Hook per il feedback implicito | Facoltativo | Facoltativo | Facoltativo |
+
+### Se qualcosa si blocca
+
+Puoi chiedere all’agente di controllare la situazione senza concedere nuovi permessi.
+
+> @Codex Orchestrator verifica setup current, status, trust status e doctor. Controlla se la sessione espone i modelli richiesti come worker e, se necessario, come supervisore. Dimmi quale blocco è attivo e cosa comporta rimuoverlo. Non cambiare impostazioni, non leggere credenziali e non avviare deleghe.
+
+1. **Modello assente o non disponibile.** Configura l’accesso al provider in Codex Router e apri una nuova chat. Per i due setup Flash serve `deepseek/deepseek-v4.1-flash` con gli effort low, high e max. Per Tutto DeepSeek deve essere selezionabile anche nella chat principale. Un modello elencato nel catalogo o in un piano simulato potrebbe essere assente dalla sessione. Inserisci le credenziali nella configurazione del provider, mai nel prompt o nel repository.
+2. **Blocco Solo OpenAI.** Controlla `cxo setup current` e `cxo status`. Se `globalOpenaiOnly` è vero, nessun progetto può aggirare il vincolo. Se lo hai attivato tu con `providerPolicy.openaiOnly`, rimuovilo con `cxo unset global providerPolicy.openaiOnly` solo se vuoi riattivare le autorizzazioni globali precedenti. Se deriva dal setup globale `openai-only`, devi cambiare quel setup. Se il blocco dipende solo dal setup locale, `cxo setup reset project` ripristina quello ereditato. [Come distinguere le regole globali e locali](PROVIDER.md).
+3. **Worker non autorizzato** (`providerApprovalRequired: true`). Un JSON copiato da un altro computer non trasferisce il consenso. Controlla il provider e il rischio. Se accetti, applica il setup desiderato con i comandi del punto 2. Nei due setup Flash il provider può ricevere il contenuto dei ticket pubblici (rischio 0) e il codice privato ordinario delegato (rischio 1). Le chiamate possono essere a pagamento.
+4. **Supervisore non autorizzato** (`supervisorApprovalRequired: true`). Segui il secondo messaggio di **Tutto DeepSeek** solo se accetti di condividere il contesto completo. L’approvazione vale per quel progetto e quel supervisore. Per revocarla usa `cxo supervisor revoke` e passa a una chat OpenAI prima di inviare altri contenuti.
+5. **Attività sensibile bloccata.** Controlla `cxo status -s` e `cxo trust status`. Il rischio 2, `--sensitive` e la modalità persistente `cxo sensitive on` richiedono provider attendibili. Di fabbrica è attendibile solo OpenAI. In Flash First, Astra può coordinare ma non sostituisce un worker Flash escluso. Per mantenere i dati su OpenAI scegli Solo OpenAI e apri una chat OpenAI **prima di condividere il materiale**. Non abbassare il rischio per sbloccare una delega.
+6. **Feedback implicito inattivo.** Puoi comunque delegare. Se vuoi attivare il feedback, apri **Settings → Hooks** o `/hooks`, seleziona **codex-orchestrator → UserPromptSubmit**, verifica `node "${PLUGIN_ROOT}/cli.mjs" hook` e scegli **Trust**. Questo consenso riguarda l’hook, non i provider.
+
+### Autorizzare DeepSeek per dati sensibili solo se necessario
+
+Prima verifica che le regole del progetto consentano l’invio. La fiducia riguarda il **provider** `deepseek`, non un singolo ticket. Non comprende `openrouter` o `opencode-go`. Per autorizzare DeepSeek mantenendo OpenAI, puoi inviare questo messaggio.
+
+> @Codex Orchestrator controlla la lista dei provider attendibili. Solo in questo progetto autorizzo OpenAI e DeepSeek via API diretta anche per i dati sensibili. Se la lista contiene altri provider, segnalameli prima di sostituirla. Verifica il risultato senza inviare dati reali.
+
+In alternativa, dalla radice del progetto esegui i comandi seguenti. **Il comando set sostituisce l’intera lista locale.** Le virgolette mantengono i nomi in un unico argomento anche in PowerShell.
+
+~~~sh
+cxo trust status
+cxo trust project set "openai,deepseek"
+cxo status -s
+~~~
+
+Per tornare alla sola fiducia in OpenAI usa `cxo trust project set openai`. Per ereditare la lista globale usa `cxo trust project reset` e verifica il risultato con `cxo trust status`. Il reset del setup lascia invariata questa lista. [Dove sono salvate le autorizzazioni](PROVIDER.md#provider-attendibili).
+
+Se Codex chiede inoltre di approvare l’esecuzione di un comando o la scrittura di un file, verifica operazione e percorso. Quel permesso riguarda l’ambiente locale e resta separato dal consenso a inviare dati al provider.
 
 ## Review automatica: la richiesta iniziale
 

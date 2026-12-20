@@ -25,7 +25,7 @@ Per esempio, durante la revisione di un progetto puoi affidare a subagenti diver
 - **OpenCode Go o modelli Free** — [Scegli un esempio per DeepSeek, GLM o Kimi](examples/README.md) e [configura l’accesso tramite Codex Router](examples/progetto-router.md#preparazione).
 - **Altri modelli** — [Registra il tuo modello](docs/provider-esterni.md#4-registrare-un-modello-personale), [associalo a un livello o a un ruolo](docs/provider-esterni.md#5-autorizzare-e-associare) e [scegli quali dati puoi condividere](PROVIDER.md).
 
-Per impostazione predefinita le deleghe usano solo OpenAI. Codex Router è facoltativo. Per delegare a un servizio esterno servono un modello disponibile ai subagenti e la tua autorizzazione. Il servizio può richiedere credenziali e un piano separato.
+Per impostazione predefinita le deleghe usano solo OpenAI. Per usare provider non OpenAI nell’app Codex con i setup qui descritti occorre Codex Router. Per delegare a un servizio esterno servono un modello disponibile ai subagenti e la tua autorizzazione. Il servizio può richiedere credenziali e un piano separato.
 
 Il plugin usa cinque skill, un hook, una dashboard locale opzionale e un motore Node.js. Funziona senza dipendenze npm aggiuntive o server MCP.
 
@@ -151,6 +151,14 @@ Consulta [Automatic Review Loop](docs/automatic-review-loop.md), il [Quick start
 
 ## Quick start
 
+**Solo OpenAI** funziona senza Codex Router. **Flash First, Tutto DeepSeek e gli altri setup con provider esterni richiedono Codex Router** configurato con il provider scelto. [Controlla i permessi necessari e risolvi eventuali blocchi](QUICKSTART.md#permessi-e-blocchi) prima di condividere dati.
+
+**[Apri un nuovo progetto e scegli chi lavora](QUICKSTART.md#un-nuovo-progetto-in-tre-passi)**. Dopo l’installazione puoi chiedere tutto in chat, anche senza terminale. Per iniziare prova questo messaggio.
+
+> @Codex Orchestrator verifica il setup ereditato dal progetto, il supervisore e i modelli disponibili. Non cambiare impostazioni e non avviare deleghe.
+
+Di fabbrica usi **Solo OpenAI**. Puoi scegliere **Flash First** come default personale per far coordinare Astra e delegare a DeepSeek Flash, oppure **Tutto DeepSeek** per usare Flash anche nella chat principale. La [guida rapida](QUICKSTART.md#un-nuovo-progetto-in-tre-passi) include i tre prompt, il consenso al contesto e il ritorno alle impostazioni globali. Con `cxo setup current` vedi da dove proviene il setup.
+
 ### Review automatica per un progetto
 
 Incolla nella chat, con il progetto aperto e la menzione effettiva del plugin:
@@ -184,7 +192,7 @@ Esegui `node ./install.mjs` nella cartella del pacchetto che contiene `install.m
 
 **[Prova il plugin in una nuova chat](QUICKSTART.md)**. La guida contiene prompt da copiare per delegare una prima analisi con OpenAI, controllare il feedback implicito e confrontare facoltativamente i risultati con OpenCode Go. Per il feedback implicito autorizza `UserPromptSubmit` in **Settings → Hooks** oppure con `/hooks` nella CLI.
 
-**Codex Router è facoltativo.** Con i soli modelli OpenAI puoi già pianificare, delegare e verificare i ticket. Il [progetto di esempio con e senza Codex Router](examples/progetto-router.md) confronta sei unità di lavoro (*Task Unit*) e offre configurazioni per OpenAI, OpenCode Go e modelli Free.
+**Solo OpenAI funziona senza Codex Router. Per i provider non OpenAI descritti in questa guida occorre Codex Router.** Con i soli modelli OpenAI puoi già pianificare, delegare e verificare i ticket. Il [progetto di esempio con e senza Codex Router](examples/progetto-router.md) confronta sei unità di lavoro (*Task Unit*) e offre configurazioni per OpenAI, OpenCode Go e modelli Free.
 
 **Review automatica.** Parti dal [prompt target e dal primo ciclo](QUICKSTART.md#review-automatica-la-richiesta-iniziale), poi applica i [frammenti senza sovrascrivere la configurazione](examples/review-loop/README.md).
 
