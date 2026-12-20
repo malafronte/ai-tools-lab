@@ -50,7 +50,7 @@ Con rischio 2 il punteggio minimo è 4. Per esempio `simple private low` con `--
 
 L’avvio automatico si ferma a L5 anche se il punteggio è 6 o 7. L6 e L7 sono riservati alle difficoltà verificate o a una richiesta esplicita con `--level=6` o `--level=7`. Lo storico può modificare la scelta iniziale entro i limiti previsti. Controlla `score`, `initialLevel` e la prima voce di `routes` nel piano effettivo.
 
-Con Solo OpenAI di fabbrica, Astra Only, Flash First e [Astra First](examples/README.md#come-lavora-astra-first) il ruolo `review` parte da L5 anche se il punteggio è inferiore. Consulta gli [esempi di lavoro da L0 a L7](examples/README.md#che-cosa-significano-i-livelli-da-l0-a-l7).
+Con Solo OpenAI di fabbrica, Astra Only e [Astra First](examples/README.md#come-lavora-astra-first) il ruolo `review` parte da L5 anche se il punteggio è inferiore. Con Flash First via API diretta e Tutto DeepSeek la review usa Flash max a L4. Consulta gli [esempi di lavoro da L0 a L7](examples/README.md#che-cosa-significano-i-livelli-da-l0-a-l7).
 
 ## Chi assegna i valori in chat?
 

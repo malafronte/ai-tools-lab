@@ -71,6 +71,10 @@ Apri il terminale nella radice del progetto. Scegli una delle righe di applicazi
 
 **Prima di cambiare setup** chiudi le attività aperte. L’applicazione locale sostituisce `.orchestrator/config.json` e conserva una copia `config.json.bak`. Il reset rimuove un setup riconosciuto, conserva le preferenze indipendenti e la fiducia per i dati sensibili, revoca l’autorizzazione del supervisore esterno e si ferma se la configurazione dei modelli è personalizzata. L’applicazione globale aggiorna profilo, modelli, provider e tentativi in `$CODEX_HOME/orchestrator/config.json` conservando catalogo e preferenze. Per i dettagli consulta gli [esempi](examples/README.md#uso-in-un-progetto).
 
+### Segui il lavoro
+
+Se il subagente si blocca, può usare il [protocollo H1/H2](docs/protocollo-h1-h2.md) per chiedere aiuto. Per vedere attività, modelli ed esiti esegui `cxo dashboard` nella radice del progetto. [Come leggere la dashboard e le stime di risparmio](README.md#dashboard-e-statistiche).
+
 ## Permessi e blocchi
 
 **Solo OpenAI** funziona senza Codex Router. **Per usare provider non OpenAI nell’app Codex con i setup di questa guida occorre [Codex Router](examples/progetto-router.md#preparazione)**, anche quando il modello esterno lavora solo come subagente. Vale per DeepSeek via API diretta, OpenRouter e OpenCode Go. Codex Router collega l’app ai servizi configurati. OpenRouter è uno di questi servizi. “API diretta” significa che usi l’account DeepSeek senza passare per OpenRouter.

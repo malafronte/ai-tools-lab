@@ -1,8 +1,10 @@
 # Supervisione e agent loop
 
+Per una prima lettura consulta il [protocollo H1/H2 con un esempio completo](protocollo-h1-h2.md).
+
 Quando il modello meno potente non riesce a portare a termine il compito, serve un ciclo di supervisione che intervenga con parsimonia, solo quando necessario, e che sappia quando smettere. Il plugin implementa questo ciclo adattando ai messaggi nativi di Codex il protocollo descritto in `Cord.md` per Pi Agent, e riprende la supervisione selettiva e la riduzione del contesto discusse nel paper [*Stop Wasting Your Tokens*](https://arxiv.org/abs/2510.26585) sui sistemi multi-agente supervisionati.
 
-In Adaptive una semplice indisponibilità senza difficoltà precedente non sblocca i livelli 6 e 7. Se la rotta successiva è riservata, il supervisore subentra. Vedi la [strategia di avvio](../STRATEGIA.md).
+In Adaptive una semplice indisponibilità senza difficoltà precedente non sblocca i livelli 6 e 7. Se la rotta successiva è riservata, il supervisore subentra solo se il setup lo consente. Con Flash First via API diretta e Tutto DeepSeek il motore restituisce `blocked` al posto di `takeover` e si ferma anche in caso di indisponibilità. Vedi la [strategia di avvio](../STRATEGIA.md).
 
 Prima della delega verifica [modalità e consenso](../PROVIDER.md). In External Only anche i recuperi e il subentro del supervisore restano esterni. Per dati sensibili verifica [la fiducia nel provider della chat](../PROVIDER.md#provider-attendibili) e aggiungi `-s` al mandato prima di leggere i file.
 
@@ -108,7 +110,7 @@ Le regole vengono valutate in quest'ordine. I budget predefiniti sono due correz
 | `failed`, `stalled` | Rotte e tentativi rimasti | `replace` | `attempt +1`, `corrections +1`, esito `failed` del tentativo |
 | `failed`, `stalled` | altrimenti | `correct` | `corrections +1` |
 
-Se `loop.enabled` è `false`, il supervisore subentra al primo impedimento.
+Se `loop.enabled` è `false`, al primo impedimento il supervisore subentra nei setup che lo consentono. Negli altri il lavoro si ferma.
 
 ```powershell
 cxo set project loop.maxCorrections 1
@@ -123,8 +125,8 @@ cxo set project loop.enabled false
 
 Il worker riceve un mandato che include il prossimo ID di aiuto (`help + 1`). Quando una strategia fallisce, prima di ripeterla invia al supervisore **un unico** messaggio `HELP Hn` con passo, domanda precisa, tentativo, evidenza breve e se è bloccato o no. Se il canale non consente messaggi intermedi, usa la risposta finale del turno. Non fa polling né reinvii. Applica `REPLY Hn` una volta e verifica.
 
-- **H1** produce una correzione mirata: il supervisore risponde e il worker riprende (`resume`).
-- **H2** può trasferire il lavoro al livello successivo: alla seconda correzione la risposta porta a `replace`, cioè a un nuovo worker sul gradino successivo con solo le prove verificate.
+- **H1** senza correzioni precedenti e con budget disponibile produce una correzione mirata. Il supervisore risponde e il worker riprende (`resume`).
+- **H2** può produrre `replace` se è già stata consumata una correzione e restano sia un tentativo sia una rotta ammessa. Altrimenti, se la risposta è consentita, il worker attuale riprende con `resume`.
 
 Una richiesta per volta, con risposta dello stesso ID. Il nuovo agente riceve il minimo necessario, così si evitano sia i loop di ragionamento sia la proliferazione di turni tra agenti descritti nel paper.
 

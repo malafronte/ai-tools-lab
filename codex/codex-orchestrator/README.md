@@ -2,7 +2,9 @@
 
 **Codex Orchestrator** è un plugin per l’app desktop e la CLI di OpenAI Codex. La chat principale divide un lavoro in attività, sceglie per ciascuna un subagente con il modello e il livello di ragionamento (*effort*) adatti e verifica il risultato.
 
-Per esempio, durante la revisione di un progetto puoi affidare a subagenti diversi l’analisi del codice, dei test e della documentazione. Se un subagente si blocca, può chiedere aiuto al supervisore. Il profilo predefinito **Adaptive** tiene conto di complessità, rischio e incertezza e usa gli esiti precedenti per orientare le scelte successive.
+Per esempio, durante la revisione di un progetto puoi affidare a subagenti diversi l’analisi del codice, dei test e della documentazione. Se un subagente si blocca, può [chiedere aiuto al supervisore con H1/H2](docs/protocollo-h1-h2.md). Il profilo predefinito **Adaptive** tiene conto di complessità, rischio e incertezza e usa gli esiti precedenti per orientare le scelte successive.
+
+**[Quick start](#quick-start)** · [Come si sceglie l’effort](#leffort-adattivo-in-breve) · [Protocollo H1/H2](docs/protocollo-h1-h2.md) · [Review automatica](#automatic-review-loop) · **[Dashboard e statistiche](#dashboard-e-statistiche)**
 
 > [!TIP]
 > **Puoi usare modelli non OpenAI anche come supervisori.** Scegli [OpenAI Only, Hybrid o External Only](PROVIDER.md#tre-modalità-di-delega). Per esempio, DeepSeek Pro può coordinare Flash senza recuperi OpenAI. Un supervisore esterno richiede [consenso esplicito al contesto della chat](PROVIDER.md#autorizzare-un-supervisore-esterno).
@@ -42,7 +44,8 @@ Il plugin usa cinque skill, un hook, una dashboard locale opzionale e un motore 
 | Risparmiare sui task semplici senza rinunciare ai difficili | Otto livelli da GPT-6 Luna `low` a GPT-6.3 Astra `xhigh`, scelti per punteggio su ogni unità, con escalation automatica quando il worker fallisce |
 | Decidere sulla base dei risultati, non a intuito | Ogni assegnazione valutata diventa un campione; uno storico per progetto e uno globale guidano la scelta iniziale quando i dati bastano |
 | Tenere conto dei gusti dell'utente | Feedback diretto (voti e preferenze) e implicito (sintesi dei giudizi scritti in chat), consultabili, modificabili, eliminabili |
-| Intervenire solo quando serve | Protocollo H1/H2 con richieste di aiuto numerate, budget di correzioni, tentativi ed eventi, subentro del supervisore quando il budget finisce |
+| Intervenire solo quando serve | [Protocollo H1/H2](docs/protocollo-h1-h2.md) per sbloccare una singola attività con richieste mirate e limiti di intervento |
+| Confrontare risultati e spesa | [Dashboard e statistiche](#dashboard-e-statistiche) per chat, progetto, modello, effort e categoria |
 | Controllare dove vanno i dati | Lista vuota di fabbrica, override locale autorizzato fino al rischio 1 e blocco globale facoltativo. |
 | Configurare una volta, affinare per progetto | Override globale in `$CODEX_HOME/orchestrator/config.json` e per repository in `.orchestrator/config.json`, con la CLI `set`/`unset`/`import` |
 | Usare modelli propri | Catalogo personale per nuovi ID OpenAI e per `provider/modello`, con effort ammessi e costo relativo facoltativo |
@@ -88,20 +91,32 @@ Nell'app il supervisore è il modello della chat; il launcher CLI lo imposta ins
 
 ## L'effort adattivo in breve
 
-Il supervisore valuta complessità (0–3), rischio (0–2) e incertezza (0–2); il motore somma fino a 7 e impone almeno 4 con rischio 2. La scelta riparte per ogni unità indipendente.
+Il supervisore assegna tre valori a **ogni singola attività** prima della delega. La CLI calcola il punteggio dai valori ricevuti. In chat basta descrivere l’obiettivo, i vincoli e le prove che ti aspetti.
 
-| Punteggio | Modello | Effort |
+| Criterio | Domanda da farsi | Come scegliere il valore |
+|---|---|---|
+| **Complessità** | Quante parti devono funzionare insieme? | **0** `trivial` per un refuso, **1** `simple` per una modifica locale, **2** `moderate` per coordinare più componenti, **3** `complex` per una riprogettazione con più vincoli. |
+| **Rischio** | Quali dati vedrà il worker e cosa può danneggiare un errore? | **0** `public` per materiale pubblico e modifiche reversibili, **1** `private` per codice interno ordinario o possibili regressioni, **2** `sensitive` per dati riservati, sicurezza, perdita di dati o operazioni critiche. |
+| **Incertezza** | Quanto sappiamo della causa e di come verificare il risultato? | **0** `low` con requisiti chiari e test riproducibili, **1** `medium` se resta un’ipotesi da verificare, **2** `high` se la causa è ignota o le prove si contraddicono. |
+
+**Esempio.** Correggere una validazione in un modulo interno con un test che riproduce il problema vale `simple private low` → **1 + 1 + 0 = 2**. Se lo stesso difetto è intermittente e i log si contraddicono, cambia solo l’incertezza → **1 + 1 + 2 = 4**. Il lavoro può essere circoscritto anche quando la diagnosi è difficile.
+
+Il motore somma i tre valori. Con rischio 2 impone almeno 4 e limita la scelta ai [provider attendibili](PROVIDER.md#provider-attendibili). Anche una modifica di una riga può quindi richiedere protezioni elevate. Se manca un provider idoneo, la delega si ferma.
+
+Per simulare il primo esempio senza chiamare modelli usa [`cxo plan develop simple private low coding`](PIANO.md). La tabella mostra la scala di **Solo OpenAI di fabbrica**. Gli [altri setup](examples/README.md#che-cosa-significano-i-livelli-da-l0-a-l7) possono assegnare modelli diversi allo stesso livello.
+
+| Livello | Modello | Effort |
 | ---: | --- | --- |
-| 0 | GPT-6 Luna | low |
-| 1 | GPT-6 Luna | medium |
-| 2 | GPT-6.2 Sol | medium |
-| 3 | GPT-6.2 Sol | high |
-| 4 | GPT-6.2 Sol | xhigh |
-| 5 | GPT-6.3 Astra | medium |
-| 6 | GPT-6.3 Astra | high |
-| 7 | GPT-6.3 Astra | xhigh |
+| L0 | GPT-6 Luna | low |
+| L1 | GPT-6 Luna | medium |
+| L2 | GPT-6.2 Sol | medium |
+| L3 | GPT-6.2 Sol | high |
+| L4 | GPT-6.2 Sol | xhigh |
+| L5 | GPT-6.3 Astra | medium |
+| L6 | GPT-6.3 Astra | high |
+| L7 | GPT-6.3 Astra | xhigh |
 
-La partenza automatica si ferma al livello 5 anche con punteggio 6 o 7. Il profilo predefinito usa Astra medium al livello 5; una verifica fallita porta ad Astra high, una seconda ad Astra xhigh, poi il supervisore subentra. Con l'apprendimento attivo, uno storico sufficiente può far partire lo stesso task da un livello inferiore (a rischio 0) o da quello superiore, e la scelta viene spiegata con fonte, campioni e stime. Dettagli in [Effort adattivo](docs/effort-adattivo.md) e [Apprendimento e statistiche](docs/apprendimento.md).
+**Punteggio e livello di partenza possono differire.** Adaptive parte al massimo da L5. L6 e L7 richiedono una difficoltà verificata o una richiesta esplicita, entro i tentativi disponibili. Con Solo OpenAI di fabbrica sono consentite due assegnazioni complessive. La review parte da L5, mentre con Flash First via API diretta e Tutto DeepSeek usa Flash max a L4. Anche lo storico può modificare la scelta iniziale. Consulta [Effort adattivo](docs/effort-adattivo.md) e [Apprendimento e statistiche](docs/apprendimento.md).
 
 ## Le cinque skill
 
@@ -113,15 +128,36 @@ La partenza automatica si ferma al livello 5 anche con punteggio 6 o 7. Il profi
 | `$orchestrator-preferences` | Mostra, corregge ed elimina preferenze e valutazioni; attiva o disattiva il feedback implicito |
 | `$orchestrator-analytics` | Consulta statistiche aggregate, copertura, costi equivalenti API e suggerimenti locali senza leggere log grezzi o prompt |
 
+## Come un subagente chiede aiuto
+
+Se un tentativo fallisce e ripeterlo non aggiungerebbe informazioni, il subagente invia **HELP H1** con il problema, la prova e una domanda precisa. Il supervisore risponde con **REPLY H1** e indica cosa verificare. Se resta un ostacolo, la seconda richiesta è **H2**. Lo scambio può avvenire anche senza review automatica.
+
+[Leggi il protocollo H1/H2 con un esempio completo](docs/protocollo-h1-h2.md) · [Consulta eventi e limiti del ciclo](docs/supervisione.md)
+
 ## Automatic Review Loop
 
-La review automatica aggiunge un ciclo esterno distinto dal protocollo H1/H2. Coordina sviluppo, test, revisore indipendente e correzioni per ID, accetta soltanto dopo `final_checked` sulla stessa versione e si ferma con un limite esplicito se non può convergere.
+La review automatica aggiunge un ciclo esterno distinto dal [protocollo H1/H2](docs/protocollo-h1-h2.md). Coordina sviluppo, test, revisore indipendente e correzioni per ID, accetta soltanto dopo `final_checked` sulla stessa versione e si ferma con un limite esplicito se non può convergere.
 
 > @Codex Orchestrator implementa questo progetto con review automatica e correzioni fino alla convergenza.
 
 La risposta iniziale deve mostrare obiettivo interpretato, criteri, profilo, limiti effettivi, ruoli e ciò che resta fuori. Non esiste un consenso implicito per inviare dati riservati, cambiare configurazione, pubblicare o usare servizi non autorizzati. La funzione è disattivata nei valori di fabbrica, non usa servizi in background e non effettua commit o push. La CLI non avvia agenti: delega solo dopo una prenotazione con `delegate: true`. Con Flash First attivo i ruoli worker restano DeepSeek Flash e la campagna è limitata a due review.
 
 Consulta [Automatic Review Loop](docs/automatic-review-loop.md), il [Quick start della review](QUICKSTART.md#review-automatica-la-richiesta-iniziale) e gli [esempi con prompt, JSON, AGENTS.md, scenario e report](examples/review-loop/README.md).
+
+## Dashboard e statistiche
+
+**[Apri la guida alla dashboard](docs/dashboard-analytics.md)** per confrontare modelli, effort, categorie di attività e costi per progetto, per chat quando attribuibile o sull’intera installazione. La raccolta e i calcoli sono locali e non richiedono chiamate aggiuntive ai modelli.
+
+Dalla radice del progetto esegui `cxo dashboard`. Si apre il browser. Per una prima lettura prova questo percorso.
+
+| Domanda | Vista da aprire | Cosa guardare |
+|---|---|---|
+| Dove si concentra il lavoro? | Panoramica, Progetti e Conversazioni | Quante attività sono registrate e quante richieste sono attribuibili al progetto o alla chat. |
+| Quale modello conviene per i test? | Modelli ed effort · Specializzazioni | Confronta la stessa categoria per modello ed effort. Leggi insieme successi verificati, numero di campioni e costo per successo. |
+| Quanto avrei speso con un altro modello? | Costi e risparmio | Scegli un modello di confronto e controlla la copertura. La simulazione mantiene costanti i token. Il risparmio stimato può differire dalla fattura o dalla quota di un abbonamento. |
+| Le correzioni hanno funzionato? | Review Loop | Esamina round, difetti riaperti, problemi segnalati in ritardo ed esito della campagna. |
+
+**Se mancano dati**, prova la modalità Demo oppure controlla le fonti con `cxo analytics status`. Di fabbrica il plugin importa i propri registri. Le fonti native di Codex e di Codex Router richiedono attivazione separata. Un costo indicato come `N/D` non equivale a zero. Per aggiornare i dati usa `cxo analytics sync` e per arrestare il server locale `cxo dashboard stop`.
 
 ## Documentazione e file in questa cartella
 
@@ -137,6 +173,7 @@ Consulta [Automatic Review Loop](docs/automatic-review-loop.md), il [Quick start
 | [`docs/dashboard-analytics.md`](docs/dashboard-analytics.md) | Dashboard locale, comandi `dashboard` e `analytics`, fonti opt-in, privacy, costi e limiti |
 | [`docs/feedback-preferenze.md`](docs/feedback-preferenze.md) | Feedback diretto e implicito, hook, dimensioni, pesi, soddisfazione, gestione delle preferenze |
 | [`docs/provider-esterni.md`](docs/provider-esterni.md) | Regola del rischio, catalogo, modelli personali, autorizzazioni, associazioni |
+| [Protocollo H1/H2](docs/protocollo-h1-h2.md) | Quando chiedere aiuto, come rispondere ed esempio di recupero |
 | [`docs/supervisione.md`](docs/supervisione.md) | Agent loop: eventi, azioni, transizioni, protocollo H1/H2, budget, registro |
 | [`docs/automatic-review-loop.md`](docs/automatic-review-loop.md) | Contratto utente, prompt, limiti, configurazione, comandi verificati, dashboard, API, report e risoluzione dei problemi |
 | [`docs/configurazione.md`](docs/configurazione.md) | File di override, precedenza, tutte le chiavi con intervalli, categorie |
