@@ -7,6 +7,7 @@ import {check, resolveConfig, plan, advance, models, categories, levelCount, upg
   validateTrust, trustedForSensitive, policyKeys, minimumLevel, reviewRoute, automaticCeiling, requirements, missing, applyPatch, swapModel} from './engine.mjs'
 import {update,weigh,ratings} from './preferences.mjs'
 import {observe,recommend,summarize,observations,selectedRoutes} from './learning.mjs'
+import {isServiceMessage} from './review/outcomes.mjs'
 
 const cwd = process.cwd()
 let root = cwd, standalone
@@ -150,7 +151,7 @@ function settings(command,scope,args,preview=false) {
       check(args.length === 2,'Indicare chiave e valore')
       const v = args[1]
       target[key] = /^(true|false|null|[0-9]+(?:\.[0-9]+)?)$/.test(v) ? JSON.parse(v)
-        : key === 'externalModels' ? v.split(',').filter(Boolean) : v
+        : ['externalModels','blockingSeverities'].includes(key) ? v.split(',').filter(Boolean) : v
     }
   }
   const updated=encodeSettings(cfg,nested)
@@ -195,9 +196,9 @@ function* history(global=false) {
       const state = read(join(folder,entry.name))
       if (global) {
         if (!['initial','replacement'].includes(state?.stage)) continue
-        const {role,category,score,risk,model,effort,stage,at,outcome,cost}=state
+        const {role,category,score,risk,model,effort,provider,phase,stage,at,outcome,cost}=state
         const attempt = stage==='initial' ? 1 : 2
-        yield {role,category,score,risk,routes:Array(attempt).fill({model,effort}),observations:[{attempt,at,outcome,cost}]}
+        yield {role,category,score,risk,phase,routes:Array(attempt).fill({model,effort,provider}),observations:[{attempt,at,outcome,cost}]}
       } else if (state?.run+'.json' === entry.name) yield state
     } catch (e) {
       if (!(e instanceof SyntaxError) && e.code !== 'ENOENT') throw e
@@ -247,12 +248,20 @@ function hook(c) {
   if(!c.enabled || c.blockedReason || !c.feedback.implicit) return {}
   const input=JSON.parse(fs.readFileSync(0,'utf8'))
   if(input.hook_event_name!=='UserPromptSubmit' || !input.session_id || input.agent_id) return {}
+  if(isServiceMessage(input)) return {}
   const marker=join(dir,'session-'+hash(input.session_id))
   if(!fs.existsSync(marker)) return {}
   // Il promemoria funziona anche quando il registro è in sola lettura.
   try {rejectLink(marker); save(marker,{lastHookAt:Date.now()})} catch {}
   return {hookSpecificOutput:{hookEventName:'UserPromptSubmit',
     additionalContext:'Se il messaggio utente contiene un giudizio sul lavoro di Codex Orchestrator in questa chat, applica la skill orchestrator-feedback. Ignora silenzio, ambiguità, citazioni e ampliamenti del compito. Non salvare chat o dati sensibili. Rispetta eventuali richieste di non memorizzare.'}}
+}
+function ensureSessionMarker() {
+  if(!process.env.CODEX_THREAD_ID) return
+  prepareDir()
+  const marker=join(dir,'session-'+hash(process.env.CODEX_THREAD_ID))
+  rejectLink(marker)
+  if(!fs.existsSync(marker)) save(marker,true)
 }
 function setup([action,...args]) {
   const folder=join(dirname(fileURLToPath(import.meta.url)),'setups')
@@ -361,7 +370,7 @@ function registerProjectFast() {
   } catch {}
 }
 async function main([cmd='status', ...args]) {
-  if(['help','--help','-h'].includes(cmd)) return ['status','doctor','setup list','setup show NOME','setup apply project NOME [--dry-run]','plan develop simple private low coding','plan --help','start --help','trust status','dashboard [--no-open]','dashboard stop','analytics status|sync|summary|models|savings|recommendations|doctor|export|disable|enable']
+  if(['help','--help','-h'].includes(cmd)) return ['status','doctor','setup list','setup show NOME','setup apply project NOME [--dry-run]','plan develop simple private low coding','plan --help','start --help','review-loop --help','trust status','dashboard [--no-open]','dashboard stop','analytics status|sync|summary|models|reviews|savings|recommendations|doctor|export|disable|enable']
   if(cmd==='dashboard' || cmd==='analytics') {
     const mod=await import('./analytics/index.mjs')
     return await mod.runAnalyticsCli(cmd,args,{root,paths,dir,shared,resolveConfig,optional,models,categories})
@@ -385,9 +394,15 @@ async function main([cmd='status', ...args]) {
   const trust=trustStatus()
   const forced=process.env.CODEX_ORCHESTRATOR_SENSITIVE==='1'
   const sensitive=forced || localControls.sensitive===true ||
-    (['status','doctor','check'].includes(cmd) && args.some(a=>['--sensitive','-s'].includes(a)))
+    (['status','doctor','check','review-loop'].includes(cmd) && args.some(a=>['--sensitive','-s'].includes(a)))
   if(cmd==='check') args=args.filter(a=>!['--sensitive','-s'].includes(a))
   const c=globalSwap ? resolveConfig(global) : resolveConfig(global,optional(paths.project),approval(),{...localControls,sensitive,sensitiveProviders:trust.effective})
+  if(cmd==='review-loop') {
+    const {reviewCli}=await import('./review/cli.mjs')
+    return reviewCli(args,{c,global,project:optional(paths.project),cwd,home:dirname(dirname(paths.global)),
+      dir,prepareDir,save,read,rejectLink,appendRunEvent,registerProjectFast,hashRawId,policyHash,
+      isAnalyticsCollectionEnabled,publish,recordExcludedGlobalSampleIfNeeded,ensureSessionMarker})
+  }
   if(cmd==='supervisor'){
     const [action,id,flag]=args
     check(action==='approve' && args.length===3 && flag==='--allow-context',
@@ -462,10 +477,11 @@ async function main([cmd='status', ...args]) {
   }
   const stats=global=>summarize(history(global),c.learning.lookbackDays,Date.now(),catalog)
   const p = c.profiles[c.profile]
-  const summary = {paths,mode:c.mode,sensitiveProviders:c.sensitiveProviders,trustSource:trust.source,sensitiveExternalModels:c.sensitiveExternalModels,sensitive:c.sensitive,blockedReason:c.blockedReason,supervisorApprovalRequired:c.supervisorApprovalRequired,automaticCeiling:c.profile==='Adaptive'?automaticCeiling:undefined,enabled:c.enabled,profile:c.profile,supervisor:p.supervisor,parallel:p.parallel,
+  const flashReviewLimit=c.profile==='Adaptive' ? p.flashReviewLimit : 0
+  const summary = {paths,flashReviewLimit,flashWorkersOnly:p.flashWorkersOnly===true,mode:c.mode,sensitiveProviders:c.sensitiveProviders,trustSource:trust.source,sensitiveExternalModels:c.sensitiveExternalModels,sensitive:c.sensitive,blockedReason:c.blockedReason,supervisorApprovalRequired:c.supervisorApprovalRequired,automaticCeiling:c.profile==='Adaptive'?automaticCeiling:undefined,enabled:c.enabled,profile:c.profile,supervisor:p.supervisor,parallel:p.parallel,
     globalOpenaiOnly:resolveConfig(global).openaiOnly,providerApprovalRequired:!!c.providerApprovalRequired,
     providerPolicy:{mode:c.mode,openaiOnly:c.openaiOnly,allowedModels:c.externalModels,maxExternalRisk:c.maxExternalRisk},
-    openaiOnly:c.openaiOnly,externalModels:c.externalModels,maxExternalRisk:c.maxExternalRisk,loop:c.loop,learning:c.learning,feedback:c.feedback}
+    openaiOnly:c.openaiOnly,externalModels:c.externalModels,maxExternalRisk:c.maxExternalRisk,loop:c.loop,reviewLoop:c.reviewLoop,learning:c.learning,feedback:c.feedback}
   if(cmd==='status') return summary
   if(cmd==='show') return c
   if(cmd==='doctor') {
@@ -552,10 +568,7 @@ async function main([cmd='status', ...args]) {
     }
     if(cmd==='plan') return {...s,preferences}
     prepareDir()
-    if(process.env.CODEX_THREAD_ID) {
-      const marker=join(dir,'session-'+hash(process.env.CODEX_THREAD_ID))
-      if(!fs.existsSync(marker)) save(marker,true)
-    }
+    ensureSessionMarker()
     const now = Date.now()
     const run = randomUUID()
     const projectRaw = optional(paths.project)
@@ -564,7 +577,7 @@ async function main([cmd='status', ...args]) {
     const state = {
       ...s,
       run,
-      policy: policyHash(c),
+      policy: policyHash(c,s.role),
       telemetryVersion: 2,
       startedAt: now,
       updatedAt: now,
@@ -577,7 +590,28 @@ async function main([cmd='status', ...args]) {
         setupOrigin: setupMeta.setupOrigin,
       } : {}),
     }
-    save(join(dir,run+'.json'),state)
+    if(s.role==='review' && flashReviewLimit) {
+      const thread=hashRawId(process.env.CODEX_THREAD_ID)
+      check(thread,'Review Flash First: avvia il lavoro nella chat Codex con CODEX_THREAD_ID')
+      // Una prenotazione esclusiva per round, anche con due start simultanei.
+      // Conta anche le review registrate prima dell'aggiornamento della chat.
+      let round=1
+      for(const entry of fs.readdirSync(dir,{withFileTypes:true})) {
+        if(!entry.isFile() || !/^[0-9a-f-]{36}\.json$/.test(entry.name)) continue
+        const prior=read(join(dir,entry.name))
+        if(prior.role==='review' && prior.threadIdHash===thread && !prior.reviewRound) round++
+      }
+      for(;round<=flashReviewLimit;round++) {
+        const slot=join(dir,'flash-review-'+thread+'-'+round)
+        try {fs.writeFileSync(slot,run,{flag:'wx',mode:0o600}); break}
+        catch(e) {if(e.code!=='EEXIST') throw e}
+      }
+      check(round<=flashReviewLimit,'Limite review Flash First raggiunto per questa chat e progetto')
+      state.reviewRound=round
+      state.reviewRoundLimit=flashReviewLimit
+      try {save(join(dir,run+'.json'),state)}
+      catch(e) {fs.unlinkSync(join(dir,'flash-review-'+thread+'-'+round)); throw e}
+    } else save(join(dir,run+'.json'),state)
     appendRunEvent(run,{rev:0,type:'start',attempt:1,action:state.action,at:now})
     registerProjectFast()
     return {...output(state),preferences}
@@ -598,7 +632,14 @@ async function main([cmd='status', ...args]) {
   const fd = fs.openSync(lock,'wx')
   try {
     let s = read(file)
-    check(s.run === run && s.policy === policyHash(c),'Configurazione cambiata. Riesaminare il task.')
+    if(s.reviewLink) {
+      if(cmd==='state') return output(s)
+      check(['help','reply','progress','failed','stalled'].includes(event) && s.run === run,
+        'Usare review-loop submit per chiudere i run della campagna')
+      const {checkHelp}=await import('./review/cli.mjs')
+      checkHelp({c,global,project:optional(paths.project),cwd,home:dirname(dirname(paths.global)),hashRawId,policyHash},s)
+    } else {
+    check(s.run === run && s.policy === policyHash(c,s.role),'Configurazione cambiata. Riesaminare il task.')
     // Congela la scelta iniziale anche se altri worker terminano nel frattempo.
     const baseline = plan(c,s.role,s.complexity,s.risk,s.uncertainty,s.category,s.requestedLevel)
     const {score} = baseline
@@ -608,15 +649,18 @@ async function main([cmd='status', ...args]) {
         reviewRoute(c,s.role) ? level===baseline.initialLevel :
         level>=minimumLevel(c,s.role,score) && level<=automaticCeiling && (level>=baseline.initialLevel || s.risk===0) && level<=score+1) &&
       json(s.routes)===json(selectedRoutes(c,baseline,level,s.feedback?.order)),'Piano incoerente')
+    }
     if(cmd==='event') {
       check(String(s.rev)===rev,'Revisione superata. Leggere state.')
+      check(event!=='review_rejected' || s.reviewLink,'REVIEW_LINK_REQUIRED')
       const now = Date.now()
       const eventAttempt = s.attempt
       const next = advance(c,s,event,id)
       const previous = s.observations?.length ?? 0
       s = c.learning.enabled ? observe(s,next,event,now,cost) : next
       s.updatedAt = now
-      if (['verified','blocked','takeover'].includes(s.action)) s.finishedAt = now
+      if (['verified','blocked','takeover','review_rejected'].includes(s.action)) s.finishedAt = now
+      if(s.reviewLink && s.action==='takeover') s.reviewOutcome='takeover'
       save(file,s)
       appendRunEvent(run,{
         rev:s.rev,
@@ -668,7 +712,18 @@ function recordExcludedGlobalSampleIfNeeded(runId, attempt) {
   } catch {}
 }
 function hash(c) {return createHash('sha256').update(json(c)).digest('hex')}
-function policyHash({feedback,...policy}) {return hash(policy)}
+function policyHash({feedback,reviewLoop,...policy},role='review') {
+  // Conserva la firma dei run esistenti non coinvolti nella modifica.
+  if(role!=='review' || !policy.profiles.Adaptive.flashReviewLimit) {
+    const {flashReviewLimit,...Adaptive}=policy.profiles.Adaptive
+    policy.profiles={...policy.profiles,Adaptive}
+  }
+  if(!policy.profiles.Adaptive.flashWorkersOnly) {
+    const {flashWorkersOnly,...Adaptive}=policy.profiles.Adaptive
+    policy.profiles={...policy.profiles,Adaptive}
+  }
+  return hash(policy)
+}
 function output(s) {
   const {routes,policy,observations,attemptExecutions,assisted,...state} = s
   return {...state,current:routes[s.attempt-1]}

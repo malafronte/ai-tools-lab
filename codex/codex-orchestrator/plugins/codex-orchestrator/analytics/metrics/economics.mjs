@@ -24,7 +24,7 @@ export function resolveRunEndMs(r, lastEventByRun, staleTimeoutMs = DEFAULT_STAL
 }
 
 export function isRunStale(r, lastEventByRun, staleTimeoutMs = DEFAULT_STALE_RUN_TIMEOUT_MS, nowMs = Date.now()) {
-  if (r.finished_at || ['verified', 'blocked', 'takeover'].includes(r.status)) return false
+  if (r.finished_at || ['verified', 'blocked', 'takeover', 'review_rejected'].includes(r.status)) return false
   const endMs = resolveRunEndMs(r, lastEventByRun, staleTimeoutMs)
   return Number.isFinite(endMs) && nowMs > endMs
 }
@@ -401,6 +401,7 @@ export function computeRunEconomics({
   allContextLastEventByRun = null,
   staleTimeoutMs = DEFAULT_STALE_RUN_TIMEOUT_MS,
   costCtx,
+  onAllocation,
 }) {
   const orchestratedRunIds = new Set(runs.map(r => r.run_id))
   const contextRuns = Array.isArray(allContextRuns) && allContextRuns.length > 0 ? allContextRuns : runs
@@ -555,6 +556,7 @@ export function computeRunEconomics({
       const isRecovery = attNum > 1
       const attRecord = attemptRecordByKey.get(`${u.run_id}#${attNum}`)
       const attState = attRecord ? classifyAttemptState(attRecord) : 'unreconciled'
+      onAllocation?.(u.run_id, u, attState, tokens, cur, p.nano)
       allocatedUsageRows.push(u)
       pushAllocatedForRun(u.run_id, u)
 
@@ -643,6 +645,7 @@ export function computeRunEconomics({
           supervisorRows.push(u)
           allocatedUsageRows.push(u)
           const rid = selectedMatched[0]
+          onAllocation?.(rid, u, 'supervision', tokens, cur, p.nano)
           pushAllocatedForRun(rid, u)
           strategyAllocatedUsageRows.push(u)
           pushStrategyAllocatedForRun(rid, u)
@@ -683,6 +686,7 @@ export function computeRunEconomics({
           const share = hasPrice ? baseShare + (remainder > 0 ? 1 : 0) : 0
           if (remainder > 0) remainder--
           if (!selectedSet.has(rid)) continue
+          onAllocation?.(rid, u, 'supervision', tokens / k, cur, hasPrice ? share : null)
           const re = ensureRun(rid)
           re.sharedSupervisorRows++
           re.totalTokens += tokens / k

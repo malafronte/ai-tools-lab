@@ -1,0 +1,8 @@
+{
+  "reviewLoop": {
+    "enabled": true,
+    "maxRounds": 5,
+    "maxFixPasses": 4,
+    "maxFixAttemptsPerFinding": 4
+  }
+}

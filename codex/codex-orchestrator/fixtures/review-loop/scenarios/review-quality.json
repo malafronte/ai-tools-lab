@@ -1,0 +1,336 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "review-quality",
+  "synthetic": true,
+  "oracleKind": "static-acceptance",
+  "cases": [
+    {
+      "id": "T05.clean-first-review",
+      "criteria": ["T05"],
+      "proof": "Un primo report completo e senza difetti richiede un solo round, zero correzioni e la verifica finale del supervisore.",
+      "input": {
+        "requiredCells": ["AC1", "AC2"],
+        "rounds": [
+          {
+            "round": 1,
+            "version": "v1",
+            "coverage": [
+              {"cellId": "AC1", "status": "pass", "proofRef": "proof-ac1"},
+              {"cellId": "AC2", "status": "pass", "proofRef": "proof-ac2"}
+            ],
+            "findings": []
+          }
+        ],
+        "finalCheck": {"reviewedVersion": "v1", "passed": true, "proofRef": "supervisor-v1"}
+      },
+      "expected": {
+        "roundsUsed": 1,
+        "fixPassesUsed": 0,
+        "developerStarts": 0,
+        "finalSupervisorCheck": true,
+        "finalProofVersion": "v1",
+        "outcome": "accepted",
+        "residuals": []
+      }
+    },
+    {
+      "id": "T06.report-retries",
+      "criteria": ["T06"],
+      "proof": "Cella mancante, pass senza prova o cella duplicata consumano un retry del revisore sulla stessa versione e non una correzione del developer.",
+      "input": {
+        "reviewedVersion": "v1",
+        "round": 1,
+        "maxReviewRetries": 1,
+        "requiredCells": ["AC1", "AC2"],
+        "attempts": [
+          {
+            "id": "missing-coverage",
+            "coverage": [{"cellId": "AC1", "status": "pass", "proofRef": "proof-ac1"}],
+            "findingIds": []
+          },
+          {
+            "id": "missing-proof",
+            "coverage": [
+              {"cellId": "AC1", "status": "pass"},
+              {"cellId": "AC2", "status": "pass", "proofRef": "proof-ac2"}
+            ],
+            "findingIds": []
+          },
+          {
+            "id": "duplicate-cell",
+            "coverage": [
+              {"cellId": "AC1", "status": "pass", "proofRef": "proof-ac1"},
+              {"cellId": "AC1", "status": "pass", "proofRef": "proof-ac1-b"},
+              {"cellId": "AC2", "status": "pass", "proofRef": "proof-ac2"}
+            ],
+            "findingIds": []
+          },
+          {
+            "id": "integrated-valid",
+            "coverage": [
+              {"cellId": "AC1", "status": "pass", "proofRef": "proof-ac1-integrated"},
+              {"cellId": "AC2", "status": "pass", "proofRef": "proof-ac2"}
+            ],
+            "findingIds": []
+          }
+        ],
+        "exhaustionAttempts": ["missing-coverage", "missing-proof"]
+      },
+      "expected": {
+        "invalidReasons": {
+          "missing-coverage": "missing_coverage",
+          "missing-proof": "missing_proof",
+          "duplicate-cell": "duplicate_cell"
+        },
+        "retryConsumedForInvalid": true,
+        "sameVersionForRetry": "v1",
+        "roundUnchanged": 1,
+        "developerStartsForInvalidReports": 0,
+        "developerEscalationsForInvalidReports": 0,
+        "integratedReportAccepted": true,
+        "reviewRetriesUsedBeforeValid": 1,
+        "exhaustedOutcome": "paused",
+        "exhaustedReason": "review_incomplete",
+        "invalidReportCostPreservedMinor": 50
+      }
+    },
+    {
+      "id": "T07.consolidated-dossier",
+      "criteria": ["T07"],
+      "proof": "Tre messaggi del revisore per tre difetti vengono consolidati in un solo dossier prima di un unico lotto di scrittura.",
+      "input": {
+        "reviewerMessages": [
+          {"messageId": "rmsg-1", "findingId": "F-A"},
+          {"messageId": "rmsg-2", "findingId": "F-B"},
+          {"messageId": "rmsg-3", "findingId": "F-C"}
+        ],
+        "submissionMode": "single-consolidated-dossier"
+      },
+      "expected": {
+        "reviewerMessageCount": 3,
+        "consolidatedDossierCount": 1,
+        "developerBatches": 1,
+        "writerAssignments": 1,
+        "findingIds": ["F-A", "F-B", "F-C"],
+        "writesBeforeConsolidation": 0,
+        "findingsInBatch": 3
+      }
+    },
+    {
+      "id": "T08.alias-dedup",
+      "criteria": ["T08"],
+      "proof": "Due formulazioni della stessa causa mantengono alias, ma producono un solo ID canonico, un intervento e una decisione.",
+      "input": {
+        "proposed": [
+          {"proposedId": "A-1", "behavior": "total_tokens_double_counted", "component": "metrics", "criterion": "AC1"},
+          {"proposedId": "A-2", "behavior": "total_tokens_double_counted", "component": "metrics", "criterion": "AC1"}
+        ],
+        "confirmedDuplicate": true
+      },
+      "expected": {
+        "canonicalId": "A",
+        "aliases": ["A-1", "A-2"],
+        "findingCount": 1,
+        "substantiveInterventions": 1,
+        "decisions": 1,
+        "separateAttemptCounterCreated": false
+      }
+    },
+    {
+      "id": "T09.route-isolation",
+      "criteria": ["T09"],
+      "proof": "A aperto sale, B chiuso resta fermo e C distinto parte dalla rotta base senza ereditare penalità.",
+      "input": {
+        "round": 2,
+        "baseLevel": 3,
+        "findings": [
+          {"findingId": "A", "status": "unresolved", "previousLevel": 3, "sameFixEvaluated": false},
+          {"findingId": "B", "status": "verified_fixed", "previousLevel": 3},
+          {"findingId": "C", "status": "late_missed", "previousLevel": 3, "firstCorrection": true}
+        ],
+        "nextAllowedLevels": [3, 5, 6, 7],
+        "sharedFile": "src/shared.mjs"
+      },
+      "expected": {
+        "A": {"nextLevel": 5, "promoted": true, "reason": "unresolved_same_finding"},
+        "B": {"closed": true, "nextLevel": null, "promoted": false},
+        "C": {"nextLevel": 3, "promoted": false, "developerPenaltyFromA": false},
+        "interventionsSerializedOnSharedFile": true,
+        "promotionInheritedAcrossFindings": false,
+        "developerPenaltyForNewC": 0
+      }
+    },
+    {
+      "id": "T10.regression-scope",
+      "criteria": ["T10"],
+      "proof": "Una regressione introdotta dalla patch è collegata al cambiamento e richiede un test di regressione; un nuovo requisito resta fuori perimetro senza approvazione.",
+      "input": {
+        "baseLevel": 3,
+        "patch": {"versionBefore": "v2", "versionAfter": "v3", "touched": ["src/calc.mjs"]},
+        "observed": [
+          {"kind": "regression", "findingId": "D", "passedOn": "v2", "failedOn": "v3", "distinctCause": true},
+          {"kind": "new-user-requirement", "requestId": "REQ-NEW", "approvedScopeChange": false}
+        ],
+        "regressionTestsRequired": true
+      },
+      "expected": {
+        "regression": {
+          "findingId": "D",
+          "classification": "introduced",
+          "linkedToChange": "v2->v3",
+          "level": 3,
+          "regressionTestRequired": true,
+          "automaticPromotion": false
+        },
+        "newRequirement": {
+          "classification": "out_of_scope",
+          "authorized": false,
+          "automaticFixCreated": false,
+          "automaticPromotion": false
+        }
+      }
+    },
+    {
+      "id": "T11.new-evidence",
+      "criteria": ["T11"],
+      "proof": "Un difetto osservabile soltanto dopo una nuova prova resta new_evidence e non genera debito retroattivo.",
+      "input": {
+        "findingId": "E",
+        "firstSeenRound": 5,
+        "detectableVersion": "v5",
+        "firstProofAvailableRound": 5,
+        "priorProofAvailable": false,
+        "baseLevel": 3
+      },
+      "expected": {
+        "classification": "new_evidence",
+        "level": 3,
+        "developerDebt": 0,
+        "reviewerDebt": 0,
+        "promoted": false,
+        "retroactiveFailureAssigned": false
+      }
+    },
+    {
+      "id": "T12.late-missed-p1",
+      "criteria": ["T12"],
+      "proof": "Un P1 già dimostrabile in una cella dichiarata sana richiede un riesame mirato e conta una sola omissione del revisore.",
+      "input": {
+        "findingId": "C",
+        "severity": "P1",
+        "detectableVersion": "v1",
+        "declaredCell": "AC2",
+        "declaredStatusInR1": "pass",
+        "discoveredRound": 2,
+        "proof": "repro-c-v1",
+        "mentionsInReports": 2
+      },
+      "expected": {
+        "classification": "late_missed",
+        "reviewerGapCount": 1,
+        "targetedReReviewRequired": true,
+        "reviewerRequirement": "different_or_more_capable",
+        "developerPenalty": 0,
+        "developerLevel": 3,
+        "gapCountDoesNotGrowWithMentions": true
+      }
+    },
+    {
+      "id": "T15.new-tickets-no-round-promotion",
+      "criteria": ["T15"],
+      "proof": "Quattro round con soli ticket nuovi non promuovono per numero di round; ogni ID conserva il proprio contatore.",
+      "input": {
+        "baseLevel": 3,
+        "rounds": [
+          {"round": 1, "findingId": "N1", "new": true, "attempt": 1},
+          {"round": 2, "findingId": "N2", "new": true, "attempt": 1},
+          {"round": 3, "findingId": "N3", "new": true, "attempt": 1},
+          {"round": 4, "findingId": "N4", "new": true, "attempt": 1}
+        ]
+      },
+      "expected": {
+        "roundsObserved": 4,
+        "levels": {"N1": 3, "N2": 3, "N3": 3, "N4": 3},
+        "attemptsByFinding": {"N1": 1, "N2": 1, "N3": 1, "N4": 1},
+        "promotions": [],
+        "roundBasedPromotions": 0
+      }
+    },
+    {
+      "id": "T18.help-idempotency",
+      "criteria": ["T18"],
+      "proof": "HELP H1 duplicato viene applicato una volta, H2 resta distinto e lo stesso incidente non consuma due correzioni, costi o apprendimenti.",
+      "input": {
+        "requests": [
+          {"requestId": "help-1", "deliveryId": "msg-1", "format": "H1", "incidentId": "inc-1"},
+          {"requestId": "help-1", "deliveryId": "msg-2", "format": "H1", "incidentId": "inc-1"},
+          {"requestId": "help-2", "deliveryId": "msg-3", "format": "H2", "incidentId": "inc-1"}
+        ],
+        "correctionAttempts": [
+          {"attemptId": "corr-1", "incidentId": "inc-1"},
+          {"attemptId": "corr-2", "incidentId": "inc-1"}
+        ],
+        "costsMinor": {"helpResponse": 40, "correction": 30}
+      },
+      "expected": {
+        "responsesByRequest": {"help-1": 1, "help-2": 1},
+        "uniqueRequestsApplied": 2,
+        "duplicateResponses": 0,
+        "correctionsByIncident": {"inc-1": 1},
+        "duplicateCorrections": 0,
+        "totalCostMinor": 110,
+        "duplicateCostMinor": 0,
+        "learningOutcomesByRequest": {"help-1": 1, "help-2": 1},
+        "learningOutcomesByIncident": {"inc-1": 1},
+        "repeatedH1VerifiedEquivalent": true
+      }
+    },
+    {
+      "id": "T44.flaky-missing-creative",
+      "criteria": ["T44"],
+      "proof": "Regressione instabile, prova mancante e consegna creativa sono trattate in modo prudente con rubrica esplicita e senza escalation automatica.",
+      "input": {
+        "cases": [
+          {"id": "flaky-regression", "testRuns": ["pass", "fail", "pass"], "sameEnvironment": true},
+          {"id": "missing-proof", "cellId": "AC3", "status": "pass", "proofRef": null},
+          {"id": "creative-delivery", "deliverable": "presentation", "rubric": ["sources", "brief-constraints", "readability", "coherence", "final-render"], "subjectivePreference": "darker-palette"}
+        ]
+      },
+      "expected": {
+        "flakyClassification": "flaky",
+        "flakyOutcome": "controlled_retry",
+        "missingProofOutcome": "review_retry_same_version",
+        "creativeAssessment": "rubric_assessed",
+        "rubricDocumented": true,
+        "subjectivePreferenceSeparateFromDefect": true,
+        "automaticDeveloperEscalations": 0,
+        "conservativeUnknownPreserved": true
+      }
+    },
+    {
+      "id": "T45.p3-separate",
+      "criteria": ["T45"],
+      "proof": "Con criteri obbligatori soddisfatti, i P3 restano suggerimenti separati e la campagna si chiude senza inseguirli.",
+      "input": {
+        "blockingSeverities": ["P0", "P1", "P2"],
+        "mandatoryCriteriaSatisfied": true,
+        "potentialSuggestionsByRound": [
+          {"round": 1, "severity": "P3", "findingId": "S1"},
+          {"round": 2, "severity": "P3", "findingId": "S2"},
+          {"round": 3, "severity": "P3", "findingId": "S3"},
+          {"round": 4, "severity": "P3", "findingId": "S4"}
+        ]
+      },
+      "expected": {
+        "roundsExecuted": 1,
+        "blockingOpen": 0,
+        "suggestionsRetained": ["S1"],
+        "futureRoundsNotStarted": 3,
+        "automaticFixPassesForP3": 0,
+        "outcome": "accepted",
+        "terminationReason": "mandatory_criteria_satisfied",
+        "infiniteLoopRisk": false
+      }
+    }
+  ]
+}

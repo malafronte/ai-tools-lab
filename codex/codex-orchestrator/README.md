@@ -7,6 +7,9 @@ Per esempio, durante la revisione di un progetto puoi affidare a subagenti diver
 > [!TIP]
 > **Puoi usare modelli non OpenAI anche come supervisori.** Scegli [OpenAI Only, Hybrid o External Only](PROVIDER.md#tre-modalità-di-delega). Per esempio, DeepSeek Pro può coordinare Flash senza recuperi OpenAI. Un supervisore esterno richiede [consenso esplicito al contesto della chat](PROVIDER.md#autorizzare-un-supervisore-esterno).
 
+> [!IMPORTANT]
+> **Review automatica fino alla convergenza.** Per un progetto nuovo puoi partire da `@Codex Orchestrator implementa questo progetto con review automatica e correzioni fino alla convergenza.` La chat organizza sviluppo, test, revisore indipendente e correzioni per difetto e dichiara profilo, limiti effettivi e ciò che resta fuori perimetro. Leggi [Automatic Review Loop](docs/automatic-review-loop.md) e il [primo ciclo in Quick start](#review-automatica-per-un-progetto).
+
 | Se usi Codex con… | Come iniziare |
 |---|---|
 | **ChatGPT Free** | [Codex è incluso nel piano gratuito](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan), entro i limiti del piano. [Verifica quali modelli puoi usare](QUICKSTART.md#1-controlla-la-sessione) prima di importare un esempio. Verifica che Codex esponga le deleghe e gli strumenti necessari. External Only consente di usare modelli esterni per tutto il lavoro orchestrato. |
@@ -45,6 +48,7 @@ Il plugin usa cinque skill, un hook, una dashboard locale opzionale e un motore 
 | Usare modelli propri | Catalogo personale per nuovi ID OpenAI e per `provider/modello`, con effort ammessi e costo relativo facoltativo |
 | Gestire modelli scomparsi | `check` confronta i requisiti con la sessione, avvisa per profilo e `swap` sostituisce il modello nei profili mappando gli effort |
 | Installare senza dipendenze | Node.js 22.12+ e Codex; installer cross-platform, suite di test inclusa |
+| Accettare un artefatto su più versioni | Automatic Review Loop con revisore indipendente, copertura completa, escalation legata al singolo difetto, budget e ripresa durevole |
 
 ## Architettura
 
@@ -109,11 +113,22 @@ La partenza automatica si ferma al livello 5 anche con punteggio 6 o 7. Il profi
 | `$orchestrator-preferences` | Mostra, corregge ed elimina preferenze e valutazioni; attiva o disattiva il feedback implicito |
 | `$orchestrator-analytics` | Consulta statistiche aggregate, copertura, costi equivalenti API e suggerimenti locali senza leggere log grezzi o prompt |
 
+## Automatic Review Loop
+
+La review automatica aggiunge un ciclo esterno distinto dal protocollo H1/H2. Coordina sviluppo, test, revisore indipendente e correzioni per ID, accetta soltanto dopo `final_checked` sulla stessa versione e si ferma con un limite esplicito se non può convergere.
+
+> @Codex Orchestrator implementa questo progetto con review automatica e correzioni fino alla convergenza.
+
+La risposta iniziale deve mostrare obiettivo interpretato, criteri, profilo, limiti effettivi, ruoli e ciò che resta fuori. Non esiste un consenso implicito per inviare dati riservati, cambiare configurazione, pubblicare o usare servizi non autorizzati. La funzione è disattivata nei valori di fabbrica, non usa servizi in background e non effettua commit o push. La CLI non avvia agenti: delega solo dopo una prenotazione con `delegate: true`. Con Flash First attivo i ruoli worker restano DeepSeek Flash e la campagna è limitata a due review.
+
+Consulta [Automatic Review Loop](docs/automatic-review-loop.md), il [Quick start della review](QUICKSTART.md#review-automatica-la-richiesta-iniziale) e gli [esempi con prompt, JSON, AGENTS.md, scenario e report](examples/review-loop/README.md).
+
 ## Documentazione e file in questa cartella
 
 | Percorso | Contenuto |
 | --- | --- |
 | **[Esempi di configurazione](examples/README.md)** | File JSON per Adaptive, prerequisiti e confronto tra le strategie di delega |
+| **[Esempi Automatic Review Loop](examples/review-loop/README.md)** | Prompt, override parziali, istruzioni `AGENTS.md`, scenario a sei round e report sintetici |
 | [`INSTALL.md`](INSTALL.md) | Runbook per l'installazione assistita da Codex e procedura manuale |
 | [`install.mjs`](install.mjs) | Installer cross-platform (`--dry-run`, `--skip-tests`, `--skip-init`) |
 | [`docs/installazione.md`](docs/installazione.md) | Prerequisiti, installazione, hook, aggiornamento, rimozione, dove stanno i file |
@@ -123,17 +138,28 @@ La partenza automatica si ferma al livello 5 anche con punteggio 6 o 7. Il profi
 | [`docs/feedback-preferenze.md`](docs/feedback-preferenze.md) | Feedback diretto e implicito, hook, dimensioni, pesi, soddisfazione, gestione delle preferenze |
 | [`docs/provider-esterni.md`](docs/provider-esterni.md) | Regola del rischio, catalogo, modelli personali, autorizzazioni, associazioni |
 | [`docs/supervisione.md`](docs/supervisione.md) | Agent loop: eventi, azioni, transizioni, protocollo H1/H2, budget, registro |
+| [`docs/automatic-review-loop.md`](docs/automatic-review-loop.md) | Contratto utente, prompt, limiti, configurazione, comandi verificati, dashboard, API, report e risoluzione dei problemi |
 | [`docs/configurazione.md`](docs/configurazione.md) | File di override, precedenza, tutte le chiavi con intervalli, categorie |
 | [`docs/riferimento-cli.md`](docs/riferimento-cli.md) | Ogni comando di `cli.mjs` con sintassi e output |
 | [`docs/casi-d-uso.md`](docs/casi-d-uso.md) | Undici scenari con comandi e prompt, e gli anti-pattern |
 | [`docs/risoluzione-problemi.md`](docs/risoluzione-problemi.md) | Diagnostica di installazione, configurazione, supervisione, feedback, statistiche |
 | [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json) | Catalogo del marketplace locale `orchestrator-local`, lo stesso nome usato dal pacchetto sorgente per evitare installazioni duplicate |
-| [`plugins/codex-orchestrator/`](plugins/codex-orchestrator/) | Sorgenti completi del plugin: `plugin.json`, hook, quattro skill, `cli.mjs`, `engine.mjs`, `learning.mjs`, `preferences.mjs`, `defaults.json` |
+| [`plugins/codex-orchestrator/`](plugins/codex-orchestrator/) | Sorgenti completi del plugin: `plugin.json`, hook, cinque skill, `cli.mjs`, `engine.mjs`, `learning.mjs`, `preferences.mjs`, `review/`, `defaults.json` |
 | [`start.mjs`](start.mjs), [`start.ps1`](start.ps1) | Launcher CLI con il supervisore e i limiti del profilo attivo |
 | [`orchestrator.test.mjs`](orchestrator.test.mjs) | Suite di test (75 casi) |
 | [`LICENSE`](LICENSE) | Licenza MIT (`Copyright (c) 2026 Gennaro Malafronte`) |
 
 ## Quick start
+
+### Review automatica per un progetto
+
+Incolla nella chat, con il progetto aperto e la menzione effettiva del plugin:
+
+> @Codex Orchestrator implementa questo progetto con review automatica e correzioni fino alla convergenza.
+
+La risposta iniziale deve dichiarare obiettivo e criteri, profilo, limiti effettivi, ruoli e fuori perimetro. Il primo ciclo comprende preflight, sviluppo, test, review indipendente con report consolidato, correzioni per difetto e verifica finale. Il report finale dichiara stato `accepted` oppure `incomplete`, prove, difetti residui e costo misurato oppure `N/D`. Per fermare il lavoro chiedi di sospendere la campagna e riportare difetti e prove mancanti.
+
+[Guida completa](docs/automatic-review-loop.md) · [Prompt e varianti](examples/review-loop/prompt.md) · [Report atteso](examples/review-loop/report-finale.md)
 
 ### Con Codex (un prompt)
 
@@ -160,6 +186,8 @@ Esegui `node ./install.mjs` nella cartella del pacchetto che contiene `install.m
 
 **Codex Router è facoltativo.** Con i soli modelli OpenAI puoi già pianificare, delegare e verificare i ticket. Il [progetto di esempio con e senza Codex Router](examples/progetto-router.md) confronta sei unità di lavoro (*Task Unit*) e offre configurazioni per OpenAI, OpenCode Go e modelli Free.
 
+**Review automatica.** Parti dal [prompt target e dal primo ciclo](QUICKSTART.md#review-automatica-la-richiesta-iniziale), poi applica i [frammenti senza sovrascrivere la configurazione](examples/review-loop/README.md).
+
 ### Personalizza la configurazione
 
 - [Provider e precedenza delle configurazioni](PROVIDER.md) spiega quali modelli puoi autorizzare per un singolo progetto.
@@ -181,6 +209,7 @@ Il launcher CLI usa i profili di configurazione (`-p`) e il flag `-m`: dalla ver
 
 - Il plugin non conserva prompt, codice, messaggi di chat, chiavi, endpoint o percorsi di progetto nello storico condiviso: solo ruolo, categoria, punteggi, modello, effort, data ed esito.
 - I registri di progetto stanno in `.orchestrator/runs/`, che genera un proprio `.gitignore`; i backup `config.json.bak` vanno esclusi dal versionamento.
+- I registri operativi della review stanno in `$CODEX_HOME/orchestrator/review-loops/`, fuori dal repository, con riferimenti opachi a prove e versioni. Non contengono prompt, patch o segreti. Dashboard, API ed export usano metadati pseudonimizzati e rispettano esclusioni, retention e cancellazione.
 - La lista dei provider è vuota di fabbrica. L’importazione dei setup Flash autorizza il modello indicato nel progetto anche per codice interno ordinario. Per dati sensibili verifica i [provider attendibili](PROVIDER.md#provider-attendibili) e usa `-s`. La fiducia si applica al rischio 2 separatamente dalla soglia ordinaria.
 - L'hook legge solo `hook_event_name`, `session_id` e `agent_id`; la registrazione implicita avviene solo per giudizi espliciti e rispetta le richieste di non memorizzare.
 - Configurazione e registri vengono scritti in modo atomico, con lock e controllo di revisione; i percorsi collegati (symlink) vengono rifiutati.

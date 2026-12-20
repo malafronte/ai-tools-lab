@@ -1,24 +1,75 @@
 import {minimumLevel, reviewRoute, automaticCeiling, isProvider, catalog, categories, levelCount, routesAt} from './engine.mjs'
 import defaults from './defaults.json' with { type: 'json' }
 
+export const phases = Object.freeze(['development', 'test', 'review', 'fix', 'supervision'])
+
+// Un modello può avere lo stesso nome presso provider diversi. Il provider
+// esplicito delle rotte di review prevale; i record storici lo ricavano
+// dall'ID completo provider/modello, con OpenAI come default compatibile.
+export function providerOf(route) {
+  if (typeof route === 'string') route = { model: route }
+  if (route && typeof route.provider === 'string' && route.provider) return route.provider
+  const model = route?.model
+  if (typeof model !== 'string' || !model) return undefined
+  const slash = model.indexOf('/')
+  return slash > 0 ? model.slice(0, slash) : 'openai'
+}
+
+export function normalizePhase(value, fallback = 'development') {
+  return typeof value === 'string' && phases.includes(value) ? value : fallback
+}
+
+export function sampleIdentity({provider,model,effort,phase}) {
+  return [provider ?? 'unknown',model,effort,normalizePhase(phase)].join('|')
+}
+
+function sameRoute(a, b) {
+  return a?.model === b?.model && a?.effort === b?.effort && providerOf(a) === providerOf(b)
+}
+
+function availableRoute(available, model, effort, provider) {
+  if (Object.hasOwn(available, model) && available[model].includes(effort)) return true
+  return typeof provider === 'string' && !model.includes('/')
+    && Object.hasOwn(available, provider + '/' + model)
+    && available[provider + '/' + model].includes(effort)
+}
+
 // Un solo esito per assegnazione. Le correzioni nello stesso turno non
 // generano nuovi campioni. Ogni esito è salvato insieme alla revisione.
 export function observe(before,after,event,now=Date.now(),cost) {
   const replaced = after.action === 'replace'
   const ended = replaced || after.action === 'takeover'
+  const reviewRejected = event === 'review_rejected' && after.action === 'review_rejected'
   const correction = ['help','failed','stalled','reply'].includes(event)
   const assisted = Boolean(before.assisted || correction)
   let outcome
   if (event === 'verified') outcome = assisted ? 'assisted' : 'autonomous'
+  // review_rejected è terminale per i soli run gestiti dal ciclo di review:
+  // registra un solo esito negativo dell'assegnazione, senza passare da failed.
+  else if (reviewRejected) outcome = 'failed'
   else if (ended && (event === 'failed' || event === 'stalled' || (correction && before.assisted)))
     outcome = 'failed'
   const observations = [...(before.observations ?? [])]
-  if (outcome) observations.push({attempt:before.attempt,outcome,at:now,cost})
+  const attempt = before.attempt
+  const route = before.routes?.[attempt-1]
+  const provider = providerOf(route)
+  const phase = normalizePhase(before.phase ?? route?.phase)
+  // La ripetizione dello stesso esito non deve aggiungere campioni né
+  // modificare le statistiche: vince la prima osservazione dell'assegnazione.
+  if (outcome && !observations.some(item => item?.attempt === attempt && typeof item.outcome === 'string')) {
+    observations.push({
+      attempt,outcome,at:now,cost,
+      ...(provider !== undefined ? {provider} : {}),
+      ...(route?.model !== undefined ? {model:route.model} : {}),
+      ...(route?.effort !== undefined ? {effort:route.effort} : {}),
+      phase,
+    })
+  }
   // Lo stato operativo del tentativo è distinto dall'esito di apprendimento:
   // unavailable viene registrato qui senza produrre un'osservazione negativa.
   const executionStatus = event === 'unavailable' ? 'unavailable' : 'executed'
   const attemptExecutions = [...(before.attemptExecutions ?? [])]
-  attemptExecutions.push({
+  const execution = {
     attempt: before.attempt,
     executionStatus,
     executed: executionStatus !== 'unavailable',
@@ -26,12 +77,17 @@ export function observe(before,after,event,now=Date.now(),cost) {
     telemetryRequired: executionStatus !== 'unavailable',
     event,
     at: now,
-  })
+  }
+  if (!attemptExecutions.some(item => item?.attempt === execution.attempt
+      && item?.event === execution.event && item?.executionStatus === execution.executionStatus
+      && item?.at === execution.at))
+    attemptExecutions.push(execution)
   return {...after,observations,attemptExecutions,assisted:!replaced && assisted}
 }
 
 export function* observations(records,days,now=Date.now(),available=catalog) {
   const cutoff = now - days * 86400000
+  const seenSamples = new Set()
   for (const s of records) {
     if (!Array.isArray(s?.observations) || !Array.isArray(s.routes)) continue
     if (typeof s.role !== 'string' || !Object.hasOwn(defaults.profiles.Economy.roles,s.role)
@@ -46,14 +102,24 @@ export function* observations(records,days,now=Date.now(),available=catalog) {
       if (!Number.isInteger(attempt) || attempt<1 || seen.has(attempt)) continue
       if (!['autonomous','assisted','failed'].includes(outcome)) continue
       const route = s.routes[attempt-1]
-      if (!route || typeof route.model !== 'string' || !Object.hasOwn(available,route.model)
-          || !available[route.model].includes(route.effort)) continue
+      const model = typeof item.model === 'string' ? item.model : route?.model
+      const effort = typeof item.effort === 'string' ? item.effort : route?.effort
+      const provider = typeof item.provider === 'string' && item.provider
+        ? item.provider : providerOf({ provider: route?.provider ?? s.provider, model })
+      if (!route || typeof model !== 'string' || typeof effort !== 'string'
+          || !availableRoute(available, model, effort, provider)) continue
+      const phase = normalizePhase(item.phase ?? route.phase ?? s.phase)
       seen.add(attempt)
+      // Gli snapshot ripetuti dello stesso run non duplicano il campione.
+      if (typeof s.run === 'string' && s.run) {
+        const key = s.run + '\0' + attempt
+        if (seenSamples.has(key)) continue
+        seenSamples.add(key)
+      }
       const {role,score,risk} = s
-      const {model,effort} = route
       const stage = attempt === 1 ? 'initial' : 'replacement'
       const cost = Number.isFinite(item.cost) && item.cost>=0 ? item.cost : undefined
-      yield {run:s.run,attempt,role,category,score,risk,model,effort,stage,at:item.at,outcome,cost}
+      yield {run:s.run,attempt,role,category,score,risk,provider,phase,model,effort,stage,at:item.at,outcome,cost}
     }
   }
 }
@@ -69,9 +135,10 @@ function confidence(n,wins) {
 
 export function summarize(records,days,now=Date.now(),available=catalog) {
   const rows = new Map()
-  for (const {role,category,score,risk,model,effort,stage,outcome,cost} of observations(records,days,now,available)) {
-      const key = JSON.stringify([role,category,score,risk,model,effort,stage])
-      if (!rows.has(key)) rows.set(key,{role,category,score,risk,model,effort,stage,
+  for (const {role,category,score,risk,provider,phase,model,effort,stage,outcome,cost} of observations(records,days,now,available)) {
+      const key = JSON.stringify([role,category,score,risk,provider,model,effort,stage,phase])
+      if (!rows.has(key)) rows.set(key,{role,category,score,risk,provider,phase,model,effort,stage,
+        identity:sampleIdentity({provider,model,effort,phase}),
         samples:0,autonomous:0,assisted:0,failed:0,costSamples:0,totalCost:0})
       const row = rows.get(key)
       row.samples++
@@ -93,7 +160,9 @@ export function summarize(records,days,now=Date.now(),available=catalog) {
 }
 
 function paired(c,s,first) {
-  return (s.risk!==2 || c.sensitiveProviders.includes('openai')) && c.mode!=='external-only' && s.profile==='Adaptive' && c.profiles.Adaptive.pairExternalFallback && isProvider(first.model)
+  const external = isProvider(first.model)
+    || (typeof first.provider === 'string' && first.provider !== 'openai')
+  return (s.risk!==2 || c.sensitiveProviders.includes('openai')) && c.mode!=='external-only' && s.profile==='Adaptive' && c.profiles.Adaptive.pairExternalFallback && external
 }
 function fixedCount(c,s,level,first) {
   if(s.profile==='Adaptive' && c.profiles.Adaptive.reviewAndEscalation) return 2
@@ -116,10 +185,10 @@ function initialRoutes(c,s,level) {
   // Anche una discesa appresa conserva la riserva OpenAI del livello scelto.
   if(paired(c,s,routes[0])) {
     const pair=routes.slice(0,2)
-    return [...pair,...s.routes.filter(r=>!pair.some(x=>x.model===r.model && x.effort===r.effort))]
+    return [...pair,...s.routes.filter(r=>!pair.some(x=>sameRoute(x,r)))]
   }
   // Se la scorciatoia fallisce riparti dal livello teorico.
-  return [routes[0],...s.routes.filter(r=>r.model!==routes[0].model || r.effort!==routes[0].effort)]
+  return [routes[0],...s.routes.filter(r=>!sameRoute(routes[0],r))]
 }
 
 // I subentri non alterano la stima di successo del primo worker.
@@ -127,16 +196,20 @@ function recovery(c,s,item,local,getGlobal) {
   const {minSamples,helpCost,takeoverCost}=c.learning
   const levels=c.profiles.Adaptive.levels
   const routes=initialRoutes(c,s,item.level)
-  const steps=routes.map(({model,effort},index)=>{
+  const phase=normalizePhase(s.phase)
+  const steps=routes.map((route,index)=>{
+    const {model,effort}=route
+    const provider=providerOf(route)
     const matches=r=>r.stage==='replacement' && r.role===s.role && r.category===s.category &&
-      r.score===s.score && r.risk===s.risk && r.model===model && r.effort===effort && r.samples>=minSamples
+      r.score===s.score && r.risk===s.risk && r.model===model && r.effort===effort &&
+      providerOf(r)===provider && normalizePhase(r.phase)===phase && r.samples>=minSamples
     const here=index && local.find(matches)
     const row=index && (here || (c.learning.global && getGlobal().find(matches)))
     const level=levels.find((r,i)=>i>=item.level && (r.model===model && r.effort===effort ||
       r.external===model && (r.externalEffort ?? r.effort)===effort))
     const configured=c.externalCatalog.find(m=>m.id===model)?.cost ?? level.cost
     const measured=row && row.costSamples===row.samples && Number.isFinite(row.meanCost)
-    return {index,model,effort,samples:row?.samples ?? 0,source:here?'project':row?'global':'prior',
+    return {index,model,effort,provider,phase,samples:row?.samples ?? 0,source:here?'project':row?'global':'prior',
       cost:measured ? row.meanCost : configured,success:row?.successEstimate ?? 0.5,
       helpRate:row ? row.assisted/row.samples : 0}
   })
@@ -157,6 +230,7 @@ export function recommend(c,s,rows,getGlobal=()=>[],ratings=[],explore=false) {
   if(s.requestedLevel!==undefined) return {...s,feedback:{level:s.requestedLevel,reason:'explicit',evidence:[]}}
   if(reviewRoute(c,s.role)) return {...s,feedback:{level:s.initialLevel,reason:'review',evidence:[]}}
   const {score,role,risk,initialLevel} = s
+  const phase=normalizePhase(s.phase)
   const min = c.learning.minSamples
   const levels = c.profiles.Adaptive.levels
   const evidence = []
@@ -164,10 +238,12 @@ export function recommend(c,s,rows,getGlobal=()=>[],ratings=[],explore=false) {
     const first = routesAt(c,role,risk,level)[0]
     if(!first) return null
     const {model,effort} = first
+    const provider = providerOf(first)
     const required = score-level>1 ? 2*min : min
     const matches = r=>r.role===role && (r.category ?? 'general')===(s.category ?? 'general') &&
       r.risk===risk && r.stage==='initial' &&
-      r.model===model && r.effort===effort
+      r.model===model && r.effort===effort && providerOf(r)===provider
+      && normalizePhase(r.phase)===phase
     const local = rows.find(r=>matches(r) && r.score===score)
     let row = local
     let source = 'project'
@@ -200,8 +276,9 @@ export function recommend(c,s,rows,getGlobal=()=>[],ratings=[],explore=false) {
     const enough = (row?.samples ?? 0)>=required
     const measured = enough && row.costSamples===row.samples && Number.isFinite(row.meanCost)
     const cost = measured ? row.meanCost : c.externalCatalog.find(m=>m.id===model)?.cost ?? levels[level].cost
-    const satisfaction = ratings.find(r=>r.model===model && r.effort===effort && r.category===s.category && r.role===role)
-    const item = {level,model,effort,source,required,localSamples:local?.samples ?? 0,
+    const satisfaction = ratings.find(r=>r.model===model && r.effort===effort && r.category===s.category && r.role===role
+      && (r.provider === undefined || providerOf(r) === provider))
+    const item = {level,model,effort,provider,phase,source,required,localSamples:local?.samples ?? 0,
       confidence95:row ? confidence(row.samples,row.autonomous+row.assisted) : null,
        samples:row?.samples ?? 0,estimate:row?.estimate ?? null,enough,
       success:row?.successEstimate ?? null,cost,costSource:measured?'observed':'configured',

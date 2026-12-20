@@ -8,6 +8,7 @@ La dashboard locale di Codex Orchestrator permette di consultare per progetto, c
 
 - **Database locale**: `$CODEX_HOME/orchestrator/analytics/analytics.db` (SQLite via `node:sqlite`, protetto con permessi utente).
 - **Codex Orchestrator** (attivo per impostazione predefinita): importa in sola lettura i metadati dei run (`.orchestrator/runs/<run>.json` e `<run>.events.jsonl`), lo storico globale deduplicato e i soli campi numerici delle preferenze (nessun commento libero né prompt).
+- **Automatic Review Loop** (sotto `$CODEX_HOME/orchestrator/review-loops/`): importa eventi e snapshot delle campagne con checkpoint e deduplicazione, pseudonimizzati nella proiezione SQLite. Non copia prompt, patch, percorsi assoluti, `proofRef` grezzi o comandi nei log analytics.
 - **Codex nativo** (opt-in): legge in sola lettura `state_5.sqlite` (esclusi i titoli) e i rollout JSONL in `$CODEX_HOME/sessions/` e `archived_sessions/` tramite allowlist chiusa. Deduplica le notifiche cumulative e apre nuovi segmenti in caso di reset.
 - **Codex Router** (opt-in): legge in sola lettura `usage-events.jsonl` e `cache-requests.jsonl` a livello installazione. Le due fonti non vengono sommate tra loro; lo sconto cache (`savingsUsd`) resta separato dal risparmio di orchestrazione.
 - **Interfaccia web**: servita solo su `127.0.0.1` con token di sessione effimero, cookie `HttpOnly; SameSite=Strict`, protezione CSRF e **Apache ECharts distribuito localmente** (nessun CDN).
@@ -25,6 +26,8 @@ Entrambi i prefissi `cxo` e `codex-orchestrator` supportano gli stessi comandi:
 | `cxo analytics sync` | Importazione incrementale delle fonti abilitate |
 | `cxo analytics summary [--project] [--days N]` | Riepilogo sintetico e copertura |
 | `cxo analytics models [--category CAT] [--days N]` | Performance modello × effort con intervalli di Wilson 95% |
+| `cxo analytics reviews [--project] [--days N] [--campaign ID] [--state STATO] [--severity P1] [--provider P] [--model M] [--effort E] [--page N] [--page-size N]` | Campagne di review, copertura, difetti, lateness, escalation e costi per valuta |
+| `cxo analytics export reviews.csv\|review-findings.csv\|reviews.json [--project] [--days N] [--out FILE]` | Export di review con lo stesso serializzatore di CLI, HTTP e dashboard |
 | `cxo analytics savings [--baseline REF] [--days N]` | Confronto economico a token costanti |
 | `cxo analytics recommendations [--days N]` | Suggerimenti statistici locali e casi con campione insufficiente |
 | `cxo analytics doctor` | Verifica `node:sqlite`, fonti, compatibilità e stato del server |
@@ -43,7 +46,7 @@ Entrambi i prefissi `cxo` e `codex-orchestrator` supportano gli stessi comandi:
 - Il **confronto con la baseline** usa esclusivamente i task interamente confrontabili (tutte le richieste valorizzate): costo corrente, costo alternativo, risparmio assoluto e percentuale derivano dallo stesso campione. I contatori `comparableRuns`, `comparableVerifiedTasks`, `comparableFailedRuns` e `comparableStoppedRuns` distinguono esecuzioni confrontabili e risultati verificati. Senza almeno un risultato verificato confrontabile il risparmio percentuale è `N/D` e il campione lo segnala esplicitamente; gli importi aggregati del campione restano disponibili a parte (`comparableSavingsTotal`).
 - La **supervisione condivisa** tra Task Unit contemporanee viene ripartita prima dei filtri e applicata in modo coerente a panoramica, modelli, costi, grafici ed esportazioni.
 - Il **risparmio** viene calcolato sul solo campione confrontabile con la baseline selezionata e accompagnato dalla copertura del confronto. Il costo osservato generale resta un indicatore separato e indipendente dalla baseline scelta; nella tabella delle simulazioni compaiono esclusivamente importi riferiti allo stesso campione.
-- I tentativi `unavailable` sono distinti dai tentativi eseguiti: non producono esiti di apprendimento e non richiedono telemetria, salvo eventuali costi già addebitati dal provider. Sono esclusi dal percorso eseguito e dall'attribuzione economica dei modelli: `plannedPath`, `executedPath` e `unavailableAttempts` conservano separatamente il percorso pianificato da quello realmente eseguito, mentre le statistiche individuali dei tentativi restano visibili. Lo schema SQLite v4 ricostruisce automaticamente lo stato operativo storico dei tentativi dagli eventi già registrati, anche per i database già aggiornati alla v3, senza alterare gli esiti di apprendimento.
+- I tentativi `unavailable` sono distinti dai tentativi eseguiti: non producono esiti di apprendimento e non richiedono telemetria, salvo eventuali costi già addebitati dal provider. Sono esclusi dal percorso eseguito e dall'attribuzione economica dei modelli: `plannedPath`, `executedPath` e `unavailableAttempts` conservano separatamente il percorso pianificato da quello realmente eseguito, mentre le statistiche individuali dei tentativi restano visibili. Lo schema SQLite v5 conserva la ricostruzione dello stato operativo storico dei tentativi dagli eventi già registrati, senza alterare gli esiti di apprendimento, e aggiunge le proiezioni di Automatic Review Loop.
 - I percorsi con più modelli, effort o provider nello stesso tentativo sono rappresentati come **strategie miste** autonome, senza attribuire il costo complessivo all'ultimo effort osservato. Il percorso conserva l'identità dei provider (`provider · modello · effort`) ed espone `strategySteps` con il canale di accesso quando disponibile. Il raggruppamento usa una chiave strutturata indipendente dall'etichetta: esecuzioni con provider diversi restano strategie distinte in Modelli e Raccomandazioni, con etichetta arricchita del provider quando serve a distinguerle.
 - Il percorso delle strategie miste è ricostruito sull'intera esecuzione includendo tutti i tentativi eseguiti in ordine temporale, anche quelli ordinari iniziali o di recupero. Ogni esecuzione appartiene a una sola aggregazione economica strategica principale: la somma delle strategie ordinarie e miste coincide con il costo strategico complessivo a parità di filtri e valuta. Nelle raccomandazioni l'esito della strategia mista deriva dallo stato finale del run (`verified`, `failed`, `stopped`), così un tentativo recuperato con successo non viene più classificato come fallito.
 - Le esecuzioni multivaluta completamente valorizzate non perdono importi: `observedStrategyByCurrency` ed `effectiveStrategyByCurrency` espongono i totali per valuta, `singleCurrencyCostedTasks` e `multiCurrencyCostedTasks` distinguono le esecuzioni concluse, e le strategie miste espongono gli stessi importi per valuta e per task verificato. `observedCostPerSuccessByCurrency` ed `effectiveCostPerSuccessByCurrency` calcolano il costo unitario dai soli successi valorizzati (`costedVerifiedNano` / `costedVerifiedAttempts`), mai dal consumo complessivo del modello, e nella dashboard la colonna `Costo/succ.` mostra gli importi per valuta oppure `N/D` senza successi valorizzati. Il confronto con una baseline monovaluta esclude i task multivaluta senza sommarli a una valuta diversa.
@@ -65,12 +68,68 @@ Un successo è diretto se basta un solo tentativo eseguito. Cambiare effort dura
 - Per aggregare più valute, somma gli importi separatamente per valuta e conta token, tentativi e task una sola volta per `strategy_id` in ogni esportazione. Per i risultati del singolo modello usa `models.csv`.
 - Una richiesta collegata al task senza un numero di tentativo valido resta nel totale osservato. In `taskUnits` trovi i token in `tokens.unreconciled` e il costo in `costs.unreconciledAttemptCost`. La richiesta non completa la copertura del primo tentativo.
 
+## Review Loop: vista, KPI e avvisi
+
+La vista **Review Loop** è raggiungibile dalla navigazione principale e dai dettagli di progetto, chat e Task Unit. Il primo rilascio è in sola lettura. In alto mostra stato, motivo di pausa, round consumati e residui, costo, copertura e difetti aperti. Al centro espone la cronologia per round con difetti nuovi, persistenti, chiusi, riaperti, tardivi ed escalation motivate. In basso confronta ruoli e prove. I filtri coprono periodo, progetto, campagna, stato, ruolo, categoria, provider, modello, effort e severità. Filtrare le campagne agisce sull’intera campagna, mentre la ripartizione per fase o ruolo non riduce il denominatore dei KPI di campagna.
+
+| KPI | Definizione e denominatore |
+| --- | --- |
+| Accettazione | Campagne `accepted` divise per campagne chiuse. Di default le `cancelled` sono escluse dal denominatore e mostrate a parte. `paused` e `unknown` sono evidenziati. |
+| Successo al primo intervento | Difetti chiusi alla prima verifica senza riapertura entro fine campagna, divisi per difetti con prima verifica conclusiva. I sospesi restano separati. |
+| Completezza iniziale del reviewer | Difetti validi rilevabili in R1 e trovati in R1, divisi per tutti i difetti dimostrati rilevabili in R1, inclusi quelli scoperti dopo. È una stima retrospettiva provvisoria fino alla chiusura. |
+| Rilievi tardivi | Conteggi separati di `late_missed`, `new_evidence`, `introduced` e causa `unknown`, con severità e round. Escludono i duplicati senza controprova. |
+| Precisione del reviewer | Confermati divisi per confermati più respinti con prova. Pendenti e duplicati non entrano nel denominatore. |
+| Persistenza | Verifiche fallite sullo stesso ID divise per interventi verificati. Le riaperture e i passaggi senza intervento restano distinti. |
+| Consumi per fase | Token e importi per sviluppo, test, review, correzione, supervisione e residui, per provider, modello, effort e valuta. Ogni richiesta viene contata una volta. |
+| Costo per campagna accettata | Costi delle campagne concluse nel campione divisi per campagne accettate valorizzate. Se la copertura è incompleta mostra copertura e costo effettivo `N/D`. Senza successi resta `N/D` mentre i totali restano visibili. |
+| Budget e tempo | Spesa misurata, stima, riserve, consumo ignoto, durata attiva e totale, motivo di arresto. L’equivalente API resta separato da addebiti e abbonamento. |
+
+Ogni rapporto quantitativo espone `{numerator, denominator, value}` e usa `value: null` quando il denominatore è zero. Le percentuali non vengono fabbricate per dataset vuoti. Le campagne con qualità diversa da `complete`, con `pendingRuns` o con una lacuna sono mostrate come `unknown`/non attendibili. Il costo assente resta `null` e l’interfaccia mostra `N/D`.
+
+Gli avvisi accompagnano sempre il testo del colore e sono distinguibili da tastiera:
+
+- campagna `paused` o `incomplete` con motivo esplicito, per esempio `insufficient_budget`, `unknown_cost`, `round_limit`, `review_incomplete`, `worker_start_limit` o `audit_read_only`.
+- budget con consumo ignoto o copertura monetaria incompleta, senza conversione automatica fra valute.
+- reviewer con omissioni confermate o copertura incompleta, senza trasformare il punteggio in un blocco automatico delle segnalazioni.
+- difetto bloccante ancora aperto o cella obbligatoria `blocked`, che impediscono l’accettazione.
+- dataset vuoto o progetto escluso, con istruzioni per il primo utilizzo e nessun successo fittizio.
+
+### Schema JSON, CLI, HTTP ed export
+
+`cxo analytics reviews`, `GET /api/reviews`, `GET /api/reviews/:id`, `GET /api/export/reviews.json`, `GET /api/export/reviews.csv` e `GET /api/export/review-findings.csv` usano lo stesso oggetto:
+
+```text
+schemaVersion: 1
+total: numero di campagne filtrate
+page, pageSize: paginazione
+kpis: acceptance, cancelled, paused, unknown, firstFix, provisional,
+      completeness, precision, persistence, reopened, pending, late,
+      costs, phases
+campaigns: elenco di campagne con stato, qualità, budget, difetti,
+           round, prove, ruoli, costi, fasi e attribuzione
+```
+
+La CLI usa `--page` e `--page-size` (oppure `--page-size=N`), l’HTTP usa `page` e `pageSize`. Un filtro non valido produce `400`, una campagna inesistente `404`. La paginazione non cambia i totali delle campagne filtrate. `reviews.csv` contiene una riga per campagna e valuta con `campaignId`, progetto pseudonimo, stato, qualità, round, difetti aperti, durata, valuta, token, costo osservato, copertura e completezza. `review-findings.csv` contiene una riga per difetto con `campaignId`, `findingId`, criterio, severità, round, classificazione iniziale, stato, causa tardiva, riapertura e numero tentativi, senza token o importi duplicati. I campi CSV sono protetti da formula injection.
+
+### Modalità demo e schema `/api/demo`
+
+`GET /api/demo` restituisce un payload sintetico con `demo: true`, `notice`, `overview`, `chats`, `projects`, `models`, `tasks`, `costs`, `orchestration`, `recommendations` e `reviews`. `reviews` è prodotto dallo stesso serializzatore del report reale. Nel campione corrente `reviews.schemaVersion` è 1, `reviews.total` è 2, `reviews.page` è 1, `reviews.pageSize` è 25, le campagne sono `demo-open` in `paused` e `demo-done` in `accepted`, e `reviews.kpis.acceptance.value` è 1. La demo è esplicita, in sola lettura, non scrive in `analytics.db` e non mescola dati sintetici con quelli utente.
+
 ## Privacy e cancellazione
 
 - Nessun prompt, risposta, trascrizione, commento libero o percorso assoluto viene memorizzato nel database analytics o nelle esportazioni.
 - Gli identificatori di chat e progetto sono pseudonimizzati con HMAC-SHA256 e chiave locale protetta (`.hmac-key`).
+- Per Automatic Review Loop vengono importati soltanto ID pseudonimi, stati, severità, date, misure, round, conteggi e riferimenti tecnici resi pseudonimi. I `proofRef`, gli ID run, le versioni e i riferimenti alle prove non vengono esportati in chiaro. I registri operativi completi restano nella cartella privata `$CODEX_HOME/orchestrator/review-loops/`.
 - La cancellazione selettiva dalla dashboard registra marcatori minimi (`exclusions`) per impedire la reimportazione alla sincronizzazione successiva, senza mai modificare i registri sorgente di Codex o del Router.
+- Retention, intervalli disabilitati, esclusione del progetto, cancellazione di una campagna e purge valgono anche per gli eventi `review-loop`. Un purge non viene ripristinato dalla sincronizzazione successiva. L’esclusione di un progetto ne rimuove le campagne dalla proiezione analytics.
 - Per disattivare la raccolta: `cxo analytics disable`. Per rimuovere i dati locali, elimina `$CODEX_HOME/orchestrator/analytics/`.
+- Disattivare la raccolta non disattiva Automatic Review Loop. Il ciclo operativo e `cxo review-loop report ID` continuano a funzionare senza analytics. Non riattivare la raccolta per aggirare un’esclusione o un purge.
+
+## Migrazione, backup e rollback
+
+La proiezione corrente porta lo schema SQLite alla versione 5 con migrazione transazionale da v4 e tabelle dedicate a campagne, eventi, collegamenti ai run e difetti. Prima di migrare dati reali prepara un backup consistente di `analytics.db` e prova la copia. I registri operativi e le configurazioni non vanno cancellati per eseguire un rollback.
+
+Per tornare a una versione software precedente ripristina software e schema compatibili conservando i dati dell’utente. Disattivare `analytics` o `reviewLoop` non retrocede lo schema del database. Un purge già applicato non viene annullato dal rollback. Le quote di supervisione già attribuite restano canoniche e non vanno ricalcolate a mano nei report.
 
 ## Skill dedicata
 

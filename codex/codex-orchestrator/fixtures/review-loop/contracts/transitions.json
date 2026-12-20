@@ -1,0 +1,341 @@
+[
+  {
+    "previous": {
+      "campaignId": "C1",
+      "campaignRev": 0,
+      "state": "draft",
+      "round": 0,
+      "fixPass": 0
+    },
+    "command": {
+      "schemaVersion": 1,
+      "campaignId": "C1",
+      "commandId": "cmd0",
+      "type": "campaign_started",
+      "expectedRev": 0,
+      "audit": true,
+      "criterionIds": [
+        "AC1"
+      ],
+      "policyRef": "policy1",
+      "settings": {
+        "enabled": true,
+        "mode": "adaptive",
+        "maxRounds": 5,
+        "maxFixPasses": 4,
+        "maxFixAttemptsPerFinding": 4,
+        "maxStalledRounds": 2,
+        "maxReviewRetries": 1,
+        "maxWorkerStarts": 40,
+        "independentReviewer": true,
+        "freshReviewerContext": true,
+        "requireRegressionTests": true,
+        "requireFinalVerification": true,
+        "autoFix": true,
+        "blockingSeverities": [
+          "P0",
+          "P1",
+          "P2"
+        ],
+        "budget": {
+          "maxTokens": 300000,
+          "maxCost": null,
+          "currency": null,
+          "maxMinutes": 120,
+          "onUnknown": "warn"
+        }
+      },
+      "origins": {
+        "enabled": "override",
+        "mode": "default",
+        "maxRounds": "default",
+        "maxFixPasses": "default",
+        "maxFixAttemptsPerFinding": "default",
+        "maxStalledRounds": "default",
+        "maxReviewRetries": "default",
+        "maxWorkerStarts": "default",
+        "independentReviewer": "default",
+        "freshReviewerContext": "default",
+        "requireRegressionTests": "default",
+        "requireFinalVerification": "default",
+        "autoFix": "default",
+        "blockingSeverities": "default",
+        "budget.maxTokens": "default",
+        "budget.maxCost": "default",
+        "budget.currency": "default",
+        "budget.maxMinutes": "default",
+        "budget.onUnknown": "default"
+      }
+    },
+    "event": {
+      "schemaVersion": 1,
+      "campaignId": "C1",
+      "commandId": "cmd0",
+      "type": "campaign_started",
+      "campaignRev": 1,
+      "eventId": "C1-E1",
+      "at": "2026-01-01T10:00:00Z",
+      "audit": true,
+      "criterionIds": [
+        "AC1"
+      ],
+      "policyRef": "policy1",
+      "settings": {
+        "enabled": true,
+        "mode": "adaptive",
+        "maxRounds": 5,
+        "maxFixPasses": 4,
+        "maxFixAttemptsPerFinding": 4,
+        "maxStalledRounds": 2,
+        "maxReviewRetries": 1,
+        "maxWorkerStarts": 40,
+        "independentReviewer": true,
+        "freshReviewerContext": true,
+        "requireRegressionTests": true,
+        "requireFinalVerification": true,
+        "autoFix": true,
+        "blockingSeverities": [
+          "P0",
+          "P1",
+          "P2"
+        ],
+        "budget": {
+          "maxTokens": 300000,
+          "maxCost": null,
+          "currency": null,
+          "maxMinutes": 120,
+          "onUnknown": "warn"
+        }
+      },
+      "origins": {
+        "enabled": "override",
+        "mode": "default",
+        "maxRounds": "default",
+        "maxFixPasses": "default",
+        "maxFixAttemptsPerFinding": "default",
+        "maxStalledRounds": "default",
+        "maxReviewRetries": "default",
+        "maxWorkerStarts": "default",
+        "independentReviewer": "default",
+        "freshReviewerContext": "default",
+        "requireRegressionTests": "default",
+        "requireFinalVerification": "default",
+        "autoFix": "default",
+        "blockingSeverities": "default",
+        "budget.maxTokens": "default",
+        "budget.maxCost": "default",
+        "budget.currency": "default",
+        "budget.maxMinutes": "default",
+        "budget.onUnknown": "default"
+      }
+    },
+    "nextState": "testing"
+  },
+  {
+    "previous": {
+      "campaignId": "C1",
+      "campaignRev": 1,
+      "state": "testing",
+      "round": 0,
+      "fixPass": 0
+    },
+    "command": {
+      "schemaVersion": 1,
+      "campaignId": "C1",
+      "commandId": "cmd1",
+      "type": "snapshot_sealed",
+      "expectedRev": 1,
+      "version": "v1"
+    },
+    "event": {
+      "schemaVersion": 1,
+      "campaignId": "C1",
+      "commandId": "cmd1",
+      "type": "snapshot_sealed",
+      "campaignRev": 2,
+      "eventId": "C1-E2",
+      "at": "2026-01-01T10:00:01Z",
+      "version": "v1"
+    },
+    "nextState": "testing"
+  },
+  {
+    "previous": {
+      "campaignId": "C1",
+      "campaignRev": 2,
+      "state": "testing",
+      "round": 0,
+      "fixPass": 0,
+      "version": "v1"
+    },
+    "command": {
+      "schemaVersion": 1,
+      "campaignId": "C1",
+      "commandId": "cmd2",
+      "type": "tests_completed",
+      "expectedRev": 2,
+      "version": "v1",
+      "round": 1,
+      "proofRef": "tests"
+    },
+    "event": {
+      "schemaVersion": 1,
+      "campaignId": "C1",
+      "commandId": "cmd2",
+      "type": "tests_completed",
+      "campaignRev": 3,
+      "eventId": "C1-E3",
+      "at": "2026-01-01T10:00:02Z",
+      "version": "v1",
+      "round": 1,
+      "proofRef": "tests"
+    },
+    "nextState": "reviewing"
+  },
+  {
+    "previous": {
+      "campaignId": "C1",
+      "campaignRev": 3,
+      "state": "reviewing",
+      "round": 1,
+      "fixPass": 0,
+      "version": "v1"
+    },
+    "command": {
+      "schemaVersion": 1,
+      "campaignId": "C1",
+      "commandId": "cmd3",
+      "type": "review_submitted",
+      "expectedRev": 3,
+      "reviewedVersion": "v1",
+      "reviewRunId": "review1",
+      "round": 1,
+      "coverage": [
+        {
+          "cellId": "AC1",
+          "status": "pass",
+          "proofRef": "proof1"
+        }
+      ],
+      "findingIds": []
+    },
+    "event": {
+      "schemaVersion": 1,
+      "campaignId": "C1",
+      "commandId": "cmd3",
+      "type": "review_submitted",
+      "campaignRev": 4,
+      "eventId": "C1-E4",
+      "at": "2026-01-01T10:00:03Z",
+      "reviewedVersion": "v1",
+      "reviewRunId": "review1",
+      "round": 1,
+      "coverage": [
+        {
+          "cellId": "AC1",
+          "status": "pass",
+          "proofRef": "proof1"
+        }
+      ],
+      "findingIds": []
+    },
+    "nextState": "triage"
+  },
+  {
+    "previous": {
+      "campaignId": "C1",
+      "campaignRev": 4,
+      "state": "triage",
+      "round": 1,
+      "fixPass": 0,
+      "version": "v1"
+    },
+    "command": {
+      "schemaVersion": 1,
+      "campaignId": "C1",
+      "commandId": "cmd4",
+      "type": "triaged",
+      "expectedRev": 4,
+      "reviewedVersion": "v1",
+      "findingIds": []
+    },
+    "event": {
+      "schemaVersion": 1,
+      "campaignId": "C1",
+      "commandId": "cmd4",
+      "type": "triaged",
+      "campaignRev": 5,
+      "eventId": "C1-E5",
+      "at": "2026-01-01T10:00:04Z",
+      "reviewedVersion": "v1",
+      "findingIds": []
+    },
+    "nextState": "final_check"
+  },
+  {
+    "previous": {
+      "campaignId": "C1",
+      "campaignRev": 5,
+      "state": "final_check",
+      "round": 1,
+      "fixPass": 0,
+      "version": "v1"
+    },
+    "command": {
+      "schemaVersion": 1,
+      "campaignId": "C1",
+      "commandId": "cmd5",
+      "type": "final_checked",
+      "expectedRev": 5,
+      "reviewedVersion": "v1",
+      "passed": true,
+      "proofRef": "verification"
+    },
+    "event": {
+      "schemaVersion": 1,
+      "campaignId": "C1",
+      "commandId": "cmd5",
+      "type": "final_checked",
+      "campaignRev": 6,
+      "eventId": "C1-E6",
+      "at": "2026-01-01T10:00:05Z",
+      "reviewedVersion": "v1",
+      "passed": true,
+      "proofRef": "verification"
+    },
+    "nextState": "final_check"
+  },
+  {
+    "previous": {
+      "campaignId": "C1",
+      "campaignRev": 6,
+      "state": "final_check",
+      "round": 1,
+      "fixPass": 0,
+      "version": "v1"
+    },
+    "command": {
+      "schemaVersion": 1,
+      "campaignId": "C1",
+      "commandId": "cmd6",
+      "type": "closed",
+      "expectedRev": 6,
+      "reviewedVersion": "v1",
+      "outcome": "accepted",
+      "reason": "verified"
+    },
+    "event": {
+      "schemaVersion": 1,
+      "campaignId": "C1",
+      "commandId": "cmd6",
+      "type": "closed",
+      "campaignRev": 7,
+      "eventId": "C1-E7",
+      "at": "2026-01-01T10:00:06Z",
+      "reviewedVersion": "v1",
+      "outcome": "accepted",
+      "reason": "verified"
+    },
+    "nextState": "accepted"
+  }
+]

@@ -1,0 +1,70 @@
+[
+  {
+    "index": 3,
+    "patch": {
+      "expectedRev": 2
+    },
+    "code": "STALE_REVISION"
+  },
+  {
+    "index": 3,
+    "patch": {
+      "reviewedVersion": "v2"
+    },
+    "code": "VERSION_MISMATCH"
+  },
+  {
+    "index": 3,
+    "patch": {
+      "shell": "untrusted"
+    },
+    "code": "UNKNOWN_FIELD"
+  },
+  {
+    "index": 3,
+    "patch": {
+      "coverage": [
+        {
+          "cellId": "AC1",
+          "status": "pass",
+          "proofRef": "ref",
+          "script": "untrusted"
+        }
+      ]
+    },
+    "code": "UNKNOWN_FIELD"
+  },
+  {
+    "index": 3,
+    "patch": {
+      "coverage": [
+        {
+          "cellId": "AC1",
+          "status": "pass"
+        }
+      ]
+    },
+    "code": "INVALID_FIELD"
+  },
+  {
+    "index": 3,
+    "patch": {
+      "campaignId": "C2"
+    },
+    "code": "CAMPAIGN_MISMATCH"
+  },
+  {
+    "index": 3,
+    "patch": {
+      "round": 2
+    },
+    "code": "ROUND_MISMATCH"
+  },
+  {
+    "index": 5,
+    "patch": {
+      "commandId": "../wrong"
+    },
+    "code": "INVALID_FIELD"
+  }
+]

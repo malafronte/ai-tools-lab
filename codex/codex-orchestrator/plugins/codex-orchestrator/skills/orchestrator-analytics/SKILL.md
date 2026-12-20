@@ -1,6 +1,6 @@
 ---
 name: orchestrator-analytics
-description: "Consulta statistiche aggregate, copertura, costi equivalenti API e suggerimenti locali di Codex Orchestrator senza leggere log grezzi o prompt privati."
+description: "Consulta statistiche aggregate, copertura, costi equivalenti API, review automatica e suggerimenti locali di Codex Orchestrator senza leggere log grezzi o prompt privati."
 ---
 
 # Analytics di Codex Orchestrator
@@ -13,6 +13,16 @@ Usa questa skill quando l'utente chiede un'analisi dell'utilizzo, delle performa
 - **Non** leggere mai file di sessione grezzi (`sessions/*.jsonl`), database di Codex (`*.sqlite`), log (`router.log`), prompt o trascrizioni.
 - La raccolta, le aggregazioni e le raccomandazioni statistiche della CLI sono deterministiche e richiedono **zero chiamate LLM aggiuntive**.
 - Non modificare mai configurazioni, `providerPolicy`, `sensitive-trust`, consensi o limiti L6–L7 senza richiesta esplicita dell'utente.
+
+## Review automatica, costi e feedback
+
+- Per il riepilogo tecnico di una campagna usa i comandi in sola lettura `review-loop status ID`, `review-loop next ID --available=<JSON>` e `review-loop report ID`. `report` espone stato, round, difetti, tentativi, copertura, avvii e costi registrati. Non equivale a una valutazione dell'utente e non va registrato come feedback diretto o implicito.
+- I report del revisore, i messaggi tra worker e supervisore, le correzioni riuscite e i difetti rilevati sono dimensioni tecniche distinte. Non trasformare un report automatico, un messaggio di servizio o il silenzio in un voto dell'utente. Usa `orchestrator-feedback` solo per parole dell'utente o per una richiesta esplicita di memorizzare un voto.
+- Per gli aggregati della review automatica usa `analytics reviews [--project] [--days N] [--campaign ID] [--state STATE] [--severity P1] [--page N] [--page-size N] [--json]` e, per l'esportazione, `analytics export reviews.csv|review-findings.csv|reviews.json [--project] [--days N] [--out FILE]`. Verifica sempre `analytics --help` e usa soltanto sottocomandi e opzioni presenti. Il dettaglio non aggregato di una campagna si legge con `review-loop report ID`.
+- CLI, API e dashboard condividono lo schema versionato `schemaVersion: 1` con `total`, `page`, `pageSize`, `kpis` e `campaigns`. Gli endpoint sono `GET /api/reviews`, `GET /api/reviews/:id`, `GET /api/export/reviews.csv`, `GET /api/export/review-findings.csv`, `GET /api/export/reviews.json` e `GET /api/demo`. In demo il campo `reviews` usa lo stesso serializzatore e `demo: true` segnala dati sintetici non scritti in SQLite. `reviews.csv` ha una riga per campagna e valuta; `review-findings.csv` una riga per difetto e non duplica token o importi.
+- Mantieni separati costo misurato, stimato e sconosciuto. Un costo mancante o una valuta non comparabile resta `N/D` e non diventa zero. Non convertire automaticamente EUR e USD e non usare un costo noto per riempire un dato ignoto. Con `analytics` disabilitata o un progetto escluso non riattivare la raccolta: i limiti locali di round, tempo e avvii del ciclo restano operativi.
+- La raccolta, la retention e la cancellazione degli eventi `review-loop` seguono le impostazioni e le esclusioni di `analytics`. Non forzare `sync` globale, `enable` o modifiche alle retention senza richiesta esplicita. Non aggirare un purge o un'esclusione leggendo direttamente file di sessione, database o log.
+- Gli [esempi review-loop](../../../../examples/review-loop/README.md) e la guida collegata descrivono schema JSON, CSV, API e demo senza aggiungere chiamate LLM.
 
 ## Flusso consigliato
 

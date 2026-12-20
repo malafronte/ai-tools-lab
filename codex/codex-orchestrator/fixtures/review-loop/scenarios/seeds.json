@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "seeded-generative",
+  "synthetic": true,
+  "oracleKind": "deterministic-property-oracle",
+  "minimumSequencesPerSeed": 100,
+  "seeds": [7, 42, 2026],
+  "generationInvocation": {
+    "cwd": ".",
+    "relativeScript": "fixtures/review-loop/scenarios/generate-seeded.mjs",
+    "arguments": ["--seed", "all", "--count", "100", "--summary"],
+    "login": false,
+    "network": false,
+    "outputPaths": "relative-only"
+  },
+  "failureArtifact": {
+    "preserve": ["seed", "index", "minimalCase"],
+    "helper": "fixtures/review-loop/scenarios/oracle.mjs#minimizeFailingCase",
+    "policy": "Il caso minimo mantiene il seed, conserva un log causalmente valido e rimuove soltanto eventi non necessari a riprodurre la proprietà violata.",
+    "knownFailingCases": []
+  },
+  "summaries": [
+    {
+      "seed": 7,
+      "count": 100,
+      "digest": "d5ad7f0b68f6fbdf594c0c5d1f7f0b9d520955ff0436d1bb5fbbcbb0c5ca5a50",
+      "aggregates": {
+        "outcomes": {"accepted": 40, "incomplete": 40, "paused": 20},
+        "duplicateEvents": 199,
+        "outOfOrderSequences": 100,
+        "unknownCostRows": 45,
+        "currencies": ["EUR", "USD"],
+        "efforts": ["high", "low", "medium"],
+        "routeChanges": 60
+      }
+    },
+    {
+      "seed": 42,
+      "count": 100,
+      "digest": "dc572c55982a55839aa0f5a61104607bb851b473d2f31838b076bec596fbfedc",
+      "aggregates": {
+        "outcomes": {"accepted": 40, "incomplete": 40, "paused": 20},
+        "duplicateEvents": 211,
+        "outOfOrderSequences": 100,
+        "unknownCostRows": 45,
+        "currencies": ["EUR", "USD"],
+        "efforts": ["high", "low", "medium"],
+        "routeChanges": 60
+      }
+    },
+    {
+      "seed": 2026,
+      "count": 100,
+      "digest": "e4f2ddbc389c238a8991b207d812ba8c85101044ff9527e6cd746dd3d73bf994",
+      "aggregates": {
+        "outcomes": {"accepted": 40, "incomplete": 40, "paused": 20},
+        "duplicateEvents": 193,
+        "outOfOrderSequences": 100,
+        "unknownCostRows": 45,
+        "currencies": ["EUR", "USD"],
+        "efforts": ["high", "low", "medium"],
+        "routeChanges": 60
+      }
+    }
+  ]
+}

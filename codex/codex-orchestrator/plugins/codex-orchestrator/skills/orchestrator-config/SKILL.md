@@ -1,10 +1,41 @@
 ---
 name: orchestrator-config
-description: "Configura o diagnostica Codex Orchestrator, i profili, l'effort, i limiti del ciclo e la selezione dei provider a livello globale o di progetto."
+description: "Configura o diagnostica Codex Orchestrator, i profili, l'effort, i limiti del ciclo, la review automatica e la selezione dei provider a livello globale o di progetto."
 ---
 
 Risolvi CLI come percorso assoluto di ../../cli.mjs rispetto a questa skill. Esegui `node "<CLI>" status` dalla radice del progetto. Usa lo stesso prefisso per i comandi sotto. I valori mancanti sono automatici.
 Per plan e start puoi alternare numeri ed etichette. In ordine crescente da zero usa trivial/simple/moderate/complex, public/private/sensitive, low/medium/high. Esempio: plan develop simple private low coding. Consulta plan --help per la corrispondenza.
+
+## Review automatica
+
+`status` mostra anche il blocco effettivo `reviewLoop`. I valori di fabbrica hanno `enabled:false`: non attivare la review automatica in modo persistente per una richiesta occasionale o per un semplice «fai una review». Una campagna avviata con `review-loop start` abilita solo quella campagna. Per un audit in sola lettura usa `review-loop start <ID> --criteria=... --audit`, che non modifica i file e non avvia sviluppatori o correzioni. Per mostrare il piano senza scrivere usa soltanto `review-loop plan`.
+
+Configura i valori persistenti solo su richiesta esplicita dell'utente:
+
+```text
+node "<CLI>" set global reviewLoop.enabled true
+node "<CLI>" set project reviewLoop.maxRounds 8
+node "<CLI>" set project reviewLoop.maxFixPasses 7
+node "<CLI>" set project reviewLoop.maxFixAttemptsPerFinding 5
+node "<CLI>" set project reviewLoop.maxStalledRounds 2
+node "<CLI>" set project reviewLoop.maxWorkerStarts 60
+node "<CLI>" set project reviewLoop.autoFix false
+node "<CLI>" set project reviewLoop.budget.maxTokens 200000
+node "<CLI>" unset project reviewLoop.maxRounds
+```
+
+- Usa `set global reviewLoop.enabled true` o `set project reviewLoop.enabled true` solo se l'utente chiede di attivare stabilmente la review automatica. Per una singola campagna lascia i valori persistenti invariati e passa `--override` o usa `review-loop start`. Per tornare all'eredità usa `unset` nello stesso ambito.
+- Usa `global`, `project` o `unset` secondo l'ambito richiesto. Le modifiche del progetto non ampliano i consensi, la fiducia dei provider o i limiti imposti da `-s`. `false`, `0` e `null` sono valori validi e non vanno confusi con campi assenti.
+- Vincoli: `maxRounds` intero 1–30, `maxFixPasses` intero 0–29 e inferiore a `maxRounds`, `maxFixAttemptsPerFinding` intero 1–20, `maxStalledRounds` intero 1–10, `maxReviewRetries` intero 0–3, `maxWorkerStarts` intero 1–200. `blockingSeverities` non ammette duplicati e deve includere `P0`. `budget.maxTokens` e `budget.maxMinutes` sono interi positivi oppure `null`. Per `budget.maxCost` serve un costo finito positivo e una valuta dichiarata con `budget.currency`, ad esempio `EUR`. `budget.onUnknown` vale `warn` oppure `pause`, ma con un limite monetario esplicito la CLI applica `pause` se mancano dati comparabili. `null` disabilita la relativa soglia. Un valore non valido viene rifiutato senza scritture parziali.
+- `reviewLoop.mode` vale `adaptive` oppure `fixed`. In `adaptive` segui il profilo attivo e l'eventuale escalation dinamica. In `fixed` rispetta ruoli ed effort configurati e segnala gli stalli. Non cambiare il profilo globale per ottenere una rotta di review.
+- `independentReviewer` e `freshReviewerContext` valgono `true` per impostazione predefinita. Non disattivarli senza autorizzazione esplicita dell'utente. Se il host non supporta un contesto indipendente, riporta la verifica ridotta e non presentarla come review indipendente completa.
+- Non modificare `loop.maxCorrections`: il ciclo interno H1/H2 resta distinto da `reviewLoop`. Non usare `reviewLoop` per aggirare limiti del ciclo interno o riaprire un run terminale.
+- `review-loop plan` e `review-loop start` accettano `--available=<JSON>` con la mappa effettiva modello → effort del host. Passala esplicitamente anche a `next`, `worker_reserved` e `resume`. Senza disponibilità corrente la CLI può rifiutare la prenotazione o la ripresa. La configurazione persistente non dimostra che un modello sia disponibile nella sessione.
+- Per un limite richiesto solo per una campagna passa `--override=<JSON>` a `plan` o `start`. Non scriverlo nel file globale o di progetto. Se l'utente revoca una protezione o abbassa un limite durante una pausa, `resume` rivaluta le restrizioni e può rifiutare la ripresa con `POLICY_CHANGED` o `review_loop_disabled`.
+- Per verificare una modifica leggi `status` e `review-loop plan <ID> --criteria=... --available=<JSON>`. Il piano mostra ruoli, limiti, origini, riduzioni e rotte senza avviare worker. Non eseguire `review-loop start` per una semplice verifica di configurazione. Con `--roots=<JSON>` congela più radici relative alla cartella del progetto, per esempio `[{"id":"app","path":"."},{"id":"lib","path":"../B"}]`, sullo stesso volume. Una lista diversa produce `ROOT_CONFIGURATION_MISMATCH`.
+- Se un limite è stato aumentato dopo una pausa, `resume` senza autorizzazione conserva il vecchio valore e riporta `budgetReductions` con `budget_increase_requires_authorization`. Applica `--authorize-increase=budget.maxTokens` (o la foglia richiesta) solo su richiesta esplicita dell'utente e verifica che i contatori siano invariati.
+- Con Flash First attivo, `status` mostra `flashWorkersOnly: true` e `flashReviewLimit: 2`. Il piano riduce `maxRounds` a 2, `maxFixPasses` a 1, `maxFixAttemptsPerFinding` a 1 e `maxReviewRetries` a 0, con motivo `flash_review_limit` o `max_rounds_minus_one`. Un `--override` o un `set` non possono ampliare questi limiti effettivi finché il setup resta attivo. Non disattivare il setup per aggirarli senza autorizzazione.
+- Gli [esempi review-loop](../../../../examples/review-loop/README.md) sono frammenti parziali separati dai setup. Per applicarli conserva le altre chiavi e usa `set`/`unset` per foglia oppure unisci il JSON a una copia dell’override esistente. `import` sostituisce l’intero file dell’ambito.
 
 - Per i setup inclusi usa setup list, setup show NOME e setup apply project NOME --dry-run. Spiega quali deleghe vengono autorizzate e che il file di progetto viene sostituito. Solo su richiesta esplicita applica con setup apply project NOME e verifica status. Mantieni separati il consenso al supervisore e la fiducia per i dati sensibili.
 - Controlla mode, supervisor, blockedReason, supervisorApprovalRequired, sensitive e providerPolicy. Per scegliere la modalità usa set project providerPolicy.mode openai-only|hybrid|external-only. Il blocco openaiOnly globale e la modalità openai-only globale prevalgono.

@@ -104,13 +104,13 @@ test('DASH-04: schema SQLite, migrazione e permessi isolati', async () => {
       assert.ok(tables.includes(expected), `Tabella mancante: ${expected}`)
     }
     const v = db.prepare("SELECT value FROM schema_meta WHERE key='schema_version'").get().value
-    assert.equal(v, '4')
+    assert.equal(v, '5')
     db.close()
 
     // Riapertura idempotente
     const db2 = await openAnalyticsDb(paths.analyticsDir)
     const v2 = db2.prepare("SELECT value FROM schema_meta WHERE key='schema_version'").get().value
-    assert.equal(v2, '4')
+    assert.equal(v2, '5')
     db2.close()
   } finally {
     env.cleanup()
@@ -902,7 +902,7 @@ test('REV10-02: esecuzioni confrontabili distinte da risultati verificati; i fal
   } finally { env.cleanup() }
 })
 
-test('REV10-03/08: migrazione SQLite v4 ricostruisce lo stato operativo da v2 e v3 senza alterare gli esiti', async () => {
+test('REV10-03/08: migrazione SQLite v5 ricostruisce lo stato operativo da v2 e v3 senza alterare gli esiti', async () => {
   const env = makeTempEnv()
   try {
     const paths = resolveAnalyticsPaths(env.codexHome)
@@ -918,7 +918,7 @@ test('REV10-03/08: migrazione SQLite v4 ricostruisce lo stato operativo da v2 e 
     await runFullSync(env.codexHome, [env.projectA])
     let db = await openAnalyticsDb(paths.analyticsDir, { readOnly: true })
     try {
-      assert.equal(db.prepare("SELECT value FROM schema_meta WHERE key='schema_version'").get().value, '4')
+      assert.equal(db.prepare("SELECT value FROM schema_meta WHERE key='schema_version'").get().value, '5')
       const atts = db.prepare('SELECT attempt, outcome, execution_status FROM attempts WHERE run_id = ? ORDER BY attempt').all(r.run)
       assert.equal(atts.length, 2)
       assert.equal(atts[0].outcome, null)
@@ -946,9 +946,9 @@ test('REV10-03/08: migrazione SQLite v4 ricostruisce lo stato operativo da v2 e 
     db = await openAnalyticsDb(paths.analyticsDir)
     db.close()
     let st = await readStates()
-    assert.equal(st.version, '4')
-    assert.equal(st.atts[0].execution_status, 'unavailable', 'v2 -> v4: stato unavailable ricostruito dagli eventi')
-    assert.equal(st.atts[1].execution_status, 'executed', 'v2 -> v4: stato executed ricostruito dagli eventi')
+    assert.equal(st.version, '5')
+    assert.equal(st.atts[0].execution_status, 'unavailable', 'v2 -> v5: stato unavailable ricostruito dagli eventi')
+    assert.equal(st.atts[1].execution_status, 'executed', 'v2 -> v5: stato executed ricostruito dagli eventi')
     assert.equal(st.atts[0].outcome, null, 'Gli esiti di apprendimento non vengono alterati')
     assert.equal(st.atts[1].outcome, 'autonomous')
 
@@ -967,8 +967,8 @@ test('REV10-03/08: migrazione SQLite v4 ricostruisce lo stato operativo da v2 e 
     db = await openAnalyticsDb(paths.analyticsDir)
     db.close()
     st = await readStates()
-    assert.equal(st.version, '4')
-    assert.equal(st.atts[0].execution_status, 'unavailable', 'v3 -> v4: stato mancante recuperato')
+    assert.equal(st.version, '5')
+    assert.equal(st.atts[0].execution_status, 'unavailable', 'v3 -> v5: stato mancante recuperato')
     assert.equal(st.atts[1].execution_status, 'executed')
     assert.equal(st.atts[1].outcome, 'autonomous')
 

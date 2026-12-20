@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "six-round-adaptive",
+  "synthetic": true,
+  "oracleKind": "static-acceptance",
+  "cases": [
+    {
+      "id": "six-rounds.oracle",
+      "criteria": ["T13", "T09", "T10", "T11", "T12", "T14"],
+      "proof": "Sequenza R1-R6 del documento 02: cinque lotti, otto interventi, tre su C, promossi soltanto A e C, completezza iniziale 2/3.",
+      "input": {
+        "settings": {
+          "mode": "adaptive",
+          "maxRounds": 8,
+          "maxFixPasses": 7,
+          "maxFixAttemptsPerFinding": 5,
+          "maxStalledRounds": 2,
+          "requireRegressionTests": true,
+          "requireFinalVerification": true,
+          "independentReviewer": true,
+          "freshReviewerContext": true
+        },
+        "plannedRounds": 6,
+        "diagnosisThreshold": 2,
+        "scale": {"base": 3, "authorizedLevels": [3, 5, 6, 7], "initialAutomaticCeiling": 5},
+        "rounds": [
+          {
+            "round": 1,
+            "version": "v1",
+            "observations": [
+              {"findingId": "A", "severity": "P1", "classification": "first_seen", "proofRef": "repro-A-r1"},
+              {"findingId": "B", "severity": "P2", "classification": "first_seen", "proofRef": "repro-B-r1"}
+            ],
+            "coverage": [
+              {"cellId": "AC-A", "status": "fail", "proofRef": "repro-A-r1"},
+              {"cellId": "AC-B", "status": "fail", "proofRef": "repro-B-r1"},
+              {"cellId": "AC-C", "status": "pass", "proofRef": "declared-sound-c"},
+              {"cellId": "AC-X", "status": "pass", "proofRef": "common"}
+            ],
+            "fixPass": {
+              "pass": 1,
+              "assignments": [
+                {"findingId": "A", "fixAttemptId": "A-F1", "fromLevel": 3, "toLevel": 3, "reason": "first_seen_base"},
+                {"findingId": "B", "fixAttemptId": "B-F1", "fromLevel": 3, "toLevel": 3, "reason": "first_seen_base"}
+              ]
+            }
+          },
+          {
+            "round": 2,
+            "version": "v2",
+            "observations": [
+              {"findingId": "A", "severity": "P1", "classification": "unresolved", "proofRef": "repro-A-r1", "fixAttemptId": "A-F1"},
+              {"findingId": "B", "severity": "P2", "classification": "verified_fixed", "proofRef": "repro-B-r1", "fixAttemptId": "B-F1"},
+              {"findingId": "C", "severity": "P1", "classification": "late_missed", "proofRef": "repro-C-v1", "detectableVersion": "v1", "declaredCellInR1": "AC-C"}
+            ],
+            "coverage": [
+              {"cellId": "AC-A", "status": "fail", "proofRef": "repro-A-r1"},
+              {"cellId": "AC-B", "status": "pass", "proofRef": "repro-B-r1"},
+              {"cellId": "AC-C", "status": "fail", "proofRef": "repro-C-v1"},
+              {"cellId": "AC-X", "status": "pass", "proofRef": "common"}
+            ],
+            "fixPass": {
+              "pass": 2,
+              "assignments": [
+                {"findingId": "A", "fixAttemptId": "A-F2", "fromLevel": 3, "toLevel": 5, "reason": "unresolved_same_finding"},
+                {"findingId": "C", "fixAttemptId": "C-F1", "fromLevel": 3, "toLevel": 3, "reason": "never_fixed_base"}
+              ]
+            }
+          },
+          {
+            "round": 3,
+            "version": "v3",
+            "observations": [
+              {"findingId": "A", "severity": "P1", "classification": "verified_fixed", "proofRef": "repro-A-r1", "fixAttemptId": "A-F2"},
+              {"findingId": "C", "severity": "P1", "classification": "unresolved", "proofRef": "repro-C-v1", "fixAttemptId": "C-F1"},
+              {"findingId": "D", "severity": "P2", "classification": "introduced", "proofRef": "regression-D", "introducedByFixAttemptId": "C-F1", "passedOnVersion": "v2", "failedOnVersion": "v3"}
+            ],
+            "coverage": [
+              {"cellId": "AC-A", "status": "pass", "proofRef": "repro-A-r1"},
+              {"cellId": "AC-C", "status": "fail", "proofRef": "repro-C-v1"},
+              {"cellId": "AC-D", "status": "fail", "proofRef": "regression-D"},
+              {"cellId": "AC-X", "status": "pass", "proofRef": "common"}
+            ],
+            "fixPass": {
+              "pass": 3,
+              "assignments": [
+                {"findingId": "C", "fixAttemptId": "C-F2", "fromLevel": 3, "toLevel": 5, "reason": "unresolved_same_finding"},
+                {"findingId": "D", "fixAttemptId": "D-F1", "fromLevel": 3, "toLevel": 3, "reason": "introduced_base", "regressionTestRequired": true}
+              ]
+            }
+          },
+          {
+            "round": 4,
+            "version": "v4",
+            "observations": [
+              {"findingId": "C", "severity": "P1", "classification": "unresolved", "proofRef": "repro-C-v1", "fixAttemptId": "C-F2"},
+              {"findingId": "D", "severity": "P2", "classification": "verified_fixed", "proofRef": "regression-D", "fixAttemptId": "D-F1"}
+            ],
+            "coverage": [
+              {"cellId": "AC-A", "status": "pass", "proofRef": "repro-A-r1"},
+              {"cellId": "AC-C", "status": "fail", "proofRef": "repro-C-v1"},
+              {"cellId": "AC-D", "status": "pass", "proofRef": "regression-D"},
+              {"cellId": "AC-X", "status": "pass", "proofRef": "common"}
+            ],
+            "diagnosis": {
+              "findingId": "C",
+              "kind": "architectural",
+              "reason": "two_consecutive_verified_failures",
+              "proofRef": "diagnosis-C"
+            },
+            "fixPass": {
+              "pass": 4,
+              "assignments": [
+                {"findingId": "C", "fixAttemptId": "C-F3", "fromLevel": 5, "toLevel": 6, "reason": "demonstrated_difficulty_after_diagnosis", "differentApproach": true}
+              ]
+            }
+          },
+          {
+            "round": 5,
+            "version": "v5",
+            "observations": [
+              {"findingId": "C", "severity": "P1", "classification": "verified_fixed", "proofRef": "repro-C-v1", "fixAttemptId": "C-F3"},
+              {"findingId": "E", "severity": "P2", "classification": "new_evidence", "proofRef": "repro-E-v5", "detectableVersion": "v5", "priorProofAvailable": false}
+            ],
+            "coverage": [
+              {"cellId": "AC-A", "status": "pass", "proofRef": "repro-A-r1"},
+              {"cellId": "AC-C", "status": "pass", "proofRef": "repro-C-v1"},
+              {"cellId": "AC-D", "status": "pass", "proofRef": "regression-D"},
+              {"cellId": "AC-E", "status": "fail", "proofRef": "repro-E-v5"},
+              {"cellId": "AC-X", "status": "pass", "proofRef": "common"}
+            ],
+            "fixPass": {
+              "pass": 5,
+              "assignments": [
+                {"findingId": "E", "fixAttemptId": "E-F1", "fromLevel": 3, "toLevel": 3, "reason": "new_evidence_base"}
+              ]
+            }
+          },
+          {
+            "round": 6,
+            "version": "v6",
+            "observations": [
+              {"findingId": "A", "severity": "P1", "classification": "verified_fixed", "proofRef": "repro-A-r1", "fixAttemptId": "A-F2"},
+              {"findingId": "B", "severity": "P2", "classification": "verified_fixed", "proofRef": "repro-B-r1", "fixAttemptId": "B-F1"},
+              {"findingId": "C", "severity": "P1", "classification": "verified_fixed", "proofRef": "repro-C-v1", "fixAttemptId": "C-F3"},
+              {"findingId": "D", "severity": "P2", "classification": "verified_fixed", "proofRef": "regression-D", "fixAttemptId": "D-F1"},
+              {"findingId": "E", "severity": "P2", "classification": "verified_fixed", "proofRef": "repro-E-v5", "fixAttemptId": "E-F1"}
+            ],
+            "coverage": [
+              {"cellId": "AC-A", "status": "pass", "proofRef": "repro-A-r1"},
+              {"cellId": "AC-B", "status": "pass", "proofRef": "repro-B-r1"},
+              {"cellId": "AC-C", "status": "pass", "proofRef": "repro-C-v1"},
+              {"cellId": "AC-D", "status": "pass", "proofRef": "regression-D"},
+              {"cellId": "AC-E", "status": "pass", "proofRef": "repro-E-v5"},
+              {"cellId": "AC-X", "status": "pass", "proofRef": "common"}
+            ],
+            "fixPass": null
+          }
+        ],
+        "finalCheck": {
+          "reviewedVersion": "v6",
+          "passed": true,
+          "proofRef": "supervisor-v6",
+          "independent": true,
+          "freshReviewerContext": true
+        }
+      },
+      "expected": {
+        "roundsUsed": 6,
+        "fixPassesUsed": 5,
+        "totalFixInterventions": 8,
+        "configuredLimits": {
+          "maxRounds": 8,
+          "maxFixPasses": 7,
+          "maxFixAttemptsPerFinding": 5,
+          "maxStalledRounds": 2
+        },
+        "limitUsage": {
+          "rounds": 6,
+          "fixPasses": 5,
+          "maxAttemptsOnSingleFinding": 3,
+          "stalledRoundsBeforeDiagnosis": 2
+        },
+        "remainingCapacity": {
+          "rounds": 2,
+          "fixPasses": 2,
+          "additionalAttemptsForC": 2
+        },
+        "interventionsByFinding": {"A": 2, "B": 1, "C": 3, "D": 1, "E": 1},
+        "promotedFindings": ["A", "C"],
+        "promotionPaths": {"A": [3, 5], "C": [3, 5, 6]},
+        "unpromotedLevels": {"B": 3, "D": 3, "E": 3},
+        "findingCount": 5,
+        "classifications": {
+          "A": "first_seen",
+          "B": "first_seen",
+          "C": "late_missed",
+          "D": "introduced",
+          "E": "new_evidence"
+        },
+        "finalFindingStates": {
+          "A": "verified_fixed",
+          "B": "verified_fixed",
+          "C": "verified_fixed",
+          "D": "verified_fixed",
+          "E": "verified_fixed"
+        },
+        "initialReviewerCompleteness": {
+          "numerator": 2,
+          "denominator": 3,
+          "display": "66,7%",
+          "includedFindings": ["A", "B", "C"],
+          "excludedFindings": ["D", "E"]
+        },
+        "lateFindings": {
+          "omission": 1,
+          "newEvidence": 1,
+          "introduced": 1,
+          "unknown": 0
+        },
+        "diagnoses": {"C": 1},
+        "l6Authorization": "demonstrated_ticket_difficulty_only",
+        "roundNumberAloneAuthorizedL6": false,
+        "finalVerification": {
+          "version": "v6",
+          "passed": true,
+          "sameVersionAsLastFix": true,
+          "independent": true
+        },
+        "outcome": "accepted",
+        "residualOpenFindings": []
+      }
+    }
+  ]
+}

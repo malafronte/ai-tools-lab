@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 1,
+  "datasetId": "arl-03-review-loop-acceptance",
+  "synthetic": true,
+  "provenance": {
+    "source": "synthetic-authored",
+    "containsRealHistory": false,
+    "containsPersonalData": false,
+    "requiresNetwork": false,
+    "requiresRealModel": false,
+    "requiresRealCodexHome": false
+  },
+  "runtimeInvocation": {
+    "cwd": ".",
+    "command": "node --test review-scenarios.test.mjs",
+    "login": false,
+    "tempHomeRoot": "OS_TEMP/arl03-*",
+    "outputPaths": "relative-only"
+  },
+  "fixtures": [
+    "fixtures/review-loop/scenarios/config-and-scope.json",
+    "fixtures/review-loop/scenarios/review-quality.json",
+    "fixtures/review-loop/scenarios/six-round-adaptive.json",
+    "fixtures/review-loop/scenarios/governance-and-recovery.json",
+    "fixtures/review-loop/scenarios/budget-and-economics.json",
+    "fixtures/review-loop/scenarios/events-resilience-privacy.json",
+    "fixtures/review-loop/scenarios/negative.json",
+    "fixtures/review-loop/scenarios/seeds.json"
+  ],
+  "criteria": {
+    "T01": {
+      "title": "Config senza reviewLoop e richiesta ordinaria",
+      "fixture": "fixtures/review-loop/scenarios/config-and-scope.json",
+      "cases": ["T01.default-off"],
+      "proofId": "T01.default-off"
+    },
+    "T02": {
+      "title": "Precedenza globale, locale, override e unset",
+      "fixture": "fixtures/review-loop/scenarios/config-and-scope.json",
+      "cases": ["T02.precedence-unset"],
+      "proofId": "T02.precedence-unset"
+    },
+    "T03": {
+      "title": "Validazione atomica di zeri, negativi, falsi e liste",
+      "fixture": "fixtures/review-loop/scenarios/config-and-scope.json",
+      "cases": ["T03.validation-atomic"],
+      "proofId": "T03.validation-atomic"
+    },
+    "T04": {
+      "title": "Audit senza scritture o developer",
+      "fixture": "fixtures/review-loop/scenarios/config-and-scope.json",
+      "cases": ["T04.audit-readonly"],
+      "proofId": "T04.audit-readonly"
+    },
+    "T05": {
+      "title": "Primo report pulito e verifica finale",
+      "fixture": "fixtures/review-loop/scenarios/review-quality.json",
+      "cases": ["T05.clean-first-review"],
+      "proofId": "T05.clean-first-review"
+    },
+    "T06": {
+      "title": "Report incompleto e retry sulla stessa versione",
+      "fixture": "fixtures/review-loop/scenarios/review-quality.json",
+      "cases": ["T06.report-retries"],
+      "proofId": "T06.report-retries"
+    },
+    "T07": {
+      "title": "Dossier unico consolidato da tre messaggi",
+      "fixture": "fixtures/review-loop/scenarios/review-quality.json",
+      "cases": ["T07.consolidated-dossier"],
+      "proofId": "T07.consolidated-dossier"
+    },
+    "T08": {
+      "title": "Alias dello stesso difetto senza doppio intervento",
+      "fixture": "fixtures/review-loop/scenarios/review-quality.json",
+      "cases": ["T08.alias-dedup"],
+      "proofId": "T08.alias-dedup"
+    },
+    "T09": {
+      "title": "Isolamento della promozione tra finding A, B e C",
+      "fixture": "fixtures/review-loop/scenarios/review-quality.json",
+      "cases": ["T09.route-isolation"],
+      "proofId": "T09.route-isolation"
+    },
+    "T10": {
+      "title": "Regressione introdotta e nuovo requisito fuori perimetro",
+      "fixture": "fixtures/review-loop/scenarios/review-quality.json",
+      "cases": ["T10.regression-scope"],
+      "proofId": "T10.regression-scope"
+    },
+    "T11": {
+      "title": "Difetto new_evidence senza debito retroattivo",
+      "fixture": "fixtures/review-loop/scenarios/review-quality.json",
+      "cases": ["T11.new-evidence"],
+      "proofId": "T11.new-evidence"
+    },
+    "T12": {
+      "title": "P1 sfuggito a una cella dichiarata sana",
+      "fixture": "fixtures/review-loop/scenarios/review-quality.json",
+      "cases": ["T12.late-missed-p1"],
+      "proofId": "T12.late-missed-p1"
+    },
+    "T13": {
+      "title": "Sequenza A-E in sei round e conteggi di accettazione",
+      "fixture": "fixtures/review-loop/scenarios/six-round-adaptive.json",
+      "cases": ["six-rounds.oracle"],
+      "proofId": "six-rounds.oracle"
+    },
+    "T14": {
+      "title": "Stallo persistente, diagnosi e tentativo alternativo",
+      "fixture": "fixtures/review-loop/scenarios/governance-and-recovery.json",
+      "cases": ["T14.stall-diagnosis"],
+      "proofId": "T14.stall-diagnosis"
+    },
+    "T15": {
+      "title": "Quattro round con soli ticket nuovi",
+      "fixture": "fixtures/review-loop/scenarios/review-quality.json",
+      "cases": ["T15.new-tickets-no-round-promotion"],
+      "proofId": "T15.new-tickets-no-round-promotion"
+    },
+    "T16": {
+      "title": "Nessuna modifica priva di verifica nel round terminale",
+      "fixture": "fixtures/review-loop/scenarios/governance-and-recovery.json",
+      "cases": ["T16.terminal-round-no-fix"],
+      "proofId": "T16.terminal-round-no-fix"
+    },
+    "T17": {
+      "title": "Terzo intervento su un ID con limite due",
+      "fixture": "fixtures/review-loop/scenarios/governance-and-recovery.json",
+      "cases": ["T17.attempt-limit-alias"],
+      "proofId": "T17.attempt-limit-alias"
+    },
+    "T18": {
+      "title": "HELP H1/H2, replay e singola correzione per incidente",
+      "fixture": "fixtures/review-loop/scenarios/review-quality.json",
+      "cases": ["T18.help-idempotency"],
+      "proofId": "T18.help-idempotency"
+    },
+    "T19": {
+      "title": "Modello assente, rotte esaurite e L6/L7 in R1",
+      "fixture": "fixtures/review-loop/scenarios/config-and-scope.json",
+      "cases": ["T19.route-unavailable"],
+      "proofId": "T19.route-unavailable"
+    },
+    "T20": {
+      "title": "Modalità Hybrid, External Only, OpenAI Only e profili fissi",
+      "fixture": "fixtures/review-loop/scenarios/config-and-scope.json",
+      "cases": ["T20.profile-modes"],
+      "proofId": "T20.profile-modes"
+    },
+    "T21": {
+      "title": "Protezione stretta, provider non attendibile e revoca",
+      "fixture": "fixtures/review-loop/scenarios/config-and-scope.json",
+      "cases": ["T21.permission-revocation"],
+      "proofId": "T21.permission-revocation"
+    },
+    "T22": {
+      "title": "Due worker sullo stesso file e prova combinata",
+      "fixture": "fixtures/review-loop/scenarios/governance-and-recovery.json",
+      "cases": ["T22.single-writer"],
+      "proofId": "T22.single-writer"
+    },
+    "T23": {
+      "title": "Working tree cambiato durante la review e costo conservato",
+      "fixture": "fixtures/review-loop/scenarios/events-resilience-privacy.json",
+      "cases": ["T23.stale-version"],
+      "proofId": "T23.stale-version"
+    },
+    "T24": {
+      "title": "Idempotenza, replay e conflitto fra supervisori",
+      "fixture": "fixtures/review-loop/scenarios/events-resilience-privacy.json",
+      "cases": ["T24.idempotency-conflict"],
+      "proofId": "T24.idempotency-conflict"
+    },
+    "T25": {
+      "title": "Crash dopo prenotazione, modifica, log e coda troncata",
+      "fixture": "fixtures/review-loop/scenarios/events-resilience-privacy.json",
+      "cases": ["T25.crash-recovery"],
+      "proofId": "T25.crash-recovery"
+    },
+    "T26": {
+      "title": "Stop utente durante un fix e worker pendente",
+      "fixture": "fixtures/review-loop/scenarios/events-resilience-privacy.json",
+      "cases": ["T26.user-stop"],
+      "proofId": "T26.user-stop"
+    },
+    "T27": {
+      "title": "Budget token con consumo, riserve e richiesta parallela",
+      "fixture": "fixtures/review-loop/scenarios/budget-and-economics.json",
+      "cases": ["T27.token-budget"],
+      "proofId": "T27.token-budget"
+    },
+    "T28": {
+      "title": "Costo ignoto, EUR e USD senza conversione",
+      "fixture": "fixtures/review-loop/scenarios/budget-and-economics.json",
+      "cases": ["T28.unknown-and-currencies"],
+      "proofId": "T28.unknown-and-currencies"
+    },
+    "T29": {
+      "title": "Supervisione condivisa, tre difetti e un solo run",
+      "fixture": "fixtures/review-loop/scenarios/budget-and-economics.json",
+      "cases": ["T29.shared-supervision"],
+      "proofId": "T29.shared-supervision"
+    },
+    "T30": {
+      "title": "Nessun successo, metriche N/D e totali osservati",
+      "fixture": "fixtures/review-loop/scenarios/budget-and-economics.json",
+      "cases": ["T30.no-success-nd"],
+      "proofId": "T30.no-success-nd"
+    },
+    "T31": {
+      "title": "Identità provider-modello-effort e campioni distinti",
+      "fixture": "fixtures/review-loop/scenarios/budget-and-economics.json",
+      "cases": ["T31.provider-identity"],
+      "proofId": "T31.provider-identity"
+    },
+    "T32": {
+      "title": "Due tentativi identici e un tentativo diretto con due effort",
+      "fixture": "fixtures/review-loop/scenarios/budget-and-economics.json",
+      "cases": ["T32.recovery-direct-counters"],
+      "proofId": "T32.recovery-direct-counters"
+    },
+    "T33": {
+      "title": "Report automatici separati dal feedback reale dell'utente",
+      "fixture": "fixtures/review-loop/scenarios/events-resilience-privacy.json",
+      "cases": ["T33.feedback-separation"],
+      "proofId": "T33.feedback-separation"
+    },
+    "T34": {
+      "title": "Migrazione v4, ordine invertito, buco e replay",
+      "fixture": "fixtures/review-loop/scenarios/events-resilience-privacy.json",
+      "cases": ["T34.migration-replay"],
+      "proofId": "T34.migration-replay"
+    },
+    "T35": {
+      "title": "Raccolta disattivata, esclusione, purge e risincronizzazione",
+      "fixture": "fixtures/review-loop/scenarios/events-resilience-privacy.json",
+      "cases": ["T35.collection-purge-resync"],
+      "proofId": "T35.collection-purge-resync"
+    },
+    "T36": {
+      "title": "Vista Review Loop alle tre larghezze e da tastiera",
+      "fixture": "fixtures/review-loop/scenarios/events-resilience-privacy.json",
+      "cases": ["T36.viewports"],
+      "proofId": "T36.viewports"
+    },
+    "T37": {
+      "title": "Tabella con N/D, due valute e filtri combinati",
+      "fixture": "fixtures/review-loop/scenarios/budget-and-economics.json",
+      "cases": ["T37.filtered-nd-table"],
+      "proofId": "T37.filtered-nd-table"
+    },
+    "T38": {
+      "title": "CLI, HTTP, JSON e CSV con ID e importi coerenti",
+      "fixture": "fixtures/review-loop/scenarios/budget-and-economics.json",
+      "cases": ["T38.cross-view-export"],
+      "proofId": "T38.cross-view-export"
+    },
+    "T39": {
+      "title": "Istruzioni malevole, testo personale sintetico e formule CSV",
+      "fixture": "fixtures/review-loop/scenarios/events-resilience-privacy.json",
+      "cases": ["T39.malicious-input-safety"],
+      "proofId": "T39.malicious-input-safety"
+    },
+    "T40": {
+      "title": "Nuova chat con contesto e prove mancanti",
+      "fixture": "fixtures/review-loop/scenarios/events-resilience-privacy.json",
+      "cases": ["T40.resume-missing-context"],
+      "proofId": "T40.resume-missing-context"
+    },
+    "T41": {
+      "title": "Restrizione sopravvenuta di limiti e budget",
+      "fixture": "fixtures/review-loop/scenarios/config-and-scope.json",
+      "cases": ["T41.live-restriction"],
+      "proofId": "T41.live-restriction"
+    },
+    "T42": {
+      "title": "Takeover, retry del difetto e chiusure duplicate",
+      "fixture": "fixtures/review-loop/scenarios/governance-and-recovery.json",
+      "cases": ["T42.takeover-replay"],
+      "proofId": "T42.takeover-replay"
+    },
+    "T43": {
+      "title": "Prompt target, audit e prompt esteso su due installazioni",
+      "fixture": "fixtures/review-loop/scenarios/config-and-scope.json",
+      "cases": ["T43.prompt-intents"],
+      "proofId": "T43.prompt-intents"
+    },
+    "T44": {
+      "title": "Regressione instabile, prova mancata e requisito creativo",
+      "fixture": "fixtures/review-loop/scenarios/review-quality.json",
+      "cases": ["T44.flaky-missing-creative"],
+      "proofId": "T44.flaky-missing-creative"
+    },
+    "T45": {
+      "title": "P3 suggeriti separati e chiusura senza ciclo",
+      "fixture": "fixtures/review-loop/scenarios/review-quality.json",
+      "cases": ["T45.p3-separate"],
+      "proofId": "T45.p3-separate"
+    }
+  }
+}

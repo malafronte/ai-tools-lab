@@ -4,6 +4,8 @@
 
 **Codex Router è facoltativo.** Segui [lo stesso progetto con e senza Router](progetto-router.md) per confrontare i ticket e le deleghe. Leggi i prerequisiti prima di importare una variante.
 
+**Review automatica.** Gli esempi del ciclo di review sono separati dal catalogo dei setup e non abilitano provider. Consulta [prompt, configurazioni, AGENTS.md e report sintetici](review-loop/README.md) e la [guida completa](../docs/automatic-review-loop.md). Funzionano con e senza Codex Router e rispettano il setup attivo, compresi i limiti di Flash First.
+
 - [Astra Only](astra-only.json) usa esclusivamente Astra, senza provider esterni
 - [Solo OpenAI](openai-only.json) usa la scala OpenAI ereditata, di fabbrica Luna, Sol e Astra
 - [OpenCode Go con DeepSeek Flash](go-deepseek.json)
@@ -59,7 +61,7 @@ Entrambe usano GPT‑6.3 Astra come supervisore e DeepSeek V4.1 Flash tramite AP
 - [Flash First](flash-first.json) affida a Flash anche compiti articolati, come scrivere test per una libreria pubblica. Il supervisore richiesto è Astra medium.
 - [Astra First](astra-first.json) usa Flash low, high e max ai livelli 0, 1 e 2 a rischio zero. Da L3 a L4 lavora Sol. Senza Flash partono Luna a L0–L1 e Sol a L2–L4. Astra medium coordina, revisiona e interviene a L5 o in caso di difficoltà. Il supervisore richiesto è Astra medium. È il punto di partenza consigliato per confrontare i risultati.
 
-**Prima di importare questi file** aggiorna il plugin. Solo OpenAI, Flash First, Astra First e Astra Only usano `profiles.Adaptive.reviewAndEscalation` per affidare ad Astra medium le revisioni e il recupero a L5. Se il worker è già Astra medium, il motore evita di ripetere la stessa combinazione. [Vedi gli esempi da L0 a L7](#che-cosa-significano-i-livelli-da-l0-a-l7).
+**Prima di importare questi file** aggiorna il plugin. Solo OpenAI, Flash First via OpenRouter, Astra First e Astra Only usano `profiles.Adaptive.reviewAndEscalation` per affidare ad Astra medium le revisioni e il recupero a L5. Se il worker è già Astra medium, il motore evita di ripetere la stessa combinazione. [Vedi gli esempi da L0 a L7](#che-cosa-significano-i-livelli-da-l0-a-l7).
 
 ## Varianti per OpenRouter
 
@@ -74,18 +76,18 @@ Per usare l’alias mobile `openrouter/deepseek-flash-latest`, sostituisci l’I
 
 La partenza automatica è limitata a 5 anche se il punteggio è 6 o 7. Gli ultimi due livelli sono riservati alle difficoltà o a una richiesta esplicita. Consulta [strategia e AGENTS.md](../STRATEGIA.md).
 
-La tabella indica il **primo worker** per livello, con storico vuoto e ruolo diverso da `review`. Il supervisore richiesto resta Astra medium. La prima colonna dei modelli mostra [Solo OpenAI](openai-only.json), la configurazione di fabbrica di Adaptive. Astra First segue la stessa scala quando Flash è escluso. Flash First segue invece Astra Only. Gli override espliciti possono cambiare queste scelte.
+La tabella indica il **primo worker** per livello, con storico vuoto e ruolo diverso da `review`. Il supervisore richiesto resta Astra medium. La prima colonna dei modelli mostra [Solo OpenAI](openai-only.json), la configurazione di fabbrica di Adaptive. Astra First segue la stessa scala quando Flash è escluso. La colonna Flash First si riferisce alle API dirette. Solo la variante OpenRouter segue Astra Only quando Flash è escluso. Gli override espliciti possono cambiare queste scelte.
 
-| Livello | Solo OpenAI di fabbrica | Astra First con Flash | Flash First con Flash | Astra Only |
+| Livello | Solo OpenAI di fabbrica | Astra First con Flash | Flash First API | Astra Only |
 |---|---|---|---|---|
 | L0 | Luna low | Flash low | Flash low | Astra low |
 | L1 | Luna medium | Flash high | Flash high | Astra low |
 | L2 | Sol medium | Flash max | Flash high | Astra medium |
 | L3 | Sol high | Sol high | Flash max | Astra medium |
 | L4 | Sol xhigh | Sol xhigh | Flash max | Astra medium |
-| L5 | Astra medium | Astra medium | Astra medium | Astra medium |
-| L6 | Astra high | Astra high | Astra high | Astra high |
-| L7 | Astra xhigh | Astra xhigh | Astra xhigh | Astra xhigh |
+| L5 | Astra medium | Astra medium | Flash max | Astra medium |
+| L6 | Astra high | Astra high | Flash max | Astra high |
+| L7 | Astra xhigh | Astra xhigh | Flash max | Astra xhigh |
 
 ### Che cosa significano i livelli da L0 a L7?
 
@@ -100,7 +102,7 @@ La [skill del supervisore](../plugins/codex-orchestrator/skills/orchestrate/SKIL
 | L4 | Diagnosticare una regressione tra filtro e serializzatore con un’ipotesi da verificare | `debug moderate private medium coding` | 2 + 1 + 1 |
 | L5 | Riprogettare l’esportazione in streaming con più componenti e un vincolo di memoria da verificare | `develop complex private medium coding` | 3 + 1 + 1 |
 | L6 | Risolvere una perdita intermittente di righe dopo un tentativo fallito a L5 | `debug complex private high coding --level=6` | Difficoltà verificata o richiesta esplicita, qui simulata dal flag |
-| L7 | Riesaminare una possibile perdita di dati dopo verifiche discordanti a L6 | `review complex sensitive high security --level=7` | Ulteriore difficoltà o richiesta esplicita, qui simulata dal flag |
+| L7 | Isolare la causa di una perdita di dati dopo verifiche discordanti a L6 | `debug complex private high coding --level=7` | Ulteriore difficoltà o richiesta esplicita, qui simulata dal flag |
 
 Un punteggio di 6 o 7 da solo fa partire il lavoro da L5. Il rischio sensibile impone almeno 4. La tabella illustra i livelli possibili su unità distinte. Il limite di due assegnazioni impedisce di percorrere automaticamente tutta la scala in un singolo ciclo.
 
@@ -117,7 +119,9 @@ cxo setup apply project astra-only --dry-run
 
 Per sostituire gli override locali segui le [istruzioni di applicazione](#uso-in-un-progetto) usando `cxo setup apply project astra-only`. Il setup non autorizza alcun servizio esterno. `openai-only` consente invece anche altri modelli OpenAI.
 
-Con Flash First aggiornato, se Flash è escluso dalla politica, la scala di partenza è la stessa di Astra Only. Se Flash è stato già assegnato e fallisce o risulta indisponibile, il recupero resta Astra medium. Un progetto che aveva importato i vecchi JSON mantiene la configurazione precedente finché non riapplichi il setup.
+**Review con Flash First via API diretta.** Astra medium coordina. Un agente indipendente DeepSeek Flash max a L4 raccoglie tutti i rilievi in una volta. Se occorre, dopo un solo passaggio di correzione verifica i risultati. Il setup imposta `profiles.Adaptive.flashReviewLimit` a 2. Ogni `cxo start review` consuma una delle due assegnazioni nella stessa chat Codex e nello stesso progetto, anche se il modello risulta indisponibile. Serve `CODEX_THREAD_ID` fornito da Codex. Per simulare senza consumare un round usa [cxo plan review moderate private low coding](../PIANO.md). Se DeepSeek è vietato per il rischio richiesto, la review si ferma. Non sono previsti recuperi su Astra per la review. Con 1 è ammessa solo la prima review, con 0 torna la strategia ordinaria.
+
+Con Flash First via API diretta, `profiles.Adaptive.flashWorkersOnly` riserva tutti i ruoli a DeepSeek Flash. Astra medium coordina soltanto. L5, L6 e L7 descrivono difficoltà diverse con lo stesso effort max. Il motore evita di duplicare rotte identiche. Se Flash è indisponibile, vietato per il rischio richiesto o ha esaurito le correzioni, la delega si ferma. La variante OpenRouter conserva il recupero su Astra. Un progetto che aveva importato i vecchi JSON mantiene la configurazione precedente finché non riapplichi il setup.
 
 ### Come lavora Solo OpenAI di fabbrica
 
@@ -144,7 +148,7 @@ Con storico vuoto entrambe le unità hanno punteggio 3. La prima parte con Sol h
 
 La tabella vale per il rischio 0 e per il rischio 1 quando il provider è autorizzato per quel rischio. Il punto di rischio entra nel punteggio. Il rischio 2 e il flag --sensitive usano solo i provider attendibili, di fabbrica OpenAI. Chi importa Flash First o Astra First autorizza l’invio al provider indicato anche di codice privato ordinario del progetto. Leggi [precedenza e consenso](../PROVIDER.md) prima di procedere.
 
-Solo OpenAI di fabbrica, Flash First, Astra First e Astra Only prevedono al massimo due assegnazioni per ciclo. Con le altre impostazioni predefinite, dopo Flash e Astra medium non c’è una terza assegnazione. Adaptive può cambiare il livello iniziale e riordinare i recuperi liberi. Per richiedere un avvio superiore usa --level=6 o --level=7 su una singola unità. Il limite di rischio resta vincolante. Il valore max riguarda solo Flash. I costi sono pesi illustrativi del livello, usati per stimare il lavoro, e non rappresentano prezzi misurati.
+Solo OpenAI di fabbrica, Flash First, Astra First e Astra Only prevedono al massimo due assegnazioni per ciclo. Nei setup che consentono il recupero su Astra, dopo Flash e Astra medium non c’è una terza assegnazione. Adaptive può cambiare il livello iniziale e riordinare i recuperi liberi. Per richiedere un avvio superiore usa --level=6 o --level=7 su una singola unità. Il limite di rischio resta vincolante. Il valore max riguarda solo Flash. I costi sono pesi illustrativi del livello, usati per stimare il lavoro, e non rappresentano prezzi misurati.
 
 ## Confronto senza installazione o modifiche
 

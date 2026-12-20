@@ -9,6 +9,8 @@ import {
 import { loadSettings, setCollectionEnabled } from './settings.mjs'
 import { checkSqliteSupport, openAnalyticsDb } from './storage/db.mjs'
 import { buildCostContext } from './metrics/costs.mjs'
+import { getReviews, parseReviewFilters } from './metrics/reviews.mjs'
+import { serializeReviews } from './metrics/export.mjs'
 import {
   parseFilters,
   getOverview,
@@ -61,6 +63,8 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
         'cxo analytics sync [--json]',
         'cxo analytics summary [--project] [--days N] [--json]',
         'cxo analytics models [--category CAT] [--days N] [--json]',
+        'cxo analytics reviews [--project] [--days N] [--campaign ID] [--state STATE] [--severity P1] [--page N] [--page-size N] [--json]',
+        'cxo analytics export reviews.csv|review-findings.csv|reviews.json [--project] [--days N] [--out FILE]',
         'cxo analytics savings [--baseline astra-medium] [--days N] [--json]',
         'cxo analytics recommendations [--days N] [--json]',
         'cxo analytics doctor [--json]',
@@ -225,6 +229,28 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
       staleTimeoutMs: (settings.staleRunTimeoutMinutes || 30) * 60000,
     })
 
+    const reviewExport = sub === 'export' && ['reviews.csv', 'review-findings.csv', 'reviews.json'].includes(rest[0])
+    if (sub === 'reviews' || reviewExport) {
+      const raw = {}
+      for (const key of ['days', 'from', 'to', 'campaign', 'state', 'role', 'category', 'provider', 'model',
+        'effort', 'severity', 'page', 'page-size', 'campaign-id', 'project-id', 'run-id', 'thread-id']) {
+        const value = flagValue(rest, key)
+        if (value !== null) raw[key.replace(/-(.)/g, (_, c) => c.toUpperCase())] = value
+      }
+      if (projectOnly) raw.projectId = projectId
+      const report = getReviews(db, parseReviewFilters(raw), costCtx, settings, reviewExport)
+      if (!reviewExport) return report
+      const payload = serializeReviews(report, rest[0])
+      const outPath = flagValue(rest, 'out')
+      const format = rest[0].endsWith('.csv') ? 'csv' : 'json'
+      if (outPath) {
+        fs.writeFileSync(outPath, payload, { encoding: 'utf8', mode: 0o600 })
+        return { exported: true, format, outPath, bytes: Buffer.byteLength(payload) }
+      }
+      if (format === 'json') return report
+      process.stdout.write(payload, () => process.exit(0))
+      return await new Promise(() => {})
+    }
     if (sub === 'summary') return getOverview(db, filters, costCtx)
     if (sub === 'models') return getModels(db, filters, costCtx)
     if (sub === 'savings') return getCostsView(db, filters, costCtx)

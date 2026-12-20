@@ -52,6 +52,34 @@
 
 **Lock residuo dopo un arresto anomalo.** Controlla che nessun processo stia lavorando sul ciclo, poi rimuovi `<run>.json.lock` in `.orchestrator/runs/`.
 
+## Automatic Review Loop
+
+**`MISSING_CRITERIA` oppure `INVALID_OPTIONS`.** `review-loop plan` e `start` richiedono un ID e `--criteria=AC1,AC2`. Usa `cxo review-loop --help`, passa i flag nella forma `--flag=valore` e non usare `--override` per un file completo: l’override effimero contiene il blocco interno di `reviewLoop`.
+
+**`HOST_AVAILABILITY_REQUIRED`, `MODEL_UNAVAILABLE` o `ROUTE_MISMATCH`.** Passa a `plan`, `start`, `next`, `worker_reserved` e `resume` la mappa effettiva del host con `--available=<JSON>` oppure `CODEX_ORCHESTRATOR_AVAILABLE`. La mappa deve contenere modelli ed effort realmente disponibili nella sessione. Non avviare worker e non sostituire il modello manualmente quando la rotta non è autorizzata.
+
+**`ROOT_CONFIGURATION_MISMATCH`.** Le radici congelate con `--roots` sono diverse dalla lista passata. Usa la stessa lista relativa alla cartella del progetto, per esempio `[{"id":"app","path":"."},{"id":"lib","path":"../B"}]`, oppure ometti il flag nelle chiamate successive. Le radici devono restare sullo stesso volume.
+
+**`VERSION_MISMATCH`, `STALE_REVISION`, `ROUND_MISMATCH`, `PASS_MISMATCH`.** Il file è cambiato dopo il congelamento oppure la revisione non è corrente. Leggi `review-loop status ID` o `next ID`, registra la nuova versione con il flusso previsto e usa il `campaignRev` restituito. Non riutilizzare comandi con revisioni vecchie e non azzerare i costi già sostenuti.
+
+**`review_loop_disabled` o `POLICY_CHANGED`.** `reviewLoop.enabled` è falso, l’orchestrazione è disabilitata oppure una protezione o fiducia è cambiata. Rivaluta configurazione e sensibilità. Non riattivare silenziosamente un provider o rimuovere `-s` per far passare la ripresa.
+
+**`audit_read_only`.** La review di audit ha trovato difetti bloccanti e il ciclo resta in sola lettura. Chiudi con `incomplete` o avvia una richiesta distinta con correzioni solo se l’utente lo autorizza. Non convertire un audit in `fixing`.
+
+**`round_limit`, `fix_pass_limit`, `finding_attempt_limit`, `worker_start_limit`.** Un limite del ciclo è esaurito. Chiudi i run aperti e termina con `incomplete`, riportando ID residui, ultima prova e budget. Non rinominare un difetto, non aprire un nuovo run per lo stesso blocco e non cambiare i contatori a mano. Una campagna incompleta è terminale: serve una nuova richiesta derivata.
+
+**`insufficient_budget`, `unknown_cost`, `monetary_budget_unverifiable`.** Mancano token, tempo o un costo confrontabile. La prenotazione viene rifiutata prima della delega. Mostra il dato `N/D`, non convertire valute e non trattare l’ignoto come zero. Dopo una pausa puoi riprendere solo con disponibilità verificata e, se la configurazione aumenta il budget, con `--authorize-increase=budget.maxTokens` (o la foglia richiesta) autorizzato dall’utente. Senza flag il vecchio tetto resta attivo e compare `budget_increase_requires_authorization`.
+
+**`review_incomplete` o report respinto.** La matrice di copertura è incompleta, contiene una prova mancante o un duplicato, oppure sono esauriti i retry. Chiedi al revisore di integrare lo stesso round e la stessa versione. Per `blocked` e `not_applicable` serve `reason`, con `proofRef` facoltativo. Solo `pass` e `fail` richiedono `proofRef`. Non aprire una review pulita su una versione diversa per aggirare il problema.
+
+**`REVIEWER_REQUIRED` o `REVIEWER_CONFLICT`.** Serve un revisore diverso dai writer e, con `freshReviewerContext`, distinto da ogni altra review. Usa un contesto pulito. Se l’host non lo consente, dichiara la verifica ridotta e chiedi autorizzazione esplicita prima di disattivare `independentReviewer`.
+
+**Flash First riduce i round.** Con `flashWorkersOnly` e `flashReviewLimit: 2`, `plan` mostra `reductions` con `flash_review_limit`, `max_rounds_minus_one` e `limited_by_fix_passes`. Non è un errore: due round sono il limite effettivo. Un `--override` con più round viene ridotto e la review non passa ad Astra se Flash manca o è vietato.
+
+**La dashboard Review Loop è vuota o mostra `N/D`.** Verifica `cxo analytics status`, esegui `cxo analytics sync` solo se la raccolta è autorizzata e controlla filtri, progetto escluso, periodo, retention e qualità `unknown`. Se analytics è disattivata, `cxo review-loop report ID` resta disponibile. Per provare l’interfaccia usa la modalità demo esplicita: `GET /api/demo` restituisce `demo: true` e `reviews` con lo stesso schema reale, senza scrivere in SQLite.
+
+**Migrazione o rollback.** Prima di aggiornare un database reale esegui un backup consistente di `analytics.db`. Lo schema corrente è v5. Disattivare `analytics` o `reviewLoop` non retrocede il database. Per il rollback ripristina software e schema compatibili conservando log, configurazioni e dati dell’utente. Non cancellare il registro operativo per forzare una risincronizzazione e non riattivare un progetto escluso o un purge.
+
 ## Feedback e preferenze
 
 **L'hook non interviene.** Verifica, in ordine: `feedback.implicit` e `enabled` attivi in `cxo status`; hook autorizzato in **Settings → Hooks** o `/hooks`; il ciclo avviato con `start` dalla stessa chat (l'indicatore di sessione viene creato solo se Codex espone l'identificativo del thread alla shell); `session_id` compatibile con quell'identificativo. In ogni caso resta la skill `$orchestrator-feedback` manuale.

@@ -6,6 +6,29 @@ In Adaptive una semplice indisponibilità senza difficoltà precedente non sbloc
 
 Prima della delega verifica [modalità e consenso](../PROVIDER.md). In External Only anche i recuperi e il subentro del supervisore restano esterni. Per dati sensibili verifica [la fiducia nel provider della chat](../PROVIDER.md#provider-attendibili) e aggiungi `-s` al mandato prima di leggere i file.
 
+## Automatic Review Loop e supervisione H1/H2
+
+Codex Orchestrator usa due cicli distinti. Il protocollo H1/H2 aiuta un worker durante una singola assegnazione. Automatic Review Loop governa l’accettazione dell’artefatto fra versioni e coordina anche revisori indipendenti.
+
+| Ciclo | Unità di lavoro | Stato e limiti | Responsabilità |
+| --- | --- | --- | --- |
+| H1/H2 (`loop`) | Una singola assegnazione nativa | `.orchestrator/runs/<run>.json`, `maxCorrections`, `maxAttempts`, `maxEvents` | Aiuto al worker e recupero sul tentativo corrente |
+| Review Loop (`reviewLoop`) | Campagna per un artefatto e più versioni | `$CODEX_HOME/orchestrator/review-loops/`, round, passaggi, tentativi per ID, avvii, budget | Revisione indipendente, correzioni post-review, verifica finale e accettazione |
+
+Le correzioni richieste da una review sono nuove assegnazioni `fix` collegate alla campagna, non nuovi tentativi dello stesso run. I due cicli mantengono contatori separati. Non si crea un run nuovo per aggirare `loop.maxCorrections`, non si riapre un run terminale e non si modifica il profilo globale. Per un run collegato a `review-loop`, `event RUN REV help Hn` e `reply Hn` servono solo allo scambio di aiuto e non cambiano `campaignRev`. Un `HELP` non riprende una campagna in pausa o annullata.
+
+### Priorità, classificazione ed effort
+
+Le priorità sono `P0` per danno grave imminente o perdita di dati, `P1` per errore funzionale centrale, `P2` per difetto circoscritto e `P3` per rifinitura. `P0` è sempre bloccante. I difetti sono classificati come `first_seen`, `unresolved`, `reopened`, `late_missed`, `new_evidence`, `introduced`, `duplicate`, `invalid`, `out_of_scope`, `blocked`, `flaky`, `unknown` o `verified_fixed`. Un ID nuovo parte dalla rotta di base. Si aumenta l’effort solo sul ticket `unresolved` o `reopened` con una prova fallita attribuibile. Un `late_missed` misura la lacuna della review senza penalizzare lo sviluppatore. Un `new_evidence` non produce debito retroattivo. I dettagli sono nella [guida Automatic Review Loop](automatic-review-loop.md#priorità-classificazione-ed-effort) e in [Effort adattivo](effort-adattivo.md#8-effort-nella-review-automatica).
+
+### Stati, comandi e ripresa
+
+Il ciclo esterno usa gli stati `draft`, `working`, `testing`, `reviewing`, `triage`, `fixing`, `final_check`, `paused`, `accepted`, `cancelled` e `incomplete`. `accepted`, `cancelled` e `incomplete` sono terminali. Il registro operativo conserva eventi, snapshot, lock, versioni degli artefatti e contatori. Alla ripresa vengono rivalutate policy, revoche, sensibilità, disponibilità e budget. Un aumento di budget richiede `--authorize-increase=budget.maxTokens` (o la foglia corrispondente) e non azzera i contatori.
+
+La CLI espone `review-loop plan|start|status|list|next|submit|pause|resume|stop|report`. `plan`, `start`, `next`, `status`, `list` e `report` non avviano worker. `submit` riceve un comando JSON da stdin con `expectedRev` e `commandId`. La prenotazione avviene con `worker_reserved` e il supervisore delega solo quando la risposta contiene `delegate: true`. `--available` porta la mappa effettiva modello → effort del host. `--roots` congela radici multiple relative allo stesso volume. Il contratto completo, i prompt, gli esempi e la diagnostica sono in [Automatic Review Loop](automatic-review-loop.md) e nel [riferimento CLI](riferimento-cli.md#automatic-review-loop).
+
+Un report valido trova o non trova difetti. Il revisore lavora in sola lettura e consegna un solo lotto con matrice completa. Una cella `pass` o `fail` richiede `proofRef`. Una cella `blocked` o `not_applicable` richiede `reason`. Report mancanti o incoerenti consumano un retry sulla stessa versione senza avviare sviluppatori. Un P0/P1 dimostrabile in una cella dichiarata sana richiede un riesame mirato del revisore, quando disponibile. Il ciclo si chiude solo dopo `final_checked` positivo sulla stessa versione.
+
 ## 1. Divisione dei compiti
 
 | Componente | Chi decide | Cosa fa |
@@ -109,9 +132,9 @@ Il mandato da trasmettere al worker:
 
 > Lavora autonomamente, senza delegare. Altri stanno lavorando nel repository. Rispetta le modifiche altrui. Prima di ripetere una strategia fallita, invia al supervisore un unico messaggio HELP Hn con passo, domanda precisa, tentativo, evidenza breve e bloccato sì/no. Se il canale non consente messaggi intermedi, usa la risposta finale del turno. Se bloccato termina il turno, altrimenti continua solo attività indipendenti. Nessun polling o reinvio. Applica REPLY Hn una volta e verifica. Alla fine riporta modifiche, prove, problemi residui. Non includere segreti o ragionamenti privati.
 
-## 7. Verifica
+## 7. Verifica e igiene del contesto
 
-L’installer crea `codex-orchestrator` e `cxo` in `~/.local/bin`. [Gestisci il PATH, cambia cartella con --bin-dir o escludi i comandi con --skip-shell](../STRATEGIA.md). Apri il terminale nella radice del progetto e controlla `paths.project` con `cxo status`. Per vedere gli esempi disponibili esegui `cxo setup list`. e igiene del contesto
+L’installer crea `codex-orchestrator` e `cxo` in `~/.local/bin`. [Gestisci il PATH, cambia cartella con --bin-dir o escludi i comandi con --skip-shell](../STRATEGIA.md). Apri il terminale nella radice del progetto e controlla `paths.project` con `cxo status`. Per vedere gli esempi disponibili esegui `cxo setup list`.
 
 - Quando il worker dichiara di aver finito, il supervisore verifica direttamente diff, artefatti e criteri iniziali. Solo dopo un esito positivo registra `verified`. `verified` va usato solo se il lavoro del worker supera le verifiche **prima** di eventuali interventi diretti del supervisore: i risultati ottenuti dal supervisore non vanno attribuiti al worker.
 - Per lavori creativi ricava dal brief criteri osservabili e ispeziona pagine, slide, immagini, passaggi video o audio pertinenti: il solo salvataggio del file non prova la qualità.

@@ -740,8 +740,50 @@ test('il supervisore Adaptive parte su Astra medium con entrambi i provider',()=
     const cfg=resolveConfig({},example)
     assert.deepEqual(cfg.profiles.Adaptive.supervisor,{model:'gpt-6.3-astra',effort:'medium'})
     assert.equal(plan(cfg,'develop',1,0,0).routes[0].model,id)
-    assert.equal(plan(cfg,'review',3,2,2).routes[0].effort,'medium')
+    if(file==='flash-first') assert.throws(()=>plan(cfg,'review',3,2,2),/Review sospesa/)
+    else assert.equal(plan(cfg,'review',3,2,2).routes[0].effort,'medium')
   }
+})
+
+test('Flash First API limita le review indipendenti e impedisce il subentro di Astra',t=>{
+  const run=fixture(t)
+  run('setup','apply','project','flash-first')
+  assert.equal(run('status').flashReviewLimit,2)
+  const args=['review','complex','private','high','coding']
+  assert.deepEqual(run('plan',...args).routes,[{model:flash,effort:'max'}])
+  assert.throws(()=>run('plan',...args,'--level=6'),/riservata/)
+  assert.throws(()=>run('plan',...args,'-s'),/Review sospesa/)
+  for(const [i,event] of ['verified','unavailable'].entries()){
+    const s=run('start',...args)
+    assert.equal(s.reviewRound,i+1)
+    assert.deepEqual(s.current,{model:flash,effort:'max'})
+    assert.equal(run('event',s.run,0,event).action,i?'blocked':'verified')
+  }
+  assert.throws(()=>run('start',...args),/Limite review/)
+  assert.equal(run('start','develop',1,1,0,'coding').current.model,flash)
+})
+
+test('Flash First API usa solo Flash anche a L5-L7, senza subentro o deroghe di rischio',t=>{
+  const run=fixture(t)
+  run('setup','apply','project','flash-first')
+  assert.equal(run('status').flashWorkersOnly,true)
+  const args=['develop','complex','private','medium','coding']
+  for(const level of [5,6,7]){
+    const s=run('plan',...args,...(level===5?[]:['--level='+level]))
+    assert.equal(s.initialLevel,level)
+    assert.deepEqual(s.routes,[{model:flash,effort:'max'}])
+  }
+  const task=run('start',...args,'--level=7')
+  assert.equal(run('event',task.run,0,'unavailable').action,'blocked')
+  assert.throws(()=>run('plan',...args,'-s'),/Delega sospesa/)
+  run('set','project','openaiOnly','true')
+  assert.throws(()=>run('plan',...args),/Delega sospesa/)
+  assert.throws(()=>run('plan','review',0,0,0),/Review sospesa/)
+  const cfg=resolveConfig({},JSON.parse(readFileSync(setupPath('flash-first'))))
+  assert.ok(requirements(cfg).every(r=>r.where==='supervisor'||r.model===flash))
+  let s=plan(cfg,'develop',3,1,1)
+  for(let n=0;n<5 && s.action!=='blocked';n++) s=advance(cfg,s,'failed')
+  assert.equal(s.action,'blocked')
 })
 
 const setupPath=name=>fileURLToPath(new URL('./examples/'+name+'.json',import.meta.url))
@@ -756,7 +798,8 @@ test('i quattro setup importati autorizzano il solo modello indicato anche a ris
     assert.equal(existsSync(status.paths.global),false)
     const s=run('start','develop',1,1,0,'coding')
     assert.equal(s.current.model,id)
-    assert.deepEqual(run('event',s.run,0,'failed').current,{model:'gpt-6.3-astra',effort:'medium'})
+    assert.deepEqual(run('event',s.run,0,'failed').current,name==='flash-first'
+      ? {model:flash,effort:'max'} : {model:'gpt-6.3-astra',effort:'medium'})
   }
 })
 test('un progetto non autorizza altri progetti e il blocco globale è reversibile',t=>{
@@ -798,7 +841,7 @@ test('le modifiche locali possono restringere o ampliare il rischio solo con con
 })
 test('il flag sensibile esclude i provider anche nelle rotte di recupero',t=>{
   const run=fixture(t)
-  run('import','project',setupPath('flash-first'))
+  run('import','project',setupPath('flash-first-openrouter'))
   const task=run('plan','develop',0,0,0,'coding','--sensitive')
   assert.equal(task.risk,2)
   assert.ok(task.routes.every(r=>!r.model.includes('/')))
@@ -911,7 +954,7 @@ test('protezione sensibile per task, launcher e progetto, indipendente dal setup
   assert.equal(other('sensitive','status').sensitive,false)
   run('import','project',setupPath('flash-first'))
   assert.equal(run('status').sensitive,true)
-  assert.ok(run('plan','develop',0,0,0).routes.every(r=>!r.model.includes('/')))
+  assert.throws(()=>run('plan','develop',0,0,0),/Delega sospesa/)
   assert.ok(run('check').required.every(r=>!r.model.includes('/')))
   run('sensitive','off')
   assert.equal(run('plan','develop',0,0,0).routes[0].model,flash)
@@ -1161,7 +1204,7 @@ test('i livelli documentati di Astra First corrispondono ai piani e alla scala d
 })
 
 test('Astra Only e Flash First bloccato usano Astra low solo a L0 e L1, con recupero medium',t=>{
-  for(const name of ['astra-only','flash-first','flash-first-openrouter']){
+  for(const name of ['astra-only','flash-first-openrouter']){
     const run=fixture(t)
     run('setup','apply','project',name)
     if(name!=='astra-only'){

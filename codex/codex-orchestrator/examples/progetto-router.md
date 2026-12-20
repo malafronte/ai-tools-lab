@@ -7,6 +7,8 @@
 
 [DeepSeek via API diretta o OpenRouter](#deepseek-via-api-diretta-o-openrouter) · [Salta al piano di lavoro](#piano-di-lavoro) · [Precedenza e consenso](../PROVIDER.md) · [Percorsi della CLI](../STRATEGIA.md)
 
+Gli stessi progetti possono usare [Automatic Review Loop](review-loop/README.md), con un revisore indipendente e correzioni fino alla convergenza. Gli esempi di review sono separati dai setup di questa pagina, non concedono accesso a nuovi provider e funzionano con o senza Codex Router. Leggi la [guida completa](../docs/automatic-review-loop.md) per limiti, audit, ripresa e costi.
+
 ## Scegli un setup
 
 Gli esempi presuppongono che la fiducia per i dati sensibili sia quella di fabbrica. Le [colonne da L0 a L5](#come-leggere-i-livelli-da-l0-a-l5) mostrano il modello e l’effort previsti per il primo tentativo senza storico, quando la delega è consentita. L’ultima colonna indica quali attività possono essere delegate fuori da OpenAI. Se il rischio supera il limite del setup, si applica la scelta OpenAI del livello. I nomi brevi Flash e GLM indicano rispettivamente DeepSeek V4.1 Flash e GLM 5.3 Flash.

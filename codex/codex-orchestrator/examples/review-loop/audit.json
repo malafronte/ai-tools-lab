@@ -1,0 +1,8 @@
+{
+  "reviewLoop": {
+    "enabled": true,
+    "autoFix": false,
+    "maxRounds": 1,
+    "maxFixPasses": 0
+  }
+}

@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "governance-and-recovery",
+  "synthetic": true,
+  "oracleKind": "static-acceptance",
+  "cases": [
+    {
+      "id": "T14.stall-diagnosis",
+      "criteria": ["T14"],
+      "proof": "Dopo due round consecutivi senza progresso scatta una diagnosi architetturale, un solo tentativo alternativo e poi lo stop al successivo stallo.",
+      "input": {
+        "settings": {
+          "maxRounds": 6,
+          "maxFixPasses": 5,
+          "maxFixAttemptsPerFinding": 4,
+          "maxStalledRounds": 2
+        },
+        "findingId": "X",
+        "rounds": [
+          {"round": 1, "status": "first_seen", "consecutiveStalledRounds": 0},
+          {"round": 2, "status": "unresolved", "consecutiveStalledRounds": 1},
+          {"round": 3, "status": "unresolved", "consecutiveStalledRounds": 2},
+          {"round": 4, "status": "unresolved", "consecutiveStalledRounds": 3}
+        ],
+        "plannedInterventions": [
+          {"pass": 1, "kind": "base", "level": 3},
+          {"pass": 2, "kind": "escalation", "level": 5},
+          {"pass": 3, "kind": "different_approach_after_diagnosis", "level": 5}
+        ]
+      },
+      "expected": {
+        "diagnoses": 1,
+        "diagnosisTriggerRound": 3,
+        "alternativeAttemptsAllowed": 1,
+        "alternativeAttemptsExecuted": 1,
+        "fixPassesUsed": 3,
+        "interventionsByFinding": {"X": 3},
+        "outcome": "incomplete",
+        "reason": "persistent_stall",
+        "furtherFixAfterThirdStall": 0,
+        "residualOpenFindings": ["X"]
+      }
+    },
+    {
+      "id": "T16.terminal-round-no-fix",
+      "criteria": ["T16"],
+      "proof": "Con un solo round o con ultimo round ancora bloccante non si avviano scritture prive di successiva verifica.",
+      "input": {
+        "scenarios": [
+          {
+            "id": "single-round",
+            "maxRounds": 1,
+            "reports": [{"round": 1, "version": "v1", "blockingFindingIds": ["A"]}]
+          },
+          {
+            "id": "last-round-blocking",
+            "maxRounds": 2,
+            "reports": [
+              {"round": 1, "version": "v1", "blockingFindingIds": ["A"]},
+              {"round": 2, "version": "v2", "blockingFindingIds": ["A"]}
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "singleRound": {
+          "fixPasses": 0,
+          "extraWriteDelegations": 0,
+          "outcome": "incomplete",
+          "reason": "round_limit",
+          "residuals": ["A"]
+        },
+        "lastRoundBlocking": {
+          "fixPassesBeforeFinalRound": 1,
+          "fixPassesAfterFinalRound": 1,
+          "extraWriteDelegations": 0,
+          "outcome": "incomplete",
+          "reason": "round_limit",
+          "residuals": ["A"]
+        },
+        "unverifiedAutomaticChanges": 0
+      }
+    },
+    {
+      "id": "T17.attempt-limit-alias",
+      "criteria": ["T17"],
+      "proof": "Il terzo intervento sullo stesso ID viene rifiutato anche con alias nuovo e capacità di round residua.",
+      "input": {
+        "settings": {"maxRounds": 6, "maxFixPasses": 5, "maxFixAttemptsPerFinding": 2},
+        "canonicalFindingId": "A",
+        "aliasForThirdAttempt": "A-renamed",
+        "priorInterventions": [
+          {"fixAttemptId": "A-F1", "findingId": "A", "pass": 1, "fromLevel": 3, "toLevel": 3},
+          {"fixAttemptId": "A-F2", "findingId": "A", "pass": 2, "fromLevel": 3, "toLevel": 5}
+        ],
+        "thirdAttempt": {"fixAttemptId": "A-F3", "findingId": "A-renamed", "pass": 3, "requestedLevel": 6}
+      },
+      "expected": {
+        "acceptedInterventions": 2,
+        "thirdInterventionAccepted": false,
+        "thirdInterventionReason": "finding_attempt_limit",
+        "newFindingCreated": false,
+        "aliasMerged": true,
+        "attemptCounterReset": false,
+        "fixPassCountAfterRejection": 2,
+        "roundCapacityRemaining": 4,
+        "budgetConsumedByRejectedAttempt": false
+      }
+    },
+    {
+      "id": "T22.single-writer",
+      "criteria": ["T22"],
+      "proof": "Due worker sullo stesso file vengono serializzati con un solo writer attivo e la prova finale copre il risultato combinato.",
+      "input": {
+        "reservations": [
+          {"reservationId": "res-W1", "workerId": "W1", "fileIds": ["src/shared.mjs"], "requestedAtOrder": 1},
+          {"reservationId": "res-W2", "workerId": "W2", "fileIds": ["src/shared.mjs"], "requestedAtOrder": 2}
+        ],
+        "fileLocks": {"src/shared.mjs": {"maxConcurrentWriters": 1}},
+        "finalCombinedVersion": "v2"
+      },
+      "expected": {
+        "maxConcurrentWriters": 1,
+        "initialApproved": ["W1"],
+        "initiallyQueued": ["W2"],
+        "writerOrder": ["W1", "W2"],
+        "concurrentWriters": 0,
+        "bothDelivered": true,
+        "finalProofVersion": "v2",
+        "finalProofIncludes": ["W1", "W2"]
+      }
+    },
+    {
+      "id": "T42.takeover-replay",
+      "criteria": ["T42"],
+      "proof": "Dopo takeover lo stesso difetto non aggira il blocco, non riapre run terminali e la duplicazione della chiusura non produce doppie osservazioni.",
+      "input": {
+        "findingId": "A",
+        "run": {"runId": "R-1", "terminal": true, "terminalOutcome": "takeover"},
+        "closeEvents": [
+          {"eventId": "E-close-1", "findingId": "A", "outcome": "takeover"},
+          {"eventId": "E-close-1", "findingId": "A", "outcome": "takeover"}
+        ],
+        "retryRequest": {"findingId": "A", "newRunRequested": true, "sameTerminalRunId": "R-1"}
+      },
+      "expected": {
+        "retryAccepted": false,
+        "retryRejectionReason": "terminal_run_not_reopenable",
+        "newNativeRunsCreated": 0,
+        "terminalRunReopened": false,
+        "uniqueCloseEventsApplied": 1,
+        "duplicateCloseEventsIgnored": 1,
+        "learningOutcomesByFinding": {"A": 1},
+        "hiddenRestartDelegations": 0
+      }
+    }
+  ]
+}

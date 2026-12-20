@@ -10,6 +10,28 @@ const state = {
   csrfToken: null,
   demoData: null,
   charts: [],
+  review: {
+    filters: {
+      projectId: '',
+      campaignId: '',
+      state: '',
+      severity: '',
+      role: '',
+      category: '',
+      provider: '',
+      model: '',
+      effort: '',
+      from: '',
+      to: '',
+      threadId: '',
+      runId: '',
+      page: 1,
+      pageSize: 25,
+    },
+    projects: null,
+    loadSeq: 0,
+    detailTrigger: null,
+  },
 }
 
 const el = id => document.getElementById(id)
@@ -274,25 +296,49 @@ function renderChats(data) {
       if (state.demo) {
         const d = el('chatDetail')
         d.classList.remove('hidden')
-        d.innerHTML = `<h3>Dettaglio albero deleghe (Demo)</h3><div class="tree-block">Astra medium · supervisore\n├── TU-01 · Analisi\n│   └── Luna medium · verificato\n├── TU-02 · Implementazione\n│   ├── DeepSeek Flash max · fallito\n│   └── Astra medium · recupero verificato\n└── TU-03 · Revisione\n    └── Astra medium · verificato</div>`
+        d.innerHTML = `<div class="section-head">
+            <h3>Dettaglio albero deleghe (Demo)</h3>
+            <button class="btn btn-small" type="button" data-review-scope="thread" data-thread-id="${esc(id)}">Review Loop della chat</button>
+          </div>
+          <div class="tree-block">Astra medium · supervisore
+├── TU-01 · Analisi
+│   └── Luna medium · verificato
+├── TU-02 · Implementazione
+│   ├── DeepSeek Flash max · fallito
+│   └── Astra medium · recupero verificato
+└── TU-03 · Revisione
+    └── Astra medium · verificato</div>`
         return
       }
       try {
         const qs = queryParams()
         const detail = await apiGet(`/api/chats/${encodeURIComponent(id)}${qs ? '?' + qs : ''}`)
-        const lines = []
+        const treeRows = []
         for (const r of detail.tree || []) {
           const stLabel = r.isStale ? `${r.status} [stale]` : r.status
-          lines.push(`TU ${r.runId.slice(0, 8)} · ${r.role} / ${r.category} · L${r.level ?? '?'} · ${stLabel}`)
-          for (const a of r.attempts || []) {
-            lines.push(`  ├── tentativo #${a.attempt} (${a.stage}) · ${a.observed_model || 'N/D'} ${a.observed_effort || ''} · ${a.outcome || 'in corso'}`)
-          }
+          const runId = r.runId ? String(r.runId) : ''
+          const attempts = (r.attempts || []).map(a =>
+            `<div class="tu-attempt muted mono">├── tentativo #${fmtNum(a.attempt)} (${esc(a.stage)}) · ${esc(a.observed_model || 'N/D')} ${esc(a.observed_effort || '')} · ${esc(a.outcome || 'in corso')}</div>`
+          ).join('')
+          const reviewButton = runId
+            ? `<button class="btn btn-small" type="button" data-review-scope="run" data-run-id="${esc(runId)}" data-thread-id="${esc(id)}">Review Loop TU</button>`
+            : ''
+          treeRows.push(`<div class="tu-row">
+              <div class="tu-line">
+                <span class="mono">TU ${esc(runId.slice(0, 8) || 'N/D')} · ${esc(r.role || 'N/D')} / ${esc(r.category || 'N/D')} · L${esc(r.level ?? '?')} · ${esc(stLabel || 'N/D')}</span>
+                ${reviewButton}
+              </div>
+              ${attempts}
+            </div>`)
         }
         const d = el('chatDetail')
         d.classList.remove('hidden')
-        d.innerHTML = `<h3>Dettaglio chat · ${esc(detail.thread?.pseudonym || id)}</h3>
+        d.innerHTML = `<div class="section-head">
+            <h3>Dettaglio chat · ${esc(detail.thread?.pseudonym || id)}</h3>
+            <button class="btn btn-small" type="button" data-review-scope="thread" data-thread-id="${esc(id)}">Review Loop della chat</button>
+          </div>
           <p class="muted">Supervisore: ${fmtCompact(detail.supervisorTotals?.tokens ?? 0)} token · Worker: ${fmtCompact(detail.workerTotals?.tokens ?? 0)} token · Recuperi: ${fmtCompact(detail.recoveryTotals?.tokens ?? 0)} token · Totale: ${fmtCompact(detail.totals?.tokens ?? 0)} token</p>
-          <div class="tree-block">${esc(lines.join('\n') || 'Nessuna Task Unit registrata.')}</div>`
+          <div class="tree-block tu-tree">${treeRows.join('') || '<span class="muted">Nessuna Task Unit registrata.</span>'}</div>`
       } catch (err) {
         showToast('Errore caricamento dettaglio: ' + err.message)
       }
@@ -319,7 +365,10 @@ function renderProjects(data) {
                 <td class="num">${fmtCompact(p.tokens)}</td>
                 <td class="num">${formatMoneyOrMixed(p.apiEquivalent, p.currency || data.currency, p.byCurrency)}</td>
                 <td>${(p.setups || []).map(s => `<span class="badge badge-info">${esc(s)}</span>`).join(' ') || 'N/D'}</td>
-                <td>${state.demo ? '—' : `<button class="btn btn-danger" data-del-project="${esc(p.id)}" type="button">Elimina</button>`}</td>
+                <td class="row-actions">
+                  <button class="btn btn-small" data-review-scope="project" data-project-id="${esc(p.id)}" type="button">Review Loop</button>
+                  ${state.demo ? '' : `<button class="btn btn-danger btn-small" data-del-project="${esc(p.id)}" type="button">Elimina</button>`}
+                </td>
               </tr>
             `).join('') || '<tr><td colspan="9" class="muted">Nessun progetto importato.</td></tr>'}
           </tbody>
@@ -333,6 +382,7 @@ function renderProjects(data) {
       if (!confirm('Eliminare i dati analytics di questo progetto? I file sorgente originali non verranno toccati.')) return
       try {
         await apiPost('/api/delete', { projectId: id })
+        state.review.projects = null
         showToast('Dati del progetto eliminati.')
         loadCurrentView()
       } catch (err) {
@@ -714,6 +764,1153 @@ function renderSettings(data) {
   })
 }
 
+/* Review Loop: lettura in sola lettura di /api/reviews e /api/reviews/:id. */
+const REVIEW_STATES = [
+  'draft', 'working', 'testing', 'reviewing', 'triage', 'fixing', 'final_check',
+  'paused', 'accepted', 'cancelled', 'incomplete', 'unknown',
+]
+const REVIEW_TERMINAL = new Set(['accepted', 'cancelled', 'incomplete'])
+const REVIEW_STATE_INFO = {
+  draft: { label: 'Bozza', tone: 'badge-info' },
+  working: { label: 'In lavorazione', tone: 'badge-info' },
+  testing: { label: 'In test', tone: 'badge-info' },
+  reviewing: { label: 'In revisione', tone: 'badge-info' },
+  triage: { label: 'In triage', tone: 'badge-info' },
+  fixing: { label: 'In correzione', tone: 'badge-info' },
+  final_check: { label: 'Verifica finale', tone: 'badge-info' },
+  paused: { label: 'Sospesa', tone: 'badge-warn' },
+  accepted: { label: 'Accettata', tone: 'badge-ok' },
+  cancelled: { label: 'Annullata', tone: 'badge-neutral' },
+  incomplete: { label: 'Incompleta', tone: 'badge-warn' },
+  unknown: { label: 'Sconosciuta', tone: 'badge-err' },
+}
+const REVIEW_QUALITY_INFO = {
+  complete: { label: 'Completa', tone: 'badge-ok' },
+  partial: { label: 'Parziale', tone: 'badge-warn' },
+  gap: { label: 'Con buchi', tone: 'badge-err' },
+  invalid: { label: 'Non valida', tone: 'badge-err' },
+}
+const REVIEW_REASON_LABELS = {
+  verified: 'Verificato',
+  unknown_cost: 'Costo sconosciuto',
+  unknown_usage: 'Consumo sconosciuto',
+  budget: 'Budget',
+  user_stop: 'Arresto richiesto dall’utente',
+  cancelled: 'Annullata',
+  same_test_failed: 'Stesso test fallito',
+  diagnosis_required: 'Diagnosi richiesta',
+  architectural_diagnosis_required: 'Diagnosi architetturale richiesta',
+  stalled_stop: 'Stallo',
+  routes_exhausted: 'Rotte esaurite',
+  round_limit: 'Limite round',
+  max_rounds: 'Limite round',
+  fix_pass_limit: 'Limite passaggi',
+  finding_attempt_limit: 'Limite tentativi',
+  retry_limit: 'Limite tentativi di review',
+  review_retry_limit: 'Limite tentativi di review',
+  invalid_report: 'Report non valido',
+  missing_coverage: 'Copertura mancante',
+  missing_proof: 'Prova mancante',
+  version_changed: 'Versione modificata',
+  pause_budget: 'Budget sospeso',
+  duplicate: 'Duplicato',
+  invalid: 'Non valido',
+  out_of_scope: 'Fuori perimetro',
+  non_blocking_finding: 'Rilievo non bloccante',
+  auto_fix_disabled: 'Correzione automatica disattivata',
+  review_loop_disabled: 'Review Loop disattivato',
+  audit_read_only: 'Audit in sola lettura',
+  worker_start_limit: 'Limite avvii worker',
+  monetary_budget_unverifiable: 'Budget monetario non verificabile',
+  insufficient_budget: 'Budget insufficiente',
+}
+const REVIEW_CLASS_LABELS = {
+  first_seen: 'Prima osservazione',
+  unresolved: 'Non risolto',
+  verified_fixed: 'Verificato risolto',
+  late_missed: 'Omissione dimostrata',
+  new_evidence: 'Nuova prova',
+  introduced: 'Regressione introdotta',
+  reopened: 'Riaperto',
+  duplicate: 'Duplicato',
+  invalid: 'Non valido',
+  out_of_scope: 'Fuori perimetro',
+  blocked: 'Bloccato',
+  flaky: 'Instabile',
+  pending: 'In attesa di verifica',
+}
+const REVIEW_LATE_LABELS = {
+  late_missed: 'Omissione dimostrata',
+  new_evidence: 'Nuova prova',
+  introduced: 'Regressione introdotta',
+  unknown: 'Causa ignota',
+}
+const REVIEW_PHASE_LABELS = {
+  development: 'Sviluppo',
+  test: 'Test',
+  review: 'Review',
+  fix: 'Correzione',
+  supervision: 'Supervisione',
+  residual: 'Residui',
+}
+const REVIEW_DIMENSION_KEYS = ['role', 'category', 'provider', 'model', 'effort']
+const REVIEW_EXPORT_ENDPOINTS = {
+  'reviews.csv': '/api/export/reviews.csv',
+  'review-findings.csv': '/api/export/review-findings.csv',
+  'reviews.json': '/api/export/reviews.json',
+}
+
+function reviewRatioPct(ratio) {
+  if (!ratio || ratio.value === null || ratio.value === undefined) return 'N/D'
+  const value = Number(ratio.value)
+  return Number.isFinite(value) ? fmtPct(value * 100) : 'N/D'
+}
+
+function reviewFractionPct(value) {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return 'N/D'
+  return fmtPct(Number(value) * 100)
+}
+
+function reviewRatioDetail(ratio) {
+  if (!ratio) return 'N/D'
+  return `${fmtNum(ratio.numerator ?? 0)}/${fmtNum(ratio.denominator ?? 0)}`
+}
+
+function reviewShortId(value, length = 12) {
+  const text = value === null || value === undefined ? '' : String(value)
+  if (!text) return 'N/D'
+  return text.length > length ? `${text.slice(0, length)}…` : text
+}
+
+function reviewDate(value) {
+  if (!value) return 'N/D'
+  const time = Date.parse(value)
+  if (!Number.isFinite(time)) return String(value)
+  try {
+    return new Intl.DateTimeFormat('it-IT', {
+      dateStyle: 'short',
+      timeStyle: 'short',
+    }).format(new Date(time))
+  } catch {
+    return new Date(time).toISOString()
+  }
+}
+
+function reviewDuration(ms) {
+  if (ms === null || ms === undefined || !Number.isFinite(Number(ms)) || Number(ms) < 0) return 'N/D'
+  const totalSeconds = Math.round(Number(ms) / 1000)
+  if (totalSeconds < 60) return `${fmtNum(totalSeconds)} s`
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  if (minutes < 60) return `${fmtNum(minutes)} min ${fmtNum(seconds)} s`
+  const hours = Math.floor(minutes / 60)
+  const remMinutes = minutes % 60
+  if (hours < 48) return `${fmtNum(hours)} h ${fmtNum(remMinutes)} min`
+  const days = Math.floor(hours / 24)
+  const remHours = hours % 24
+  return `${fmtNum(days)} g ${fmtNum(remHours)} h`
+}
+
+function reviewStateBadge(code, trusted = true) {
+  const info = REVIEW_STATE_INFO[code] || { label: code || 'N/D', tone: 'badge-neutral' }
+  const safeCode = code || 'unknown'
+  return `<span class="badge ${info.tone}" data-review-state="${esc(safeCode)}">${esc(info.label)} <span class="badge-code">${esc(safeCode)}</span></span>${trusted === false ? ' <span class="badge badge-err">Dati non affidabili</span>' : ''}`
+}
+
+function reviewQualityBadge(code) {
+  if (!code) return '<span class="badge badge-neutral">N/D</span>'
+  const info = REVIEW_QUALITY_INFO[code] || { label: code, tone: 'badge-warn' }
+  return `<span class="badge ${info.tone}" data-review-quality="${esc(code)}">${esc(info.label)} <span class="badge-code">${esc(code)}</span></span>`
+}
+
+function reviewReasonHtml(code) {
+  if (!code) return '<span class="muted">N/D</span>'
+  const label = REVIEW_REASON_LABELS[code]
+  if (!label) return `<span class="mono">${esc(code)}</span>`
+  return `${esc(label)} <span class="muted mono">(${esc(code)})</span>`
+}
+
+function reviewPhaseHtml(code) {
+  if (!code) return '<span class="muted">N/D</span>'
+  const label = REVIEW_PHASE_LABELS[code]
+  if (!label) return `<span class="mono">${esc(code)}</span>`
+  return `${esc(label)} <span class="muted mono">(${esc(code)})</span>`
+}
+
+function reviewClassificationBadge(code) {
+  const tone = {
+    verified_fixed: 'badge-ok',
+    unresolved: 'badge-warn',
+    pending: 'badge-info',
+    late_missed: 'badge-warn',
+    new_evidence: 'badge-info',
+    introduced: 'badge-err',
+    reopened: 'badge-warn',
+    invalid: 'badge-neutral',
+    out_of_scope: 'badge-neutral',
+    duplicate: 'badge-neutral',
+  }[code] || 'badge-info'
+  const label = REVIEW_CLASS_LABELS[code] || code || 'N/D'
+  return `<span class="badge ${tone}">${esc(label)}${label !== code && code ? ` <span class="badge-code">${esc(code)}</span>` : ''}</span>`
+}
+
+function reviewCostLines(costs, includeCoverage = false) {
+  if (!Array.isArray(costs) || !costs.length) return '<span class="muted">N/D</span>'
+  return `<div class="cost-lines">${costs.map(cost => {
+    const currency = typeof cost?.currency === 'string' && cost.currency ? cost.currency : ''
+    const observed = cost?.observed
+    const amount = currency && observed !== null && observed !== undefined && Number.isFinite(Number(observed))
+      ? esc(formatMoney(observed, currency))
+      : 'N/D'
+    const tokens = cost?.tokens !== null && cost?.tokens !== undefined && Number.isFinite(Number(cost.tokens))
+      ? `${fmtNum(cost.tokens)} token`
+      : 'token N/D'
+    const coverage = includeCoverage && cost?.coverage !== null && cost?.coverage !== undefined
+      ? ` · copertura ${reviewFractionPct(cost.coverage)}`
+      : ''
+    const missing = !currency ? ' · valuta mancante' : (amount === 'N/D' ? ` · importo non valorizzato (${esc(currency)})` : '')
+    return `<div class="cost-line"><strong>${amount}</strong> <span class="muted">${tokens}${missing}${coverage}</span></div>`
+  }).join('')}</div>`
+}
+
+function reviewStallIndicators(campaign) {
+  const result = []
+  const stallReasons = new Set(['stalled_stop', 'diagnosis_required', 'architectural_diagnosis_required', 'same_test_failed'])
+  if (campaign.reason && stallReasons.has(campaign.reason)) {
+    result.push({
+      label: 'Stallo segnalato',
+      detail: `Motivo registrato: ${REVIEW_REASON_LABELS[campaign.reason] || campaign.reason}.`,
+    })
+  }
+  const updated = Date.parse(campaign.updatedAt)
+  if (!REVIEW_TERMINAL.has(campaign.state) && Number.isFinite(updated)
+      && Date.now() - updated > 24 * 60 * 60 * 1000) {
+    result.push({
+      label: 'Possibile stallo',
+      detail: 'Nessun aggiornamento da oltre 24 ore: indicatore temporale della dashboard, non un esito del protocollo.',
+    })
+  }
+  if (!REVIEW_TERMINAL.has(campaign.state) && Number.isFinite(Number(campaign.round))
+      && Number.isFinite(Number(campaign.maxRounds)) && campaign.maxRounds > 0
+      && campaign.round >= campaign.maxRounds && Number(campaign.openFindings) > 0) {
+    result.push({
+      label: 'Round esauriti',
+      detail: 'Il limite di round è raggiunto con difetti ancora aperti: verificare motivo e residui.',
+    })
+  }
+  return result
+}
+
+function reviewStallBadges(campaign) {
+  return reviewStallIndicators(campaign)
+    .map(item => ` <span class="badge badge-stall has-tip" title="${esc(item.detail)}">${esc(item.label)}</span>`)
+    .join('')
+}
+
+function reviewProjectOptions(projects, selected) {
+  const list = Array.isArray(projects) ? projects.filter(p => p && p.id) : []
+  const options = ['<option value="">Tutti i progetti</option>']
+  for (const p of list) {
+    const label = p.displayName || p.pseudonym || p.id
+    options.push(`<option value="${esc(p.id)}"${String(selected) === String(p.id) ? ' selected' : ''}>${esc(label)} — ${esc(p.id)}</option>`)
+  }
+  if (selected && !list.some(p => String(p.id) === String(selected))) {
+    options.push(`<option value="${esc(selected)}" selected>${esc(selected)}</option>`)
+  }
+  return options.join('')
+}
+
+function reviewScopeChips(projects) {
+  const f = state.review.filters
+  const chips = []
+  const project = (projects || []).find(p => String(p?.id) === String(f.projectId))
+  if (f.projectId) {
+    const label = project?.displayName || project?.pseudonym || reviewShortId(f.projectId, 18)
+    chips.push({ key: 'projectId', text: `Progetto: ${label}`, title: f.projectId })
+  }
+  if (f.threadId) chips.push({ key: 'threadId', text: `Chat: ${reviewShortId(f.threadId, 18)}`, title: f.threadId })
+  if (f.runId) chips.push({ key: 'runId', text: `Task Unit: ${reviewShortId(f.runId, 18)}`, title: f.runId })
+  if (f.campaignId) chips.push({ key: 'campaignId', text: `Campagna: ${reviewShortId(f.campaignId, 24)}`, title: f.campaignId })
+  if (!chips.length) return ''
+  return `<div class="review-scope-chips" id="reviewActiveScopes" aria-label="Collegamenti attivi">
+    ${chips.map(chip => `<span class="scope-chip" title="${esc(chip.title)}">${esc(chip.text)} <button type="button" class="chip-clear" data-review-clear-scope="${esc(chip.key)}" aria-label="Rimuovi ${esc(chip.text)}">×</button></span>`).join('')}
+  </div>`
+}
+
+function reviewFiltersHtml(projects) {
+  const f = state.review.filters
+  const selected = value => String(f.state) === value ? ' selected' : ''
+  const pageSizes = [10, 25, 50, 100]
+  return `
+    <form id="reviewFilterForm" class="review-filter-form" aria-label="Filtri Review Loop">
+      <div class="review-filter-grid">
+        <label for="reviewProject">Progetto
+          <select id="reviewProject" name="projectId">${reviewProjectOptions(projects, f.projectId)}</select>
+        </label>
+        <label for="reviewCampaign">Campagna
+          <input id="reviewCampaign" name="campaignId" type="text" value="${esc(f.campaignId)}" placeholder="ID campagna" autocomplete="off" />
+        </label>
+        <label for="reviewState">Stato
+          <select id="reviewState" name="state">
+            <option value="">Tutti gli stati</option>
+            ${REVIEW_STATES.map(code => {
+              const label = REVIEW_STATE_INFO[code]?.label || code
+              return `<option value="${esc(code)}"${selected(code)}>${esc(label)} (${esc(code)})</option>`
+            }).join('')}
+          </select>
+        </label>
+        <label for="reviewSeverity">Severità
+          <select id="reviewSeverity" name="severity">
+            <option value="">Tutte le severità</option>
+            ${['P0', 'P1', 'P2', 'P3'].map(code => `<option value="${code}"${String(f.severity) === code ? ' selected' : ''}>${code}</option>`).join('')}
+          </select>
+        </label>
+        <label for="reviewRole">Ruolo
+          <input id="reviewRole" name="role" type="text" value="${esc(f.role)}" placeholder="es. review" autocomplete="off" />
+        </label>
+        <label for="reviewCategory">Categoria
+          <input id="reviewCategory" name="category" type="text" value="${esc(f.category)}" placeholder="es. coding" autocomplete="off" />
+        </label>
+        <label for="reviewProvider">Provider
+          <input id="reviewProvider" name="provider" type="text" value="${esc(f.provider)}" placeholder="es. openai" autocomplete="off" />
+        </label>
+        <label for="reviewModel">Modello
+          <input id="reviewModel" name="model" type="text" value="${esc(f.model)}" placeholder="es. gpt-6.3-sol" autocomplete="off" />
+        </label>
+        <label for="reviewEffort">Effort
+          <input id="reviewEffort" name="effort" type="text" value="${esc(f.effort)}" placeholder="es. medium" autocomplete="off" />
+        </label>
+        <label for="reviewFrom">Dal
+          <input id="reviewFrom" name="from" type="date" value="${esc(f.from)}" />
+        </label>
+        <label for="reviewTo">Al
+          <input id="reviewTo" name="to" type="date" value="${esc(f.to)}" />
+        </label>
+        <label for="reviewPageSize">Righe per pagina
+          <select id="reviewPageSize" name="pageSize">
+            ${pageSizes.map(size => `<option value="${size}"${Number(f.pageSize) === size ? ' selected' : ''}>${size}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      <div class="review-filter-actions">
+        <button id="reviewApply" class="btn btn-primary" type="submit">Applica filtri</button>
+        <button id="reviewReset" class="btn" type="button">Azzera filtri</button>
+      </div>
+    </form>
+    ${reviewScopeChips(projects)}
+  `
+}
+
+function reviewLateBreakdown(lateItems) {
+  const counts = { late_missed: 0, new_evidence: 0, introduced: 0, unknown: 0 }
+  for (const item of lateItems || []) {
+    const cause = Object.hasOwn(counts, item?.lateCause) ? item.lateCause : 'unknown'
+    counts[cause]++
+  }
+  return `Omissione dimostrata: ${fmtNum(counts.late_missed)} · Nuova prova: ${fmtNum(counts.new_evidence)} · Regressione introdotta: ${fmtNum(counts.introduced)} · Causa ignota: ${fmtNum(counts.unknown)}`
+}
+
+function reviewKpisHtml(report) {
+  const k = report.kpis || {}
+  const acceptance = k.acceptance || { numerator: 0, denominator: 0, value: null }
+  const firstFix = k.firstFix || { numerator: 0, denominator: 0, value: null }
+  const completeness = k.completeness || { numerator: 0, denominator: 0, value: null }
+  const precision = k.precision || { numerator: 0, denominator: 0, value: null }
+  const persistence = k.persistence || { numerator: 0, denominator: 0, value: null }
+  const lateItems = Array.isArray(k.late) ? k.late : []
+  const costPerAccepted = (Array.isArray(k.costs) ? k.costs : []).map(cost => {
+    const currency = cost?.currency
+    if (!currency || cost?.costPerAccepted === null || cost?.costPerAccepted === undefined
+        || !Number.isFinite(Number(cost.costPerAccepted))) return 'N/D'
+    return esc(formatMoney(cost.costPerAccepted, currency))
+  }).join(' · ') || 'N/D'
+  return `<div class="kpi-grid review-kpi-grid" id="reviewKpis" aria-label="KPI Review Loop">
+    <div class="card kpi-card" data-kpi="acceptance">
+      <div class="kpi-label has-tip" title="Campagne accettate / campagne chiuse. Le campagne annullate sono escluse dal denominatore.">Accettazione</div>
+      <div class="kpi-value">${reviewRatioPct(acceptance)}</div>
+      <div class="kpi-sub">${reviewRatioDetail(acceptance)} chiuse · annullate ${fmtNum(k.cancelled)} · sospese ${fmtNum(k.paused)} · sconosciute ${fmtNum(k.unknown)}</div>
+    </div>
+    <div class="card kpi-card" data-kpi="firstFix">
+      <div class="kpi-label has-tip" title="ID chiusi alla prima verifica senza riapertura entro fine campagna / ID con prima verifica conclusiva.">Successo al primo intervento</div>
+      <div class="kpi-value">${reviewRatioPct(firstFix)}</div>
+      <div class="kpi-sub">${reviewRatioDetail(firstFix)} verificati al primo intervento</div>
+    </div>
+    <div class="card kpi-card" data-kpi="completeness">
+      <div class="kpi-label has-tip" title="Difetti validi rilevabili in R1 e trovati in R1 / tutti i difetti validi dimostrati rilevabili in R1.">Completezza iniziale reviewer</div>
+      <div class="kpi-value">${reviewRatioPct(completeness)}</div>
+      <div class="kpi-sub">${reviewRatioDetail(completeness)} rilevati in R1${k.provisional ? ' · stima provvisoria' : ''}</div>
+    </div>
+    <div class="card kpi-card" data-kpi="precision">
+      <div class="kpi-label has-tip" title="Confermati / (confermati + respinti con prova). Pendenti e duplicati sono esclusi.">Precisione reviewer</div>
+      <div class="kpi-value">${reviewRatioPct(precision)}</div>
+      <div class="kpi-sub">${reviewRatioDetail(precision)} confermati + respinti con prova</div>
+    </div>
+    <div class="card kpi-card" data-kpi="persistence">
+      <div class="kpi-label has-tip" title="Verifiche fallite sullo stesso ID / interventi verificati.">Persistenza</div>
+      <div class="kpi-value">${reviewRatioPct(persistence)}</div>
+      <div class="kpi-sub">${reviewRatioDetail(persistence)} interventi verificati</div>
+    </div>
+    <div class="card kpi-card" data-kpi="findings">
+      <div class="kpi-label has-tip" title="Riaperture e difetti la cui prima verifica non è ancora conclusiva.">Riaperture / in attesa</div>
+      <div class="kpi-value">${fmtNum(k.reopened)} / ${fmtNum(k.pending)}</div>
+      <div class="kpi-sub">riaperti · prima verifica non conclusiva</div>
+    </div>
+    <div class="card kpi-card" data-kpi="late">
+      <div class="kpi-label has-tip" title="Rilievi emersi dopo il primo round, distinti per causa.">Rilievi tardivi</div>
+      <div class="kpi-value">${fmtNum(lateItems.length)}</div>
+      <div class="kpi-sub">${reviewLateBreakdown(lateItems)}</div>
+    </div>
+    <div class="card kpi-card" data-kpi="costPerAccepted">
+      <div class="kpi-label has-tip" title="Costo osservato delle campagne concluse / campagne accettate valorizzate. Con copertura incompleta il valore è N/D.">Costo per campagna accettata</div>
+      <div class="kpi-value money-stack"><span>${costPerAccepted}</span></div>
+      <div class="kpi-sub">${k.provisional ? 'Campione provvisorio' : 'Campione chiuso'} · valute separate</div>
+    </div>
+  </div>`
+}
+
+function reviewCostSummaryHtml(report) {
+  const k = report.kpis || {}
+  const costs = Array.isArray(k.costs) ? k.costs : []
+  const phases = Array.isArray(k.phases) ? k.phases : []
+  const late = Array.isArray(k.late) ? k.late : []
+  const lateGroups = new Map()
+  for (const item of late) {
+    const cause = Object.hasOwn(REVIEW_LATE_LABELS, item?.lateCause) ? item.lateCause : 'unknown'
+    const key = JSON.stringify([cause, item?.severity || 'N/D', item?.round ?? 'N/D'])
+    if (!lateGroups.has(key)) lateGroups.set(key, { cause, severity: item?.severity || 'N/D', round: item?.round ?? 'N/D', count: 0 })
+    lateGroups.get(key).count++
+  }
+  return `
+    <section class="card" id="reviewCostSummary">
+      <h2>Consumi, copertura e qualità dei dati</h2>
+      <p class="muted">I filtri selezionano intere campagne e non riducono la spesa per fase. I KPI escludono le campagne non affidabili (qualità incompleta o run mancanti) e mostrano N/D quando il denominatore è assente. Ogni valuta resta separata.</p>
+      <div class="grid-2 review-data-grid">
+        <div class="table-wrap">
+          <table id="reviewCostTable">
+            <thead><tr><th>Valuta</th><th class="num">Token</th><th class="num">Costo osservato</th><th class="num">Copertura campagne</th><th class="num">Costo / accettata</th></tr></thead>
+            <tbody>
+              ${costs.map(cost => {
+                const currency = cost?.currency
+                const observed = currency && cost?.observed !== null && cost?.observed !== undefined && Number.isFinite(Number(cost.observed))
+                  ? esc(formatMoney(cost.observed, currency))
+                  : 'N/D'
+                const perAccepted = currency && cost?.costPerAccepted !== null && cost?.costPerAccepted !== undefined && Number.isFinite(Number(cost.costPerAccepted))
+                  ? esc(formatMoney(cost.costPerAccepted, currency))
+                  : 'N/D'
+                return `<tr>
+                  <td>${currency ? esc(currency) : '<span class="badge badge-warn">valuta mancante</span>'}</td>
+                  <td class="num">${fmtNum(cost?.tokens)}</td>
+                  <td class="num">${observed}</td>
+                  <td class="num">${reviewFractionPct(cost?.coverage)}</td>
+                  <td class="num">${perAccepted}</td>
+                </tr>`
+              }).join('') || '<tr><td colspan="5" class="muted">Nessun importo valorizzato nel campione.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table id="reviewPhaseTable">
+            <thead><tr><th>Fase</th><th>Valuta</th><th class="num">Token</th><th class="num">Costo osservato</th></tr></thead>
+            <tbody>
+              ${phases.map(row => {
+                const currency = row?.currency
+                const observed = currency && row?.observed !== null && row?.observed !== undefined && Number.isFinite(Number(row.observed))
+                  ? esc(formatMoney(row.observed, currency))
+                  : 'N/D'
+                return `<tr>
+                  <td>${reviewPhaseHtml(row?.phase)}</td>
+                  <td>${currency ? esc(currency) : '<span class="muted">N/D</span>'}</td>
+                  <td class="num">${fmtNum(row?.tokens)}</td>
+                  <td class="num">${observed}</td>
+                </tr>`
+              }).join('') || '<tr><td colspan="4" class="muted">Nessuna ripartizione per fase disponibile.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <h3>Rilievi tardivi per causa, severità e round</h3>
+      <div class="table-wrap">
+        <table id="reviewLateTable">
+          <thead><tr><th>Causa</th><th>Severità</th><th class="num">Round</th><th class="num">Conteggio</th></tr></thead>
+          <tbody>
+            ${[...lateGroups.values()].map(row => `<tr>
+              <td>${esc(REVIEW_LATE_LABELS[row.cause] || 'Causa ignota')} <span class="muted mono">(${esc(row.cause)})</span></td>
+              <td>${esc(row.severity)}</td>
+              <td class="num">${fmtNum(row.round)}</td>
+              <td class="num">${fmtNum(row.count)}</td>
+            </tr>`).join('') || '<tr><td colspan="4" class="muted">Nessun rilievo tardivo registrato.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  `
+}
+
+function reviewEmptyStateHtml(projects, report) {
+  const f = state.review.filters
+  const hasFilters = ['projectId', 'campaignId', 'state', 'severity', 'role', 'category', 'provider', 'model', 'effort', 'from', 'to', 'threadId', 'runId']
+    .some(key => Boolean(f[key]))
+  return `<section class="card review-empty" id="reviewEmptyState">
+    <h2>${hasFilters ? 'Nessuna campagna corrisponde ai filtri' : 'Nessuna campagna Review Loop disponibile'}</h2>
+    <p class="muted">${hasFilters
+      ? 'Il campione sintetico o locale non contiene campagne che soddisfano tutti i filtri selezionati.'
+      : 'Questa vista mostra solo campagne importate e campagne demo esplicite. Non vengono creati successi fittizi.'}</p>
+    ${hasFilters ? '<div class="row-actions"><button class="btn btn-primary" id="reviewEmptyReset" type="button">Azzera filtri</button></div>' : `
+      <ol class="review-first-steps">
+        <li>Attiva <span class="mono">reviewLoop</span> nella configurazione e completa una campagna con il supervisore.</li>
+        <li>Esegui <span class="mono">cxo analytics sync</span> oppure usa il pulsante <strong>Sincronizza</strong> per importare il registro locale.</li>
+        <li>Se la campagna è più vecchia dell’intervallo predefinito, imposta <strong>Tutto lo storico</strong> nel filtro temporale superiore o compila <strong>Dal</strong> e <strong>Al</strong>.</li>
+        <li>Se Analytics è disattivata, il report operativo della CLI resta disponibile.</li>
+      </ol>`}
+    <p class="muted">Filtro temporale attuale: ${f.from || f.to ? `${f.from ? `dal ${esc(f.from)}` : ''}${f.to ? ` al ${esc(f.to)}` : ''}` : (state.days ? `ultimi ${esc(state.days)} giorni` : 'tutto lo storico')}.</p>
+  </section>`
+}
+
+function reviewCampaignsHtml(report, projects) {
+  const campaigns = Array.isArray(report.campaigns) ? report.campaigns : []
+  const total = Number.isFinite(Number(report.total)) ? Number(report.total) : campaigns.length
+  const pageSize = Math.max(1, Number(report.pageSize) || Number(state.review.filters.pageSize) || 25)
+  const page = Math.max(1, Number(report.page) || Number(state.review.filters.page) || 1)
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const hasFilters = ['projectId', 'campaignId', 'state', 'severity', 'role', 'category', 'provider', 'model', 'effort', 'from', 'to', 'threadId', 'runId']
+    .some(key => Boolean(state.review.filters[key]))
+  if (!campaigns.length && total === 0) {
+    return `<section class="card" id="reviewCampaigns">
+      <div class="section-head"><h2>Campagne Review Loop</h2><span class="muted" id="reviewSummaryCount">${fmtNum(total)} campagne</span></div>
+      ${reviewEmptyStateHtml(projects, report)}
+    </section>`
+  }
+  return `<section class="card" id="reviewCampaigns">
+    <div class="section-head">
+      <h2>Campagne Review Loop</h2>
+      <span class="muted" id="reviewSummaryCount">${fmtNum(total)} campagne · pagina ${fmtNum(page)} di ${fmtNum(totalPages)}${hasFilters ? ' · filtri attivi' : ''}</span>
+    </div>
+    <div class="table-wrap">
+      <table id="reviewCampaignTable">
+        <thead><tr>
+          <th>Campagna / progetto</th><th>Stato e motivo</th><th class="num">Round</th><th class="num">Difetti aperti</th>
+          <th>Costi</th><th class="num">Copertura</th><th>Qualità dati</th><th>Aggiornata</th><th>Azione</th>
+        </tr></thead>
+        <tbody>
+          ${campaigns.map(c => {
+            const residual = c.maxRounds !== null && c.maxRounds !== undefined && c.round !== null && c.round !== undefined
+              ? fmtNum(Math.max(0, Number(c.maxRounds) - Number(c.round)))
+              : 'N/D'
+            const covered = c.coverage === null || c.coverage === undefined ? 'N/D' : reviewFractionPct(c.coverage)
+            return `<tr data-campaign-id="${esc(c.campaignId)}">
+              <td>
+                <strong class="mono review-campaign-id">${esc(c.campaignId)}</strong>
+                <div class="muted mono">Progetto ${esc(c.projectId)} · rev. ${fmtNum(c.revision)}</div>
+              </td>
+              <td>
+                ${reviewStateBadge(c.state, c.trusted)}${reviewStallBadges(c)}
+                <div class="muted">Motivo: ${reviewReasonHtml(c.reason)}</div>
+              </td>
+              <td class="num">
+                <strong>${fmtNum(c.round)} / ${c.maxRounds === null || c.maxRounds === undefined ? 'N/D' : fmtNum(c.maxRounds)}</strong>
+                <div class="muted">residui: ${residual}</div>
+              </td>
+              <td class="num">
+                <strong>${fmtNum(c.openFindings)}</strong>
+                <div class="muted">su ${fmtNum((c.findings || []).length)} ticket</div>
+              </td>
+              <td>${reviewCostLines(c.costs)}</td>
+              <td class="num">
+                ${covered}
+                <div><span class="badge ${c.complete ? 'badge-ok' : 'badge-warn'}">${c.complete ? 'Completa' : 'Parziale'}</span></div>
+              </td>
+              <td>
+                ${reviewQualityBadge(c.quality)}
+                <div class="muted">run pendenti: ${fmtNum(c.pendingRuns)}${c.complete ? '' : ' · dati incompleti'}</div>
+              </td>
+              <td>${reviewDate(c.updatedAt)}<div class="muted">attiva: ${reviewDuration(c.activeMs)} · totale: ${reviewDuration(c.totalMs)}</div></td>
+              <td><button class="btn btn-small" type="button" data-review-campaign="${esc(c.campaignId)}" aria-label="Apri dettaglio campagna ${esc(c.campaignId)}">Dettaglio</button></td>
+            </tr>`
+          }).join('') || '<tr><td colspan="9" class="muted">Nessuna campagna in questa pagina.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+    <div class="review-pagination" id="reviewPagination" aria-label="Paginazione Review Loop">
+      <button class="btn btn-small" id="reviewPrev" type="button"${page <= 1 ? ' disabled' : ''}>← Precedente</button>
+      <span class="muted" id="reviewPageInfo">Pagina ${fmtNum(page)} di ${fmtNum(totalPages)} · ${fmtNum(total)} campagne${pageSize ? ` · ${fmtNum(pageSize)} per pagina` : ''}</span>
+      <button class="btn btn-small" id="reviewNext" type="button"${page >= totalPages ? ' disabled' : ''}>Successiva →</button>
+    </div>
+  </section>`
+}
+
+function renderReviews(report, projects) {
+  el('content').innerHTML = `
+    <div id="reviewView" class="review-view">
+      <section class="card review-header-card">
+        <div class="section-head">
+          <div>
+            <h2>Review Loop</h2>
+            <p class="muted">Vista in sola lettura delle campagne importate. Nessuna chiamata a pagamento viene eseguita per calcolare statistiche o aprire questa schermata.</p>
+          </div>
+          <div class="review-export-actions" aria-label="Esportazioni Review Loop">
+            <button class="btn btn-small" id="btnExportReviewsCsv" type="button" data-review-export="reviews.csv">CSV campagne</button>
+            <button class="btn btn-small" id="btnExportFindingsCsv" type="button" data-review-export="review-findings.csv">CSV difetti</button>
+            <button class="btn btn-small" id="btnExportReviewsJson" type="button" data-review-export="reviews.json">JSON</button>
+          </div>
+        </div>
+        ${state.demo ? '<p class="badge badge-warn">Dati sintetici demo: filtri, dettaglio ed export usano solo il campione demo.</p>' : ''}
+        ${reviewFiltersHtml(projects)}
+      </section>
+      ${reviewKpisHtml(report)}
+      ${reviewCostSummaryHtml(report)}
+      ${reviewCampaignsHtml(report, projects)}
+    </div>
+  `
+  bindReviewEvents(report)
+}
+
+function readReviewForm() {
+  const value = id => {
+    const node = el(id)
+    return node ? String(node.value || '').trim() : ''
+  }
+  const f = state.review.filters
+  f.projectId = value('reviewProject')
+  f.campaignId = value('reviewCampaign')
+  f.state = value('reviewState')
+  f.severity = value('reviewSeverity')
+  f.role = value('reviewRole')
+  f.category = value('reviewCategory')
+  f.provider = value('reviewProvider')
+  f.model = value('reviewModel')
+  f.effort = value('reviewEffort')
+  f.from = value('reviewFrom')
+  f.to = value('reviewTo')
+  const size = Number(value('reviewPageSize'))
+  if ([10, 25, 50, 100].includes(size)) f.pageSize = size
+  f.page = 1
+}
+
+function resetReviewFilters() {
+  const pageSize = state.review.filters.pageSize || 25
+  state.review.filters = {
+    projectId: '', campaignId: '', state: '', severity: '', role: '', category: '',
+    provider: '', model: '', effort: '', from: '', to: '', threadId: '', runId: '',
+    page: 1, pageSize,
+  }
+}
+
+function reviewDateBound(value, endOfDay) {
+  if (!value) return ''
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return `${value}${endOfDay ? 'T23:59:59.999Z' : 'T00:00:00.000Z'}`
+  return value
+}
+
+function reviewFilterParams({ all = false } = {}) {
+  const f = state.review.filters
+  const params = new URLSearchParams()
+  if (f.from || f.to) {
+    if (f.from) params.set('from', reviewDateBound(f.from, false))
+    if (f.to) params.set('to', reviewDateBound(f.to, true))
+  } else if (state.days) {
+    params.set('days', state.days)
+  }
+  for (const key of ['projectId', 'campaignId', 'state', 'severity', 'role', 'category', 'provider', 'model', 'effort', 'threadId', 'runId']) {
+    const value = String(f[key] || '').trim()
+    if (value) params.set(key, value)
+  }
+  if (!all) {
+    params.set('page', String(f.page || 1))
+    params.set('pageSize', String(f.pageSize || 25))
+  }
+  return params
+}
+
+function reviewCsvCell(value) {
+  if (value === null || value === undefined) return ''
+  let text = String(value)
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`
+  if (/[",\r\n]/.test(text)) return `"${text.replaceAll('"', '""')}"`
+  return text
+}
+
+function reviewDemoCsv(report, findings) {
+  const keys = findings
+    ? ['campaignId', 'findingId', 'criterionId', 'severity', 'round', 'initial', 'status', 'lateCause', 'reopened', 'attemptCount']
+    : ['campaignId', 'projectId', 'state', 'quality', 'pendingRuns', 'startedAt', 'updatedAt', 'reason', 'round',
+      'maxRounds', 'openFindings', 'totalMs', 'activeMs', 'campaignCount', 'currency', 'tokens', 'observed', 'coverage', 'complete']
+  const rows = (report.campaigns || []).flatMap(c => findings
+    ? (c.findings || []).map(finding => ({ ...finding, campaignId: c.campaignId, attemptCount: (finding.attempts || []).length }))
+    : ((c.costs || []).length ? c.costs : [{}]).map((cost, index) => ({ ...c, ...cost, campaignCount: index === 0 ? 1 : 0 })))
+  return [keys.join(','), ...rows.map(row => keys.map(key => reviewCsvCell(row[key])).join(','))].join('\r\n') + '\r\n'
+}
+
+function exportReviewFile(filename) {
+  const endpoint = REVIEW_EXPORT_ENDPOINTS[filename]
+  if (!endpoint) return
+  if (state.demo) {
+    const source = state.demoData?.reviews
+    const full = filterDemoReviewReport(source, state.review.filters, { all: true })
+    const payload = filename === 'reviews.json'
+      ? JSON.stringify(full, null, 2)
+      : reviewDemoCsv(full, filename === 'review-findings.csv')
+    const blob = new Blob([payload], { type: filename.endsWith('.json') ? 'application/json;charset=utf-8' : 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = filename
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 0)
+    showToast(`Esportazione demo pronta: ${filename}`)
+    return
+  }
+  const params = reviewFilterParams({ all: true })
+  const qs = params.toString()
+  window.location.href = `${endpoint}${qs ? `?${qs}` : ''}`
+}
+
+function bindReviewEvents(report) {
+  const form = el('reviewFilterForm')
+  if (form) {
+    form.addEventListener('submit', event => {
+      event.preventDefault()
+      readReviewForm()
+      loadCurrentView()
+    })
+  }
+  for (const id of ['reviewProject', 'reviewState', 'reviewSeverity', 'reviewPageSize']) {
+    const control = el(id)
+    if (control) {
+      control.addEventListener('change', () => {
+        readReviewForm()
+        loadCurrentView()
+      })
+    }
+  }
+  const reset = el('reviewReset')
+  if (reset) {
+    reset.addEventListener('click', () => {
+      resetReviewFilters()
+      loadCurrentView()
+    })
+  }
+  const emptyReset = el('reviewEmptyReset')
+  if (emptyReset) {
+    emptyReset.addEventListener('click', () => {
+      resetReviewFilters()
+      loadCurrentView()
+    })
+  }
+  for (const button of el('content').querySelectorAll('[data-review-clear-scope]')) {
+    button.addEventListener('click', () => {
+      const key = button.getAttribute('data-review-clear-scope')
+      if (['projectId', 'campaignId', 'threadId', 'runId'].includes(key)) state.review.filters[key] = ''
+      state.review.filters.page = 1
+      loadCurrentView()
+    })
+  }
+  for (const button of el('content').querySelectorAll('[data-review-export]')) {
+    button.addEventListener('click', () => exportReviewFile(button.getAttribute('data-review-export')))
+  }
+  for (const button of el('content').querySelectorAll('[data-review-campaign]')) {
+    button.addEventListener('click', () => openReviewDetail(button.getAttribute('data-review-campaign'), button))
+  }
+  const pageSize = Math.max(1, Number(report?.pageSize) || Number(state.review.filters.pageSize) || 25)
+  const page = Math.max(1, Number(report?.page) || Number(state.review.filters.page) || 1)
+  const totalPages = Math.max(1, Math.ceil((Number(report?.total) || 0) / pageSize))
+  const prev = el('reviewPrev')
+  if (prev) {
+    prev.addEventListener('click', () => {
+      state.review.filters.page = Math.max(1, page - 1)
+      loadCurrentView()
+    })
+  }
+  const next = el('reviewNext')
+  if (next) {
+    next.addEventListener('click', () => {
+      state.review.filters.page = Math.min(totalPages, page + 1)
+      loadCurrentView()
+    })
+  }
+}
+
+function reviewUsageSummary(rows) {
+  const list = Array.isArray(rows) ? rows : []
+  const costs = {}
+  let tokens = null
+  for (const row of list) {
+    if (row?.tokens !== null && row?.tokens !== undefined && Number.isFinite(Number(row.tokens))) {
+      tokens = (tokens || 0) + Number(row.tokens)
+    }
+    if (row?.currency && row?.cost !== null && row?.cost !== undefined && Number.isFinite(Number(row.cost))) {
+      costs[row.currency] = (costs[row.currency] || 0) + Number(row.cost)
+    }
+  }
+  return { tokens, costs, count: list.length }
+}
+
+function reviewUsageLine(summary) {
+  const tokenText = summary.tokens === null ? 'token N/D' : `${fmtNum(summary.tokens)} token`
+  const costText = Object.entries(summary.costs).length
+    ? Object.entries(summary.costs).map(([currency, value]) => esc(formatMoney(value, currency))).join(' + ')
+    : 'costo N/D'
+  return `${tokenText} · ${costText}`
+}
+
+function renderReviewDetail(campaign) {
+  const c = campaign || {}
+  const title = el('reviewDetailTitle')
+  if (title) title.innerHTML = `Dettaglio campagna <span class="mono">${esc(c.campaignId || 'N/D')}</span>`
+  const titleNode = el('reviewDetailCampaign')
+  if (titleNode) titleNode.textContent = c.campaignId || ''
+  const budget = c.budget || {}
+  const measured = reviewUsageSummary(budget.measured)
+  const estimated = reviewUsageSummary(budget.estimated)
+  const reserved = reviewUsageSummary(budget.reserved)
+  const limits = []
+  if (budget.maxTokens !== undefined) limits.push(budget.maxTokens === null ? 'max token N/D' : `max ${fmtCompact(budget.maxTokens)} token`)
+  if (budget.maxCost !== undefined) limits.push(budget.maxCost === null
+    ? 'max costo N/D'
+    : (budget.currency ? `max ${formatMoney(budget.maxCost, budget.currency)}` : 'max costo N/D (valuta assente)'))
+  if (budget.maxMinutes !== undefined) limits.push(budget.maxMinutes === null ? 'max durata N/D' : `max ${fmtNum(budget.maxMinutes)} min`)
+  const unknownBudget = Number.isFinite(Number(budget.unknown)) ? Number(budget.unknown) : 0
+  const rounds = [...(c.rounds || [])].sort((a, b) => Number(a.round) - Number(b.round))
+  const findings = Array.isArray(c.findings) ? c.findings : []
+  const roles = Array.isArray(c.roles) ? c.roles : []
+  const proofs = Array.isArray(c.proofs) ? c.proofs : []
+  const phases = Array.isArray(c.phases) ? c.phases : []
+  const residual = c.maxRounds !== null && c.maxRounds !== undefined && c.round !== null && c.round !== undefined
+    ? fmtNum(Math.max(0, Number(c.maxRounds) - Number(c.round)))
+    : 'N/D'
+  const body = el('reviewDetailBody')
+  if (!body) return
+  body.innerHTML = `
+    <div class="kpi-grid review-detail-kpis">
+      <div class="card kpi-card">
+        <div class="kpi-label">Stato e motivo</div>
+        <div class="kpi-value review-detail-state">${reviewStateBadge(c.state, c.trusted)}${reviewStallBadges(c)}</div>
+        <div class="kpi-sub">Motivo: ${reviewReasonHtml(c.reason)}</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label">Round consumati / residui</div>
+        <div class="kpi-value">${fmtNum(c.round)} / ${c.maxRounds === null || c.maxRounds === undefined ? 'N/D' : fmtNum(c.maxRounds)}</div>
+        <div class="kpi-sub">residui: ${residual}</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label">Difetti aperti</div>
+        <div class="kpi-value">${fmtNum(c.openFindings)}</div>
+        <div class="kpi-sub">su ${fmtNum(findings.length)} ticket registrati</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label">Costo e copertura</div>
+        <div class="kpi-value review-detail-cost">${reviewCostLines(c.costs, true)}</div>
+        <div class="kpi-sub">copertura campagne: ${reviewFractionPct(c.coverage)} · ${c.complete ? 'completa' : 'parziale'}</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label">Durata</div>
+        <div class="kpi-value review-duration">${reviewDuration(c.activeMs)}</div>
+        <div class="kpi-sub">attiva · totale ${reviewDuration(c.totalMs)}</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label">Budget e dati mancanti</div>
+        <div class="kpi-value review-duration">${unknownBudget > 0 ? `${fmtNum(unknownBudget)} consumi sconosciuti` : 'Nessun consumo sconosciuto'}</div>
+        <div class="kpi-sub">${limits.length ? esc(limits.join(' · ')) : 'Limiti budget non presenti nel registro'}</div>
+        <div class="kpi-sub">misurati: ${reviewUsageLine(measured)}<br>stimati: ${reviewUsageLine(estimated)}<br>riserve: ${reviewUsageLine(reserved)} (${fmtNum(reserved.count)} voci)</div>
+      </div>
+    </div>
+
+    <section class="card review-detail-section" id="reviewDetailRounds">
+      <h3>Cronologia per round</h3>
+      ${rounds.length ? `<div class="round-list">${rounds.map(row => `
+        <article class="round-card">
+          <h4>Round ${fmtNum(row.round)}</h4>
+          <div class="round-counters">
+            <span class="badge badge-info">Nuovi <span class="badge-code">${fmtNum(row.new)}</span></span>
+            <span class="badge badge-warn">Persistenti <span class="badge-code">${fmtNum(row.persistent)}</span></span>
+            <span class="badge badge-ok">Chiusi <span class="badge-code">${fmtNum(row.closed)}</span></span>
+            <span class="badge badge-warn">Riaperti <span class="badge-code">${fmtNum(row.reopened)}</span></span>
+            <span class="badge badge-warn">Tardivi <span class="badge-code">${fmtNum(row.late)}</span></span>
+          </div>
+          <div class="round-escalations">
+            ${(row.escalations || []).length ? row.escalations.map(e => `<div class="escalation-line">Escalation <span class="mono">${esc(e.findingId || 'N/D')}</span>: L${fmtNum(e.fromLevel)} → L${fmtNum(e.toLevel)} · ${reviewReasonHtml(e.reason)}</div>`).join('') : '<span class="muted">Nessuna escalation registrata in questo round.</span>'}
+          </div>
+        </article>`).join('')}</div>` : '<p class="muted">Nessun round registrato nel registro della campagna.</p>'}
+    </section>
+
+    <section class="card review-detail-section" id="reviewDetailFindings">
+      <h3>Ticket e controprove</h3>
+      ${findings.length ? findings.map(f => {
+        const attempts = Array.isArray(f.attempts) ? f.attempts : []
+        return `<article class="ticket-card" data-finding-id="${esc(f.findingId)}">
+          <div class="ticket-head">
+            <strong class="mono">${esc(f.findingId || 'N/D')}</strong>
+            <span class="badge badge-info">${esc(f.severity || 'N/D')}</span>
+            ${reviewClassificationBadge(f.status)}
+            ${f.reopened ? '<span class="badge badge-warn">Riaperto</span>' : ''}
+            ${f.lateCause ? `<span class="badge badge-warn">Tardivo: ${esc(REVIEW_LATE_LABELS[f.lateCause] || 'Causa ignota')}</span>` : ''}
+          </div>
+          <p class="ticket-meta">Criterio: <span class="mono">${esc(f.criterionId || 'N/D')}</span> · Round iniziale: ${fmtNum(f.round)} · Classificazione iniziale: ${reviewClassificationBadge(f.initial)} · Prova iniziale: <span class="mono">${esc(f.proofRef || 'N/D')}</span></p>
+          ${attempts.length ? `<div class="table-wrap"><table class="attempts-table">
+            <thead><tr><th class="num">Intervento</th><th class="num">Round</th><th>Livello</th><th>Esito</th><th>Prova</th><th>Causa cambio effort</th></tr></thead>
+            <tbody>${attempts.map(a => `<tr>
+              <td class="num">${fmtNum(a.fixPass)}</td>
+              <td class="num">${fmtNum(a.round)}</td>
+              <td class="mono">L${fmtNum(a.level ?? a.fromLevel)} → L${fmtNum(a.toLevel ?? a.level)}</td>
+              <td>${reviewClassificationBadge(a.classification)}</td>
+              <td class="mono">${esc(a.proofRef || 'N/D')}</td>
+              <td>${a.reason ? reviewReasonHtml(a.reason) : '<span class="muted">N/D</span>'}</td>
+            </tr>`).join('')}</tbody>
+          </table></div>` : '<p class="muted">Nessun tentativo registrato per questo ticket.</p>'}
+        </article>`
+      }).join('') : '<p class="muted">Nessun ticket registrato in questa campagna.</p>'}
+    </section>
+
+    <section class="card review-detail-section" id="reviewDetailRoles">
+      <h3>Confronto tra ruoli e fasi</h3>
+      <div class="table-wrap">
+        <table id="reviewRolesTable">
+          <thead><tr><th>Fase</th><th>Ruolo</th><th>Categoria</th><th>Provider</th><th>Modello</th><th>Effort</th><th class="num">Token</th><th class="num">Costo osservato</th></tr></thead>
+          <tbody>
+            ${roles.length ? roles.map(row => {
+              const currency = row?.currency
+              const observed = currency && row?.observed !== null && row?.observed !== undefined && Number.isFinite(Number(row.observed))
+                ? esc(formatMoney(row.observed, currency))
+                : 'N/D'
+              return `<tr>
+                <td>${reviewPhaseHtml(row?.phase)}</td>
+                <td>${esc(row?.role || 'N/D')}</td>
+                <td>${esc(row?.category || 'N/D')}</td>
+                <td>${esc(row?.provider || 'N/D')}</td>
+                <td class="mono">${esc(row?.model || 'N/D')}</td>
+                <td>${esc(row?.effort || 'N/D')}</td>
+                <td class="num">${fmtNum(row?.tokens)}</td>
+                <td class="num">${observed}${currency ? ` <span class="muted">${esc(currency)}</span>` : ' <span class="muted">valuta N/D</span>'}</td>
+              </tr>`
+            }).join('') : '<tr><td colspan="8" class="muted">Nessun ruolo o fase associato alla campagna.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+      ${phases.length ? `<div class="muted review-detail-foot">Ripartizione per fase: ${phases.map(row => `${reviewPhaseHtml(row.phase)} ${row.currency ? esc(formatMoney(row.observed, row.currency)) : 'N/D'} (${fmtNum(row.tokens)} token)`).join(' · ')}</div>` : ''}
+    </section>
+
+    <section class="card review-detail-section" id="reviewDetailProofs">
+      <h3>Tabella delle prove disponibili</h3>
+      <div class="table-wrap">
+        <table id="reviewProofsTable">
+          <thead><tr><th>Tipo evento</th><th class="num">Round</th><th>Difetto</th><th>Cella</th><th>Stato cella</th><th>Riferimento prova</th></tr></thead>
+          <tbody>
+            ${proofs.length ? proofs.map(row => `<tr>
+              <td class="mono">${esc(row?.type || 'N/D')}</td>
+              <td class="num">${fmtNum(row?.round)}</td>
+              <td class="mono">${esc(row?.findingId || 'N/D')}</td>
+              <td class="mono">${esc(row?.cellId || 'N/D')}</td>
+              <td>${esc(row?.status || 'N/D')}</td>
+              <td class="mono">${esc(row?.proofRef || 'N/D')}</td>
+            </tr>`).join('') : '<tr><td colspan="6" class="muted">Nessuna prova disponibile nel registro. Le prove locali protette non vengono caricate dalla dashboard.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+      <p class="muted review-detail-foot">Sono esposti solo metadati e riferimenti opachi: nessun URL o comando eseguibile deriva dal report del reviewer.</p>
+    </section>
+  `
+}
+
+async function openReviewDetail(id, trigger) {
+  const dialog = el('reviewDetailDialog')
+  if (!dialog || !id) return
+  state.review.detailTrigger = trigger || document.activeElement
+  const title = el('reviewDetailTitle')
+  if (title) textContentSafe(title, 'Dettaglio campagna')
+  const body = el('reviewDetailBody')
+  if (body) body.innerHTML = '<p class="muted" role="status">Caricamento dettaglio campagna…</p>'
+  if (!dialog.open) {
+    if (typeof dialog.showModal === 'function') dialog.showModal()
+    else dialog.setAttribute('open', '')
+  }
+  const close = el('btnCloseReviewDetail')
+  if (close) close.focus()
+  try {
+    let campaign = null
+    if (state.demo) {
+      campaign = (state.demoData?.reviews?.campaigns || []).find(c => c.campaignId === id) || null
+    } else {
+      const detail = await apiGet(`/api/reviews/${encodeURIComponent(id)}`)
+      const campaigns = Array.isArray(detail.campaigns) ? detail.campaigns : []
+      campaign = campaigns.find(c => c.campaignId === id) || campaigns[0] || null
+    }
+    if (!campaign) throw new Error('Campagna non trovata')
+    renderReviewDetail(campaign)
+  } catch (err) {
+    if (body) body.innerHTML = `<div class="empty-state" role="alert"><h3>Dettaglio non disponibile</h3><p>${esc(err.message)}</p><p class="muted">Verifica che la campagna esista e che le protezioni dati consentano la lettura.</p></div>`
+  }
+}
+
+function textContentSafe(node, text) {
+  if (node) node.textContent = text
+}
+
+async function getReviewProjects() {
+  if (state.demo) return state.demoData?.projects?.items || []
+  if (Array.isArray(state.review.projects)) return state.review.projects
+  try {
+    const payload = await apiGet('/api/projects')
+    state.review.projects = Array.isArray(payload?.items) ? payload.items : []
+    return state.review.projects
+  } catch {
+    return []
+  }
+}
+
+function filterDemoReviewReport(source, filters, { all = false } = {}) {
+  const input = Array.isArray(source?.campaigns) ? source.campaigns : []
+  const f = filters || {}
+  const fromMs = f.from ? Date.parse(reviewDateBound(f.from, false)) : (state.days ? Date.now() - Number(state.days) * 86400000 : NaN)
+  const toMs = f.to ? Date.parse(reviewDateBound(f.to, true)) : NaN
+  const filtered = input.filter(c => {
+    if (f.projectId && c.projectId !== f.projectId) return false
+    if (f.campaignId && c.campaignId !== f.campaignId) return false
+    if (f.state && c.state !== f.state) return false
+    if (f.severity && !(c.findings || []).some(t => t.severity === f.severity)) return false
+    const started = Date.parse(c.startedAt)
+    if (Number.isFinite(fromMs) && Number.isFinite(started) && started < fromMs) return false
+    if (Number.isFinite(toMs) && Number.isFinite(started) && started > toMs) return false
+    if (f.runId || f.threadId) return false
+    if (REVIEW_DIMENSION_KEYS.some(key => f[key])
+        && !(c.roles || []).some(row => REVIEW_DIMENSION_KEYS.every(key => !f[key] || f[key] === row[key]))) return false
+    return true
+  })
+  const valid = filtered.filter(c => c.trusted)
+  const closed = valid.filter(c => ['accepted', 'incomplete'].includes(c.state))
+  const accepted = closed.filter(c => c.state === 'accepted').length
+  const findings = valid.flatMap(c => c.findings || [])
+  const conclusive = attempt => ['verified_fixed', 'unresolved'].includes(attempt?.classification) && Boolean(attempt.proofRef)
+  const attempts = findings.flatMap(finding => finding.attempts || []).filter(conclusive)
+  const firstAttempts = closed.flatMap(c => c.findings || []).filter(finding => conclusive(finding.attempts?.[0]))
+  const detectable = findings.filter(finding => finding.detectableR1)
+  const confirmed = findings.filter(finding => ['first_seen', 'late_missed', 'new_evidence', 'introduced'].includes(finding.initial) && finding.proofRef).length
+  const rejected = findings.filter(finding => finding.initial === 'invalid' && finding.proofRef).length
+  const ratio = (numerator, denominator) => ({ numerator, denominator, value: denominator ? numerator / denominator : null })
+  const aggregateDemo = (rows, keyName = null) => {
+    const groups = new Map()
+    for (const row of rows) {
+      const key = JSON.stringify(keyName ? [row[keyName], row.currency ?? null] : [row.currency ?? null])
+      if (!groups.has(key)) {
+        const group = { currency: row.currency ?? null, tokens: 0, nano: 0 }
+        if (keyName) group[keyName] = row[keyName] ?? null
+        groups.set(key, group)
+      }
+      const group = groups.get(key)
+      group.tokens += Number(row.tokens) || 0
+      group.nano += row.observed === null || row.observed === undefined ? 0 : Math.round(Number(row.observed) * 1e9)
+    }
+    return [...groups.values()].map(({ nano, ...group }) => ({
+      ...group,
+      observed: group.currency ? nano / 1e9 : null,
+    }))
+  }
+  const costs = aggregateDemo(filtered.flatMap(c => c.costs || []))
+  const closedCosts = aggregateDemo(closed.flatMap(c => c.costs || []))
+  const completeCount = filtered.filter(c => c.complete).length
+  for (const cost of costs) {
+    const total = closedCosts.find(row => row.currency === cost.currency)
+    cost.coverage = filtered.length ? completeCount / filtered.length : null
+    cost.costPerAccepted = cost.currency && accepted && closed.length > 0 && closed.every(c => c.complete)
+      ? total.observed / accepted
+      : null
+  }
+  const kpis = {
+    acceptance: ratio(accepted, closed.length),
+    cancelled: valid.filter(c => c.state === 'cancelled').length,
+    paused: valid.filter(c => c.state === 'paused').length,
+    unknown: filtered.length - valid.length,
+    firstFix: ratio(firstAttempts.filter(finding => !finding.reopened && finding.attempts[0].classification === 'verified_fixed').length, firstAttempts.length),
+    provisional: valid.some(c => !REVIEW_TERMINAL.has(c.state) && c.state !== 'cancelled'),
+    completeness: ratio(detectable.filter(finding => finding.round === 1).length, detectable.length),
+    precision: ratio(confirmed, confirmed + rejected),
+    persistence: ratio(attempts.filter(attempt => attempt.classification === 'unresolved').length, attempts.length),
+    reopened: findings.filter(finding => finding.reopened).length,
+    pending: findings.filter(finding => !conclusive(finding.attempts?.[0]) && (finding.attempts || []).length).length,
+    late: findings.filter(finding => finding.lateCause).map(({ lateCause, severity, round }) => ({ lateCause, severity, round })),
+    costs,
+    phases: aggregateDemo(filtered.flatMap(c => c.phases || []), 'phase'),
+  }
+  const page = all ? 1 : Math.max(1, Number(f.page) || 1)
+  const pageSize = all ? filtered.length : Math.max(1, Number(f.pageSize) || 25)
+  return {
+    schemaVersion: 1,
+    total: filtered.length,
+    page,
+    pageSize,
+    kpis,
+    campaigns: all ? filtered : filtered.slice((page - 1) * pageSize, page * pageSize),
+  }
+}
+
+async function loadReviewsView(seq = state.review.loadSeq) {
+  const current = () => seq === state.review.loadSeq && state.view === 'reviews'
+  try {
+    let report
+    let projects = []
+    if (state.demo) {
+      state.demoData ||= await apiGet('/api/demo')
+      if (!current()) return
+      projects = state.demoData.projects?.items || []
+      report = filterDemoReviewReport(state.demoData.reviews, state.review.filters, { all: false })
+    } else {
+      const params = reviewFilterParams()
+      report = await apiGet(`/api/reviews?${params.toString()}`)
+      if (!current()) return
+      projects = await getReviewProjects()
+      if (!current()) return
+    }
+    const pageSize = Math.max(1, Number(report?.pageSize) || Number(state.review.filters.pageSize) || 25)
+    const totalPages = Math.max(1, Math.ceil((Number(report?.total) || 0) / pageSize))
+    if (Number(report?.total) > 0 && (Number(state.review.filters.page) || 1) > totalPages) {
+      state.review.filters.page = totalPages
+      return loadReviewsView(seq)
+    }
+    state.review.report = report
+    renderReviews(report, projects)
+  } catch (err) {
+    if (!current()) return
+    el('content').innerHTML = `<section class="card review-error" role="alert">
+      <h2>Review Loop non disponibile</h2>
+      <p class="muted">${esc(err.message || 'Errore sconosciuto')}</p>
+      <p class="muted">Controlla i filtri (identificativi e date) oppure riprova. Se Analytics è disattivata, il report operativo della CLI resta disponibile. Nessun dato dimostrativo viene sostituito ai dati reali.</p>
+      <div class="row-actions">
+        <button class="btn btn-primary" id="reviewRetry" type="button">Riprova</button>
+        <button class="btn" id="reviewReset" type="button">Azzera filtri</button>
+      </div>
+    </section>`
+    el('reviewRetry')?.addEventListener('click', () => loadCurrentView())
+    el('reviewReset')?.addEventListener('click', () => {
+      resetReviewFilters()
+      loadCurrentView()
+    })
+  }
+}
+
+function openReviewLoopWithScope(scope, dataset = {}) {
+  resetReviewFilters()
+  if (scope === 'project') state.review.filters.projectId = dataset.projectId || ''
+  if (scope === 'thread') state.review.filters.threadId = dataset.threadId || ''
+  if (scope === 'run') {
+    state.review.filters.threadId = dataset.threadId || ''
+    state.review.filters.runId = dataset.runId || ''
+  }
+  state.view = 'reviews'
+  for (const btn of el('navList').querySelectorAll('[data-view]')) {
+    const active = btn.getAttribute('data-view') === 'reviews'
+    btn.classList.toggle('active', active)
+    if (active) btn.setAttribute('aria-current', 'page')
+    else btn.removeAttribute('aria-current')
+  }
+  const sidebar = el('sidebar')
+  const menuBtn = el('btnMenuToggle')
+  if (sidebar && menuBtn && window.innerWidth <= 900) {
+    sidebar.classList.remove('nav-open')
+    menuBtn.setAttribute('aria-expanded', 'false')
+  }
+  loadCurrentView()
+}
+
 const VIEW_LABELS = {
   overview: 'Panoramica',
   chats: 'Conversazioni',
@@ -722,12 +1919,14 @@ const VIEW_LABELS = {
   tasks: 'Specializzazioni',
   costs: 'Costi e risparmio',
   orchestration: 'Orchestrazione',
+  reviews: 'Review Loop',
   recommendations: 'Suggerimenti',
   settings: 'Impostazioni',
 }
 
 async function loadCurrentView() {
   disposeCharts()
+  const reviewSeq = ++state.review.loadSeq
   el('breadcrumb').textContent = `${state.demo ? 'Demo' : 'Globale'} / ${VIEW_LABELS[state.view] || state.view}`
   el('demoBanner').classList.toggle('hidden', !state.demo)
 
@@ -735,6 +1934,7 @@ async function loadCurrentView() {
     if (state.demo) {
       state.demoData ||= await apiGet('/api/demo')
       updateCoverageBanner(state.demoData.overview)
+      if (state.view === 'reviews') return loadReviewsView(reviewSeq)
       if (state.view === 'overview') return renderOverview(state.demoData.overview)
       if (state.view === 'chats') return renderChats(state.demoData.chats)
       if (state.view === 'projects') return renderProjects(state.demoData.projects)
@@ -748,6 +1948,7 @@ async function loadCurrentView() {
     }
 
     const qs = queryParams()
+    if (state.view === 'reviews') return loadReviewsView(reviewSeq)
     if (state.view === 'overview') {
       const ov = await apiGet(`/api/overview?${qs}`)
       updateCoverageBanner(ov)
@@ -777,8 +1978,12 @@ function setupEvents() {
   }
   for (const btn of el('navList').querySelectorAll('[data-view]')) {
     btn.addEventListener('click', () => {
-      for (const b of el('navList').querySelectorAll('[data-view]')) b.classList.remove('active')
+      for (const b of el('navList').querySelectorAll('[data-view]')) {
+        b.classList.remove('active')
+        b.removeAttribute('aria-current')
+      }
       btn.classList.add('active')
+      btn.setAttribute('aria-current', 'page')
       state.view = btn.getAttribute('data-view')
       if (sidebar && menuBtn && window.innerWidth <= 900) {
         sidebar.classList.remove('nav-open')
@@ -789,10 +1994,17 @@ function setupEvents() {
   }
   el('demoModeToggle').addEventListener('change', e => {
     state.demo = e.target.checked
+    const reviewDialog = el('reviewDetailDialog')
+    if (reviewDialog && reviewDialog.open) reviewDialog.close()
     loadCurrentView()
   })
   el('filterDays').addEventListener('change', e => {
     state.days = e.target.value
+    if (state.view === 'reviews') {
+      state.review.filters.from = ''
+      state.review.filters.to = ''
+      state.review.filters.page = 1
+    }
     loadCurrentView()
   })
   el('filterBaseline').addEventListener('change', e => {
@@ -824,6 +2036,57 @@ function setupEvents() {
   el('btnExportJson').addEventListener('click', () => {
     window.location.href = `/api/export/json?${queryParams()}`
   })
+  el('content').addEventListener('click', event => {
+    const target = event.target instanceof Element ? event.target.closest('[data-review-scope]') : null
+    if (!target) return
+    const scope = target.getAttribute('data-review-scope')
+    if (!['project', 'thread', 'run'].includes(scope)) return
+    event.preventDefault()
+    openReviewLoopWithScope(scope, {
+      projectId: target.getAttribute('data-project-id') || '',
+      threadId: target.getAttribute('data-thread-id') || '',
+      runId: target.getAttribute('data-run-id') || '',
+    })
+  })
+  const reviewDialog = el('reviewDetailDialog')
+  if (reviewDialog) {
+    const closeBtn = el('btnCloseReviewDetail')
+    if (closeBtn) closeBtn.addEventListener('click', () => reviewDialog.close())
+    reviewDialog.addEventListener('close', () => {
+      const trigger = state.review.detailTrigger
+      state.review.detailTrigger = null
+      if (trigger && typeof trigger.focus === 'function' && document.contains(trigger)) trigger.focus()
+    })
+    reviewDialog.addEventListener('click', event => {
+      if (event.target === reviewDialog) reviewDialog.close()
+    })
+    reviewDialog.addEventListener('keydown', event => {
+      if (event.key !== 'Tab' || !reviewDialog.open) return
+      const focusables = [...reviewDialog.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )].filter(node => node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden')
+      if (!focusables.length) {
+        event.preventDefault()
+        if (closeBtn) closeBtn.focus()
+        return
+      }
+      const first = focusables[0]
+      const last = focusables[focusables.length - 1]
+      const active = document.activeElement
+      if (!reviewDialog.contains(active)) {
+        event.preventDefault()
+        first.focus()
+        return
+      }
+      if (event.shiftKey && active === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    })
+  }
   window.addEventListener('resize', () => {
     for (const c of state.charts) {
       try { c.resize() } catch {}

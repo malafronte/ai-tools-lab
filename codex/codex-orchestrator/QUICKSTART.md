@@ -1,8 +1,43 @@
 # Quick start · La prima chat con Codex Orchestrator
 
-In questa prova farai analizzare un repository a più subagenti, controllerai le deleghe e verificherai il feedback implicito. **Per la prima prova basta Codex con i modelli OpenAI.** Codex Router serve solo per la variante proposta al passo 5.
+In questa guida parti dalla review automatica e prosegui, se vuoi, con una prima analisi delegata, il feedback implicito e il confronto tra configurazioni. **Per la prima prova basta Codex con i modelli OpenAI.** Codex Router serve solo per la variante proposta al passo 5.
 
-Hai già installato il plugin? Apri il progetto in Codex e parti dal [passo 1](#1-controlla-la-sessione). Altrimenti segui il [README del pacchetto](README.md) per installarlo. I blocchi seguenti sono messaggi da inviare **uno alla volta in chat**, senza usare il terminale.
+Hai già installato il plugin? Apri il progetto in Codex. Altrimenti segui il [README del pacchetto](README.md) per installarlo. I blocchi seguenti sono messaggi da inviare **uno alla volta in chat**, senza usare il terminale.
+
+## Review automatica: la richiesta iniziale
+
+Con il progetto aperto, seleziona la menzione effettiva di `@Codex Orchestrator` e incolla questo prompt. La chat deve contenere il brief oppure un riferimento al piano di lavoro. Il prompt non richiede di conoscere ID, livelli o CLI.
+
+> @Codex Orchestrator implementa questo progetto con review automatica e correzioni fino alla convergenza.
+
+### Risposta iniziale attesa
+
+Prima di delegare, la chat deve riepilogare in modo esplicito:
+
+- **obiettivo interpretato e criteri** osservabili, per esempio AC-01 e AC-02.
+- **profilo e ruoli** previsti, con supervisore unico writer, sviluppatore, tester e revisore indipendente con contesto pulito quando l’host lo consente.
+- **limiti effettivi** di round, passaggi di correzione, interventi per difetto, stalli, retry, avvii e budget. Con Flash First attivo deve indicare la riduzione a due round e un solo passaggio di correzione.
+- **che cosa resta fuori**, per esempio commit, push, pubblicazione, nuovi provider o invio di materiale riservato senza richiesta esplicita.
+
+Nessun consenso implicito autorizza a inviare materiale riservato, cambiare configurazione, pubblicare o usare servizi non autorizzati. Se manca un revisore con contesto pulito, la risposta deve dichiarare la verifica ridotta.
+
+### Primo ciclo
+
+Il supervisore prepara criteri e piano, coordina lo sviluppo, congela la versione, esegue i test, affida una review completa a un revisore indipendente, consolida un solo report, assegna le correzioni ai difetti riprodotti e ripete la verifica. Accetta soltanto dopo la verifica finale sulla stessa versione. Se un limite impedisce di finire, si ferma e spiega il motivo invece di dichiarare il lavoro accettato.
+
+### Report atteso
+
+Un esito positivo dichiara stato `accepted`, round consumati, passaggi di correzione, difetti chiusi, prove, modelli ed effort usati e costo misurato oppure `N/D` quando il listino è incompleto. Un esito `incomplete` indica i difetti residui, l’ultima prova fallita, il budget consumato e che serve una nuova richiesta per una campagna derivata. Il report non dichiara mai commit o push non eseguiti.
+
+### Annullare o fermare
+
+Per fermare il ciclo chiedi:
+
+> @Codex Orchestrator sospendi la campagna e riporta stato dei ticket, prove mancanti e prossima azione sicura.
+
+Il supervisore ferma le nuove deleghe, chiude o riconcilia i worker attivi e conserva lo stato come `cancelled` oppure `paused`. Non riprende da un messaggio di aiuto e non riapre una campagna annullata.
+
+Per la guida completa a configurazione, audit, ripresa e comandi usa [Automatic Review Loop](docs/automatic-review-loop.md) e gli [esempi review-loop](examples/review-loop/README.md).
 
 ## Scegli chi può coordinare il lavoro
 

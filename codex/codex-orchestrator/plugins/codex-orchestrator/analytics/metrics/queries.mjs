@@ -345,7 +345,7 @@ function classifyOrchestrationUsage(runs, usageRows, { lastEventByRun = null, st
   }
 }
 
-function queryUsageRows(db, filters) {
+export function queryUsageRows(db, filters) {
   const hasFilter = hasRunLevelFilter(filters)
   if (!hasFilter) {
     const { where, params } = buildUsageWhere(filters, 'u', null)

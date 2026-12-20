@@ -27,9 +27,38 @@
     "maxAttempts": 4,
     "maxEvents": 16
   },
+  "reviewLoop": {
+    "enabled": false,
+    "mode": "adaptive",
+    "maxRounds": 5,
+    "maxFixPasses": 4,
+    "maxFixAttemptsPerFinding": 4,
+    "maxStalledRounds": 2,
+    "maxReviewRetries": 1,
+    "maxWorkerStarts": 40,
+    "independentReviewer": true,
+    "freshReviewerContext": true,
+    "requireRegressionTests": true,
+    "requireFinalVerification": true,
+    "autoFix": true,
+    "blockingSeverities": [
+      "P0",
+      "P1",
+      "P2"
+    ],
+    "budget": {
+      "maxTokens": 300000,
+      "maxCost": null,
+      "currency": null,
+      "maxMinutes": 120,
+      "onUnknown": "warn"
+    }
+  },
   "profiles": {
     "Adaptive": {
       "pairExternalFallback": false,
+      "flashWorkersOnly": false,
+      "flashReviewLimit": 0,
       "reviewAndEscalation": false,
       "supervisor": {
         "model": "gpt-6.3-astra",

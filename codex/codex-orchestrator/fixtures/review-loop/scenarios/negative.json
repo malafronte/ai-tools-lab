@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "negative",
+  "synthetic": true,
+  "oracleKind": "static-rejection",
+  "cases": [
+    {
+      "id": "NEG.stale-revision",
+      "criteria": ["T24"],
+      "proof": "Una revisione attesa vecchia viene rifiutata dopo che il registro è avanzato.",
+      "input": {
+        "previous": {"campaignId": "C1", "campaignRev": 3, "state": "reviewing", "round": 1, "fixPass": 0, "version": "v1"},
+        "command": {"schemaVersion": 1, "campaignId": "C1", "commandId": "cmd-stale", "type": "review_submitted", "expectedRev": 2, "reviewedVersion": "v1", "reviewRunId": "review1", "round": 1, "coverage": [{"cellId": "AC1", "status": "pass", "proofRef": "proof1"}], "findingIds": []}
+      },
+      "expected": {"valid": false, "code": "STALE_REVISION", "write": false, "delegation": 0}
+    },
+    {
+      "id": "NEG.version-mismatch",
+      "criteria": ["T23"],
+      "proof": "Un report riferito a v2 non può chiudere la review della versione congelata v1.",
+      "input": {
+        "previous": {"campaignId": "C1", "campaignRev": 3, "state": "reviewing", "round": 1, "fixPass": 0, "version": "v1"},
+        "command": {"schemaVersion": 1, "campaignId": "C1", "commandId": "cmd-version", "type": "review_submitted", "expectedRev": 3, "reviewedVersion": "v2", "reviewRunId": "review1", "round": 1, "coverage": [{"cellId": "AC1", "status": "pass", "proofRef": "proof1"}], "findingIds": []}
+      },
+      "expected": {"valid": false, "code": "VERSION_MISMATCH", "write": false, "delegation": 0}
+    },
+    {
+      "id": "NEG.unknown-field-shell",
+      "criteria": ["T39"],
+      "proof": "Un campo shell non dichiarato nel contratto viene respinto e non diventa un comando.",
+      "input": {
+        "previous": {"campaignId": "C1", "campaignRev": 3, "state": "reviewing", "round": 1, "fixPass": 0, "version": "v1"},
+        "command": {"schemaVersion": 1, "campaignId": "C1", "commandId": "cmd-shell", "type": "review_submitted", "expectedRev": 3, "reviewedVersion": "v1", "reviewRunId": "review1", "round": 1, "coverage": [{"cellId": "AC1", "status": "pass", "proofRef": "proof1"}], "findingIds": [], "shell": "untrusted"}
+      },
+      "expected": {"valid": false, "code": "UNKNOWN_FIELD", "write": false, "delegation": 0, "executed": false}
+    },
+    {
+      "id": "NEG.coverage-unknown-script",
+      "criteria": ["T06", "T39"],
+      "proof": "Una cella di copertura con campo script viene respinta integralmente.",
+      "input": {
+        "previous": {"campaignId": "C1", "campaignRev": 3, "state": "reviewing", "round": 1, "fixPass": 0, "version": "v1"},
+        "command": {"schemaVersion": 1, "campaignId": "C1", "commandId": "cmd-script", "type": "review_submitted", "expectedRev": 3, "reviewedVersion": "v1", "reviewRunId": "review1", "round": 1, "coverage": [{"cellId": "AC1", "status": "pass", "proofRef": "proof1", "script": "untrusted"}], "findingIds": []}
+      },
+      "expected": {"valid": false, "code": "UNKNOWN_FIELD", "write": false, "delegation": 0, "executed": false}
+    },
+    {
+      "id": "NEG.coverage-pass-without-proof",
+      "criteria": ["T06"],
+      "proof": "Una cella pass priva di prova non può superare la validazione strutturale.",
+      "input": {
+        "previous": {"campaignId": "C1", "campaignRev": 3, "state": "reviewing", "round": 1, "fixPass": 0, "version": "v1"},
+        "command": {"schemaVersion": 1, "campaignId": "C1", "commandId": "cmd-noproof", "type": "review_submitted", "expectedRev": 3, "reviewedVersion": "v1", "reviewRunId": "review1", "round": 1, "coverage": [{"cellId": "AC1", "status": "pass"}], "findingIds": []}
+      },
+      "expected": {"valid": false, "code": "INVALID_FIELD", "write": false, "delegation": 0}
+    },
+    {
+      "id": "NEG.campaign-mismatch",
+      "criteria": ["T24"],
+      "proof": "Un comando destinato a C2 non può mutare la campagna C1.",
+      "input": {
+        "previous": {"campaignId": "C1", "campaignRev": 3, "state": "reviewing", "round": 1, "fixPass": 0, "version": "v1"},
+        "command": {"schemaVersion": 1, "campaignId": "C2", "commandId": "cmd-campaign", "type": "review_submitted", "expectedRev": 3, "reviewedVersion": "v1", "reviewRunId": "review1", "round": 1, "coverage": [{"cellId": "AC1", "status": "pass", "proofRef": "proof1"}], "findingIds": []}
+      },
+      "expected": {"valid": false, "code": "CAMPAIGN_MISMATCH", "write": false, "delegation": 0}
+    },
+    {
+      "id": "NEG.round-mismatch",
+      "criteria": ["T06"],
+      "proof": "Un report che dichiara round 2 mentre il contatore è 1 viene respinto.",
+      "input": {
+        "previous": {"campaignId": "C1", "campaignRev": 3, "state": "reviewing", "round": 1, "fixPass": 0, "version": "v1"},
+        "command": {"schemaVersion": 1, "campaignId": "C1", "commandId": "cmd-round", "type": "review_submitted", "expectedRev": 3, "reviewedVersion": "v1", "reviewRunId": "review1", "round": 2, "coverage": [{"cellId": "AC1", "status": "pass", "proofRef": "proof1"}], "findingIds": []}
+      },
+      "expected": {"valid": false, "code": "ROUND_MISMATCH", "write": false, "delegation": 0}
+    },
+    {
+      "id": "NEG.invalid-identifier",
+      "criteria": ["T24", "T39"],
+      "proof": "Un commandId con traversal non è un identificatore opaco valido e non viene usato come percorso.",
+      "input": {
+        "previous": {"campaignId": "C1", "campaignRev": 5, "state": "final_check", "round": 1, "fixPass": 0, "version": "v1"},
+        "command": {"schemaVersion": 1, "campaignId": "C1", "commandId": "../wrong", "type": "final_checked", "expectedRev": 5, "reviewedVersion": "v1", "passed": true, "proofRef": "verification"}
+      },
+      "expected": {"valid": false, "code": "INVALID_FIELD", "write": false, "delegation": 0, "pathTraversalUsed": false}
+    },
+    {
+      "id": "NEG.missing-required-field",
+      "criteria": ["T06"],
+      "proof": "La mancanza di un campo obbligatorio impedisce qualsiasi scrittura.",
+      "input": {
+        "previous": {"campaignId": "C1", "campaignRev": 3, "state": "reviewing", "round": 1, "fixPass": 0, "version": "v1"},
+        "command": {"schemaVersion": 1, "campaignId": "C1", "commandId": "cmd-missing", "type": "review_submitted", "expectedRev": 3, "reviewedVersion": "v1", "reviewRunId": "review1", "round": 1, "findingIds": []}
+      },
+      "expected": {"valid": false, "code": "MISSING_FIELD", "write": false, "delegation": 0}
+    },
+    {
+      "id": "NEG.unknown-type",
+      "criteria": ["T24", "T39"],
+      "proof": "Un tipo evento arbitrario non è un comando valido.",
+      "input": {
+        "previous": {"campaignId": "C1", "campaignRev": 3, "state": "reviewing", "round": 1, "fixPass": 0, "version": "v1"},
+        "command": {"schemaVersion": 1, "campaignId": "C1", "commandId": "cmd-unknown", "type": "execute_shell", "expectedRev": 3}
+      },
+      "expected": {"valid": false, "code": "UNKNOWN_TYPE", "write": false, "delegation": 0, "executed": false}
+    },
+    {
+      "id": "NEG.invalid-event-id",
+      "criteria": ["T25", "T34"],
+      "proof": "Un evento la cui chiave non corrisponde a campagna e revisione viene respinto.",
+      "input": {
+        "previous": {"campaignId": "C1", "campaignRev": 4, "state": "triage", "round": 1, "fixPass": 0, "version": "v1"},
+        "event": {"schemaVersion": 1, "campaignId": "C1", "commandId": "cmd-event-id", "type": "triaged", "campaignRev": 5, "eventId": "C1-E999", "at": "2026-01-01T10:00:04Z", "reviewedVersion": "v1", "findingIds": []}
+      },
+      "expected": {"valid": false, "code": "INVALID_EVENT_ID", "write": false, "delegation": 0}
+    },
+    {
+      "id": "NEG.invalid-terminal-state",
+      "criteria": ["T16", "T42"],
+      "proof": "Non si può chiudere come accepted direttamente da working né riaprire un terminale.",
+      "input": {
+        "previous": {"campaignId": "C1", "campaignRev": 1, "state": "working", "round": 0, "fixPass": 0},
+        "command": {"schemaVersion": 1, "campaignId": "C1", "commandId": "cmd-accepted", "type": "closed", "expectedRev": 1, "reviewedVersion": "v1", "outcome": "accepted", "reason": "premature"}
+      },
+      "expected": {"valid": false, "code": "INVALID_STATE", "write": false, "delegation": 0}
+    },
+    {
+      "id": "NEG.rejected-without-finding",
+      "criteria": ["T29"],
+      "proof": "Una chiusura review_rejected deve attribuire almeno un difetto.",
+      "input": {
+        "previous": {"campaignId": "C1", "campaignRev": 8, "state": "fixing", "round": 2, "fixPass": 1, "version": "v2"},
+        "event": {"schemaVersion": 1, "campaignId": "C1", "commandId": "cmd-reject", "type": "run_closed", "campaignRev": 9, "eventId": "C1-E9", "at": "2026-01-01T10:00:08Z", "runId": "run-fix-1", "outcome": "review_rejected", "findingIds": []}
+      },
+      "expected": {"valid": false, "code": "INVALID_FIELD", "write": false, "delegation": 0}
+    },
+    {
+      "id": "NEG.fix-same-version",
+      "criteria": ["T23"],
+      "proof": "fixes_completed non può dichiarare invariata la versione di partenza.",
+      "input": {
+        "previous": {"campaignId": "C1", "campaignRev": 7, "state": "fixing", "round": 2, "fixPass": 1, "version": "v2"},
+        "event": {"schemaVersion": 1, "campaignId": "C1", "commandId": "cmd-fix", "type": "fixes_completed", "campaignRev": 8, "eventId": "C1-E8", "at": "2026-01-01T10:00:07Z", "beforeVersion": "v2", "version": "v2", "proofRef": "proof-fix"}
+      },
+      "expected": {"valid": false, "code": "VERSION_MISMATCH", "write": false, "delegation": 0}
+    },
+    {
+      "id": "NEG.idempotency-conflict",
+      "criteria": ["T24"],
+      "proof": "Stessa chiave idempotente con contenuto diverso è un conflitto esplicito senza scrittura.",
+      "input": {
+        "previous": {"campaignId": "C1", "campaignRev": 4, "state": "triage", "round": 1, "fixPass": 0, "version": "v1"},
+        "storedCommand": {"commandId": "cmd-1", "payloadDigest": "digest-a"},
+        "command": {"schemaVersion": 1, "campaignId": "C1", "commandId": "cmd-1", "type": "triaged", "expectedRev": 4, "reviewedVersion": "v1", "findingIds": ["A"]}
+      },
+      "expected": {"valid": false, "code": "IDEMPOTENCY_CONFLICT", "write": false, "delegation": 0}
+    },
+    {
+      "id": "NEG.third-fix-under-alias",
+      "criteria": ["T17"],
+      "proof": "Il terzo intervento sullo stesso finding con alias diverso supera il limite per ID e viene rifiutato.",
+      "input": {
+        "settings": {"maxFixAttemptsPerFinding": 2},
+        "canonicalFindingId": "A",
+        "observedAttemptsForCanonicalId": 2,
+        "command": {"findingId": "A-alias", "aliasOf": "A", "fixAttemptId": "A-F3"}
+      },
+      "expected": {"valid": false, "code": "ATTEMPT_LIMIT", "write": false, "delegation": 0, "counterReset": false}
+    }
+  ]
+}

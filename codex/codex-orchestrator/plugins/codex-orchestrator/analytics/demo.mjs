@@ -1,6 +1,40 @@
 // Dati sintetici esclusivamente per la modalità Demo esplicita.
 // Non vengono mai scritti in analytics.db né mescolati ai dati utente.
 
+import { reviewReport } from './metrics/reviews.mjs'
+
+function demoReviews(now) {
+  const ticket = { findingId: 'demo-A', criterionId: 'AC-01', severity: 'P1' }
+  const events = [
+    { type: 'campaign_started', settings: { maxRounds: 5 } },
+    { type: 'review_submitted', round: 1, reviewedVersion: 'v1' },
+    { type: 'finding_registered', ...ticket, classification: 'first_seen', round: 1, proofRef: 'proof-1' },
+    { type: 'fix_assigned', ...ticket, fixAttemptId: 'a1', fixPass: 1 },
+    { type: 'review_submitted', round: 2, reviewedVersion: 'v2' },
+    { type: 'finding_evaluated', ...ticket, fixAttemptId: 'a1', round: 2, classification: 'unresolved',
+      proofRef: 'proof-2', decision: { fromLevel: 3, toLevel: 5, reason: 'same_test_failed' } },
+    { type: 'route_changed', ...ticket, decision: { fromLevel: 3, toLevel: 5, reason: 'same_test_failed' } },
+  ]
+  const allocations = [['development', 80000], ['review', 12000], ['fix', 8000]].map(([phase, tokens]) => ({
+    phase, tokens, nano: tokens * 1500, currency: 'USD', attribution: 'executed',
+    role: phase === 'review' ? 'review' : 'develop', category: 'coding', provider: 'openai',
+    model: 'gpt-6.3-sol', effort: 'medium',
+  }))
+  const base = { projectId: 'p-demo-1', startedAt: new Date(now - 600000).toISOString(),
+    updatedAt: now.toISOString(), quality: 'complete', pendingRuns: 0 }
+  return reviewReport([
+    { ...base, campaignId: 'demo-open', state: 'paused', coverage: 0.5, complete: false,
+      allocations: [{ ...allocations[1], nano: null, currency: null }, allocations[2]],
+      events: [...events, { type: 'paused', at: now.toISOString(), reason: 'unknown_cost' }] },
+    { ...base, campaignId: 'demo-done', state: 'accepted', coverage: 1, complete: true, allocations,
+      events: [...events, { type: 'fix_assigned', ...ticket, fixAttemptId: 'a2', fixPass: 2 },
+        { type: 'review_submitted', round: 3, reviewedVersion: 'v3' },
+        { type: 'finding_evaluated', ...ticket, fixAttemptId: 'a2', round: 3, classification: 'verified_fixed',
+          proofRef: 'proof-3', decision: { fromLevel: 5, toLevel: 5, reason: 'verified' } },
+        { type: 'closed', reason: 'verified' }] },
+  ])
+}
+
 export function getDemoPayload() {
   const days = []
   const today = new Date()
@@ -19,6 +53,7 @@ export function getDemoPayload() {
 
   return {
     demo: true,
+    reviews: demoReviews(today),
     notice: 'MODALITÀ DEMO — Tutti i numeri seguenti sono esempi sintetici illustrativi.',
     overview: {
       kpis: {

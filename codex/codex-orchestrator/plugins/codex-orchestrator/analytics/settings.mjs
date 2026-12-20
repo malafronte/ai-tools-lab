@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS = {
   excludedProjects: [],
   excludedProjectIntervals: {},
   disabledIntervals: [],
+  orchestratorDisabledIntervals: [],
   customLabels: {},
 }
 
@@ -62,6 +63,17 @@ export function saveSettings(patch, codexHome) {
   const paths = resolveAnalyticsPaths(codexHome)
   ensureDir0700(paths.analyticsDir)
   const current = loadSettings(codexHome)
+  const orchestratorDisabledIntervals = Array.isArray(current.orchestratorDisabledIntervals)
+    ? current.orchestratorDisabledIntervals.filter(iv => typeof iv?.from === 'string').map(iv => ({ ...iv })) : []
+  if (typeof patch.sources?.orchestrator === 'boolean' &&
+      patch.sources.orchestrator !== current.sources.orchestrator) {
+    const now = new Date().toISOString()
+    if (patch.sources.orchestrator) {
+      for (const interval of orchestratorDisabledIntervals) if (!interval.until) interval.until = now
+    } else {
+      orchestratorDisabledIntervals.push({ from: now, until: null })
+    }
+  }
   let nextIntervals = Array.isArray(patch.disabledIntervals)
     ? patch.disabledIntervals
         .filter(iv => iv && typeof iv.from === 'string')
@@ -158,6 +170,7 @@ export function saveSettings(patch, codexHome) {
       : {}),
     excludedProjectIntervals: nextProjIntervals,
     disabledIntervals: nextIntervals,
+    orchestratorDisabledIntervals,
     ...(patch.customLabels && typeof patch.customLabels === 'object'
       ? {
           customLabels: Object.fromEntries(

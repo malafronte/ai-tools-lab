@@ -1,4 +1,5 @@
 import defaults from './defaults.json' with { type: 'json' }
+import {resolveReviewConfig} from './review/config.mjs'
 
 export const levelCount = defaults.profiles.Adaptive.levels.length
 
@@ -95,6 +96,7 @@ function validate(c) {
   }
   const available = models(c)
   check(Object.hasOwn(c.profiles,c.profile), 'Profilo sconosciuto')
+  integer(c.profiles.Adaptive.flashReviewLimit,0,2)
   integer(c.loop.maxAttempts,1,10)
   integer(c.loop.maxCorrections,0,2)
   integer(c.loop.maxEvents,1,100)
@@ -127,9 +129,11 @@ function validate(c) {
 // dal repository la CLI passa i permessi confermati fuori dal progetto.
 export function resolveConfig(global = {}, project = {}, approval, consent = {}) {
   check(!Object.hasOwn(project,'externalCatalog'),'Il catalogo esterno è solo globale')
-  const g = validate(merge(defaults,upgrade(global)))
-  const local=upgrade(project)
+  const {reviewLoop:globalLoop,...base}=upgrade(global)
+  const {reviewLoop:projectLoop,...local}=upgrade(project)
+  const g = validate(merge(defaults,base))
   const c = validate(merge(g,local))
+  c.reviewLoop=resolveReviewConfig(globalLoop,projectLoop,{},c.profiles[c.profile].flashReviewLimit).effective
   for (const key of ['explorationPct','explorationBudget'])
     c.learning[key] = Math.min(g.learning[key],c.learning[key])
   c.openaiOnly ||= g.openaiOnly || g.providerMode==='openai-only' || c.providerMode==='openai-only'
@@ -185,6 +189,12 @@ export function trustedForSensitive(c,id) {
   const provider=id.split('/')[0]
   return provider!=='openai' && c.sensitiveProviders.includes(provider)
 }
+function flashWorkers(c) {
+  return c.profile==='Adaptive' && c.profiles.Adaptive.flashWorkersOnly
+}
+function workerAllowed(c,r,risk) {
+  return (!flashWorkers(c) || r.external==='deepseek/deepseek-v4.1-flash') && externalAllowed(c,r.external,risk)
+}
 function nativeAllowed(c,risk) {
   return c.mode!=='external-only' && (!(c.sensitive || risk===2) || c.sensitiveProviders.includes('openai'))
 }
@@ -229,12 +239,12 @@ export function policyBlock(c, risk=0) {
 export function requirements(c) {
   const rows = []
   for (const [name, p] of Object.entries(c.profiles)) {
-    if(name!==c.profile && (c.mode==='external-only' || c.sensitive || (c.mode==='openai-only' && isProvider(p.supervisor.model)))) continue
+    if(name!==c.profile && (flashWorkers(c) || c.mode==='external-only' || c.sensitive || (c.mode==='openai-only' && isProvider(p.supervisor.model)))) continue
     rows.push({profile:name, where:'supervisor', model:p.supervisor.model, effort:p.supervisor.effort})
     const entries = p.levels ? p.levels.map((r,i)=>['levels.'+i,r]) : Object.entries(p.roles)
     for (const [where, r] of entries) {
-      if(nativeAllowed(c,0)) rows.push({profile:name, where, model:r.model, effort:r.effort})
-      if (externalAllowed(c,r.external,0))
+      if(!flashWorkers(c) && nativeAllowed(c,0)) rows.push({profile:name, where, model:r.model, effort:r.effort})
+      if (workerAllowed(c,r,0))
         rows.push({profile:name, where, model:r.external, effort:r.externalEffort ?? r.effort, external:true})
     }
   }
@@ -320,10 +330,15 @@ export const categories = ['general','coding','feature','refactor','bugfix','alg
 
 export const automaticCeiling=5
 // Con questa strategia L5 è la base delle revisioni e il primo recupero.
+function flashReview(c,role) {
+  return c.profile==='Adaptive' && role==='review' && c.profiles.Adaptive.flashReviewLimit>0
+}
 export function reviewRoute(c,role) {
+  if(flashReview(c,role)) return true
   return c.profile==='Adaptive' && c.profiles.Adaptive.reviewAndEscalation && role==='review'
 }
 export function minimumLevel(c,role,score) {
+  if(flashReview(c,role)) return 4
   if(reviewRoute(c,role)) return automaticCeiling
   return c.profiles.Adaptive.reviewAndEscalation && score>=2 ? 2 : 0
 }
@@ -341,21 +356,29 @@ export function plan(c, role, complexity, risk, uncertainty, category='general',
   const adaptive=c.profile==='Adaptive'
   check(requestedLevel===undefined || adaptive && [6,7].includes(requestedLevel),
     'Solo Adaptive accetta --level=6 o --level=7 su richiesta esplicita')
-  const initialLevel=adaptive ? requestedLevel ?? Math.max(minimumLevel(c,role,score),Math.min(score,automaticCeiling)) : undefined
+  const pinned=flashReview(c,role)
+  check(!pinned || requestedLevel===undefined,'Flash First: review riservata a DeepSeek Flash L4')
+  const initialLevel=pinned ? 4 : adaptive ? requestedLevel ?? Math.max(minimumLevel(c,role,score),Math.min(score,automaticCeiling)) : undefined
   const routes = routesAt(c,role,risk,initialLevel ?? score)
-  check(routes.length,'Task sensibile: nessun worker attendibile per il livello o ruolo scelto')
+  check(routes.length,flashWorkers(c) ? 'Delega sospesa: DeepSeek Flash non autorizzato per questo rischio o livello' : 'Task sensibile: nessun worker attendibile per il livello o ruolo scelto')
   return {profile:c.profile,role,category,complexity,risk,uncertainty,score,initialLevel,requestedLevel,routes,rev:0,attempt:1,
     corrections:0,help:0,pending:null,action:'spawn'}
 }
 export function routesAt(c,role,risk,level) {
   const p = c.profiles[c.profile]
+  if(flashReview(c,role)) {
+    const {external:model,externalEffort:effort}=p.levels[4]
+    check(model==='deepseek/deepseek-v4.1-flash' && effort==='max' && externalAllowed(c,model,risk),
+      'Review sospesa: DeepSeek Flash max L4 assente o non autorizzato per questo rischio')
+    return [{model,effort}]
+  }
   const escalate=p.reviewAndEscalation && level<automaticCeiling
   const levels = escalate ? [p.levels[level],...p.levels.slice(automaticCeiling)] :
     p.levels?.slice(level) ?? [p.roles[role]]
   const routes = []
   for (const r of levels) {
-    const models = externalAllowed(c,r.external,risk) ? [r.external] : []
-    if(nativeAllowed(c,risk)) models.push(r.model)
+    const models = workerAllowed(c,r,risk) ? [r.external] : []
+    if(!flashWorkers(c) && nativeAllowed(c,risk)) models.push(r.model)
     // Non promuovere automaticamente un livello iniziale privo di rotte.
     if(!models.length && !routes.length) return []
     // Quando Flash è ammesso, il modello locale dello stesso livello
@@ -378,13 +401,21 @@ function escalate(s,loop) {
   return {...finish(s,'replace'),attempt:s.attempt+1}
 }
 export function advance(c,old,event,id) {
-  check(!['verified','blocked','takeover'].includes(old.action),'Ciclo chiuso')
+  const next=advanceLoop(c,old,event,id)
+  return flashWorkers(c) && next.action==='takeover' ? finish(next,'blocked') : next
+}
+function advanceLoop(c,old,event,id) {
+  check(!['verified','blocked','takeover','review_rejected'].includes(old.action),'Ciclo chiuso')
   const s = {...old,rev:old.rev+1}
+  if(event==='review_rejected') return finish(s,'review_rejected')
   if (event === 'stop') return finish(s,'blocked')
   check(s.pending ? event === 'reply' && id === s.pending : event !== 'reply','Richiesta pendente o risposta duplicata')
   if (event === 'verified') return finish(s,'verified')
   check(['help','reply','failed','stalled','unavailable','progress'].includes(event),'Evento sconosciuto')
   if (event === 'help') check(id === 'H'+(s.help+1),'ID richiesta errato')
+  if(flashWorkers(c) && event==='unavailable') return finish(s,'blocked')
+  if(flashReview(c,s.role) && (['failed','unavailable','stalled'].includes(event) ||
+    !c.loop.enabled || s.rev>=c.loop.maxEvents)) return finish(s,'blocked')
   if (!c.loop.enabled || s.rev >= c.loop.maxEvents) return finish(s,'takeover')
   if (event === 'unavailable') {
     // L'assenza del modello da sola non giustifica una promozione costosa.

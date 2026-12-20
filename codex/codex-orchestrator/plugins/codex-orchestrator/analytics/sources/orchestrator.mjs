@@ -313,7 +313,7 @@ export function importOrchestrator({ db, codexHome, settings, extraProjectRoots 
 
           if (cp && cp.file_size === st.size && cp.mtime_ms === st.mtimeMs) continue
           if (orchCutoff && updatedAt <= orchCutoff) continue
-          const isTerminal = ['verified', 'blocked', 'takeover', 'done', 'stop'].includes(state.action)
+          const isTerminal = ['verified', 'blocked', 'takeover', 'done', 'stop', 'review_rejected'].includes(state.action)
           const finishedAt = toIso(state.finishedAt) || (isTerminal ? updatedAt : null)
           const threadId = state.threadIdHash
             ? ensureThreadPlaceholder(db, analyticsDir, state.threadIdHash, projectId, startedAt, 1)
@@ -323,8 +323,8 @@ export function importOrchestrator({ db, codexHome, settings, extraProjectRoots 
           const totalAttempts = Math.max(Number(state.attempt || 1), Array.isArray(state.observations) ? state.observations.length : 0)
           const status = ['verified', 'done'].includes(state.action)
             ? 'verified'
-            : state.action === 'takeover'
-              ? 'takeover'
+            : ['takeover', 'review_rejected'].includes(state.action)
+              ? state.action
               : ['blocked', 'stop'].includes(state.action)
                 ? 'stopped'
                 : 'active'

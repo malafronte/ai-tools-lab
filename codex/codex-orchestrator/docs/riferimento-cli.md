@@ -35,7 +35,7 @@ La CLI risale dalla directory corrente fino alla cartella che contiene `.git` e 
 
 | Comando | Descrizione |
 | --- | --- |
-| `status` (predefinito) | Riepilogo effettivo: `paths` (file global e project), `enabled`, `profile`, `supervisor`, `parallel`, `openaiOnly`, `externalModels`, `loop`, `learning`, `feedback`. |
+| `status` (predefinito) | Riepilogo effettivo: `paths` (file global e project), `enabled`, `profile`, `supervisor`, `parallel`, `openaiOnly`, `externalModels`, `loop`, `reviewLoop`, `flashWorkersOnly`, `flashReviewLimit`, `learning`, `feedback`. |
 | `show` | Configurazione effettiva completa, con tutti i valori predefiniti fusi con gli override. |
 | `doctor` | Come `status`, più la versione di `node`, il `catalog` dei modelli con gli effort ammessi, l'elenco `categories` e i requisiti dei profili (`required`). |
 | `check [ID=EFFORT[,EFFORT...]]...` | Senza argomenti elenca i requisiti dei profili. Con i modelli disponibili nella sessione restituisce `ok`, `missing` per profilo e `available`. |
@@ -168,6 +168,52 @@ Output di `start` (campi principali):
 
 `event` rifiuta l'operazione se la revisione non è l'ultima («Revisione superata. Leggere state.») o se la configurazione è cambiata dopo `start` («Configurazione cambiata. Riesaminare il task.»). Se la copia nello storico globale fallisce restituisce comunque lo stato con un campo `warning`.
 
+## Automatic Review Loop
+
+Il sottocomando `review-loop` governa l’accettazione di un artefatto fra versioni. Tutti i comandi restituiscono JSON e la CLI non avvia agenti. Il registro sta in `$CODEX_HOME/orchestrator/review-loops/<projectKey>/<campaignId>/`. Per il contratto e i prompt consulta [Automatic Review Loop](automatic-review-loop.md).
+
+| Comando | Effetto |
+| --- | --- |
+| `review-loop plan ID --criteria=AC1,AC2 [--audit] [--override=JSON] [--roots=JSON] [--available=JSON] [-s]` | Calcola ruoli, limiti, origini, riduzioni e rotte senza scrivere file né prenotare worker |
+| `review-loop start ID --criteria=AC1,AC2 [--audit] [--override=JSON] [--roots=JSON] [--available=JSON] [-s]` | Avvia la campagna e restituisce `snapshot`, `actions`, `budgetReductions` e `delegate` |
+| `review-loop list` | Elenca gli ID campagna nella cartella corrente |
+| `review-loop status ID` | In sola lettura, restituisce snapshot, revisione, azioni, limiti effettivi e riduzioni del budget |
+| `review-loop next ID [--available=JSON]` | Restituisce la prossima azione consentita senza prenotare lavoro |
+| `review-loop submit ID --available=JSON` con JSON su stdin | Applica il comando del supervisore con `expectedRev` e `commandId` |
+| `review-loop pause ID REV COMMAND_ID [MOTIVO]` | Sospende conservando stato, contatori e storico |
+| `review-loop resume ID REV COMMAND_ID --available=JSON [--authorize-increase=...]` | Riprende dal primo passo valido dopo aver rivalutato policy, lease, disponibilità e budget |
+| `review-loop stop ID REV COMMAND_ID [MOTIVO]` | Chiude come `cancelled` dopo aver riconciliato i worker e chiuso i run pendenti |
+| `review-loop report ID` | Restituisce snapshot ed eventi senza modificare lo stato |
+
+Opzioni e semantica:
+
+- `--criteria` è obbligatorio in `plan` e `start` ed è una lista di ID separati da virgola. `--audit` imposta `autoFix:false`. Se la review trova blocchi, `next` restituisce `paused` con motivo `audit_read_only`.
+- `--override` accetta il blocco interno di `reviewLoop`, per esempio `{"maxRounds":8,"maxFixPasses":7,"maxFixAttemptsPerFinding":5,"maxStalledRounds":2,"maxWorkerStarts":60}`. Non è il frammento completo con la chiave esterna `reviewLoop` usato dai file di configurazione.
+- `--available` accetta la mappa JSON modello → effort effettiva del host, per esempio `{"gpt-6.3-astra":["medium","high"],"gpt-6.2-sol":["medium","high","xhigh"]}`. È richiesta per `worker_reserved` con stima e per `resume`. `CODEX_ORCHESTRATOR_AVAILABLE` è un’alternativa. Una rotta assente produce `MODEL_UNAVAILABLE` o `ROUTE_MISMATCH` e non autorizza la delega.
+- `--roots` congela più radici relative alla cartella del progetto, per esempio `[{"id":"app","path":"."},{"id":"lib","path":"../B"}]`, sullo stesso volume. I percorsi vengono normalizzati e salvati nello snapshot. Una lista diversa produce `ROOT_CONFIGURATION_MISMATCH`.
+- `-s` o `--sensitive` estende la protezione a sviluppo, test, review e correzioni. La revoca durante la pausa blocca `resume` con `POLICY_CHANGED`.
+- `--authorize-increase` accetta una foglia (`budget.maxTokens`, `budget.maxMinutes`, `budget.maxCost`, `budget.currency`, `budget.onUnknown`), una lista separata da virgole, JSON o `true`. Senza autorizzazione un aumento non viene applicato e compare in `budgetReductions` con `budget_increase_requires_authorization`. Le restrizioni più basse si applicano subito.
+- `submit` aggiunge `schemaVersion` e `campaignId`. Un replay identico restituisce `replayed: true` e `delegate: false`. La delega è autorizzata solo quando una risposta fresca ha `delegate: true`.
+
+Esempi verificati:
+
+```powershell
+$available = '{"gpt-6-luna":["low","medium"],"gpt-6.2-sol":["medium","high","xhigh"],"gpt-6.3-astra":["medium","high","xhigh"]}'
+cxo review-loop plan C17 --criteria=AC-01,AC-02 --available=$available
+cxo review-loop start C17 --criteria=AC-01,AC-02 --available=$available
+cxo review-loop list
+cxo review-loop status C17
+cxo review-loop next C17 --available=$available
+cxo review-loop report C17
+Get-Content -Raw -Encoding UTF8 command.json | cxo review-loop submit C17 --available=$available
+cxo review-loop pause C17 7 pause-1 user_pause
+cxo review-loop resume C17 8 resume-1 --available=$available
+cxo review-loop resume C17 9 resume-2 --available=$available --authorize-increase=budget.maxTokens
+cxo review-loop stop C17 10 stop-1 user_stop
+```
+
+Con Flash First API diretta, `status` mostra `flashWorkersOnly: true` e `flashReviewLimit: 2`. Il piano riduce `maxRounds` a 2, `maxFixPasses` a 1, `maxFixAttemptsPerFinding` a 1 e `maxReviewRetries` a 0 con motivi `flash_review_limit`, `max_rounds_minus_one` e `limited_by_fix_passes`. Un `--override` non amplia questi limiti. Per configurare senza sovrascrivere usa `cxo set global|project reviewLoop.<chiave> <valore>` e `cxo unset`. I frammenti in [`examples/review-loop`](../examples/review-loop/README.md) sono parziali.
+
 ## Statistiche e storico
 
 | Comando | Descrizione |
@@ -230,6 +276,17 @@ cxo preferences global list
 | `loop.maxCorrections` | `2` | 0–2 |
 | `loop.maxAttempts` | 2 in Adaptive Solo OpenAI, altrimenti 4 salvo override | 1–10 |
 | `loop.maxEvents` | `16` | 1–100 |
+| `reviewLoop.enabled` | `false` | booleano |
+| `reviewLoop.mode` | `adaptive` | `adaptive`, `fixed` |
+| `reviewLoop.maxRounds` | `5` | 1–30 |
+| `reviewLoop.maxFixPasses` | `4` | 0–29, effettivo ≤ `maxRounds - 1` |
+| `reviewLoop.maxFixAttemptsPerFinding` | `4` | 1–20 |
+| `reviewLoop.maxStalledRounds` | `2` | 1–10 |
+| `reviewLoop.maxReviewRetries` | `1` | 0–3 |
+| `reviewLoop.maxWorkerStarts` | `40` | 1–200 |
+| `reviewLoop.blockingSeverities` | `["P0","P1","P2"]` | senza duplicati, sempre con `P0` |
+| `reviewLoop.budget.maxTokens`, `maxMinutes` | 300000, 120 | intero positivo o `null` |
+| `reviewLoop.budget.maxCost`, `currency`, `onUnknown` | `null`, `null`, `warn` | costo positivo con valuta ISO, `warn` o `pause` |
 | `profiles.<nome>.parallel` | 2–6 | 1–12 |
 | `profiles.<nome>.levels[N].cost` | 1–8 | numero ≥ 0 |
 
@@ -279,6 +336,8 @@ Per architettura, fonti opt-in, privacy, costi e limiti consulta [Dashboard e An
 | `cxo analytics sync` | Importazione incrementale delle fonti abilitate. |
 | `cxo analytics summary [--project] [--days N]` | Riepilogo aggregato e copertura delle attribuzioni. |
 | `cxo analytics models [--category CAT] [--days N]` | Performance modello × effort con intervalli di Wilson 95%. |
+| `cxo analytics reviews [--project] [--days N] [--campaign ID] [--state STATO] [--severity P1] [--page N] [--page-size N]` | Report delle campagne di review con KPI, difetti, copertura e costi per valuta. |
+| `cxo analytics export reviews.csv\|review-findings.csv\|reviews.json [--project] [--days N] [--out FILE]` | Export di review con schema condiviso. `reviews.csv` ha una riga per campagna e valuta, `review-findings.csv` una per difetto senza costi duplicati. |
 | `cxo analytics savings [--baseline REF] [--mode constant_tokens\|historical_effort\|per_verified_task] [--days N]` | Confronto economico nelle tre modalità supportate (rifiuta confronti tra valute miste senza cambio). |
 | `cxo analytics recommendations [--project] [--mode project\|global\|adaptive] [--days N]` | Suggerimenti statistici locali (zero chiamate LLM), isolati per progetto/periodo e casi insufficienti. |
 | `cxo analytics doctor` | Verifica `node:sqlite`, fonti disponibili e stato del server. |
@@ -286,3 +345,5 @@ Per architettura, fonti opt-in, privacy, costi e limiti consulta [Dashboard e An
 | `cxo analytics disable` / `enable` | Sospende o ripristina la raccolta locale senza riattivare fonti non autorizzate. |
 
 I comandi `event` supportano inoltre i flag facoltativi `--worker-thread=<id>` e `--turn=<id>` per collegare esplicitamente un tentativo al thread del worker e al turno.
+
+Gli endpoint HTTP di review sono `GET /api/reviews` (filtri e paginazione `page`, `pageSize`), `GET /api/reviews/:id`, `GET /api/export/reviews.csv`, `GET /api/export/review-findings.csv`, `GET /api/export/reviews.json` e `GET /api/demo`. CLI, HTTP e dashboard restituiscono lo stesso schema `schemaVersion: 1` con `total`, `page`, `pageSize`, `kpis` e `campaigns`. Maggiori dettagli in [Dashboard e analytics](dashboard-analytics.md).

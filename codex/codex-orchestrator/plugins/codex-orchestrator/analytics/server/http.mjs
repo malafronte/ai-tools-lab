@@ -7,6 +7,9 @@ import { resolveAnalyticsPaths, writeJsonAtomic0600, readJsonOptional, rejectLin
 import { loadSettings, saveSettings } from '../settings.mjs'
 import { openAnalyticsDb, deleteByFilter } from '../storage/db.mjs'
 import { importOrchestrator } from '../sources/orchestrator.mjs'
+import { importReviewLoops } from '../sources/review-loop.mjs'
+import { getReviews, parseReviewFilters } from '../metrics/reviews.mjs'
+import { serializeReviews } from '../metrics/export.mjs'
 import { importCodexNative } from '../sources/codex.mjs'
 import { importCodexRouter } from '../sources/router.mjs'
 import { reconcileLinks } from '../correlation/reconcile.mjs'
@@ -140,6 +143,7 @@ export async function runFullSync(codexHome, extraProjectRoots = []) {
     const results = []
     if (settings.sources.orchestrator) {
       results.push(importOrchestrator({ db, codexHome, settings, extraProjectRoots }))
+      results.push(importReviewLoops({ db, codexHome, settings, extraProjectRoots }))
     }
     if (settings.sources.codexNative) {
       results.push(await importCodexNative({ db, codexHome, settings }))
@@ -275,6 +279,27 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
         const db = await openAnalyticsDb(paths.analyticsDir)
         try {
           const costCtx = buildCostContext(db, codexHome)
+
+          const reviewPath = pathname.match(/^\/api\/(?:reviews(?:\/([^/]+))?|export\/(reviews\.json|reviews\.csv|review-findings\.csv))$/)
+          if (reviewPath && req.method === 'GET') {
+            const [, id, format] = reviewPath
+            let query
+            try {
+              query = parseReviewFilters(id ? { ...params, campaignId: id, page: 1 } : params)
+            } catch {
+              return sendJson(res, 400, { error: 'Filtri review non validi' })
+            }
+            const report = getReviews(db, query, costCtx, currentSettings, Boolean(format))
+            if (id && !report.total) return sendJson(res, 404, { error: 'Campagna non trovata' })
+            if (!format) return sendJson(res, 200, report)
+            res.writeHead(200, {
+              'Content-Type': (format.endsWith('.csv') ? 'text/csv' : 'application/json') + '; charset=utf-8',
+              'Content-Disposition': 'attachment; filename="' + format + '"',
+              'Cache-Control': 'no-store',
+              'X-Content-Type-Options': 'nosniff',
+            })
+            return res.end(serializeReviews(report, format))
+          }
 
           if (pathname === '/api/overview' && req.method === 'GET') {
             return sendJson(res, 200, getOverview(db, filters, costCtx))

@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import { join, dirname } from 'node:path'
 import { ensureDir0700, rejectLink } from '../paths.mjs'
 
-export const SCHEMA_VERSION = 4
+export const SCHEMA_VERSION = 5
 
 let sqliteModulePromise = null
 
@@ -333,6 +333,61 @@ const MIGRATIONS = [
         );
     `,
   },
+  {
+    version: 5,
+    sql: `
+      CREATE TABLE IF NOT EXISTS review_campaigns (
+        campaign_id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        started_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+        state TEXT NOT NULL, revision INTEGER NOT NULL,
+        quality TEXT NOT NULL, log_digest TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS review_project ON review_campaigns(project_id, started_at);
+      CREATE INDEX IF NOT EXISTS review_state ON review_campaigns(state, updated_at);
+      CREATE INDEX IF NOT EXISTS review_time ON review_campaigns(started_at);
+
+      -- Solo campi proiettati e pseudonimi. Le viste leggono gli stessi eventi
+      -- del checkpoint, senza materializzare più copie della cronologia.
+      CREATE TABLE IF NOT EXISTS review_events (
+        campaign_id TEXT NOT NULL REFERENCES review_campaigns(campaign_id) ON DELETE CASCADE,
+        rev INTEGER NOT NULL, event_id TEXT NOT NULL, at TEXT NOT NULL,
+        type TEXT NOT NULL, payload TEXT NOT NULL, digest TEXT NOT NULL,
+        PRIMARY KEY(campaign_id, rev), UNIQUE(campaign_id, event_id)
+      );
+      CREATE INDEX IF NOT EXISTS review_type ON review_events(type, at);
+      CREATE UNIQUE INDEX IF NOT EXISTS review_accepted_report
+        ON review_events(campaign_id, json_extract(payload,'$.round'), json_extract(payload,'$.reviewedVersion'))
+        WHERE type = 'review_submitted';
+      CREATE UNIQUE INDEX IF NOT EXISTS review_evaluation
+        ON review_events(campaign_id, json_extract(payload,'$.findingId'), json_extract(payload,'$.fixAttemptId'))
+        WHERE type = 'finding_evaluated';
+      CREATE TABLE IF NOT EXISTS review_run_links (
+        campaign_id TEXT NOT NULL REFERENCES review_campaigns(campaign_id) ON DELETE CASCADE,
+        run_key TEXT NOT NULL, run_id TEXT REFERENCES runs(run_id) ON DELETE SET NULL,
+        unit_id TEXT, phase TEXT, round INTEGER, fix_pass INTEGER,
+        PRIMARY KEY(campaign_id, run_key)
+      );
+      CREATE INDEX IF NOT EXISTS review_phase ON review_run_links(phase, run_id);
+      CREATE TABLE IF NOT EXISTS review_run_findings (
+        campaign_id TEXT NOT NULL, run_key TEXT NOT NULL, finding_id TEXT NOT NULL,
+        PRIMARY KEY(campaign_id, run_key, finding_id),
+        FOREIGN KEY(campaign_id, run_key) REFERENCES review_run_links(campaign_id, run_key) ON DELETE CASCADE
+      );
+      CREATE VIEW IF NOT EXISTS review_rounds AS
+        SELECT campaign_id, rev, at, type, json_extract(payload,'$.round') AS round, payload
+        FROM review_events WHERE type IN ('review_submitted','review_rejected');
+      CREATE VIEW IF NOT EXISTS review_finding_events AS
+        SELECT campaign_id, rev, at, type, json_extract(payload,'$.findingId') AS finding_id, payload
+        FROM review_events WHERE json_extract(payload,'$.findingId') IS NOT NULL;
+      CREATE VIEW IF NOT EXISTS review_findings AS
+        SELECT * FROM review_finding_events WHERE type = 'finding_registered';
+      CREATE VIEW IF NOT EXISTS review_coverage AS
+        SELECT r.campaign_id, r.rev, r.round, json_extract(c.value,'$.cellId') AS cell_id,
+          json_extract(c.value,'$.status') AS status, json_extract(c.value,'$.proofRef') AS proof_ref
+        FROM review_rounds r, json_each(r.payload,'$.coverage') c WHERE r.type = 'review_submitted';
+    `,
+  },
 ]
 
 function getSchemaVersion(db) {
@@ -433,6 +488,15 @@ function setSourceCutoff(db, source, isoTimestamp) {
   ).run(String(source), String(isoTimestamp), isoTimestamp)
 }
 
+function purgeReviews(db, beforeIso = null) {
+  db.prepare(`INSERT OR IGNORE INTO exclusions(entity_type,entity_key,reason,created_at)
+    SELECT 'review_campaign',campaign_id,'purged',? FROM review_campaigns
+    WHERE ? IS NULL OR started_at < ?`).run(new Date().toISOString(), beforeIso, beforeIso)
+  db.prepare('DELETE FROM review_campaigns WHERE ? IS NULL OR started_at < ?').run(beforeIso, beforeIso)
+  const cutoff = beforeIso || new Date().toISOString()
+  if ((getSourceCutoff(db, 'review-loop') || '') < cutoff) setSourceCutoff(db, 'review-loop', cutoff)
+}
+
 function deleteProjectDataInTx(db, projectId) {
   const proj = db.prepare('SELECT id, root_hash FROM projects WHERE id = ?').get(projectId)
   if (!proj) return { deleted: false, runsRemoved: 0 }
@@ -469,6 +533,7 @@ export function deleteByFilter(db, { projectId = null, source = null, beforeIso 
     let runsDeleted = 0
     const nowIso = new Date().toISOString()
     if (all) {
+      purgeReviews(db)
       usageDeleted = db.prepare('SELECT count(*) as c FROM usage').get().c
       runsDeleted = db.prepare('SELECT count(*) as c FROM runs').get().c
       const allRuns = db.prepare('SELECT run_id FROM runs').all()
@@ -493,15 +558,17 @@ export function deleteByFilter(db, { projectId = null, source = null, beforeIso 
       return res
     } else {
       if (source) {
+        if (source === 'orchestrator' || source === 'review-loop') purgeReviews(db, beforeIso)
         const info = db.prepare(
           beforeIso
             ? 'DELETE FROM usage WHERE source = ? AND at < ?'
             : 'DELETE FROM usage WHERE source = ?'
         ).run(...(beforeIso ? [source, beforeIso] : [source]))
         usageDeleted = Number(info.changes || 0)
-        setSourceCutoff(db, source, beforeIso || nowIso)
+        if (source !== 'review-loop') setSourceCutoff(db, source, beforeIso || nowIso)
         db.prepare('DELETE FROM imports WHERE source = ?').run(source)
       } else if (beforeIso) {
+        purgeReviews(db, beforeIso)
         const oldRuns = db.prepare('SELECT run_id FROM runs WHERE started_at < ?').all(beforeIso)
         for (const r of oldRuns) {
           db.prepare('DELETE FROM events WHERE run_id = ?').run(r.run_id)

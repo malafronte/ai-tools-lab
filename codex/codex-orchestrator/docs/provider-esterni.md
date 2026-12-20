@@ -6,6 +6,8 @@ Il plugin consente provider esterni esplicitamente autorizzati. Di fabbrica non 
 
 Prima di configurare i worker scegli [OpenAI Only, Hybrid o External Only](../PROVIDER.md#tre-modalità-di-delega). Per il supervisore segui la [procedura di autorizzazione del contesto](../PROVIDER.md#autorizzare-un-supervisore-esterno).
 
+Gli esempi di review automatica in [`examples/review-loop`](../examples/review-loop/README.md) non autorizzano alcun provider. Restano separati dai setup e usano soltanto le rotte già consentite dalla configurazione attiva.
+
 ## Dove leggere le autorizzazioni
 
 La cartella personale `$CODEX_HOME/orchestrator/sensitive-trust/` contiene `global.json` e un file per percorso reale di progetto. Consulta [struttura, precedenza ed esempi JSON](../PROVIDER.md#dove-vengono-salvati-i-provider-attendibili) oppure [esegui i tre workflow in un ambiente temporaneo](../examples/fiducia-provider.md).
@@ -141,6 +143,18 @@ Note:
 - per rimuovere un'alternativa esterna imposta `external` a `null`, prima di scegliere un effort incompatibile con quella;
 - non indebolire una restrizione globale per soddisfare una richiesta locale.
 - un nuovo ID OpenAI registrato con `model add` non richiede `externalModels`: si usa direttamente in `profiles`, per esempio `cxo set global profiles.Balanced.roles.test.model gpt-6.4-luna`.
+
+## Provider e Automatic Review Loop
+
+[Automatic Review Loop](automatic-review-loop.md) usa la stessa policy per sviluppo, test, revisore indipendente, correzioni e sostituti. Un ruolo `review`, `fix`, `test` o `development` non può ricevere un modello che la modalità, il rischio, la fiducia, l’associazione o la disponibilità non ammettono.
+
+- **Solo OpenAI**: tutti i ruoli e i recuperi restano OpenAI. La review non introduce modelli esterni.
+- **Hybrid**: i ruoli usano le rotte autorizzate del profilo. Un supervisore esterno richiede sempre il consenso al contesto descritto in [PROVIDER.md](../PROVIDER.md#autorizzare-un-supervisore-esterno).
+- **External Only**: non è ammesso alcun fallback OpenAI, compresi test, revisore, escalation e sostituti. Se manca una rotta esterna ammessa, la campagna si sospende.
+- **Dati sensibili**: aggiungi `-s` a `review-loop plan` o `start`. La protezione vale per l’intera campagna e viene congelata. Una revoca durante la pausa o un cambio di sensibilità bloccano `resume` con `POLICY_CHANGED`. Per i dati di rischio 2 servono i [provider attendibili](../PROVIDER.md#provider-attendibili).
+- **Flash First API diretta**: `flashWorkersOnly: true` consente ai ruoli worker soltanto DeepSeek Flash. Astra medium coordina e non subentra. `flashReviewLimit: 2` limita a due le review nella stessa chat e nello stesso progetto e riduce il ciclo a due round, un passaggio di correzione, un tentativo per difetto e zero retry. Se Flash non è autorizzato, disponibile o ammesso per il rischio, la delega si ferma. La variante OpenRouter mantiene l’ID e la scala del proprio setup.
+
+Gli esempi non modificano `providerPolicy`, `allowedModels`, `maxExternalRisk`, `trust` o `supervisor approve`. Per provare una rotta usa `review-loop plan` o `review-loop start` con la disponibilità corrente, senza inviare il codice a un modello durante la sola pianificazione. Non disattivare una protezione o cambiare il setup per aggirare un rifiuto della policy.
 
 ## 6. Cosa resta sotto il controllo dell'host
 

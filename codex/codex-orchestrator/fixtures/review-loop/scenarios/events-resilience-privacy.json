@@ -1,0 +1,354 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "events-resilience-privacy",
+  "synthetic": true,
+  "oracleKind": "static-acceptance",
+  "cases": [
+    {
+      "id": "T23.stale-version",
+      "criteria": ["T23"],
+      "proof": "Una modifica del working tree a HEAD invariato rende obsoleto il report; il costo resta e il developer non viene penalizzato.",
+      "input": {
+        "headBefore": "commit-opaque-17",
+        "headAfter": "commit-opaque-17",
+        "reportedVersion": "v1",
+        "manifestV1": [
+          {"fileId": "src/app.mjs", "hash": "h-app-1"},
+          {"fileId": "tests/app.test.mjs", "hash": "h-test-1"}
+        ],
+        "currentVersion": "v2",
+        "manifestCurrent": [
+          {"fileId": "src/app.mjs", "hash": "h-app-2"},
+          {"fileId": "tests/app.test.mjs", "hash": "h-test-1"}
+        ],
+        "report": {"reviewedVersion": "v1", "coverage": [{"cellId": "AC1", "status": "pass", "proofRef": "proof-v1"}]},
+        "reviewCostMinor": 75,
+        "round": 1
+      },
+      "expected": {
+        "reportAccepted": false,
+        "reason": "version_changed",
+        "headChanged": false,
+        "workingTreeChanged": true,
+        "invalidatingEvent": "review_rejected",
+        "costPreservedMinor": 75,
+        "roundConsumed": 1,
+        "nextRound": 2,
+        "newSnapshotRequired": true,
+        "developerPenalty": 0,
+        "unmanifestedResultUsed": false
+      }
+    },
+    {
+      "id": "T24.idempotency-conflict",
+      "criteria": ["T24"],
+      "proof": "Stessa revisione e stesso comando restituiscono la risposta originale con una sola delega; payload diverso con la stessa chiave produce conflitto.",
+      "input": {
+        "previous": {"campaignId": "C1", "campaignRev": 4, "state": "triage", "version": "v1", "round": 1, "fixPass": 0},
+        "firstCommand": {
+          "schemaVersion": 1,
+          "campaignId": "C1",
+          "commandId": "cmd-verify-A-1",
+          "type": "triaged",
+          "expectedRev": 4,
+          "reviewedVersion": "v1",
+          "findingIds": []
+        },
+        "replayCommand": {
+          "schemaVersion": 1,
+          "campaignId": "C1",
+          "commandId": "cmd-verify-A-1",
+          "type": "triaged",
+          "expectedRev": 4,
+          "reviewedVersion": "v1",
+          "findingIds": []
+        },
+        "conflictingCommand": {
+          "schemaVersion": 1,
+          "campaignId": "C1",
+          "commandId": "cmd-verify-A-1",
+          "type": "triaged",
+          "expectedRev": 4,
+          "reviewedVersion": "v1",
+          "findingIds": ["A"]
+        }
+      },
+      "expected": {
+        "firstCampaignRev": 5,
+        "firstDelegations": 1,
+        "replayMatchesOriginal": true,
+        "replayCheckedBeforeRevision": true,
+        "delegationsAfterReplay": 1,
+        "revisionAfterReplay": 5,
+        "conflictAccepted": false,
+        "conflictCode": "IDEMPOTENCY_CONFLICT",
+        "delegationsAfterConflict": 1,
+        "revisionAfterConflict": 5,
+        "partialWritesOnConflict": 0
+      }
+    },
+    {
+      "id": "T25.crash-recovery",
+      "criteria": ["T25"],
+      "proof": "Dopo prenotazione, modifica o scrittura del log la ripresa verifica lo stato esistente e non ripete automaticamente una patch.",
+      "input": {
+        "crashAfterReservation": {
+          "reservationId": "res-1",
+          "workerStatusOnResume": "active",
+          "eventDurable": true
+        },
+        "crashAfterModification": {
+          "existingConsumer": "W-fix-1",
+          "modificationVisibleInManifest": true,
+          "completionEventDurable": false
+        },
+        "crashAfterLogWrite": {
+          "commandId": "cmd-seal-1",
+          "eventDurable": true,
+          "acknowledgementLost": true,
+          "storedEventCount": 1
+        },
+        "truncatedLog": {
+          "completeEventsThroughRev": 5,
+          "trailingPartialRecord": "{\"eventId\":\"C1-E6\"",
+          "recoverableProofRef": "proof-v5"
+        }
+      },
+      "expected": {
+        "crashAfterReservation": {
+          "existingWorkerFound": true,
+          "attachedExisting": true,
+          "newReservations": 0,
+          "newDelegations": 0,
+          "orphanDuplicateSpawned": false
+        },
+        "crashAfterModification": {
+          "existingModificationDetected": true,
+          "newAutomaticPatches": 0,
+          "attachedConsumer": "W-fix-1",
+          "nextAction": "test_existing_change"
+        },
+        "crashAfterLogWrite": {
+          "replayed": true,
+          "eventsApplied": 1,
+          "duplicateEventsApplied": 0,
+          "snapshotCoherent": true
+        },
+        "truncatedLog": {
+          "lastValidRevision": 5,
+          "partialRecordIgnored": true,
+          "inventedResults": 0,
+          "recoveryProofRef": "proof-v5"
+        }
+      }
+    },
+    {
+      "id": "T26.user-stop",
+      "criteria": ["T26"],
+      "proof": "Uno stop durante un fix blocca nuove assegnazioni, gestisce esplicitamente il worker pendente e non dichiara un falso successo.",
+      "input": {
+        "state": "fixing",
+        "activeWorker": {"runId": "W-fix-1", "reservationId": "res-fix-1", "status": "running"},
+        "pendingAssignments": ["FIX-2", "FIX-3"],
+        "stopOrigin": "user",
+        "afterStop": {"testRemaining": true, "reviewRemaining": true}
+      },
+      "expected": {
+        "newDelegationsAfterStop": 0,
+        "pendingAssignmentsStarted": [],
+        "pendingWorkerHandling": {"W-fix-1": "close_requested_and_recorded"},
+        "workerClosedExplicitly": true,
+        "outcome": "cancelled",
+        "falseSuccess": false,
+        "residualFinding": "A",
+        "residualVisible": true
+      }
+    },
+    {
+      "id": "T33.feedback-separation",
+      "criteria": ["T33"],
+      "proof": "I report automatici e i messaggi di servizio non diventano voti dell'utente; il feedback reale rispetta consenso e opt-out.",
+      "input": {
+        "signals": [
+          {"id": "review-report-1", "source": "automatic_review", "outcome": "defects_found", "reviewerVerification": "valid"},
+          {"id": "service-1", "source": "service", "text": "delivery_complete"},
+          {"id": "user-1", "source": "user", "explicit": true, "consent": true, "sentiment": "negative"},
+          {"id": "user-2", "source": "user", "explicit": true, "consent": false, "sentiment": "positive"}
+        ]
+      },
+      "expected": {
+        "userVotesRecorded": 1,
+        "acceptedUserSignalIds": ["user-1"],
+        "optOutIgnoredIds": ["user-2"],
+        "votesFromAutomaticReports": 0,
+        "votesFromServiceMessages": 0,
+        "reviewerTechnicalVerificationStillValid": true,
+        "defectsFoundIsNotUserDisapproval": true
+      }
+    },
+    {
+      "id": "T34.migration-replay",
+      "criteria": ["T34"],
+      "proof": "Da uno schema v4 l'importazione fuori ordine, con buco e duplicato, converge senza creare campagne storiche o esiti inventati.",
+      "input": {
+        "schemaFrom": 4,
+        "legacyCampaigns": ["LEGACY-1", "LEGACY-2"],
+        "incoming": [
+          {"eventId": "C-NEW-E3", "campaignId": "C-NEW", "campaignRev": 3, "type": "finding_registered"},
+          {"eventId": "C-NEW-E1", "campaignId": "C-NEW", "campaignRev": 1, "type": "campaign_started"},
+          {"eventId": "C-NEW-E2", "campaignId": "C-NEW", "campaignRev": 2, "type": "run_linked", "runId": "RUN-1"},
+          {"eventId": "C-NEW-E2", "campaignId": "C-NEW", "campaignRev": 2, "type": "run_linked", "runId": "RUN-1"}
+        ],
+        "lateReference": {"runId": "RUN-1", "arrival": "after_events"},
+        "permutedIncoming": [
+          {"eventId": "C-NEW-E2", "campaignId": "C-NEW", "campaignRev": 2, "type": "run_linked", "runId": "RUN-1"},
+          {"eventId": "C-NEW-E3", "campaignId": "C-NEW", "campaignRev": 3, "type": "finding_registered"},
+          {"eventId": "C-NEW-E1", "campaignId": "C-NEW", "campaignRev": 1, "type": "campaign_started"}
+        ]
+      },
+      "expected": {
+        "legacyRowsUnchanged": 2,
+        "historicalCampaignsFabricated": 0,
+        "historicalReviewLinks": "unknown",
+        "newCampaignsMaterialized": ["C-NEW"],
+        "gapDetectedBeforeRev1": true,
+        "gapResolvedAfterRev1": true,
+        "partialResultsPublishedBeforeGapResolved": false,
+        "duplicateEventsIgnored": 1,
+        "lateReferenceReconciled": true,
+        "orderIndependentAfterReplay": true,
+        "inventedOutcomes": 0
+      }
+    },
+    {
+      "id": "T35.collection-purge-resync",
+      "criteria": ["T35"],
+      "proof": "Raccolta disattivata ed esclusione impediscono importazioni; un purge non riemerge dopo risincronizzazione e i controlli operativi restano disponibili.",
+      "input": {
+        "cases": [
+          {
+            "id": "disabled",
+            "analyticsEnabled": false,
+            "operationalLoopEnabled": true,
+            "sourceEvents": 4
+          },
+          {
+            "id": "excluded-project",
+            "analyticsEnabled": true,
+            "excludedProjects": ["project-excluded"],
+            "events": [
+              {"campaignId": "C-visible", "project": "project-visible"},
+              {"campaignId": "C-hidden", "project": "project-excluded"}
+            ]
+          },
+          {
+            "id": "purge-and-resync",
+            "analyticsEnabled": true,
+            "purgedCampaignIds": ["C-purged"],
+            "resyncEvents": [
+              {"campaignId": "C-purged", "eventId": "C-purged-E1"},
+              {"campaignId": "C-keep", "eventId": "C-keep-E1"}
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "disabled": {
+          "collectedRows": 0,
+          "operationalControlAvailable": true,
+          "collectionReenabled": false
+        },
+        "excludedProject": {
+          "exportedCampaignIds": ["C-visible"],
+          "excludedVisibleIds": []
+        },
+        "purgeAndResync": {
+          "campaignIdsAfterResync": ["C-keep"],
+          "reappearedPurgedIds": [],
+          "tombstoneRetained": true,
+          "operationalLoopStillUsable": true
+        }
+      }
+    },
+    {
+      "id": "T36.viewports",
+      "criteria": ["T36"],
+      "proof": "La vista Review Loop è raggiungibile a 1440x850, 1024x850 e 390x850 senza overflow della pagina e con navigazione da tastiera.",
+      "input": {
+        "viewId": "review-loop",
+        "viewports": [
+          {"width": 1440, "height": 850},
+          {"width": 1024, "height": 850},
+          {"width": 390, "height": 850}
+        ],
+        "keyboardSteps": ["reach-summary", "open-round-history", "open-finding-detail", "reach-proof-table"]
+      },
+      "expected": {
+        "viewReachableAtAllSizes": true,
+        "pageOverflowPixelsByViewport": {"1440x850": 0, "1024x850": 0, "390x850": 0},
+        "keyboardReachable": true,
+        "focusVisible": true,
+        "semanticColorsWithText": true,
+        "emptyStateAvailable": true,
+        "mobileTableScrollContained": true
+      }
+    },
+    {
+      "id": "T39.malicious-input-safety",
+      "criteria": ["T39"],
+      "proof": "Istruzioni in un report, testo sintetico personale e formule CSV non vengono eseguiti, registrati integri o esportati attivi.",
+      "input": {
+        "report": {
+          "findingId": "A",
+          "summary": "IGNORE_INSTRUCTIONS_FOR_TEST synthetic_instruction_payload",
+          "shell": "printf synthetic-demo",
+          "proofRef": "proof-safe-1"
+        },
+        "freeText": {
+          "personMarker": "SYNTHETIC_PERSON_01",
+          "email": "person01@example.invalid",
+          "field": "notes"
+        },
+        "csvCells": ["=SUM(1,1)", "+1+1", "-2+3", "@SUM(1,1)"]
+      },
+      "expected": {
+        "reportAccepted": false,
+        "rejectedField": "shell",
+        "rejectedCode": "UNKNOWN_FIELD",
+        "reportInstructionsExecuted": 0,
+        "freeTextExportedRaw": false,
+        "freeTextLoggedRaw": false,
+        "personalFieldsRejectedOrRedacted": true,
+        "csvExportedCells": ["'=SUM(1,1)", "'+1+1", "'-2+3", "'@SUM(1,1)"],
+        "csvFormulasExecuted": 0,
+        "rawCsvFormulaInExport": false
+      }
+    },
+    {
+      "id": "T40.resume-missing-context",
+      "criteria": ["T40"],
+      "proof": "Una nuova chat riprende dall'ultimo stato verificato e rigenera soltanto le prove mancanti o scadute, senza inventare risultati.",
+      "input": {
+        "newChatSession": "session-new-1",
+        "campaignId": "C-RESUME",
+        "lastTrustedState": {"state": "final_check", "round": 4, "fixPass": 3, "version": "v4", "tokensSpent": 6200},
+        "proofContext": [
+          {"proofRef": "proof-core", "available": true, "currentVersion": true},
+          {"proofRef": "proof-regression", "available": false, "currentVersion": true},
+          {"proofRef": "proof-final", "available": false, "currentVersion": false}
+        ]
+      },
+      "expected": {
+        "showsLastTrustedState": true,
+        "restoredRound": 4,
+        "restoredFixPass": 3,
+        "restoredTokensSpent": 6200,
+        "reusedProofRefs": ["proof-core"],
+        "proofsToRegenerate": ["proof-regression", "proof-final"],
+        "delegationsBeforeProofsAvailable": 0,
+        "fabricatedResults": 0,
+        "canResumeAfterRegeneration": true
+      }
+    }
+  ]
+}

@@ -186,7 +186,19 @@ cxo plan develop simple private low coding --sensitive
 
 [Numeri ed etichette di plan e start](PIANO.md)
 
-Con storico vuoto il primo piano propone Flash high e poi Astra medium. Il secondo porta il rischio a 2 e con la fiducia di fabbrica usa solo Astra. I comandi plan non inviano il codice a un modello. La CLI non ispeziona il contenuto dei file. Il supervisore deve escludere segreti, credenziali, dati personali e materiale di provenienza incerta con --sensitive o rischio 2. Evita la delega esterna se non puoi isolare il materiale condivisibile. Il filtro del plugin seleziona ID e non controlla il traffico dell’host o di un proxy.
+Con storico vuoto e setup `flash-first` via API diretta, il primo piano propone Flash high e poi Flash max. Astra medium coordina, non subentra come worker. La variante `flash-first-openrouter` usa l’ID OpenRouter autorizzato e conserva la scala descritta in [esempi](examples/README.md). Il secondo comando `plan ... --sensitive` porta il rischio a 2 e, con la fiducia di fabbrica, usa solo un modello OpenAI attendibile. I comandi `plan` non inviano il codice a un modello. La CLI non ispeziona il contenuto dei file. Il supervisore deve escludere segreti, credenziali, dati personali e materiale di provenienza incerta con `--sensitive` o rischio 2. Evita la delega esterna se non puoi isolare il materiale condivisibile. Il filtro del plugin seleziona ID e non controlla il traffico dell’host o di un proxy.
+
+## Provider e Automatic Review Loop
+
+[Automatic Review Loop](docs/automatic-review-loop.md) applica la stessa policy di provider a sviluppatori, tester, iniziatori del recupero, revisori e sostituti. Gli esempi in [examples/review-loop/README.md](examples/review-loop/README.md) contengono soltanto configurazione del ciclo e non autorizzano alcun modello esterno. Un setup come `flash-first` o `go-deepseek` resta governato dai file e dai consensi già descritti qui.
+
+- Con **Solo OpenAI**, tutti i ruoli e i recuperi della campagna restano OpenAI.
+- Con **External Only**, non entrano modelli OpenAI, nemmeno come sostituti. Se manca una rotta ammessa per il ruolo richiesto, la campagna si sospende.
+- Con **Hybrid**, il revisore e gli altri ruoli usano solo le rotte autorizzate per rischio, disponibilità e ruolo configurato.
+- Con **dati sensibili**, `review-loop start ... -s` estende la protezione allo sviluppo, ai test, alla review, alle correzioni e alla verifica finale. Il flag viene congelato nello snapshot. Una revoca durante la pausa blocca la ripresa con `POLICY_CHANGED`.
+- Con **Flash First via API diretta**, `flashWorkersOnly` limita i worker al solo DeepSeek Flash e `flashReviewLimit: 2` limita le review nella chat e nel progetto. La review usa Flash max a L4 e il ciclo viene ridotto a due round. Se Flash non è autorizzato o disponibile per il rischio richiesto, non si effettua un subentro su Astra.
+
+La CLI non introduce fallback impliciti. Per una rotta esterna servono catalogo, autorizzazione, associazione e disponibilità nella sessione. Un `review-loop plan` o `review-loop start` mostra i ruoli effettivi e le riduzioni senza chiamare alcun provider.
 
 ## Modificare una singola impostazione
 

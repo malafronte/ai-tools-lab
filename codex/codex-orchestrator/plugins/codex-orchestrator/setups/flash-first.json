@@ -56,25 +56,27 @@
           "model": "gpt-6.3-astra",
           "effort": "medium",
           "cost": 6,
-          "external": null,
-          "externalEffort": null
+          "external": "deepseek/deepseek-v4.1-flash",
+          "externalEffort": "max"
         },
         {
           "model": "gpt-6.3-astra",
           "effort": "high",
           "cost": 7,
-          "external": null,
-          "externalEffort": null
+          "external": "deepseek/deepseek-v4.1-flash",
+          "externalEffort": "max"
         },
         {
           "model": "gpt-6.3-astra",
           "effort": "xhigh",
           "cost": 8,
-          "external": null,
-          "externalEffort": null
+          "external": "deepseek/deepseek-v4.1-flash",
+          "externalEffort": "max"
         }
       ],
       "pairExternalFallback": false,
+      "flashWorkersOnly": true,
+      "flashReviewLimit": 2,
       "reviewAndEscalation": true
     }
   }

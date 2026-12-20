@@ -1,6 +1,19 @@
 import { modelIdentityKey } from './economics.mjs'
 import { sha256Hex } from '../paths.mjs'
 
+export function serializeReviews(report, format) {
+  if (format === 'reviews.json') return JSON.stringify(report, null, 2)
+  const findings = format === 'review-findings.csv'
+  const keys = findings
+    ? ['campaignId', 'findingId', 'criterionId', 'severity', 'round', 'initial', 'status', 'lateCause', 'reopened', 'attemptCount']
+    : ['campaignId', 'projectId', 'state', 'quality', 'pendingRuns', 'startedAt', 'updatedAt', 'reason', 'round',
+      'maxRounds', 'openFindings', 'totalMs', 'activeMs', 'campaignCount', 'currency', 'tokens', 'observed', 'coverage', 'complete']
+  const rows = report.campaigns.flatMap(c => findings
+    ? c.findings.map(t => ({ ...t, campaignId: c.campaignId, attemptCount: t.attempts.length }))
+    : (c.costs.length ? c.costs : [{}]).map((cost, i) => ({ ...c, ...cost, campaignCount: i === 0 ? 1 : 0 })))
+  return toCsv(rows, keys.map(key => ({ key, label: key })))
+}
+
 /**
  * REV13-04: esportazione CSV canonica condivisa tra CLI e server HTTP.
  * Una riga per strategia (ordinaria o mista) e per valuta, con identificativo

@@ -23,13 +23,14 @@
       </div>
 
       <nav class="nav-list" id="navList">
-        <button class="nav-item active" data-view="overview" type="button"><span class="nav-icon" aria-hidden="true">◫</span> Panoramica</button>
+        <button class="nav-item active" data-view="overview" type="button" aria-current="page"><span class="nav-icon" aria-hidden="true">◫</span> Panoramica</button>
         <button class="nav-item" data-view="chats" type="button"><span class="nav-icon" aria-hidden="true">◎</span> Conversazioni</button>
         <button class="nav-item" data-view="projects" type="button"><span class="nav-icon" aria-hidden="true">▤</span> Progetti</button>
         <button class="nav-item" data-view="models" type="button"><span class="nav-icon" aria-hidden="true">▦</span> Modelli ed effort</button>
         <button class="nav-item" data-view="tasks" type="button"><span class="nav-icon" aria-hidden="true">⊞</span> Specializzazioni</button>
         <button class="nav-item" data-view="costs" type="button"><span class="nav-icon" aria-hidden="true">◈</span> Costi e risparmio</button>
         <button class="nav-item" data-view="orchestration" type="button"><span class="nav-icon" aria-hidden="true">⎇</span> Orchestrazione</button>
+        <button class="nav-item" data-view="reviews" type="button"><span class="nav-icon" aria-hidden="true">✓</span> Review Loop</button>
         <button class="nav-item" data-view="recommendations" type="button"><span class="nav-icon" aria-hidden="true">✦</span> Suggerimenti</button>
         <div class="nav-divider" role="separator"></div>
         <button class="nav-item" data-view="settings" type="button"><span class="nav-icon" aria-hidden="true">⚙</span> Impostazioni</button>
@@ -87,5 +88,13 @@
   </div>
 
   <div id="toast" class="toast hidden" role="alert" aria-live="polite"></div>
+
+  <dialog id="reviewDetailDialog" class="review-dialog" aria-labelledby="reviewDetailTitle">
+    <div class="review-dialog-head">
+      <h2 id="reviewDetailTitle">Dettaglio campagna</h2>
+      <button id="btnCloseReviewDetail" class="btn btn-small" type="button">Chiudi</button>
+    </div>
+    <div id="reviewDetailBody" class="review-detail-body" tabindex="0"></div>
+  </dialog>
 </body>
 </html>

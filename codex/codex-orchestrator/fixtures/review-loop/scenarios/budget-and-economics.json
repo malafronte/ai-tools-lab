@@ -1,0 +1,307 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "budget-and-economics",
+  "synthetic": true,
+  "oracleKind": "hand-calculated-economic",
+  "cases": [
+    {
+      "id": "T27.token-budget",
+      "criteria": ["T27"],
+      "proof": "Con 10.000 token, 7.000 consumati e 2.000 riservati restano 1.000: la richiesta da 1.500 è rifiutata e le riserve parallele contano entrambe.",
+      "input": {
+        "maxTokens": 10000,
+        "spentTokens": 7000,
+        "reservedTokens": 2000,
+        "newRequestTokens": 1500,
+        "allowedRequestTokens": 1000,
+        "parallelReservations": [1200, 800]
+      },
+      "expected": {
+        "remainingBeforeRequest": 1000,
+        "requestAllowed": false,
+        "requestReason": "insufficient_budget",
+        "overflowTokens": 500,
+        "reservedAfterRejectedRequest": 2000,
+        "allowedRequestAllowed": true,
+        "reservedAfterAllowedRequest": 3000,
+        "remainingAfterAllowedRequest": 0,
+        "parallelReservationTotal": 2000,
+        "parallelReservationAcceptedTogether": true
+      }
+    },
+    {
+      "id": "T28.unknown-and-currencies",
+      "criteria": ["T28"],
+      "proof": "EUR, USD e costo ignoto restano separati; con tetto monetario esplicito e dati non confrontabili la delega viene sospesa.",
+      "input": {
+        "budget": {"maxCost": 50, "currency": "EUR", "onUnknown": "pause"},
+        "ledger": [
+          {"requestId": "p1", "currency": "EUR", "costMinor": 500, "tokens": 100, "kind": "measured"},
+          {"requestId": "p2", "currency": "USD", "costMinor": 1000, "tokens": 200, "kind": "measured"},
+          {"requestId": "p3", "currency": null, "costMinor": null, "tokens": 50, "kind": "measured", "tariffKnown": false}
+        ],
+        "unboundedVariant": {"maxCost": null, "currency": null, "onUnknown": "warn"}
+      },
+      "expected": {
+        "byCurrencyMinor": {"EUR": 500, "USD": 1000},
+        "missingCostEntries": 1,
+        "convertedCurrencies": [],
+        "combinedTotalMinor": null,
+        "allowed": false,
+        "reason": "monetary_budget_unverifiable",
+        "delegated": false,
+        "unboundedVariantAllowed": true,
+        "unboundedVariantWarning": "unknown_cost",
+        "unknownTreatedAsZero": false
+      }
+    },
+    {
+      "id": "T29.shared-supervision",
+      "criteria": ["T29"],
+      "proof": "Un run che tocca tre ID conta la supervisione condivisa una volta, tre esiti per difetto e un solo esito tecnico dell'assegnazione.",
+      "input": {
+        "runId": "run-shared-1",
+        "linkedFindingIds": ["F1", "F2", "F3"],
+        "supervision": {"currency": "EUR", "minor": 300, "tokens": 300, "shared": true},
+        "findingOutcomes": [
+          {"findingId": "F1", "outcome": "verified_fixed"},
+          {"findingId": "F2", "outcome": "unresolved"},
+          {"findingId": "F3", "outcome": "verified_fixed"}
+        ],
+        "nativeAssignmentOutcome": "review_rejected"
+      },
+      "expected": {
+        "supervisionChargeRowsAfterJoin": 1,
+        "supervisionCostMinor": {"EUR": 300},
+        "supervisionTokens": 300,
+        "findingOutcomeCount": 3,
+        "findingOutcomeIds": ["F1", "F2", "F3"],
+        "nativeAssignmentOutcomeCount": 1,
+        "nativeAssignmentOutcome": "review_rejected",
+        "sharedShareRedividedPerFinding": false,
+        "duplicatedCostDueToFindingJoin": 0
+      }
+    },
+    {
+      "id": "T30.no-success-nd",
+      "criteria": ["T30"],
+      "proof": "Senza campagne accettate il costo per successo e la percentuale restano N/D, mentre i totali osservati restano disponibili.",
+      "input": {
+        "runs": [
+          {"runId": "r1", "tokens": 2000, "currency": "EUR", "costMinor": 2000, "kind": "measured"},
+          {"runId": "r2", "tokens": 3000, "currency": "EUR", "costMinor": 2000, "kind": "measured"}
+        ],
+        "campaigns": {"accepted": 0, "eligibleClosed": 0, "cancelled": 2, "incomplete": 0}
+      },
+      "expected": {
+        "tokensObserved": 5000,
+        "costObservedMinor": {"EUR": 4000},
+        "acceptanceRate": null,
+        "costPerAccepted": null,
+        "display": "N/D",
+        "totalsStillAvailable": true,
+        "zeroSubstitutedForUndefined": false
+      }
+    },
+    {
+      "id": "T31.provider-identity",
+      "criteria": ["T31"],
+      "proof": "Lo stesso modello su due provider genera due campioni distinti e non contamina il fallback globale.",
+      "input": {
+        "category": "development",
+        "effort": "high",
+        "model": "model-shared",
+        "observations": [
+          {"provider": "provider-eu", "outcome": "succeeded", "tokens": 400, "currency": "EUR", "costMinor": 400},
+          {"provider": "provider-us", "outcome": "succeeded", "tokens": 400, "currency": "USD", "costMinor": 500}
+        ]
+      },
+      "expected": {
+        "identityCount": 2,
+        "identities": [
+          "provider-eu|model-shared|high|development",
+          "provider-us|model-shared|high|development"
+        ],
+        "sampleCounts": {
+          "provider-eu|model-shared|high|development": 1,
+          "provider-us|model-shared|high|development": 1
+        },
+        "pooledGlobalFallback": false,
+        "crossProviderContamination": false
+      }
+    },
+    {
+      "id": "T32.recovery-direct-counters",
+      "criteria": ["T32"],
+      "proof": "Due tentativi identici producono un recupero; un solo tentativo eseguito con due effort candidati resta un successo diretto e i contatori coincidono fra viste.",
+      "input": {
+        "identicalEffort": {
+          "provider": "provider-eu",
+          "model": "model-a",
+          "attempts": [
+            {"effort": "high", "outcome": "failed"},
+            {"effort": "high", "outcome": "succeeded"}
+          ]
+        },
+        "singleAttemptTwoEfforts": {
+          "provider": "provider-eu",
+          "model": "model-a",
+          "candidateEfforts": ["medium", "high"],
+          "executedAttempts": [
+            {"effort": "high", "outcome": "succeeded"}
+          ]
+        }
+      },
+      "expected": {
+        "identicalEffort": {
+          "classification": "recovered",
+          "executedAttempts": 2,
+          "recoveryCount": 1,
+          "directSuccessCount": 0,
+          "successCount": 1
+        },
+        "singleAttemptTwoEfforts": {
+          "classification": "direct",
+          "executedAttempts": 1,
+          "recoveryCount": 0,
+          "directSuccessCount": 1,
+          "successCount": 1,
+          "unexecutedCandidatesDoNotCount": true
+        },
+        "crossViewCountersEqual": true
+      }
+    },
+    {
+      "id": "T37.filtered-nd-table",
+      "criteria": ["T37"],
+      "proof": "Con filtro progetto e stati combinati la tabella mostra N/D, due valute distinte, unità e un denominatore valido per la percentuale.",
+      "input": {
+        "rows": [
+          {"campaignId": "C-alpha-eur", "project": "alpha", "status": "accepted", "currency": "EUR", "costMinor": 2300},
+          {"campaignId": "C-alpha-usd", "project": "alpha", "status": "accepted", "currency": "USD", "costMinor": 2525},
+          {"campaignId": "C-alpha-nd", "project": "alpha", "status": "incomplete", "currency": null, "costMinor": null},
+          {"campaignId": "C-beta-eur", "project": "beta", "status": "accepted", "currency": "EUR", "costMinor": 500}
+        ],
+        "filter": {"projects": ["alpha"], "statuses": ["accepted", "incomplete"], "currencies": ["EUR", "USD", "N/D"]}
+      },
+      "expected": {
+        "visibleRows": ["C-alpha-eur", "C-alpha-usd", "C-alpha-nd"],
+        "acceptedCount": 2,
+        "incompleteCount": 1,
+        "ndRows": 1,
+        "byCurrency": {
+          "EUR": {"minor": 2300, "display": "23.00 EUR", "valuedCampaigns": 1},
+          "USD": {"minor": 2525, "display": "25.25 USD", "valuedCampaigns": 1},
+          "N/D": {"rows": 1}
+        },
+        "acceptance": {"numerator": 2, "denominator": 3, "display": "66,7%"},
+        "combinedCurrencyTotal": null,
+        "impossiblePercentageShown": false,
+        "unitsShown": true
+      }
+    },
+    {
+      "id": "T38.cross-view-export",
+      "criteria": ["T38"],
+      "proof": "CLI, HTTP, JSON, CSV campagne e CSV difetti mantengono stessi ID e importi, senza duplicare i costi per difetto.",
+      "input": {
+        "campaign": {
+          "campaignId": "C1",
+          "costs": [
+            {"currency": "EUR", "minor": 1250},
+            {"currency": "USD", "minor": 2525},
+            {"currency": "N/D", "minor": null}
+          ],
+          "findingIds": ["F1", "F2", "F3"]
+        },
+        "views": ["cli-json", "http-json", "campaigns-csv", "findings-csv"]
+      },
+      "expected": {
+        "campaignIdsAcrossViews": ["C1"],
+        "findingIdsAcrossViews": ["F1", "F2", "F3"],
+        "costsByCurrencyMinor": {"EUR": 1250, "USD": 2525, "N/D": null},
+        "campaignCsvRows": [
+          {"campaignId": "C1", "currency": "EUR", "minor": 1250},
+          {"campaignId": "C1", "currency": "USD", "minor": 2525},
+          {"campaignId": "C1", "currency": "N/D", "minor": null}
+        ],
+        "findingsCsvRows": [
+          {"findingId": "F1"},
+          {"findingId": "F2"},
+          {"findingId": "F3"}
+        ],
+        "costColumnsInFindingsCsv": 0,
+        "duplicateCostRows": 0,
+        "serializerSharedByCliAndHttp": true
+      }
+    }
+  ],
+  "economicOracle": {
+    "proof": "Somme manuali: EUR 1250+750+300=2300 unità minime su 1200+800+300=2300 token misurati; USD 2000+525=2525 su 500+300=800 token misurati; stima USD 475 su 250 token; 400 token senza valuta; totale token osservati 2300+800+250+400=3750.",
+    "input": {
+      "ledger": [
+        {"eventId": "e-dev-1", "requestId": "req-dev-1", "campaignId": "C-econ", "phase": "development", "kind": "measured", "currency": "EUR", "tokens": 1200, "costMinor": 1250},
+        {"eventId": "e-dev-1-copy", "requestId": "req-dev-1", "campaignId": "C-econ", "phase": "development", "kind": "measured", "currency": "EUR", "tokens": 1200, "costMinor": 1250},
+        {"eventId": "e-fix-1", "requestId": "req-fix-1", "campaignId": "C-econ", "phase": "fix", "kind": "measured", "currency": "EUR", "tokens": 800, "costMinor": 750},
+        {"eventId": "e-review-1", "requestId": "req-review-1", "campaignId": "C-econ", "phase": "review", "kind": "measured", "currency": "USD", "tokens": 500, "costMinor": 2000},
+        {"eventId": "e-dev-2", "requestId": "req-dev-2", "campaignId": "C-econ", "phase": "development", "kind": "measured", "currency": "USD", "tokens": 300, "costMinor": 525},
+        {"eventId": "e-fix-est", "requestId": "req-fix-est", "campaignId": "C-econ", "phase": "fix", "kind": "estimated", "currency": "USD", "tokens": 250, "costMinor": 475},
+        {"eventId": "e-review-unknown", "requestId": "req-review-unknown", "campaignId": "C-econ", "phase": "review", "kind": "unknown", "currency": null, "tokens": null, "costMinor": null},
+        {"eventId": "e-subscription", "requestId": "req-subscription", "campaignId": "C-econ", "phase": "development", "kind": "measured", "currency": null, "tokens": 400, "costMinor": null, "billing": "subscription", "tariffKnown": false},
+        {"eventId": "e-supervision", "requestId": "req-supervision", "campaignId": "C-econ", "phase": "supervision", "kind": "measured", "currency": "EUR", "tokens": 300, "costMinor": 300, "shared": true, "linkedFindingIds": ["F1", "F2", "F3"]},
+        {"eventId": "e-supervision-copy", "requestId": "req-supervision", "campaignId": "C-econ", "phase": "supervision", "kind": "measured", "currency": "EUR", "tokens": 300, "costMinor": 300, "shared": true, "linkedFindingIds": ["F1", "F2", "F3"]}
+      ]
+    },
+    "expected": {
+      "deduplicatedRequestIds": [
+        "req-dev-1",
+        "req-dev-2",
+        "req-fix-1",
+        "req-fix-est",
+        "req-review-1",
+        "req-review-unknown",
+        "req-subscription",
+        "req-supervision"
+      ],
+      "duplicateRowsIgnored": 2,
+      "byCurrency": {
+        "EUR": {
+          "measuredTokens": 2300,
+          "measuredCostMinor": 2300,
+          "estimatedTokens": 0,
+          "estimatedCostMinor": 0
+        },
+        "USD": {
+          "measuredTokens": 800,
+          "measuredCostMinor": 2525,
+          "estimatedTokens": 250,
+          "estimatedCostMinor": 475
+        }
+      },
+      "observedTokens": {
+        "total": 3750,
+        "byBucket": {"EUR": 2300, "USD": 1050, "unvalued": 400},
+        "unknownTokenAttempts": 1
+      },
+      "measuredCostByPhaseMinor": {
+        "development": {"EUR": 1250, "USD": 525},
+        "fix": {"EUR": 750},
+        "review": {"USD": 2000},
+        "supervision": {"EUR": 300}
+      },
+      "estimatedCostByPhaseMinor": {
+        "fix": {"USD": 475}
+      },
+      "missingCostRows": 2,
+      "subscriptionCostTreatedAsZero": false,
+      "implicitConversions": [],
+      "phaseShare": {
+        "reviewTokens": 12000,
+        "fixTokens": 8000,
+        "totalTokens": 100000,
+        "basisPoints": 2000,
+        "display": "20,0%"
+      }
+    }
+  }
+}

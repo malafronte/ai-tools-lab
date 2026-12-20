@@ -54,6 +54,11 @@ cxo set project learning.lookbackDays 60
 cxo set project learning.enabled false
 cxo set project loop.maxAttempts 3
 cxo set project loop.enabled false
+cxo set global reviewLoop.enabled true
+cxo set project reviewLoop.maxRounds 8
+cxo set project reviewLoop.maxFixPasses 7
+cxo set project reviewLoop.maxFixAttemptsPerFinding 5
+cxo unset project reviewLoop.maxRounds
 cxo set global feedback.implicit false
 cxo set global enabled false
 cxo import project .\mio-override.json
@@ -95,6 +100,22 @@ Prima di ogni modifica la versione precedente viene copiata in `config.json.bak`
 | `loop.maxCorrections` | `2` | 0–2 | Correzioni per unità. |
 | `loop.maxAttempts` | 2 in Adaptive Solo OpenAI, altrimenti 4 salvo override | 1–10 | Assegnazioni per unità. |
 | `loop.maxEvents` | `16` | 1–100 | Eventi per unità. |
+| `reviewLoop.enabled` | `false` | booleano | Attiva il ciclo esterno per una campagna o in modo persistente. |
+| `reviewLoop.mode` | `adaptive` | `adaptive`, `fixed` | Segue il profilo e l’escalation oppure mantiene ruoli ed effort fissi. |
+| `reviewLoop.maxRounds` | `5` | 1–30 | Round di review, prima review inclusa. |
+| `reviewLoop.maxFixPasses` | `4` | 0–29, effettivo ≤ `maxRounds - 1` | Passaggi di correzione. |
+| `reviewLoop.maxFixAttemptsPerFinding` | `4` | 1–20 | Interventi per singolo difetto, subordinati ai passaggi. |
+| `reviewLoop.maxStalledRounds` | `2` | 1–10 | Round senza progresso prima della diagnosi architetturale. |
+| `reviewLoop.maxReviewRetries` | `1` | 0–3 | Integrazioni del report sulla stessa versione. |
+| `reviewLoop.maxWorkerStarts` | `40` | 1–200 | Avvii delegati, inclusi revisori, tester e sostituti. |
+| `reviewLoop.independentReviewer` | `true` | booleano | Richiede un revisore distinto dai writer. |
+| `reviewLoop.freshReviewerContext` | `true` | booleano | Richiede contesto pulito per la review. |
+| `reviewLoop.requireRegressionTests` | `true` | booleano | Richiede test di regressione quando previsti. |
+| `reviewLoop.requireFinalVerification` | `true` | booleano | Richiede la verifica finale sulla stessa versione. |
+| `reviewLoop.autoFix` | `true` | booleano | Con `false` osserva e non assegna correzioni. |
+| `reviewLoop.blockingSeverities` | `P0,P1,P2` | lista senza duplicati, sempre con `P0` | Severità che bloccano l’accettazione. |
+| `reviewLoop.budget.maxTokens`, `maxMinutes` | 300000, 120 | intero positivo o `null` | Soglie operative tra un’operazione e l’altra. |
+| `reviewLoop.budget.maxCost`, `currency`, `onUnknown` | `null`, `null`, `warn` | costo positivo con valuta ISO, `warn` o `pause` | Con un tetto monetario effettivo `onUnknown` diventa `pause`. |
 | `profiles.<nome>.parallel` | 2–6 | 1–12 | Worker simultanei oltre al supervisore. |
 | `profiles.<nome>.supervisor` | vedi profili | ID con effort | Supervisore usato dal launcher. Per un provider esterno occorre il consenso al contesto. |
 | `profiles.Adaptive.levels[N]` | vedi livelli | `cost`, `model`, `effort`, `external`, `externalEffort` | Gli otto livelli, indici 0–7. |
@@ -148,6 +169,29 @@ Con `enabled` a `false` la skill `$orchestrate` lo dichiara e, se consentito, la
 
 La [guida operativa](../README.md) mostra come usare assign per convalidare insieme modello ed effort. I limiti di esplorazione del progetto possono solo restringere quelli globali.
 
-Con `profiles.Adaptive.reviewAndEscalation` attivo, Solo OpenAI di fabbrica, [Astra Only](../examples/README.md#come-scegliere-astra-only), Flash First e [Astra First](../examples/README.md#come-lavora-astra-first) assegnano le revisioni e il primo recupero da L0–L4 a L5. La scelta vale anche con Flash escluso. In Adaptive Solo OpenAI il valore predefinito è attivo. Gli override espliciti del progetto prevalgono su quelli globali.
+Con `profiles.Adaptive.reviewAndEscalation` attivo, Solo OpenAI di fabbrica, [Astra Only](../examples/README.md#come-scegliere-astra-only), la variante [Flash First via OpenRouter](../examples/flash-first-openrouter.json) e [Astra First](../examples/README.md#come-lavora-astra-first) assegnano le revisioni e il primo recupero da L0–L4 a L5. La scelta vale anche con Flash escluso. In Adaptive Solo OpenAI il valore predefinito è attivo. Gli override espliciti del progetto prevalgono su quelli globali. Con [Flash First API diretta](../examples/flash-first.json), `flashWorkersOnly` prevale sul recupero e i ruoli worker restano DeepSeek Flash max da L3 a L7. La review usa Flash max a L4 e il limite delle due review riduce il ciclo a due round.
 
 Con `profiles.Adaptive.pairExternalFallback` attivo il primo recupero dopo un modello esterno è riservato al modello OpenAI dello stesso livello, anche dopo una discesa adattiva. Il valore predefinito è false. Vedi gli [esempi Astra e Flash](../examples/README.md).
+
+## 8. Automatic Review Loop
+
+Il blocco `reviewLoop` è distinto da `loop`. Il primo governa l’accettazione di un artefatto fra versioni, con revisione indipendente, copertura completa, correzioni collegate a ID stabili e verifica finale. Il secondo resta il protocollo H1/H2 di una singola assegnazione. Non modificare `loop.maxCorrections` per far spazio a più passaggi di review.
+
+La precedenza è per foglia: valori predefiniti, override globale, override di progetto e override effimero della singola campagna passato con `--override` a `review-loop plan` o `start`. Le liste si sostituiscono. `false`, `0` e `null` sono valori espliciti. `unset` ripristina l’eredità. Un file di progetto non amplia consensi, fiducia dei provider o protezioni `-s`. Alla ripresa vengono rivalutate anche configurazione, sensibilità e disponibilità.
+
+I frammenti [`global.json`](../examples/review-loop/global.json), [`project-extended.json`](../examples/review-loop/project-extended.json) e [`audit.json`](../examples/review-loop/audit.json) sono override parziali. Non copiarli sopra un file esistente e non usare `cxo import` per applicarli a un file che contiene altre chiavi, perché l’import sostituisce l’intero ambito. Applica le singole foglie con `cxo set` oppure unisci il frammento a una copia dopo aver salvato quella originale. I comandi `cxo unset project reviewLoop.maxRounds`, `cxo unset project reviewLoop.maxFixPasses` e `cxo unset project reviewLoop.autoFix` ripristinano l’eredità. Se `reviewLoop.enabled` era assente, rimuovilo con `cxo unset global reviewLoop.enabled`. Se era presente, riapplica il valore salvato.
+
+`reviewLoop.autoFix: false` e `review-loop start ... --audit` impediscono le correzioni. Un audit resta in sola lettura e con difetti bloccanti si sospende con `audit_read_only`. `reviewLoop.enabled: false` disabilita il ciclo automatico, ma `plan`, gli audit espliciti e i comandi di lettura restano governati dalle rispettive autorizzazioni.
+
+### Flash First e limiti effettivi
+
+Con Flash First API diretta, `profiles.Adaptive.flashWorkersOnly: true` riserva tutti i ruoli worker a DeepSeek Flash. Il supervisore Astra medium coordina soltanto e non subentra come worker. `profiles.Adaptive.flashReviewLimit: 2` limita le review della stessa chat e dello stesso progetto. Un limite positivo riduce anche la configurazione della campagna:
+
+| Richiesta | Effettiva con limite 2 | Motivo in `reductions` |
+| --- | ---: | --- |
+| `maxRounds` | 2 | `flash_review_limit` |
+| `maxReviewRetries` | 0 | `flash_review_limit` |
+| `maxFixPasses` | 1 | `max_rounds_minus_one` |
+| `maxFixAttemptsPerFinding` | 1 | `limited_by_fix_passes` |
+
+Un `--override` o un `set` non amplia questi limiti finché il setup resta attivo. `cxo review-loop plan` mostra `settings`, `roles` e `reductions` senza chiamare modelli. La variante OpenRouter conserva la propria configurazione. Per la guida completa usa [Automatic Review Loop](automatic-review-loop.md).

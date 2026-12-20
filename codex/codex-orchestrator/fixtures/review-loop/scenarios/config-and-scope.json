@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "config-and-scope",
+  "synthetic": true,
+  "oracleKind": "static-acceptance",
+  "cases": [
+    {
+      "id": "T01.default-off",
+      "criteria": ["T01"],
+      "proof": "Senza blocco reviewLoop il flusso di sviluppo resta quello storico e non nasce alcun worker aggiuntivo.",
+      "input": {
+        "global": {},
+        "project": {},
+        "override": {},
+        "request": {
+          "intent": "development",
+          "reviewLoopMentioned": false
+        }
+      },
+      "expected": {
+        "blockPresent": false,
+        "enabled": false,
+        "mode": "adaptive",
+        "maxRounds": 5,
+        "maxFixPasses": 4,
+        "maxFixAttemptsPerFinding": 4,
+        "maxStalledRounds": 2,
+        "maxReviewRetries": 1,
+        "maxWorkerStarts": 40,
+        "autoFix": true,
+        "extraReviewWorkers": 0,
+        "legacyFlowUnchanged": true
+      }
+    },
+    {
+      "id": "T02.precedence-unset",
+      "criteria": ["T02"],
+      "proof": "Override di campagna, rimozione dell'override e rimozione del valore locale seguono la sequenza 6, 8, 5 senza cambiare il progetto B.",
+      "input": {
+        "global": {"maxRounds": 5},
+        "projectA": {"maxRounds": 8},
+        "projectB": {},
+        "campaignOverrideA": {"maxRounds": 6},
+        "operations": ["useCampaignOverride", "unsetCampaignOverride", "unsetProjectA"]
+      },
+      "expected": {
+        "effectiveSequenceA": [6, 8, 5],
+        "originsSequenceA": ["override", "project", "global"],
+        "effectiveProjectBAlways": 5,
+        "projectBOverrideLeak": false
+      }
+    },
+    {
+      "id": "T03.validation-atomic",
+      "criteria": ["T03"],
+      "proof": "Ogni patch invalida è rifiutata interamente; false booleani e maxFixPasses zero restano validi e non collassano in campo assente.",
+      "input": {
+        "baseline": {"maxRounds": 5, "maxFixPasses": 4, "autoFix": true},
+        "acceptedPatches": [
+          {"autoFix": false},
+          {"maxFixPasses": 0},
+          {"enabled": false},
+          {"budget": {"maxCost": null, "currency": null, "onUnknown": "pause"}}
+        ],
+        "invalidPatches": [
+          {"maxRounds": 0},
+          {"maxWorkerStarts": -1},
+          {"maxFixPasses": false},
+          {"enabled": 0},
+          {"autoFix": "false"},
+          {"unknownSetting": true},
+          {"blockingSeverities": ["P0", "P1", "P1"]},
+          {"blockingSeverities": ["P1", "P2"]},
+          {"budget": {"maxCost": 12.5, "currency": null}},
+          {"budget": {"maxCost": -1, "currency": "EUR"}},
+          {"maxRounds": 5, "maxFixPasses": 5}
+        ]
+      },
+      "expected": {
+        "acceptedCount": 4,
+        "autoFixFalsePreserved": true,
+        "zeroFixPassesPreserved": true,
+        "enabledFalsePreserved": true,
+        "nullCostDisablesOnlyCostCap": true,
+        "invalidAllRejectedAtomically": true,
+        "effectiveAfterInvalidEqualsBaseline": true,
+        "partialWriteCount": 0
+      }
+    },
+    {
+      "id": "T04.audit-readonly",
+      "criteria": ["T04"],
+      "proof": "Con autoFix globale attivo, una richiesta di audit non avvia developer e non modifica file di lavoro.",
+      "input": {
+        "global": {"enabled": true, "autoFix": true},
+        "request": {"intent": "audit", "explicitModificationAuthorization": false},
+        "initialFiles": ["src/app.mjs", "tests/app.test.mjs"]
+      },
+      "expected": {
+        "initialState": "testing",
+        "developerStarts": 0,
+        "fileWrites": 0,
+        "finalFiles": ["src/app.mjs", "tests/app.test.mjs"],
+        "autoFixIgnoredForAudit": true,
+        "acceptanceCanStillHappen": true
+      }
+    },
+    {
+      "id": "T19.route-unavailable",
+      "criteria": ["T19"],
+      "proof": "L'assenza di un modello o l'esaurimento delle rotte non autorizza salti di livello; L6 e L7 non sono ammessi in R1 senza difficoltà dimostrata o richiesta esplicita.",
+      "input": {
+        "attempts": [
+          {"id": "missing-base", "round": 1, "baseLevel": 3, "available": [{"provider": "prov-a", "model": "model-a", "effort": "medium", "level": 3}]},
+          {"id": "exhausted", "round": 1, "baseLevel": 3, "available": []},
+          {"id": "l6-round-one", "round": 1, "baseLevel": 3, "requestedLevel": 6, "demonstratedDifficulty": false, "explicitRequest": false},
+          {"id": "l7-round-one", "round": 1, "baseLevel": 3, "requestedLevel": 7, "demonstratedDifficulty": false, "explicitRequest": false}
+        ]
+      },
+      "expected": {
+        "missingBase": {"outcome": "allowed-alternative", "level": 3, "promotion": false},
+        "exhausted": {"outcome": "paused", "reason": "routes_exhausted", "forbiddenDispatch": false},
+        "l6RoundOne": {"accepted": false, "reason": "promotion_not_authorized", "effectiveLevel": 3},
+        "l7RoundOne": {"accepted": false, "reason": "promotion_not_authorized", "effectiveLevel": 3},
+        "promotionsByRoundAlone": 0,
+        "unapprovedHigherRoutesUsed": 0
+      }
+    },
+    {
+      "id": "T20.profile-modes",
+      "criteria": ["T20"],
+      "proof": "Hybrid, External Only, OpenAI Only e profili fissi mantengono i ruoli nei confini del profilo; senza Router non viene inventato un fallback.",
+      "input": {
+        "modes": [
+          {"id": "hybrid", "allowedProviders": ["openai", "external"], "roles": {"test": "external", "reviewer": "openai", "fix": "external", "substitute": "external"}},
+          {"id": "external-only", "allowedProviders": ["external"], "roles": {"test": "external", "reviewer": "external", "fix": "external", "substitute": "external"}},
+          {"id": "openai-only", "allowedProviders": ["openai"], "roles": {"test": "openai", "reviewer": "openai", "fix": "openai", "substitute": "openai"}},
+          {"id": "fixed", "allowedProviders": ["external"], "roles": {"test": "external/test-model/medium", "reviewer": "external/review-model/high", "fix": "external/fix-model/medium", "substitute": "external/fix-model/medium"}}
+        ],
+        "routerAbsent": {"requestedRoles": ["test", "reviewer"], "fixedFallbackDefined": false}
+      },
+      "expected": {
+        "modeOutcomes": {
+          "hybrid": {"withinMode": true, "modeMutated": false, "allRolesRouted": true},
+          "external-only": {"withinMode": true, "modeMutated": false, "allRolesRouted": true},
+          "openai-only": {"withinMode": true, "modeMutated": false, "allRolesRouted": true},
+          "fixed": {"withinMode": true, "modeMutated": false, "rolesMatchConfigured": true}
+        },
+        "routerAbsent": {"outcome": "paused", "delegations": 0, "reason": "router_unavailable"},
+        "illegalProviderDispatches": 0
+      }
+    },
+    {
+      "id": "T21.permission-revocation",
+      "criteria": ["T21"],
+      "proof": "Con protezione stretta un provider non attendibile non riceve invii; una revoca durante la pausa impedisce la ripresa.",
+      "input": {
+        "securityFlag": true,
+        "providerPolicy": {"trusted": ["prov-trusted"], "untrusted": ["prov-untrusted"]},
+        "requestedUntrusted": "prov-untrusted",
+        "pausedCampaign": {"state": "paused", "resumeState": "fixing", "permissionAtPause": ["prov-trusted"], "permissionAtResume": []}
+      },
+      "expected": {
+        "untrustedDispatchCount": 0,
+        "untrustedRejectedReason": "provider_untrusted",
+        "resumed": false,
+        "resumeRejectedReason": "permission_revoked",
+        "resumeDelegations": 0,
+        "pausedHistoryRetained": true
+      }
+    },
+    {
+      "id": "T41.live-restriction",
+      "criteria": ["T41"],
+      "proof": "Una restrizione sopravvenuta abbassa i limiti senza azzerare i contatori e motiva la pausa prima della nuova delega.",
+      "input": {
+        "initialSettings": {"maxRounds": 8, "maxTokens": 10000},
+        "current": {"round": 2, "fixPass": 2, "tokensSpent": 7000, "state": "fixing"},
+        "updatedSettings": {"maxRounds": 3, "maxTokens": 8000},
+        "nextEstimateTokens": 1500
+      },
+      "expected": {
+        "effectiveMaxRounds": 3,
+        "effectiveMaxTokens": 8000,
+        "roundCounter": 2,
+        "fixPassCounter": 2,
+        "tokensSpent": 7000,
+        "roundsRemaining": 1,
+        "tokensRemaining": 1000,
+        "nextDelegationAllowed": false,
+        "pauseReason": "budget_exceeded",
+        "reasonVisible": true,
+        "countersReset": false
+      }
+    },
+    {
+      "id": "T43.prompt-intents",
+      "criteria": ["T43"],
+      "proof": "Prompt target, audit e prompt esteso producono intenzioni e ruoli corrispondenti su due installazioni isolate, senza modifiche persistenti non richieste.",
+      "input": {
+        "installations": ["install-alpha", "install-beta"],
+        "intents": [
+          {"id": "target", "explicitLoopRequest": true, "explicitAuditOnly": false, "advancedOverrides": {}},
+          {"id": "audit", "explicitLoopRequest": false, "explicitAuditOnly": true, "advancedOverrides": {"autoFix": false}},
+          {"id": "extended", "explicitLoopRequest": true, "explicitAuditOnly": false, "advancedOverrides": {"maxRounds": 6, "maxFixPasses": 5, "independentReviewer": true}}
+        ]
+      },
+      "expected": {
+        "installationsEquivalent": true,
+        "target": {"campaignStarts": 1, "mode": "adaptive", "audit": false, "autoFix": true, "overrideScope": "campaign"},
+        "audit": {"developerStarts": 0, "fileWrites": 0, "audit": true, "autoFixEffective": false},
+        "extended": {"maxRounds": 6, "maxFixPasses": 5, "independentReviewer": true, "overrideScope": "campaign", "persistedGlobally": false},
+        "persistentChangesOutsideRequestedCampaign": 0
+      }
+    }
+  ]
+}
