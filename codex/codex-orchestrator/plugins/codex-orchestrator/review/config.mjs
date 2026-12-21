@@ -170,6 +170,9 @@ export function resolveReviewConfig(global = {}, project = {}, override = {}, fl
     ['project', project],
     ['override', override]
   ];
+  if (!Number.isSafeInteger(flashReviewLimit) || flashReviewLimit < 0 || flashReviewLimit > 2) {
+    fail('INVALID_FIELD', 'flashReviewLimit');
+  }
 
   // Validate every layer before producing a result, so an invalid leaf makes
   // the whole resolution fail without partial application.

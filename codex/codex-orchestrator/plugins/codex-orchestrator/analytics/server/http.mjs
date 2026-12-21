@@ -5,14 +5,22 @@ import { fileURLToPath } from 'node:url'
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto'
 import { resolveAnalyticsPaths, writeJsonAtomic0600, readJsonOptional, rejectLink } from '../paths.mjs'
 import { loadSettings, saveSettings } from '../settings.mjs'
-import { openAnalyticsDb, deleteByFilter } from '../storage/db.mjs'
+import { openAnalyticsDb, deleteByFilter, readSmartAnalyticsRows } from '../storage/db.mjs'
 import { importOrchestrator } from '../sources/orchestrator.mjs'
 import { importReviewLoops } from '../sources/review-loop.mjs'
+import { importSmart } from '../sources/smart.mjs'
 import { getReviews, parseReviewFilters } from '../metrics/reviews.mjs'
-import { serializeReviews } from '../metrics/export.mjs'
+import { serializeReviews, exportSmartCsv } from '../metrics/export.mjs'
+import { buildSmartProjection } from '../metrics/smart.mjs'
+import { computeSmartCosts } from '../metrics/smart-costs.mjs'
 import { importCodexNative } from '../sources/codex.mjs'
 import { importCodexRouter } from '../sources/router.mjs'
-import { reconcileLinks } from '../correlation/reconcile.mjs'
+import { reconcileLinks, reconcileSmartCorrelations } from '../correlation/reconcile.mjs'
+import {
+  SMART_CATEGORIES,
+  isVersionToken,
+} from '../../smart/contracts.mjs'
+import { resolveSmartProject } from '../smart-projects.mjs'
 import {
   buildCostContext,
   loadPricingConfig,
@@ -38,6 +46,7 @@ import { generateRecommendations, simulateRecommendationReadOnly } from '../reco
 import { getDemoPayload } from '../demo.mjs'
 
 const WEB_ROOT = fileURLToPath(new URL('../web/', import.meta.url))
+const smartDecisionStorageKey = (projectKey, decisionId) => `${projectKey}:${decisionId}`
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -132,6 +141,101 @@ function readJsonBody(req, maxBytes = 512 * 1024) {
   })
 }
 
+function smartFilterError(message) {
+  return Object.assign(new Error(message), { code: 'INVALID_SMART_FILTER' })
+}
+
+function smartFilterText(raw, label, maxLength = 256) {
+  if (raw === undefined || raw === null || raw === '') return null
+  if (typeof raw !== 'string') throw smartFilterError(`Filtro Smart ${label} non valido`)
+  const value = raw.trim()
+  if (!value || value.length > maxLength || /[\x00-\x1f\x7f]/.test(value)) {
+    throw smartFilterError(`Filtro Smart ${label} non valido`)
+  }
+  return value
+}
+
+export function parseSmartAnalyticsFilters(raw = {}, { now = Date.now() } = {}) {
+  if (raw.project !== undefined && raw.project !== null
+      && (typeof raw.project !== 'string' || raw.project.trim() === '')) {
+    throw smartFilterError('Filtro Smart project non valido')
+  }
+  let days = null
+  let fromIso = null
+  if (raw.days !== undefined && raw.days !== null && raw.days !== '') {
+    const parsed = Number(raw.days)
+    if (!Number.isFinite(parsed)) throw smartFilterError('Parametro days non valido')
+    days = Math.max(1, Math.min(3650, Math.round(parsed)))
+    fromIso = new Date(now - days * 86400 * 1000).toISOString()
+  }
+
+  const project = smartFilterText(raw.project, 'project')
+  if (project && !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}$/.test(project)) {
+    throw smartFilterError('Filtro Smart project non valido')
+  }
+  const setupVersion = smartFilterText(raw.setup, 'setup', 255)
+  if (setupVersion && !isVersionToken(setupVersion)) {
+    throw smartFilterError('Filtro Smart setup non valido')
+  }
+  const category = smartFilterText(raw.category, 'category', 64)
+  if (category && !SMART_CATEGORIES.includes(category)) {
+    throw smartFilterError('Filtro Smart category non valido')
+  }
+
+  return { project, days, fromIso, setupVersion, category }
+}
+
+function smartProjectSelection(db, project) {
+  if (project === '__unattributed__') return { unattributed: true }
+  const matches = db.prepare(
+    'SELECT id, pseudonym FROM projects WHERE id = ? OR pseudonym = ? OR root_hash = ?'
+  ).all(project, project, project)
+  if (matches.length === 1 && matches[0].pseudonym) {
+    return { projectId: matches[0].id }
+  }
+  const mapped = resolveSmartProject(db, project)
+  if (mapped) return { projectId: mapped.id }
+  const directRef = db.prepare(
+    'SELECT 1 FROM smart_decisions WHERE project_ref = ? LIMIT 1'
+  ).get(project)
+  if (directRef) return { projectRef: project }
+  return { projectKey: project }
+}
+
+/**
+ * Unica pipeline di lettura e proiezione per HTTP, CLI, export e demo dati.
+ * I filtri di periodo e identità vengono applicati dal lettore SQLite; il
+ * risultato viene poi normalizzato dalla proiezione canonica SD-10.
+ */
+export function buildSmartAnalyticsProjection(db, rawFilters = {}, {
+  now = Date.now(), costCtx = null,
+} = {}) {
+  if (!db) throw new TypeError('db obbligatorio')
+  const parsed = parseSmartAnalyticsFilters(rawFilters, { now })
+  const dbFilters = {}
+  if (parsed.fromIso) dbFilters.fromIso = parsed.fromIso
+  if (parsed.setupVersion) dbFilters.setupVersion = parsed.setupVersion
+  if (parsed.category) dbFilters.category = parsed.category
+  let unattributed = false
+  if (parsed.project) {
+    const selection = smartProjectSelection(db, parsed.project)
+    if (selection.unattributed) unattributed = true
+    else Object.assign(dbFilters, selection)
+  }
+  let rows = readSmartAnalyticsRows(db, dbFilters)
+  if (unattributed) rows = rows.filter(row => row.projectRef === null)
+  if (costCtx?.pricing?.versions?.length) {
+    const canonical = computeSmartCosts(db, costCtx)
+    rows = rows.map(row => {
+      if (!row.projectKey) return row
+      const key = smartDecisionStorageKey(row.projectKey, row.decisionId)
+      return Object.hasOwn(canonical, key)
+        ? { ...row, costsByCurrency: canonical[key] } : row
+    })
+  }
+  return buildSmartProjection({ rows, method: 'A' })
+}
+
 export async function runFullSync(codexHome, extraProjectRoots = []) {
   const paths = resolveAnalyticsPaths(codexHome)
   const settings = loadSettings(codexHome)
@@ -151,7 +255,14 @@ export async function runFullSync(codexHome, extraProjectRoots = []) {
     if (settings.sources.codexRouter) {
       results.push(importCodexRouter({ db, codexHome, settings }))
     }
+    if (settings.sources.smart) {
+      results.push(importSmart({ db, codexHome, settings }))
+    }
     const reconciled = reconcileLinks(db)
+    const costCtx = buildCostContext(db, codexHome)
+    const smartReconciled = settings.sources.smart
+      ? reconcileSmartCorrelations({ db, costCtx })
+      : null
     let retentionApplied = null
     if (Number.isInteger(settings.retentionDays) && settings.retentionDays > 0) {
       const beforeIso = new Date(Date.now() - settings.retentionDays * 86400 * 1000).toISOString()
@@ -162,6 +273,7 @@ export async function runFullSync(codexHome, extraProjectRoots = []) {
       syncedAt: new Date().toISOString(),
       sources: results,
       reconciled,
+      smartReconciled,
       retentionApplied,
     }
     writeJsonAtomic0600(paths.importsSummary, summary)
@@ -279,6 +391,40 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
         const db = await openAnalyticsDb(paths.analyticsDir)
         try {
           const costCtx = buildCostContext(db, codexHome)
+          const smartExport = pathname === '/api/export/smart.csv'
+            || pathname === '/api/export/smart.json'
+          if ((pathname === '/api/analytics/smart' || smartExport) && req.method === 'GET') {
+            let projection
+            try {
+              projection = buildSmartAnalyticsProjection(db, params, { costCtx })
+            } catch (err) {
+              if (err?.code === 'INVALID_SMART_FILTER') {
+                return sendJson(res, 400, { error: err.message })
+              }
+              throw err
+            }
+            if (pathname === '/api/analytics/smart') {
+              return sendJson(res, 200, projection)
+            }
+            if (pathname.endsWith('.csv')) {
+              res.writeHead(200, {
+                'Content-Type': 'text/csv; charset=utf-8',
+                'Content-Disposition': 'attachment; filename="codex-orchestrator-smart.csv"',
+                'Cache-Control': 'no-store',
+                'X-Content-Type-Options': 'nosniff',
+                'X-Frame-Options': 'DENY',
+              })
+              return res.end(exportSmartCsv(projection))
+            }
+            res.writeHead(200, {
+              'Content-Type': 'application/json; charset=utf-8',
+              'Content-Disposition': 'attachment; filename="codex-orchestrator-smart.json"',
+              'Cache-Control': 'no-store',
+              'X-Content-Type-Options': 'nosniff',
+              'X-Frame-Options': 'DENY',
+            })
+            return res.end(JSON.stringify(projection, null, 2))
+          }
 
           const reviewPath = pathname.match(/^\/api\/(?:reviews(?:\/([^/]+))?|export\/(reviews\.json|reviews\.csv|review-findings\.csv))$/)
           if (reviewPath && req.method === 'GET') {
@@ -385,13 +531,27 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
           if (pathname === '/api/export/json' && req.method === 'GET') {
             const overview = getOverview(db, filters, costCtx)
             const models = getModels(db, filters, costCtx)
+            let smart
+            try {
+              smart = buildSmartAnalyticsProjection(db, params, { costCtx })
+            } catch (err) {
+              if (err?.code === 'INVALID_SMART_FILTER') {
+                return sendJson(res, 400, { error: err.message })
+              }
+              throw err
+            }
             res.writeHead(200, {
               'Content-Type': 'application/json; charset=utf-8',
               'Content-Disposition': 'attachment; filename="codex-orchestrator-analytics.json"',
               'Cache-Control': 'no-store',
               'X-Content-Type-Options': 'nosniff',
             })
-            return res.end(JSON.stringify({ exportedAt: new Date().toISOString(), overview, models }, null, 2))
+            return res.end(JSON.stringify({
+              exportedAt: new Date().toISOString(),
+              overview,
+              models,
+              smart,
+            }, null, 2))
           }
           return sendJson(res, 404, { error: 'Endpoint non trovato' })
         } finally {

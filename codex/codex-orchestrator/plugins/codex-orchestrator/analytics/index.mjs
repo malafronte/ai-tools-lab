@@ -1,10 +1,13 @@
 import fs from 'node:fs'
 import { spawn } from 'node:child_process'
+import { dirname } from 'node:path'
 import {
   resolveCodexHome,
   resolveAnalyticsPaths,
   readJsonOptional,
   registerProjectSafe,
+  projectRootHash,
+  rejectLink,
 } from './paths.mjs'
 import { loadSettings, setCollectionEnabled } from './settings.mjs'
 import { checkSqliteSupport, openAnalyticsDb } from './storage/db.mjs'
@@ -17,7 +20,12 @@ import {
   getModels,
   getCostsView,
 } from './metrics/queries.mjs'
-import { exportModelsCsv, exportStrategiesCsv, exportModelMetricsCsv } from './metrics/export.mjs'
+import {
+  exportModelsCsv,
+  exportStrategiesCsv,
+  exportModelMetricsCsv,
+  exportSmartCsv,
+} from './metrics/export.mjs'
 export { exportModelsCsv, exportStrategiesCsv, exportModelMetricsCsv }
 import { generateRecommendations } from './recommendations/engine.mjs'
 import {
@@ -25,7 +33,10 @@ import {
   createDashboardServer,
   probeExistingServer,
   stopExistingServer,
+  buildSmartAnalyticsProjection,
 } from './server/http.mjs'
+import { buildSmartDemo } from './demo.mjs'
+import { resolveSmartPaths } from '../smart/contracts.mjs'
 
 function openBrowser(url) {
   try {
@@ -50,6 +61,53 @@ function flagValue(args, name) {
   return null
 }
 
+function flagPresent(args, name) {
+  return args.some(arg => arg === `--${name}` || arg.startsWith(`--${name}=`))
+}
+
+function currentProjectSelector(ctx, db) {
+  if (ctx.root && fs.existsSync(ctx.root)) {
+    const rootHash = projectRootHash(ctx.root)
+    const row = rootHash
+      ? db.prepare('SELECT id FROM projects WHERE root_hash = ?').get(rootHash)
+      : null
+    return row?.id || '__unknown_project__'
+  }
+  return '__unknown_project__'
+}
+
+function smartFilterArgs(rest, ctx, db) {
+  const projectPresent = flagPresent(rest, 'project')
+  let project = null
+  if (projectPresent) {
+    const explicit = flagValue(rest, 'project')
+    if (explicit === '') throw new Error('Progetto Smart non valido')
+    project = explicit ?? currentProjectSelector(ctx, db)
+  }
+  return {
+    project,
+    days: flagValue(rest, 'days'),
+    setup: flagValue(rest, 'setup'),
+    category: flagValue(rest, 'category'),
+  }
+}
+
+async function emitSmartExport(payload, { outPath = null, format }) {
+  if (outPath) {
+    rejectLink(dirname(outPath))
+    rejectLink(outPath)
+    fs.writeFileSync(outPath, payload, { encoding: 'utf8', mode: 0o600 })
+    return {
+      exported: true,
+      format,
+      outPath,
+      bytes: Buffer.byteLength(payload),
+    }
+  }
+  process.stdout.write(payload, () => process.exit(0))
+  return await new Promise(() => {})
+}
+
 export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
   const codexHome = resolveCodexHome()
   const paths = resolveAnalyticsPaths(codexHome)
@@ -63,8 +121,10 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
         'cxo analytics sync [--json]',
         'cxo analytics summary [--project] [--days N] [--json]',
         'cxo analytics models [--category CAT] [--days N] [--json]',
+        'cxo analytics smart [--project [ID]] [--days N] [--setup VERSION] [--category CAT] [--demo] [--csv] [--out FILE] [--json]',
         'cxo analytics reviews [--project] [--days N] [--campaign ID] [--state STATE] [--severity P1] [--page N] [--page-size N] [--json]',
         'cxo analytics export reviews.csv|review-findings.csv|reviews.json [--project] [--days N] [--out FILE]',
+        'cxo analytics export smart.csv|smart.json [--project [ID]] [--days N] [--setup VERSION] [--category CAT] [--out FILE]',
         'cxo analytics savings [--baseline astra-medium] [--days N] [--json]',
         'cxo analytics recommendations [--days N] [--json]',
         'cxo analytics doctor [--json]',
@@ -138,6 +198,27 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
     return { enabled: settings.enabled, sources: settings.sources, note: 'Raccolta locale ripristinata senza riattivare fonti non autorizzate.' }
   }
 
+  const smartExport = sub === 'export' && ['smart.csv', 'smart.json'].includes(rest[0])
+  if ((sub === 'smart' || smartExport) && rest.includes('--demo')) {
+    const projection = buildSmartDemo()
+    const outPath = flagValue(rest, 'out')
+    const format = rest.includes('--csv')
+      || rest[0] === 'smart.csv'
+      || (outPath && outPath.toLowerCase().endsWith('.csv'))
+      ? 'csv'
+      : 'json'
+    if (format === 'csv') {
+      return await emitSmartExport(exportSmartCsv(projection), { outPath, format })
+    }
+    if (outPath) {
+      return await emitSmartExport(
+        JSON.stringify(projection, null, 2) + '\n',
+        { outPath, format }
+      )
+    }
+    return projection
+  }
+
   const sqlite = await checkSqliteSupport()
   const settings = loadSettings(codexHome)
 
@@ -153,6 +234,7 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
         orchestrator: { enabled: settings.sources.orchestrator, historyExists: fs.existsSync(paths.historyDir) },
         codexNative: { enabled: settings.sources.codexNative, stateDbExists: fs.existsSync(paths.stateDb), sessionsExists: fs.existsSync(paths.sessionsDir) },
         codexRouter: { enabled: settings.sources.codexRouter, usageExists: fs.existsSync(paths.routerDir + '/usage-events.jsonl'), cacheExists: fs.existsSync(paths.routerDir + '/cache-requests.jsonl') },
+        smart: { enabled: settings.sources.smart, eventsExists: fs.existsSync(resolveSmartPaths(codexHome).eventsDir) },
       },
       dashboardRunning: existing ? { pid: existing.pid, url: existing.url } : null,
       lastImport: readJsonOptional(paths.importsSummary, null),
@@ -171,12 +253,18 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
     if (fs.existsSync(paths.db)) {
       const db = await openAnalyticsDb(paths.analyticsDir, { readOnly: true })
       try {
+        const hasSmart = Boolean(db.prepare(
+          "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'smart_decisions'"
+        ).get())
         dbStats = {
           projects: db.prepare('SELECT count(*) as c FROM projects').get().c,
           threads: db.prepare('SELECT count(*) as c FROM threads').get().c,
           runs: db.prepare('SELECT count(*) as c FROM runs').get().c,
           attempts: db.prepare('SELECT count(*) as c FROM attempts').get().c,
           usage: db.prepare("SELECT count(*) as c FROM usage WHERE source != 'codex-router-cache'").get().c,
+          smartDecisions: hasSmart
+            ? db.prepare('SELECT count(*) as c FROM smart_decisions').get().c
+            : 0,
         }
       } finally {
         db.close()
@@ -207,6 +295,25 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
   const db = await openAnalyticsDb(paths.analyticsDir)
   try {
     const costCtx = buildCostContext(db, codexHome)
+    const smartExport = sub === 'export' && ['smart.csv', 'smart.json'].includes(rest[0])
+    if (sub === 'smart' || smartExport) {
+      const projection = buildSmartAnalyticsProjection(db, smartFilterArgs(rest, ctx, db), { costCtx })
+      const outPath = flagValue(rest, 'out')
+      const format = sub === 'smart'
+        ? (rest.includes('--csv') || (outPath && outPath.toLowerCase().endsWith('.csv')) ? 'csv' : 'json')
+        : (rest[0] === 'smart.csv' ? 'csv' : 'json')
+      if (format === 'csv') {
+        return await emitSmartExport(exportSmartCsv(projection), { outPath, format })
+      }
+      if (outPath) {
+        return await emitSmartExport(
+          JSON.stringify(projection, null, 2) + '\n',
+          { outPath, format }
+        )
+      }
+      return projection
+    }
+
     const needsCurrentProject = projectOnly || (sub === 'recommendations' && ['project', 'adaptive'].includes(modeVal))
     let projectId = null
     if (needsCurrentProject) {
@@ -280,6 +387,7 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
           exportedAt: new Date().toISOString(),
           overview: getOverview(db, filters, costCtx),
           models: getModels(db, filters, costCtx),
+          smart: buildSmartAnalyticsProjection(db, smartFilterArgs(rest, ctx, db), { costCtx }),
         }, null, 2)
       }
       if (outPath) {

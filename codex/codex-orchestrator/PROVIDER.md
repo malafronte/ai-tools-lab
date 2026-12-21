@@ -10,6 +10,8 @@ La modalità stabilisce quali provider possono partecipare. Il profilo, ad esemp
 | **Hybrid** · `hybrid` | OpenAI oppure esterno con consenso | Provider autorizzati entro il rischio ammesso e modelli OpenAI | [Astra con Flash](examples/go-deepseek.json) oppure [DeepSeek Pro con Flash e Astra](examples/hybrid-go.json) |
 | **External Only** · `external-only` | Esterno con consenso | Esclusivamente modelli esterni autorizzati, anche dopo errori o indisponibilità | [DeepSeek Pro e Flash](examples/external-only-go.json) |
 
+[Daily](examples/daily.json) è un setup Hybrid con supervisore OpenAI Astra medium. Autorizza DeepSeek Flash via API diretta fino al rischio 1, usa Flash per i livelli L0–L4 e Astra per L5–L7, e abilita Smart Delegation senza cambiare la policy dei provider. Un modello Flash assente o non autorizzato blocca i livelli esterni invece di promuovere automaticamente un fallback.
+
 Con i valori di fabbrica e senza autorizzazioni parti in OpenAI Only. Per compatibilità, se ometti la modalità o usi `auto`, il plugin sceglie Hybrid quando esistono worker esterni autorizzati e OpenAI Only negli altri casi. Per un supervisore esterno devi sempre specificare `hybrid` o `external-only`. Il blocco globale esplicito `openaiOnly: true` o `mode: "openai-only"` prevale sul progetto. Una configurazione incompatibile si ferma prima della delega.
 
 **Cosa cambia per il tuo account**. Se usi ChatGPT Free, verifica prima che Codex metta a disposizione gli strumenti della chat, il modello scelto e la delega ai subagenti. Se hai un piano a pagamento puoi affidare il lavoro ordinario a Flash, verificare gli esiti e tenere conto delle correzioni e dei costi esterni. External Only filtra le scelte dell’orchestratore. Non sostituisce l’accesso a Codex e non controlla il traffico dell’app, dei proxy o degli strumenti.
@@ -159,7 +161,7 @@ Il blocco globale è un veto esplicito. È utile ad esempio su una macchina che 
 
 ## Importazione consapevole
 
-Nei [setup Flash First e Astra First](examples/README.md) ogni file autorizza un solo ID. Il [progetto con e senza Codex Router](examples/progetto-router.md) mostra anche come autorizzare più modelli di OpenCode Go o escludere del tutto i provider esterni. Il limite 1 permette di trasmettere al provider anche codice interno ordinario. Verifica prima di poterlo condividere. Per limitarti a materiale pubblico modifica il valore a 0 nella copia del setup **prima dell’importazione**.
+Nei [setup Daily, Flash First e Astra First](examples/README.md) ogni file autorizza un solo ID. Il [progetto con e senza Codex Router](examples/progetto-router.md) mostra anche come autorizzare più modelli di OpenCode Go o escludere del tutto i provider esterni. Il limite 1 permette di trasmettere al provider anche codice interno ordinario. Verifica prima di poterlo condividere. Per limitarti a materiale pubblico modifica il valore a 0 nella copia del setup **prima dell’importazione**.
 
 ~~~json
 {
@@ -179,6 +181,9 @@ Dopo aver [installato la CLI](STRATEGIA.md), spostati nella radice del progetto.
 cxo setup show flash-first
 cxo setup apply project flash-first --dry-run
 cxo setup apply project flash-first
+cxo setup apply project daily --dry-run
+cxo setup apply project daily
+cxo smart status
 cxo status
 cxo plan develop simple private low coding
 cxo plan develop simple private low coding --sensitive
@@ -186,7 +191,15 @@ cxo plan develop simple private low coding --sensitive
 
 [Numeri ed etichette di plan e start](PIANO.md)
 
-Con storico vuoto e setup `flash-first` via API diretta, il primo piano propone Flash high e poi Flash max. Astra medium coordina, non subentra come worker. La variante `flash-first-openrouter` usa l’ID OpenRouter autorizzato e conserva la scala descritta in [esempi](examples/README.md). Il secondo comando `plan ... --sensitive` porta il rischio a 2 e, con la fiducia di fabbrica, usa solo un modello OpenAI attendibile. I comandi `plan` non inviano il codice a un modello. La CLI non ispeziona il contenuto dei file. Il supervisore deve escludere segreti, credenziali, dati personali e materiale di provenienza incerta con `--sensitive` o rischio 2. Evita la delega esterna se non puoi isolare il materiale condivisibile. Il filtro del plugin seleziona ID e non controlla il traffico dell’host o di un proxy.
+Con storico vuoto e setup `flash-first` via API diretta, il primo piano propone Flash high e poi Flash max. Astra medium coordina, non subentra come worker. La variante `flash-first-openrouter` usa l’ID OpenRouter autorizzato e conserva la scala descritta in [esempi](examples/README.md). Il comando `plan ... --sensitive` porta il rischio a 2 e, con la fiducia di fabbrica, usa solo un modello OpenAI attendibile. Daily mantiene la stessa prima scelta Flash per L0–L4, riserva Astra ad L5–L7 e attiva Smart Delegation con `enabled: true`; `cxo smart status` mostra origine, attivazione, disponibilità e motivi di blocco. I comandi `plan` non inviano il codice a un modello. La CLI non ispeziona il contenuto dei file. Il supervisore deve escludere segreti, credenziali, dati personali e materiale di provenienza incerta con `--sensitive` o rischio 2. Evita la delega esterna se non puoi isolare il materiale condivisibile. Il filtro del plugin seleziona ID e non controlla il traffico dell’host o di un proxy.
+
+## Smart Delegation, Daily e consenso
+
+Smart Delegation usa lo stesso filtro di provider, rischio, fiducia e supervisore. Non crea permessi nuovi: un piano `delegate` o `split` richiede capacità dell’host, disponibilità osservata, consenso al supervisore e, se serve un provider esterno, autorizzazione e consenso all’invio. Un esito `blocked` non aggira il veto; `direct` resta nella chat e non trasmette un nuovo contesto. Se il lavoro richiede indipendenza, la rotta di review dedicata deve esistere ed essere ammessa.
+
+Il blocco `smartDelegation` non è un’autorizzazione a inviare dati. Daily abilita il blocco con `activation: "invoked"`; questo consente la valutazione quando la skill viene invocata, non l’attivazione di hook o automazioni. L’attivazione `session` registra un consenso circoscritto a progetto e riferimento pseudonimo della chat in `$CODEX_HOME/orchestrator/smart/activations.json`, con scadenza; `auto` richiede un opt-in esplicito e un host compatibile. Un file di repository o un clone non trasferiscono quel consenso. Usa `cxo smart off` per spegnere l’attivazione della sessione e `cxo smart clear-activation` per cancellarne il record. Se manca un ID chat affidabile, resta disponibile soltanto la richiesta corrente.
+
+Daily e Flash First condividono il limite di due review e la review Flash max L4. Con Daily un provider escluso per rischio o fiducia sospende i livelli Flash e la review senza subentro di Astra; non abbassare il rischio per sbloccare. Passando da Daily a Solo OpenAI con la procedura `setup`, Flash, revisore e consenso di sessione del preset non devono restare attivi. Una preferenza Smart separata che descrive Flash First non cambia il nome del setup.
 
 ## Provider e Automatic Review Loop
 
@@ -197,6 +210,7 @@ Con storico vuoto e setup `flash-first` via API diretta, il primo piano propone 
 - Con **Hybrid**, il revisore e gli altri ruoli usano solo le rotte autorizzate per rischio, disponibilità e ruolo configurato.
 - Con **dati sensibili**, `review-loop start ... -s` estende la protezione allo sviluppo, ai test, alla review, alle correzioni e alla verifica finale. Il flag viene congelato nello snapshot. Una revoca durante la pausa blocca la ripresa con `POLICY_CHANGED`.
 - Con **Flash First via API diretta**, `flashWorkersOnly` limita i worker al solo DeepSeek Flash e `flashReviewLimit: 2` limita le review nella chat e nel progetto. La review usa Flash max a L4 e il ciclo viene ridotto a due round. Se Flash non è autorizzato o disponibile per il rischio richiesto, non si effettua un subentro su Astra.
+- Con **Daily**, i livelli L0–L4 usano solo DeepSeek Flash, L5–L7 tornano su Astra e la review usa Flash max a L4 con le stesse riduzioni a due round e un passaggio di correzione. Se Flash non è autorizzato o disponibile per il rischio richiesto, la review si sospende senza subentro di Astra.
 
 La CLI non introduce fallback impliciti. Per una rotta esterna servono catalogo, autorizzazione, associazione e disponibilità nella sessione. Un `review-loop plan` o `review-loop start` mostra i ruoli effettivi e le riduzioni senza chiamare alcun provider.
 

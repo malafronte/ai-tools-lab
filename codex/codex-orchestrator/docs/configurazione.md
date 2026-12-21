@@ -54,6 +54,11 @@ cxo set project learning.lookbackDays 60
 cxo set project learning.enabled false
 cxo set project loop.maxAttempts 3
 cxo set project loop.enabled false
+cxo set project smartDelegation.enabled true
+cxo unset project smartDelegation.enabled
+cxo set project smartDelegation.minNetContextTokens 2000
+cxo set project smartDelegation.maxReportTokens 500
+cxo smart status
 cxo set global reviewLoop.enabled true
 cxo set project reviewLoop.maxRounds 8
 cxo set project reviewLoop.maxFixPasses 7
@@ -100,6 +105,13 @@ Prima di ogni modifica la versione precedente viene copiata in `config.json.bak`
 | `loop.maxCorrections` | `2` | 0–2 | Correzioni per unità. |
 | `loop.maxAttempts` | 2 in Adaptive Solo OpenAI, altrimenti 4 salvo override | 1–10 | Assegnazioni per unità. |
 | `loop.maxEvents` | `16` | 1–100 | Eventi per unità. |
+| `smartDelegation.enabled` | `false` | booleano | Attiva Smart Delegation. Daily propone `true`; non cambia il default di fabbrica. |
+| `smartDelegation.activation` | `invoked` | `invoked`, `session`, `auto` | Quando valutare la delega: su invocazione, con consenso della chat o dopo opt-in compatibile con l’host. |
+| `smartDelegation.minNetContextTokens` | `1500` | intero 0–100000 | Soglia inclusiva del beneficio di contesto. |
+| `smartDelegation.maxReportTokens` | `600` | intero 100–4000 | Tetto stimato del rapporto del worker. |
+| `smartDelegation.maxWorkersPerRequest` | `2` | intero 1–8 | Worker Smart della richiesta, sostituti inclusi. |
+| `smartDelegation.maxDispatchWaves` | `1` | intero 1–3 | Ondate massime della richiesta. |
+| `smartDelegation.preferCurrentSupervisor` | `true` | booleano | Se la rotta scelta coincide con il supervisore effettivo, preferisce l’esecuzione in chat salvo indipendenza o suddivisione. |
 | `reviewLoop.enabled` | `false` | booleano | Attiva il ciclo esterno per una campagna o in modo persistente. |
 | `reviewLoop.mode` | `adaptive` | `adaptive`, `fixed` | Segue il profilo e l’escalation oppure mantiene ruoli ed effort fissi. |
 | `reviewLoop.maxRounds` | `5` | 1–30 | Round di review, prima review inclusa. |
@@ -117,6 +129,7 @@ Prima di ogni modifica la versione precedente viene copiata in `config.json.bak`
 | `reviewLoop.budget.maxTokens`, `maxMinutes` | 300000, 120 | intero positivo o `null` | Soglie operative tra un’operazione e l’altra. |
 | `reviewLoop.budget.maxCost`, `currency`, `onUnknown` | `null`, `null`, `warn` | costo positivo con valuta ISO, `warn` o `pause` | Con un tetto monetario effettivo `onUnknown` diventa `pause`. |
 | `profiles.<nome>.parallel` | 2–6 | 1–12 | Worker simultanei oltre al supervisore. |
+| `profiles.Adaptive.flashWorkersOnly`, `flashReviewLimit` | `false`, `0` | booleani / intero 0–2 | Flash First limita i worker e le review; Daily imposta il solo limite review a 2. |
 | `profiles.<nome>.supervisor` | vedi profili | ID con effort | Supervisore usato dal launcher. Per un provider esterno occorre il consenso al contesto. |
 | `profiles.Adaptive.levels[N]` | vedi livelli | `cost`, `model`, `effort`, `external`, `externalEffort` | Gli otto livelli, indici 0–7. |
 | `profiles.<fisso>.roles.<ruolo>` | vedi ruoli | `model`, `effort`, `external`, `externalEffort` | I sei ruoli di Economy, Balanced, Performance. |
@@ -171,6 +184,8 @@ La [guida operativa](../README.md) mostra come usare assign per convalidare insi
 
 Con `profiles.Adaptive.reviewAndEscalation` attivo, Solo OpenAI di fabbrica, [Astra Only](../examples/README.md#come-scegliere-astra-only), la variante [Flash First via OpenRouter](../examples/flash-first-openrouter.json) e [Astra First](../examples/README.md#come-lavora-astra-first) assegnano le revisioni e il primo recupero da L0–L4 a L5. La scelta vale anche con Flash escluso. In Adaptive Solo OpenAI il valore predefinito è attivo. Gli override espliciti del progetto prevalgono su quelli globali. Con [Flash First API diretta](../examples/flash-first.json), `flashWorkersOnly` prevale sul recupero e i ruoli worker restano DeepSeek Flash max da L3 a L7. La review usa Flash max a L4 e il limite delle due review riduce il ciclo a due round.
 
+Con [Daily](../examples/README.md#come-lavora-daily), `flashWorkersOnly` resta falso: L0–L4 usano soltanto Flash esterno, L5–L7 restano Astra medium, high e xhigh, e la review usa Flash max a L4. Il campo nativo dei livelli L0–L4 non diventa un ripiego su Astra quando Flash manca o non è autorizzato.
+
 Con `profiles.Adaptive.pairExternalFallback` attivo il primo recupero dopo un modello esterno è riservato al modello OpenAI dello stesso livello, anche dopo una discesa adattiva. Il valore predefinito è false. Vedi gli [esempi Astra e Flash](../examples/README.md).
 
 ## 8. Automatic Review Loop
@@ -195,3 +210,19 @@ Con Flash First API diretta, `profiles.Adaptive.flashWorkersOnly: true` riserva 
 | `maxFixAttemptsPerFinding` | 1 | `limited_by_fix_passes` |
 
 Un `--override` o un `set` non amplia questi limiti finché il setup resta attivo. `cxo review-loop plan` mostra `settings`, `roles` e `reductions` senza chiamare modelli. La variante OpenRouter conserva la propria configurazione. Per la guida completa usa [Automatic Review Loop](automatic-review-loop.md).
+
+## 9. Smart Delegation e Daily
+
+Il blocco `smartDelegation` è separato da `reviewLoop` e dai permessi dei provider. Accetta soltanto le sette chiavi elencate nella tabella della sezione 4; un file precedente senza il blocco resta valido e riceve i valori di fabbrica. I valori possono essere letti con `cxo setup show daily`, `cxo setup current` e `cxo smart status`. `cxo smart status` espone anche `origin`, `activation`, `availability`, `blockedReason` e `manualFallback`; la disponibilità dei modelli resta ignota finché l’host non la osserva.
+
+`cxo smart plan` riceve ruolo, complessità, rischio, incertezza, categoria ed eventuali stime compatte (`--context`, `--already`, `--report`, `--overhead`, `--verify`, `--independent`, `--isolatable`, `--operation`, `--requested`) oppure un JSON validato con host, rotte, budget e storico. Il calcolo non scrive, non prenota, non consuma budget e non avvia worker. Restituisce `direct`, `delegate`, `split` o `blocked`, con motivi stabili, beneficio di contesto, confidenza, limite del rapporto e budget residuo. Per esempio:
+
+```powershell
+cxo smart plan explore simple public low analysis --context=12000 --already=0 --report=500 --overhead=800 --verify=700
+```
+
+Un piano da sola configurazione può indicare `unknown_identity`, `availability` ignota o `policy_denied`: non deduce il modello effettivo della chat e non sostituisce capacità, consenso e disponibilità osservate. La soglia è inclusiva: 1499 resta sotto la soglia di 1500, mentre 1500 e 1501 sono ammissibili a parità di condizioni. Un lotto di almeno cinque operazioni indipendenti può produrre `repetitive_batch` con confidenza `low` e risparmio `N/D`.
+
+L’attivazione è un consenso distinto dalla configurazione. `invoked` agisce quando la skill viene chiamata; `session` registra un consenso per progetto e `chatRef` pseudonimo con scadenza in `$CODEX_HOME/orchestrator/smart/activations.json`; `auto` richiede un opt-in esplicito e un host compatibile. Usa `cxo smart activate session`, `cxo smart activate auto` solo dopo una richiesta esplicita, `cxo smart off` per revocare e `cxo smart clear-activation` per eliminare il record. Se manca un ID chat affidabile, `cxo smart activate` segnala `chat_id_missing` e resta la sola richiesta corrente.
+
+Daily abilita `smartDelegation.enabled: true`, imposta `activation: "invoked"` e `profiles.Adaptive.flashReviewLimit: 2`. Non cambia i default di fabbrica, non abilita hook o automazioni e non conserva Flash, revisore o consenso di sessione quando si passa a Solo OpenAI tramite `setup`. `cxo setup apply project daily --dry-run` mostra in anteprima il file e le deleghe autorizzate; `cxo smart status` verifica l’esito. I registri operativi stanno in `$CODEX_HOME/orchestrator/smart/`, con lock, eventi append-only e riconciliazione. La telemetria per dashboard ed export è una fonte analytics opt-in (`sources.smart: false`), separata dal budget operativo. Vedi [Dashboard e analytics](dashboard-analytics.md#smart-delegation) e [Riferimento CLI](riferimento-cli.md#smart-delegation).

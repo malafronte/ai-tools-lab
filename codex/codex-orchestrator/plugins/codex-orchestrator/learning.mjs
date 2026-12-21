@@ -90,8 +90,9 @@ export function* observations(records,days,now=Date.now(),available=catalog) {
   const seenSamples = new Set()
   for (const s of records) {
     if (!Array.isArray(s?.observations) || !Array.isArray(s.routes)) continue
+    const score = Number.isInteger(s.score) ? s.score : s.level
     if (typeof s.role !== 'string' || !Object.hasOwn(defaults.profiles.Economy.roles,s.role)
-        || !Number.isInteger(s.score) || s.score<0 || s.score>=levelCount
+        || !Number.isInteger(score) || score<0 || score>=levelCount
         || ![0,1,2].includes(s.risk)) continue
     const category = s.category ?? 'general'
     if (!categories.includes(category)) continue
@@ -111,12 +112,17 @@ export function* observations(records,days,now=Date.now(),available=catalog) {
       const phase = normalizePhase(item.phase ?? route.phase ?? s.phase)
       seen.add(attempt)
       // Gli snapshot ripetuti dello stesso run non duplicano il campione.
-      if (typeof s.run === 'string' && s.run) {
-        const key = s.run + '\0' + attempt
+      // I record Smart possono usare decisionId/unitId al posto di run.
+      const recordKey = typeof s.run === 'string' && s.run ? s.run
+        : typeof s.decisionId === 'string' && s.decisionId
+          ? s.decisionId + ':' + (typeof s.unitId === 'string' ? s.unitId : '')
+          : null
+      if (recordKey) {
+        const key = recordKey + '\0' + attempt
         if (seenSamples.has(key)) continue
         seenSamples.add(key)
       }
-      const {role,score,risk} = s
+      const {role,risk} = s
       const stage = attempt === 1 ? 'initial' : 'replacement'
       const cost = Number.isFinite(item.cost) && item.cost>=0 ? item.cost : undefined
       yield {run:s.run,attempt,role,category,score,risk,provider,phase,model,effort,stage,at:item.at,outcome,cost}
@@ -201,7 +207,7 @@ function recovery(c,s,item,local,getGlobal) {
     const {model,effort}=route
     const provider=providerOf(route)
     const matches=r=>r.stage==='replacement' && r.role===s.role && r.category===s.category &&
-      r.score===s.score && r.risk===s.risk && r.model===model && r.effort===effort &&
+      (Number.isInteger(r.score)?r.score:r.level)===s.score && r.risk===s.risk && r.model===model && r.effort===effort &&
       providerOf(r)===provider && normalizePhase(r.phase)===phase && r.samples>=minSamples
     const here=index && local.find(matches)
     const row=index && (here || (c.learning.global && getGlobal().find(matches)))
@@ -234,6 +240,23 @@ export function recommend(c,s,rows,getGlobal=()=>[],ratings=[],explore=false) {
   const min = c.learning.minSamples
   const levels = c.profiles.Adaptive.levels
   const evidence = []
+  const levelOf = row => Number.isInteger(row?.score) ? row.score : row?.level
+  const bestRow = matches => rows.filter(matches)
+    .sort((a,b)=>(b.samples ?? 0)-(a.samples ?? 0))[0]
+  // L'archivio globale può contenere gli stessi esiti sincronizzati dal
+  // progetto. Le righe duplicate della stessa identità non vanno sommate:
+  // si conserva la singola aggregazione più numerosa.
+  const uniqueRows = values => {
+    const byKey = new Map()
+    for (const row of values) {
+      const key = JSON.stringify([
+        row.role,row.category ?? 'general',levelOf(row),row.risk,row.stage,
+        providerOf(row),normalizePhase(row.phase),row.model,row.effort
+      ])
+      if (!byKey.has(key) || (row.samples ?? 0)>(byKey.get(key).samples ?? 0)) byKey.set(key,row)
+    }
+    return [...byKey.values()]
+  }
   function candidate(level) {
     const first = routesAt(c,role,risk,level)[0]
     if(!first) return null
@@ -244,19 +267,20 @@ export function recommend(c,s,rows,getGlobal=()=>[],ratings=[],explore=false) {
       r.risk===risk && r.stage==='initial' &&
       r.model===model && r.effort===effort && providerOf(r)===provider
       && normalizePhase(r.phase)===phase
-    const local = rows.find(r=>matches(r) && r.score===score)
+    const local = bestRow(r=>matches(r) && levelOf(r)===score)
     let row = local
     let source = 'project'
     if (c.learning.global && (local?.samples ?? 0)<required) {
       // L'archivio globale contiene anche gli esiti locali sincronizzati.
       // Si sceglie una sola popolazione per evitare di contarli due volte.
-      const pool = getGlobal().filter(matches)
-      const exact = pool.find(r=>r.score===score)
+      const pool = uniqueRows(getGlobal().filter(matches))
+      const exact = pool.filter(r=>levelOf(r)===score)
+        .sort((a,b)=>(b.samples ?? 0)-(a.samples ?? 0))[0]
       if (exact?.samples >= required) {
         row = exact
         source = 'global'
       } else {
-        const nearby = pool.filter(r=>Math.abs(r.score-score)<=1 && (level>=score || r.score>=score))
+        const nearby = pool.filter(r=>Math.abs(levelOf(r)-score)<=1 && (level>=score || levelOf(r)>=score))
         const samples = nearby.reduce((n,r)=>n+r.samples,0)
         if (samples >= 2*min) {
           const sum = key=>nearby.reduce((n,r)=>n+(r[key] ?? 0),0)

@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "links": [
+    {
+      "name": "native_first_round",
+      "value": {
+        "schemaVersion": 1,
+        "reviewId": "review_native_1",
+        "decisionId": "dec_delegate_1",
+        "authorRunRef": "run_flash_1",
+        "reviewerRunRef": null,
+        "kind": "native",
+        "state": "requested",
+        "independent": true,
+        "freshContext": true,
+        "readOnly": true,
+        "budgetBucket": "review",
+        "maxRounds": 2,
+        "round": 1,
+        "maxCorrectionPasses": 1,
+        "correctionPassesUsed": 0,
+        "automaticRepeats": 0,
+        "route": {
+          "provider": "deepseek",
+          "model": "deepseek-v4.1-flash",
+          "effort": "max"
+        }
+      }
+    },
+    {
+      "name": "review_loop_second_round_after_correction",
+      "value": {
+        "schemaVersion": 1,
+        "reviewId": "review_loop_2",
+        "decisionId": "dec_split_1",
+        "authorRunRef": "run_collect_1",
+        "reviewerRunRef": "run_review_2",
+        "kind": "review_loop",
+        "state": "delivered",
+        "independent": true,
+        "freshContext": true,
+        "readOnly": true,
+        "budgetBucket": "review",
+        "maxRounds": 2,
+        "round": 2,
+        "maxCorrectionPasses": 1,
+        "correctionPassesUsed": 1,
+        "automaticRepeats": 0,
+        "route": {
+          "provider": "deepseek",
+          "model": "deepseek-v4.1-flash",
+          "effort": "max"
+        }
+      }
+    }
+  ],
+  "blockedReviewCase": {
+    "requestedIndependent": true,
+    "reviewRouteAvailable": false,
+    "expectedDecision": "blocked",
+    "expectedReason": "review_route_missing"
+  }
+}

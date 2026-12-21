@@ -1,5 +1,7 @@
 // Public wire format v1. Only the supervisor writes. Workers return evidence,
 // never state transitions. Persist references, not prompts or test transcripts.
+import { validateReviewLink } from '../smart/contracts.mjs'
+
 export const TERMINAL_STATES = Object.freeze(['accepted', 'cancelled', 'incomplete'])
 const active = ['working', 'testing', 'reviewing', 'triage', 'fixing', 'final_check']
 const live = [...active, 'paused']
@@ -91,6 +93,30 @@ const finding = {
   classification: oneOf(CLASSIFICATIONS), proofRef: isId
 }
 const review = { reviewedVersion: version, reviewRunId: isId, round: integer(1, 30) }
+const smartReviewLink = value => {
+  validateReviewLink(value)
+  return true
+}
+const reportCheck = value => fields(value, {
+  tokenEstimate: count,
+  tokenLimit: integer(100, 4000),
+  withinLimit: bool,
+  reasons: list => Array.isArray(list) && list.every(item => item === 'report_too_long'),
+  evidenceCount: count,
+  evidenceLimit: v => v === 5,
+  evidenceWithinLimit: bool,
+  retainedEvidenceCount: count,
+  hardCap: bool,
+  hostEnforced: bool,
+  declaredEstimateRequired: v => v === true,
+  compressWithModel: v => v === false,
+  preserveErrorsAndRisks: v => v === true,
+  missingProofs: ids,
+  targetedHelp: v => v === null || fields(v, {
+    id: isId, onlyMissingProofs: v => v === true, once: v => v === true
+  })
+}) && value.withinLimit === (value.tokenEstimate <= value.tokenLimit)
+  && value.hostEnforced === value.hardCap
 // [allowed sources, target (null preserves state), required fields, optional fields]
 const rules = {
   campaign_started: [['draft'], e => e.audit ? 'testing' : 'working',
@@ -98,18 +124,18 @@ const rules = {
     { predecessorId: isId, fileIds: ids, requested: v => fields(v, settingFields),
       routes, available: routes, sensitive: bool, baseline: settings, roots: rootSpecs,
       task: v => fields(v,{ complexity: integer(0,3), risk: integer(0,2), uncertainty: integer(0,2), category: isId }) }],
-  run_linked: [active, null, link, { workerThread: isId, turn: isId, route, fileIds: ids }],
+  run_linked: [active, null, link, { workerThread: isId, turn: isId, route, fileIds: ids, smartReviewLink }],
   run_closed: [live, null, {
     runId: isId, outcome: oneOf(['verified', 'review_rejected', 'blocked', 'takeover', 'cancelled', 'unavailable']),
     findingIds: ids
   }],
-  worker_reserved: [active, null, { ...link, reservationId: isId, estimate: usage }, { fileIds: ids, route, verificationEstimate: usage }],
+  worker_reserved: [active, null, { ...link, reservationId: isId, estimate: usage }, { fileIds: ids, route, verificationEstimate: usage, smartReviewLink }],
   worker_finished: [live, null, {
     runId: isId, reservationId: isId, usage, outcome: oneOf(['delivered', 'timeout', 'unavailable', 'cancelled', 'unknown'])
   }, { workerThread: isId }],
   snapshot_sealed: [['working', 'testing', 'fixing'], 'testing', { version }, { rootVersions }],
   tests_completed: [['testing'], 'reviewing', { version, round: integer(1, 30), proofRef: isId }],
-  review_submitted: [['reviewing'], 'triage', { ...review, coverage, findingIds: ids }],
+  review_submitted: [['reviewing'], 'triage', { ...review, coverage, findingIds: ids }, { reportCheck }],
   review_rejected: [['reviewing'], e => e.reason === 'version_changed' ? 'testing' : 'reviewing',
     { ...review, reason: oneOf(['version_changed', 'invalid_report', 'missing_coverage', 'missing_proof', 'conflict']) }],
   finding_registered: [['triage'], null, finding,
@@ -119,7 +145,7 @@ const rules = {
     { diagnosisRef: isId, approachRef: isId, progressRef: isId, recheckRunId: isId, recheckProofRef: isId }],
   fix_assigned: [['fixing'], null, {
     findingId: isId, fixAttemptId: isId, runId: isId, fixPass: integer(1, 29), beforeVersion: version
-  }],
+  }, { smartReviewLink }],
   fixes_completed: [['fixing'], 'testing', { beforeVersion: version, version, proofRef: isId },
     { regressionProofRef: isId, rootVersions }],
   finding_evaluated: [['triage'], null, {

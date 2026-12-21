@@ -1,5 +1,6 @@
 import { modelIdentityKey } from './economics.mjs'
 import { sha256Hex } from '../paths.mjs'
+import { SMART_EXPORT_COLUMNS } from '../../smart/contracts.mjs'
 
 export function serializeReviews(report, format) {
   if (format === 'reviews.json') return JSON.stringify(report, null, 2)
@@ -394,4 +395,38 @@ export function buildModelMetricsCsvRows(modelsData) {
 
 export function exportModelMetricsCsv(modelsData) {
   return toCsv(buildModelMetricsCsvRows(modelsData), MODEL_METRICS_CSV_COLUMNS)
+}
+
+// SD-10: esportazione CSV della proiezione Smart Delegation.
+// Una riga per decisione, colonne canoniche SMART_EXPORT_COLUMNS, valori
+// assenti come celle vuote (distinti da zero), numeri negativi conservati e
+// celle testuali protette contro l'iniezione di formule.
+function smartCsvCell(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  if (typeof value === 'boolean') return value ? 'true' : 'false'
+  return sanitizeCsvCell(value)
+}
+
+export function buildSmartExportRows(projection) {
+  const rows = Array.isArray(projection?.rows) ? projection.rows : []
+  return rows.map(row => {
+    const record = {}
+    for (const column of SMART_EXPORT_COLUMNS) {
+      if (column === 'reasons') record[column] = JSON.stringify(row.reasons ?? [])
+      else if (column === 'provider') record[column] = row.route?.provider ?? null
+      else if (column === 'model') record[column] = row.route?.model ?? null
+      else if (column === 'effort') record[column] = row.route?.effort ?? null
+      else if (column === 'costsByCurrency') record[column] = JSON.stringify(row.costsByCurrency ?? {})
+      else record[column] = row[column] ?? null
+    }
+    return record
+  })
+}
+
+export function exportSmartCsv(projection) {
+  const lines = [SMART_EXPORT_COLUMNS.map(smartCsvCell).join(',')]
+  for (const row of buildSmartExportRows(projection)) {
+    lines.push(SMART_EXPORT_COLUMNS.map(column => smartCsvCell(row[column])).join(','))
+  }
+  return lines.join('\r\n') + '\r\n'
 }

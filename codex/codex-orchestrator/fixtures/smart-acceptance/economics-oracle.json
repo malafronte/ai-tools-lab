@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "method": "A",
+  "requests": [
+    {
+      "decisionId": "acc_shared_a1",
+      "requestGroupId": "acc_group_shared",
+      "referenceOpenAiTokens": 8000,
+      "observedOpenAiTokens": 2000,
+      "externalTokens": 5000,
+      "verification": "verified",
+      "comparable": true
+    },
+    {
+      "decisionId": "acc_shared_a2",
+      "requestGroupId": "acc_group_shared",
+      "referenceOpenAiTokens": 4000,
+      "observedOpenAiTokens": 1200,
+      "externalTokens": 3000,
+      "verification": "verified",
+      "comparable": true
+    },
+    {
+      "decisionId": "acc_loss_b",
+      "requestGroupId": "acc_group_loss",
+      "referenceOpenAiTokens": 1000,
+      "observedOpenAiTokens": 1800,
+      "externalTokens": 700,
+      "verification": "verified",
+      "comparable": true
+    },
+    {
+      "decisionId": "acc_excluded_c",
+      "requestGroupId": "acc_group_excluded",
+      "referenceOpenAiTokens": null,
+      "observedOpenAiTokens": 400,
+      "externalTokens": 200,
+      "verification": "verified",
+      "comparable": false,
+      "excludedReason": "no_comparison"
+    }
+  ],
+  "expected": {
+    "decisions": 4,
+    "uniqueRequests": 3,
+    "eligibleConcludedRequests": 3,
+    "comparableRequests": 2,
+    "observedOpenAiTokens": 5400,
+    "externalTokens": 8900,
+    "comparableReferenceOpenAiTokens": 13000,
+    "comparableObservedOpenAiTokens": 5000,
+    "deltaTokens": 8000,
+    "reductionPct": 61.53846153846154,
+    "coverage": 0.6666666666666666,
+    "loss": {
+      "decisionId": "acc_loss_b",
+      "deltaTokens": -800,
+      "reductionPct": -80
+    },
+    "excluded": {
+      "decisionId": "acc_excluded_c",
+      "reason": "no_comparison",
+      "observedOpenAiTokens": 400,
+      "externalTokens": 200
+    }
+  },
+  "costOracle": {
+    "complete": {
+      "referenceOpenAi": 0.1,
+      "observedOpenAi": 0.03,
+      "external": 0.02,
+      "currency": "EUR",
+      "strategyCost": 0.05,
+      "economicDelta": 0.05
+    },
+    "missingExternalPrice": {
+      "referenceOpenAi": 0.1,
+      "observedOpenAi": 0.03,
+      "external": null,
+      "currency": "EUR",
+      "strategyCost": null,
+      "economicDelta": null,
+      "tokens": {
+        "observedOpenAi": 3000,
+        "external": 8500
+      }
+    },
+    "mixedCurrency": {
+      "referenceOpenAi": {
+        "amount": 0.1,
+        "currency": "USD"
+      },
+      "observedOpenAi": {
+        "amount": 0.03,
+        "currency": "EUR"
+      },
+      "external": {
+        "amount": 0.02,
+        "currency": "EUR"
+      },
+      "economicDelta": null
+    }
+  }
+}

@@ -1,0 +1,263 @@
+{
+  "schemaVersion": 1,
+  "configs": [
+    {
+      "name": "factory",
+      "value": {
+        "enabled": false,
+        "activation": "invoked",
+        "minNetContextTokens": 1500,
+        "maxReportTokens": 600,
+        "maxWorkersPerRequest": 2,
+        "maxDispatchWaves": 1,
+        "preferCurrentSupervisor": true
+      }
+    },
+    {
+      "name": "daily",
+      "value": {
+        "enabled": true,
+        "activation": "invoked",
+        "minNetContextTokens": 1500,
+        "maxReportTokens": 600,
+        "maxWorkersPerRequest": 2,
+        "maxDispatchWaves": 1,
+        "preferCurrentSupervisor": true
+      }
+    },
+    {
+      "name": "session",
+      "value": {
+        "enabled": true,
+        "activation": "session",
+        "minNetContextTokens": 1500,
+        "maxReportTokens": 600,
+        "maxWorkersPerRequest": 3,
+        "maxDispatchWaves": 2,
+        "preferCurrentSupervisor": true
+      }
+    }
+  ],
+  "hosts": {
+    "observedDaily": {
+      "schemaVersion": 1,
+      "chat": {
+        "identity": "observed",
+        "idKnown": true,
+        "chatRef": "chat_demo",
+        "route": {
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "medium"
+        },
+        "configuredRoute": {
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "medium"
+        }
+      },
+      "routes": [
+        {
+          "provider": "deepseek",
+          "model": "deepseek-v4.1-flash",
+          "effort": "low",
+          "status": "available"
+        },
+        {
+          "provider": "deepseek",
+          "model": "deepseek-v4.1-flash",
+          "effort": "high",
+          "status": "available"
+        },
+        {
+          "provider": "deepseek",
+          "model": "deepseek-v4.1-flash",
+          "effort": "max",
+          "status": "available"
+        }
+      ],
+      "capabilities": {
+        "canDelegate": true,
+        "canRead": true,
+        "canWrite": true,
+        "canIsolate": true,
+        "canReview": true,
+        "parallel": 3
+      },
+      "permissions": {
+        "externalSend": true,
+        "supervisorApproved": true,
+        "sensitiveTrusted": false,
+        "sessionConsent": false,
+        "automationAllowed": false
+      }
+    },
+    "unknownIdentity": {
+      "schemaVersion": 1,
+      "chat": {
+        "identity": "unknown",
+        "idKnown": false,
+        "chatRef": null,
+        "route": null,
+        "configuredRoute": {
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "medium"
+        }
+      },
+      "routes": [
+        {
+          "provider": "deepseek",
+          "model": "deepseek-v4.1-flash",
+          "effort": "high",
+          "status": "unknown"
+        }
+      ],
+      "capabilities": {
+        "canDelegate": true,
+        "canRead": true,
+        "canWrite": false,
+        "canIsolate": true,
+        "canReview": false,
+        "parallel": 1
+      },
+      "permissions": {
+        "externalSend": false,
+        "supervisorApproved": true,
+        "sensitiveTrusted": false,
+        "sessionConsent": false,
+        "automationAllowed": false
+      }
+    },
+    "divergentIdentity": {
+      "schemaVersion": 1,
+      "chat": {
+        "identity": "divergent",
+        "idKnown": true,
+        "chatRef": "chat_demo",
+        "route": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "high"
+        },
+        "configuredRoute": {
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "medium"
+        }
+      },
+      "routes": [
+        {
+          "provider": "deepseek",
+          "model": "deepseek-v4.1-flash",
+          "effort": "high",
+          "status": "available"
+        }
+      ],
+      "capabilities": {
+        "canDelegate": true,
+        "canRead": true,
+        "canWrite": false,
+        "canIsolate": true,
+        "canReview": true,
+        "parallel": 2
+      },
+      "permissions": {
+        "externalSend": true,
+        "supervisorApproved": true,
+        "sensitiveTrusted": false,
+        "sessionConsent": false,
+        "automationAllowed": false
+      }
+    },
+    "flashUnavailable": {
+      "schemaVersion": 1,
+      "chat": {
+        "identity": "observed",
+        "idKnown": true,
+        "chatRef": "chat_demo",
+        "route": {
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "medium"
+        },
+        "configuredRoute": {
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "medium"
+        }
+      },
+      "routes": [
+        {
+          "provider": "deepseek",
+          "model": "deepseek-v4.1-flash",
+          "effort": "high",
+          "status": "unavailable"
+        },
+        {
+          "provider": "deepseek",
+          "model": "deepseek-v4.1-flash",
+          "effort": "max",
+          "status": "unavailable"
+        }
+      ],
+      "capabilities": {
+        "canDelegate": true,
+        "canRead": true,
+        "canWrite": false,
+        "canIsolate": true,
+        "canReview": true,
+        "parallel": 2
+      },
+      "permissions": {
+        "externalSend": true,
+        "supervisorApproved": true,
+        "sensitiveTrusted": false,
+        "sessionConsent": false,
+        "automationAllowed": false
+      }
+    }
+  },
+  "routes": {
+    "supervisor": {
+      "provider": "openai",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    },
+    "flashLow": {
+      "provider": "deepseek",
+      "model": "deepseek-v4.1-flash",
+      "effort": "low"
+    },
+    "flashHigh": {
+      "provider": "deepseek",
+      "model": "deepseek-v4.1-flash",
+      "effort": "high"
+    },
+    "flashMax": {
+      "provider": "deepseek",
+      "model": "deepseek-v4.1-flash",
+      "effort": "max"
+    }
+  },
+  "routeConversions": [
+    {
+      "modelId": "deepseek/deepseek-v4.1-flash",
+      "effort": "high",
+      "route": {
+        "provider": "deepseek",
+        "model": "deepseek-v4.1-flash",
+        "effort": "high"
+      }
+    },
+    {
+      "modelId": "gpt-6.3-astra",
+      "effort": "medium",
+      "route": {
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "effort": "medium"
+      }
+    }
+  ]
+}

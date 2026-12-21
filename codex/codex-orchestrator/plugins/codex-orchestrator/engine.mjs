@@ -1,7 +1,14 @@
 import defaults from './defaults.json' with { type: 'json' }
 import {resolveReviewConfig} from './review/config.mjs'
+import {
+  DEFAULT_SMART_CONFIG, validateSmartConfig, validateRoute, routeFromModelId, modelIdFromRoute
+} from './smart/contracts.mjs'
 
 export const levelCount = defaults.profiles.Adaptive.levels.length
+const defaultConfig = {
+  ...defaults,
+  smartDelegation: {...DEFAULT_SMART_CONFIG, ...(defaults.smartDelegation ?? {})}
+}
 
 // Gli override della versione 1.0 avevano sei posizioni, anche se vuote.
 export const policyKeys={mode:'providerMode',openaiOnly:'openaiOnly',allowedModels:'externalModels',maxExternalRisk:'maxExternalRisk'}
@@ -83,6 +90,7 @@ function merge(base, patch, path = '') {
 function validate(c) {
   check(['auto','openai-only','hybrid','external-only'].includes(c.providerMode),'Modalità provider non valida')
   integer(c.maxExternalRisk,0,1)
+  validateSmartConfig(c.smartDelegation)
   integer(c.feedback.halfLifeDays,1,3650)
   const ids = new Set()
   for (const m of c.externalCatalog) {
@@ -127,21 +135,25 @@ function validate(c) {
 }
 // Gli argomenti espliciti del motore sono già autorizzati. Per i file provenienti
 // dal repository la CLI passa i permessi confermati fuori dal progetto.
-export function resolveConfig(global = {}, project = {}, approval, consent = {}) {
+export function resolveConfig(global = {}, project = {}, approval, consent = {}, request = {}) {
   check(!Object.hasOwn(project,'externalCatalog'),'Il catalogo esterno è solo globale')
+  check(request && typeof request==='object' && !Array.isArray(request),'Override della richiesta non valido')
   const {reviewLoop:globalLoop,...base}=upgrade(global)
   const {reviewLoop:projectLoop,...local}=upgrade(project)
-  const g = validate(merge(defaults,base))
+  const {reviewLoop:requestLoop,...current}=upgrade(request)
+  check(!Object.hasOwn(current,'externalCatalog'),'Il catalogo esterno è solo globale')
+  const g = validate(merge(defaultConfig,base))
   // Un setup completo locale sceglie la propria scala. Le restrizioni e
-  // i consensi globali continuano a essere verificati sul profilo originale.
+  // i consensi globali continuano a essere verificati sul profilo originale,
+  // mentre Flash, revisore e cicli del preset precedente non devono restare.
   let inheritedConfig=g
-  if(local.profile==='Adaptive' && local.providerMode && local.profiles?.Adaptive?.supervisor &&
-      g.profiles.Adaptive.flashWorkersOnly) {
-    const Adaptive={...defaults.profiles.Adaptive,parallel:g.profiles.Adaptive.parallel}
-    inheritedConfig={...g,profiles:{...g.profiles,Adaptive},loop:{...g.loop,maxAttempts:defaults.loop.maxAttempts}}
+  if(local.profile==='Adaptive' && local.providerMode && local.profiles?.Adaptive?.supervisor) {
+    const Adaptive={...defaultConfig.profiles.Adaptive,parallel:g.profiles.Adaptive.parallel}
+    inheritedConfig={...g,profiles:{...g.profiles,Adaptive},loop:{...g.loop,maxAttempts:defaultConfig.loop.maxAttempts}}
   }
-  const c = validate(merge(inheritedConfig,local))
-  c.reviewLoop=resolveReviewConfig(globalLoop,projectLoop,{},c.profiles[c.profile].flashReviewLimit).effective
+  let c = validate(merge(inheritedConfig,local))
+  if(Object.keys(current).length) c=validate(merge(c,current))
+  c.reviewLoop=resolveReviewConfig(globalLoop,projectLoop,requestLoop,c.profiles[c.profile].flashReviewLimit).effective
   for (const key of ['explorationPct','explorationBudget'])
     c.learning[key] = Math.min(g.learning[key],c.learning[key])
   c.openaiOnly ||= g.openaiOnly || g.providerMode==='openai-only' || c.providerMode==='openai-only'
@@ -180,6 +192,12 @@ export function resolveConfig(global = {}, project = {}, approval, consent = {})
   c.sensitive=consent.sensitive===true
   c.sensitiveProviders=validateTrust(consent.sensitiveProviders ?? ['openai'])
   c.sensitiveExternalModels=c.externalModels.filter(id=>trustedForSensitive(c,id))
+  const smart={...c.smartDelegation}
+  // Un diniego esplicito dell'utente prevale sul preset o sulla richiesta.
+  if(consent.smartDelegation===false) smart.enabled=false
+  if(consent.automationAllowed===false && smart.activation==='auto') smart.activation='invoked'
+  if(consent.sessionConsent===false && smart.activation==='session') smart.activation='invoked'
+  c.smartDelegation=validateSmartConfig(smart)
   c.blockedReason=policyBlock(c)
   return c
 }
@@ -199,6 +217,12 @@ export function trustedForSensitive(c,id) {
 }
 function flashWorkers(c) {
   return c.profile==='Adaptive' && c.profiles.Adaptive.flashWorkersOnly
+}
+// Daily usa Flash per L0-L4 e riserva L5-L7 ad Astra. Il limite di review
+// contraddistingue questa scala ibrida da Flash First (flashWorkersOnly).
+function dailyRouting(c) {
+  const p = c.profiles.Adaptive
+  return c.profile==='Adaptive' && !p.flashWorkersOnly && p.flashReviewLimit>0
 }
 function workerAllowed(c,r,risk) {
   return (!flashWorkers(c) || r.external==='deepseek/deepseek-v4.1-flash') && externalAllowed(c,r.external,risk)
@@ -251,7 +275,10 @@ export function requirements(c) {
     rows.push({profile:name, where:'supervisor', model:p.supervisor.model, effort:p.supervisor.effort})
     const entries = p.levels ? p.levels.map((r,i)=>['levels.'+i,r]) : Object.entries(p.roles)
     for (const [where, r] of entries) {
-      if(!flashWorkers(c) && nativeAllowed(c,0)) rows.push({profile:name, where, model:r.model, effort:r.effort})
+      const level = where.startsWith('levels.') ? Number(where.slice('levels.'.length)) : null
+      const dailyPlaceholder = name===c.profile && dailyRouting(c) && level!==null && level<automaticCeiling
+      if(!flashWorkers(c) && !dailyPlaceholder && nativeAllowed(c,0))
+        rows.push({profile:name, where, model:r.model, effort:r.effort})
       if (workerAllowed(c,r,0))
         rows.push({profile:name, where, model:r.external, effort:r.externalEffort ?? r.effort, external:true})
     }
@@ -365,39 +392,113 @@ export function plan(c, role, complexity, risk, uncertainty, category='general',
   check(requestedLevel===undefined || adaptive && [6,7].includes(requestedLevel),
     'Solo Adaptive accetta --level=6 o --level=7 su richiesta esplicita')
   const pinned=flashReview(c,role)
-  check(!pinned || requestedLevel===undefined,'Flash First: review riservata a DeepSeek Flash L4')
+  check(!pinned || requestedLevel===undefined,'Review riservata a DeepSeek Flash L4')
   const initialLevel=pinned ? 4 : adaptive ? requestedLevel ?? Math.max(minimumLevel(c,role,score),Math.min(score,automaticCeiling)) : undefined
   const routes = routesAt(c,role,risk,initialLevel ?? score)
-  check(routes.length,flashWorkers(c) ? 'Delega sospesa: DeepSeek Flash non autorizzato per questo rischio o livello' : 'Task sensibile: nessun worker attendibile per il livello o ruolo scelto')
+  check(routes.length,flashWorkers(c) || dailyRouting(c)
+    ? 'Delega sospesa: DeepSeek Flash non autorizzato per questo rischio o livello'
+    : 'Task sensibile: nessun worker attendibile per il livello o ruolo scelto')
   return {profile:c.profile,role,category,complexity,risk,uncertainty,score,initialLevel,requestedLevel,routes,rev:0,attempt:1,
     corrections:0,help:0,pending:null,action:'spawn'}
 }
-export function routesAt(c,role,risk,level) {
+function routeRowsAt(c,role,risk,level) {
   const p = c.profiles[c.profile]
   if(flashReview(c,role)) {
     const {external:model,externalEffort:effort}=p.levels[4]
     check(model==='deepseek/deepseek-v4.1-flash' && effort==='max' && externalAllowed(c,model,risk),
       'Review sospesa: DeepSeek Flash max L4 assente o non autorizzato per questo rischio')
-    return [{model,effort}]
+    return [[{model,effort}]]
   }
   const escalate=p.reviewAndEscalation && level<automaticCeiling
   const levels = escalate ? [p.levels[level],...p.levels.slice(automaticCeiling)] :
     p.levels?.slice(level) ?? [p.roles[role]]
-  const routes = []
+  const rows = []
   for (const r of levels) {
+    // In Daily il modello nativo dei livelli Flash è solo un campo obbligatorio
+    // dello schema: non deve diventare un ripiego quando Flash manca.
+    const levelIndex = p.levels?.indexOf(r) ?? -1
+    const externalPrimary = dailyRouting(c) && levelIndex>=0 && levelIndex<automaticCeiling
     const models = workerAllowed(c,r,risk) ? [r.external] : []
-    if(!flashWorkers(c) && nativeAllowed(c,risk)) models.push(r.model)
+    if(!externalPrimary && !flashWorkers(c) && nativeAllowed(c,risk)) models.push(r.model)
     // Non promuovere automaticamente un livello iniziale privo di rotte.
-    if(!models.length && !routes.length) return []
+    if(!models.length && !rows.length) return []
     // Quando Flash è ammesso, il modello locale dello stesso livello
     // è alternativo alla partenza. Il recupero passa direttamente a L5.
     if(escalate && r===levels[0]) models.splice(1)
+    const routes = []
     for (const model of models) {
-      const prev = routes.at(-1)
+      const prev = routes.at(-1) ?? rows.at(-1)?.at(-1)
       const effort = model===r.external ? r.externalEffort ?? r.effort : r.effort
       if (prev && prev.model === model && prev.effort === effort) continue
       routes.push({model,effort})
     }
+    if(routes.length) rows.push(routes)
+  }
+  return rows
+}
+export function routesAt(c,role,risk,level) {
+  return routeRowsAt(c,role,risk,level).flat()
+}
+
+function routeKey(route) {
+  return `${route.provider}/${route.model}/${route.effort}`
+}
+
+// Normalizza sia il catalogo storico {id: [effort]} sia le rotte disponibili
+// dell'host nel formato HostInput/Route. Le voci mancanti non sono assunte
+// disponibili. Il chiamante deve fornire lo stato esplicito.
+export function normalizeAvailability(c, availability) {
+  if (availability === undefined) {
+    availability = c && typeof c==='object' && !Array.isArray(c) && c.profiles
+      ? models(c) : c
+  }
+  const raw = Array.isArray(availability) ? availability :
+    Array.isArray(availability?.routes) ? availability.routes : null
+  let result
+  if(raw) {
+    result = raw.map(item => {
+      check(item && typeof item==='object' && !Array.isArray(item),'Rotta di disponibilità non valida')
+      const unknown = Object.keys(item).find(key => !['provider','model','effort','status'].includes(key))
+      check(unknown===undefined,'Campo sconosciuto nella disponibilità: '+unknown)
+      const status = item.status ?? 'available'
+      check(['available','unavailable','unknown'].includes(status),'Stato di disponibilità non valido')
+      const route = validateRoute({provider:item.provider,model:item.model,effort:item.effort})
+      modelIdFromRoute(route)
+      return {...route,status}
+    })
+  } else {
+    check(availability && typeof availability==='object' && !Array.isArray(availability),'Disponibilità non valida')
+    result = []
+    for(const [modelId,efforts] of Object.entries(availability)) {
+      check(Array.isArray(efforts),'Effort di disponibilità non validi per '+modelId)
+      for(const effort of efforts) {
+        const route = validateRoute(routeFromModelId(modelId,effort))
+        result.push({...route,status:'available'})
+      }
+    }
+  }
+  const keys = result.map(routeKey)
+  check(new Set(keys).size===keys.length,'Rotta di disponibilità duplicata')
+  return result
+}
+
+// Restituisce Route validate e filtrate. Se la prima riga non ha rotte
+// disponibili non promuove ai livelli di recupero; lo stesso vale quando
+// manca un intero livello della catena.
+export function smartRoutesAt(c,role,risk,level,availability) {
+  const normalized = routeRowsAt(c,role,risk,level)
+    .map(row => row.map(({model,effort}) => validateRoute(routeFromModelId(model,effort))))
+  if(availability === undefined) return normalized.flat()
+  const available = new Set(normalizeAvailability(c,availability)
+    .filter(route => route.status==='available').map(routeKey))
+  const routes = []
+  for(const row of normalized) {
+    const present = row.filter(route => available.has(routeKey(route)))
+    if(!present.length) {
+      if(!routes.length) return []
+      break
+    }
+    routes.push(...present)
   }
   return routes
 }
@@ -422,6 +523,8 @@ function advanceLoop(c,old,event,id) {
   check(['help','reply','failed','stalled','unavailable','progress'].includes(event),'Evento sconosciuto')
   if (event === 'help') check(id === 'H'+(s.help+1),'ID richiesta errato')
   if(flashWorkers(c) && event==='unavailable') return finish(s,'blocked')
+  // In Daily l'indisponibilità di Flash non giustifica un passaggio ad Astra.
+  if(dailyRouting(c) && event==='unavailable') return finish(s,'blocked')
   if(flashReview(c,s.role) && (['failed','unavailable','stalled'].includes(event) ||
     !c.loop.enabled || s.rev>=c.loop.maxEvents)) return finish(s,'blocked')
   if (!c.loop.enabled || s.rev >= c.loop.maxEvents) return finish(s,'takeover')

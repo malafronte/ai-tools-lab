@@ -9,6 +9,8 @@ import {check, resolveConfig, plan, advance, models, categories, levelCount, upg
 import {update,weigh,ratings} from './preferences.mjs'
 import {observe,recommend,summarize,observations,selectedRoutes} from './learning.mjs'
 import {isServiceMessage} from './review/outcomes.mjs'
+import {readActivation, clearProjectActivations, clearAllActivations} from './smart/activation.mjs'
+import {resolveSmartPaths} from './smart/contracts.mjs'
 
 const cwd = process.cwd()
 let root = cwd, standalone
@@ -17,6 +19,9 @@ while (!fs.existsSync(join(root,'.git'))) {
   if (root === dirname(root)) {root = standalone ?? cwd; break}
   root = dirname(root)
 }
+const smartProjectKey = 'project_' + createHash('sha256')
+  .update(fs.realpathSync(root)).digest('hex').slice(0,32)
+const codexHome = dirname(dirname(resolve(process.env.CODEX_HOME || join(homedir(),'.codex'),'orchestrator','config.json')))
 const paths = {
   global: resolve(process.env.CODEX_HOME || join(homedir(),'.codex'),'orchestrator','config.json'),
   project: join(root,'.orchestrator','config.json')
@@ -245,17 +250,72 @@ function change(scope,args,c) {
     return result
   } finally { fs.closeSync(fd); fs.unlinkSync(lock) }
 }
+const feedbackReminder='Se il messaggio utente contiene un giudizio sul lavoro di Codex Orchestrator in questa chat, applica la skill orchestrator-feedback. Ignora silenzio, ambiguità, citazioni e ampliamenti del compito. Non salvare chat o dati sensibili. Rispetta eventuali richieste di non memorizzare.'
+const smartReminder='Smart Delegation è attiva in questa chat: applica la skill orchestrate per scegliere direct, delegate, split o blocked secondo la configurazione corrente. Non avviare worker senza autorizzazione e limita il rapporto a evidenze e prove essenziali.'
+function effectiveSmartActivation(config, record) {
+  if(record?.reason==='unavailable') return {active:false,mode:'invoked',expiresAt:null,reason:'unavailable'}
+  if(record?.reason==='disabled') return {active:false,mode:'invoked',expiresAt:null,reason:'disabled'}
+  if(record?.reason==='expired') return {active:false,mode:'invoked',expiresAt:record.expiresAt,reason:'expired'}
+  if(record?.active) return {active:true,mode:record.mode,expiresAt:record.expiresAt,reason:record.reason}
+  return {active:false,mode:'invoked',expiresAt:null,reason:config.activation==='auto'?'activation_consent_missing':config.activation==='session'?'session_consent_missing':'invoked_only'}
+}
+function smartActivationFor(config, chatRef, now=Date.now()) {
+  if(!chatRef) return {active:false,mode:'invoked',expiresAt:null,reason:'chat_id_missing',record:null}
+  let record
+  try {record=readActivation({codexHome,projectKey:smartProjectKey,chatRef,now})}
+  catch {record={active:false,mode:null,expiresAt:null,reason:'unavailable'}}
+  return {...effectiveSmartActivation(config,record),record}
+}
+function smartTurnFile(chatRef) {
+  return join(resolveSmartPaths(codexHome).smartDir,'hook-turns',chatRef+'.json')
+}
+function smartTurnAlreadyDelivered(chatRef, input) {
+  const rel=relative(resolve(root),resolve(codexHome))
+  if(!(isAbsolute(rel)||/^\.\.(?:[\\/]|$)/.test(rel))) return false
+  const raw=input.turn_id ?? input.turnId ?? input.message_id ?? input.messageId
+    ?? input.prompt_id ?? input.promptId ?? input.event_id ?? input.eventId
+  if(raw===undefined || raw===null || String(raw).trim()==='') return false
+  const turnHash=hashRawId(String(raw)).slice(0,32)
+  const file=smartTurnFile(chatRef)
+  try {
+    rejectLink(dirname(file))
+    rejectLink(file)
+    const previous=fs.existsSync(file)?read(file):{}
+    const recent=Array.isArray(previous?.recentTurnHashes)
+      ? previous.recentTurnHashes.filter(item=>typeof item==='string')
+      : previous?.lastTurnHash ? [previous.lastTurnHash] : []
+    if(recent.includes(turnHash)) return true
+    fs.mkdirSync(dirname(file),{recursive:true, mode:0o700})
+    rejectLink(dirname(file))
+    // Soltanto l'impronta dell'ID turno viene conservata, mai il prompt.
+    save(file,{schemaVersion:1,lastTurnHash:turnHash,
+      recentTurnHashes:[turnHash,...recent.filter(item=>item!==turnHash)].slice(0,8),
+      updatedAt:Date.now()})
+  } catch {}
+  return false
+}
 function hook(c) {
-  if(!c.enabled || c.blockedReason || !c.feedback.implicit) return {}
-  const input=JSON.parse(fs.readFileSync(0,'utf8'))
+  let input
+  try {input=JSON.parse(fs.readFileSync(0,'utf8'))} catch {return {}}
   if(input.hook_event_name!=='UserPromptSubmit' || !input.session_id || input.agent_id) return {}
   if(isServiceMessage(input)) return {}
+  const contexts=[]
   const marker=join(dir,'session-'+hash(input.session_id))
-  if(!fs.existsSync(marker)) return {}
-  // Il promemoria funziona anche quando il registro è in sola lettura.
-  try {rejectLink(marker); save(marker,{lastHookAt:Date.now()})} catch {}
+  if(c.enabled && !c.blockedReason && c.feedback.implicit && fs.existsSync(marker)) {
+    // Il promemoria funziona anche quando il registro è in sola lettura.
+    try {rejectLink(marker); save(marker,{lastHookAt:Date.now()})} catch {}
+    contexts.push(feedbackReminder)
+  }
+  if(c.enabled && !c.blockedReason && c.smartDelegation.enabled) {
+    const chatRef='chat_'+hashRawId(input.session_id).slice(0,32)
+    const activation=smartActivationFor(c.smartDelegation,chatRef)
+    if(activation.active && !smartTurnAlreadyDelivered(chatRef,input)) {
+      contexts.push(smartReminder)
+    }
+  }
+  if(!contexts.length) return {}
   return {hookSpecificOutput:{hookEventName:'UserPromptSubmit',
-    additionalContext:'Se il messaggio utente contiene un giudizio sul lavoro di Codex Orchestrator in questa chat, applica la skill orchestrator-feedback. Ignora silenzio, ambiguità, citazioni e ampliamenti del compito. Non salvare chat o dati sensibili. Rispetta eventuali richieste di non memorizzare.'}}
+    additionalContext:contexts.join('\n')}}
 }
 function ensureSessionMarker() {
   if(!process.env.CODEX_THREAD_ID) return
@@ -264,7 +324,9 @@ function ensureSessionMarker() {
   rejectLink(marker)
   if(!fs.existsSync(marker)) save(marker,true)
 }
-// Separa le chiavi dei setup da catalogo, feedback, review, parallelismo e limiti personali.
+// Separa le chiavi dei setup da catalogo, feedback, review, parallelismo,
+// preferenze Smart e limiti personali. Le preferenze Smart non identificano
+// il setup: un loro override non cambia il nome del preset attivo.
 function splitSetup(raw) {
   const rest=structuredClone(upgrade(raw)), routing={}
   function take(from,to,keys) {
@@ -304,7 +366,7 @@ function setup([action,...args]) {
   const identify=raw=>{
     const {routing}=splitSetup(raw)
     if(!Object.keys(routing).length) return null
-    return names.find(n=>isDeepStrictEqual(upgrade(read(file(n))),routing)) ?? 'custom'
+    return names.find(n=>isDeepStrictEqual(splitSetup(read(file(n))).routing,routing)) ?? 'custom'
   }
   if(action==='current' && !args.length) {
     const global=optional(paths.global), project=optional(paths.project)
@@ -312,11 +374,20 @@ function setup([action,...args]) {
     const control=controls(), sensitive=process.env.CODEX_ORCHESTRATOR_SENSITIVE==='1'||control.sensitive===true
     const c=resolveConfig(global,project,approval(),{...control,sensitive,sensitiveProviders:trustStatus().effective})
     const p=c.profiles[c.profile]
+    const chatRef=process.env.CODEX_THREAD_ID?'chat_'+hashRawId(process.env.CODEX_THREAD_ID).slice(0,32):null
+    const activation=smartActivationFor(c.smartDelegation,chatRef)
     return {globalSetup,projectSetup,source:projectSetup?'project':globalSetup?'global':'factory',
       setup:projectSetup??globalSetup??'openai-only',profile:c.profile,mode:c.mode,supervisor:p.supervisor,
       flashWorkersOnly:!!p.flashWorkersOnly,flashReviewLimit:p.flashReviewLimit??0,
       allowedModels:c.externalModels,providerApprovalRequired:!!c.providerApprovalRequired,
-      supervisorApprovalRequired:c.supervisorApprovalRequired,blockedReason:c.blockedReason,paths}
+      supervisorApprovalRequired:c.supervisorApprovalRequired,blockedReason:c.blockedReason,
+      smartDelegation:c.smartDelegation,
+      smartOrigin:Object.hasOwn(project,'smartDelegation')?'project'
+        :Object.hasOwn(global,'smartDelegation')?'global':'factory',
+      smartActivation:{configured:c.smartDelegation.activation,active:activation.active,
+        mode:activation.mode,expiresAt:activation.expiresAt,reason:activation.reason,
+        chatIdKnown:Boolean(chatRef)},
+      paths}
   }
   if(action==='reset') {
     check(args[0]==='project' && (args.length===1 || args.length===2 && args[1]==='--dry-run'),
@@ -331,6 +402,8 @@ function setup([action,...args]) {
     const result=settings('import','project',[],args.length===2,rest)
     if(!result.dryRun) {
       if(previous.supervisor) updateControls({sensitive:previous.sensitive===true})
+      try {clearProjectActivations({codexHome,projectKey:smartProjectKey})}
+      catch(e) {throw Error('Setup ripristinato, consenso di sessione Smart non revocato. Eseguire smart off. '+e.message)}
       if(fs.existsSync(meta)) fs.unlinkSync(meta)
     }
     return {...result,changed:true}
@@ -339,16 +412,34 @@ function setup([action,...args]) {
   check(names.includes(name),'Setup sconosciuto. Usa setup list e indica il nome senza .json')
   if(action==='show' && args.length===1) return read(file(name))
   if(action==='apply' && ['global','project'].includes(args[0]) && (args.length===2 || args.length===3 && args[2]==='--dry-run')) {
-    const scope=args[0], preset=read(file(name))
-    let prepared
+    const scope=args[0], dryRun=args.length===3, preset=upgrade(read(file(name)))
+    const existing=optional(paths[scope])
+    const previousSetup=identify(existing)
+    const previousPreset=previousSetup && names.includes(previousSetup)
+      ? upgrade(read(file(previousSetup))) : null
+    const {rest}=splitSetup(existing)
     if(scope==='global') {
-      const existing=optional(paths.global)
       resolveConfig(existing)
-      const {rest}=splitSetup(existing)
-      check(!rest.openaiOnly || preset.providerPolicy.mode==='openai-only','Blocco globale openaiOnly attivo')
-      prepared=encodeSettings(applyPatch(rest,upgrade(preset)),true)
+      check(!rest.openaiOnly || preset.providerMode==='openai-only','Blocco globale openaiOnly attivo')
     }
-    const res=settings('import',scope,[file(name)],args.length===3,prepared)
+    // Un valore Smart identico al blocco del preset precedente appartiene al
+    // preset e non sopravvive a un cambio setup. Ogni override indipendente
+    // resta invece nel progetto.
+    if(previousPreset && Object.hasOwn(previousPreset,'smartDelegation')
+        && isDeepStrictEqual(existing.smartDelegation,previousPreset.smartDelegation)) {
+      delete rest.smartDelegation
+    }
+    const prepared=encodeSettings(applyPatch(rest,preset),true)
+    const setupChanged=!isDeepStrictEqual(splitSetup(existing).routing,splitSetup(prepared).routing)
+    const res=settings('import',scope,[file(name)],dryRun,prepared)
+    if(!res.dryRun && setupChanged) {
+      try {
+        if(scope==='project') clearProjectActivations({codexHome,projectKey:smartProjectKey})
+        else clearAllActivations({codexHome})
+      } catch(e) {
+        throw Error('Setup applicato, consenso di sessione Smart non revocato. Eseguire smart off. '+e.message)
+      }
+    }
     if(!res.dryRun && scope==='project') {
       try {
         prepareDir()
@@ -435,8 +526,213 @@ function registerProjectFast() {
     save(projectsFile,{projects:list})
   } catch {}
 }
+async function planOrStart(cmd, rawArgs, {c,global,stats,fixedRun,expectedRoute,smart}) {
+  let args=[...rawArgs]
+  const sensitive=c.sensitive || args.includes('--sensitive') || args.includes('-s')
+  args=args.filter(a=>a!=='--sensitive' && a!=='-s')
+  const flags=args.filter(a=>a.startsWith('--level'))
+  check(flags.length===0 || flags.length===1 && /^--level=[67]$/.test(flags[0]),'Usare --level=6 o --level=7 una sola volta')
+  const requestedLevel=flags.length ? Number(flags[0].slice(8)) : undefined
+  args=args.filter(a=>!a.startsWith('--level'))
+  check(args.length===4 || args.length===5,'Indicare ruolo, complessità, rischio, incertezza e categoria facoltativa')
+  const [complexity,risk,uncertainty]=args.slice(1,4).map(taskValue)
+  let s=plan(c,args[0],complexity,sensitive?2:risk,uncertainty,args[4],requestedLevel)
+  const prefs=weigh([...entries('project'),...entries('global')],c)
+    .filter(e=>e.category===s.category && e.weight>0)
+  const preferences=prefs.filter(e=>e.summary).slice(0,5).map(({summary,dimension,source})=>({summary,dimension,source}))
+  if (c.learning.enabled && c.profile === 'Adaptive') {
+    let globalRows
+    const getGlobal = () => {
+      try { return globalRows ??= stats(true) }
+      catch(e) {
+        console.error('Storico globale non disponibile, uso quello locale.',e.message)
+        return globalRows = []
+      }
+    }
+    const local=stats(false)
+    const rate=c.learning.explorationPct
+    const budget=c.learning.explorationBudget
+    let explore=false
+    if(cmd==='start' && !expectedRoute && s.risk===0 && rate && budget && Math.random()*100<rate) {
+      prepareDir()
+      const file=join(dir,'exploration.json')
+      rejectLink(file)
+      const lock=file+'.lock'
+      const fd=fs.openSync(lock,'wx')
+      try {
+        const used=optional(file).used ?? 0
+        check(Number.isSafeInteger(used) && used>=0,'Contatore esplorazione non valido')
+        if(used<budget) {
+          const trial=recommend(c,s,local,getGlobal,ratings(prefs),true)
+          if(trial.feedback.reason==='exploration') {
+            save(file,{used:used+1})
+            s=trial
+            explore=true
+          }
+        }
+      } finally {fs.closeSync(fd); fs.unlinkSync(lock)}
+    }
+    if(!explore) s=recommend(c,s,local,getGlobal,ratings(prefs))
+  }
+  if(cmd==='plan') return {...s,preferences}
+  if(expectedRoute) {
+    const model=expectedRoute.provider==='openai'?expectedRoute.model
+      :expectedRoute.provider+'/'+expectedRoute.model
+    const first=s.routes?.[0]
+    check(first && first.model===model && first.effort===expectedRoute.effort,
+      'SMART_ROUTE_MISMATCH','La rotta Smart non coincide con il piano del motore')
+  }
+  prepareDir()
+  ensureSessionMarker()
+  const now = Date.now()
+  const run = fixedRun ?? randomUUID()
+  check(/^[0-9a-f-]{36}$/.test(run),'ID ciclo non valido')
+  const existingFile=join(dir,run+'.json')
+  rejectLink(existingFile)
+  if(fixedRun && fs.existsSync(existingFile)) {
+    const existing=read(existingFile)
+    check(existing.run===run
+      && (!smart || (existing.smart?.decisionId===smart.decisionId
+        && existing.smart?.unitId===smart.unitId
+        && existing.smart?.reservationId===smart.reservationId)),
+    'RUN_CONFLICT','Run già esistente con identità diversa')
+    const current=existing.routes?.[existing.attempt-1]
+    if(expectedRoute) {
+      const model=expectedRoute.provider==='openai'?expectedRoute.model
+        :expectedRoute.provider+'/'+expectedRoute.model
+      check(current?.model===model && current?.effort===expectedRoute.effort,
+        'SMART_ROUTE_MISMATCH','Run esistente con rotta diversa')
+    }
+    return {...output(existing),preferences,replayed:true}
+  }
+  const projectRaw = optional(paths.project)
+  const setupMeta = readSetupMeta(projectRaw)
+  if(global.profile && !setupMeta.setupName && !Object.keys(splitSetup(projectRaw).routing).length) {
+    const active=setup(['current'])
+    if(active.source==='global' && active.setup!=='custom') Object.assign(setupMeta,{setupName:active.setup,setupOrigin:'setup'})
+  }
+  const analyticsOn = isAnalyticsCollectionEnabled()
+  const state = {
+    ...s,
+    run,
+    policy: policyHash(c,s.role),
+    telemetryVersion: 2,
+    startedAt: now,
+    updatedAt: now,
+    ...(smart ? {smart:{...smart}} : {}),
+    ...(analyticsOn ? {
+      threadIdHash: process.env.CODEX_THREAD_ID ? hashRawId(process.env.CODEX_THREAD_ID) : null,
+      supervisor: c.profiles[c.profile].supervisor,
+      mode: c.mode,
+      sensitive: s.risk === 2 || c.sensitive,
+      setupName: setupMeta.setupName,
+      setupOrigin: setupMeta.setupOrigin,
+    } : {}),
+  }
+  const flashReviewLimit=c.profile==='Adaptive' ? c.profiles[c.profile].flashReviewLimit : 0
+  if(s.role==='review' && flashReviewLimit) {
+    const thread=hashRawId(process.env.CODEX_THREAD_ID)
+    check(thread,'Review Flash First: avvia il lavoro nella chat Codex con CODEX_THREAD_ID')
+    // Una prenotazione esclusiva per round, anche con due start simultanei.
+    // Conta anche le review registrate prima dell'aggiornamento della chat.
+    let round=1
+    for(const entry of fs.readdirSync(dir,{withFileTypes:true})) {
+      if(!entry.isFile() || !/^[0-9a-f-]{36}\.json$/.test(entry.name)) continue
+      const prior=read(join(dir,entry.name))
+      if(prior.role==='review' && prior.threadIdHash===thread && !prior.reviewRound) round++
+    }
+    for(;round<=flashReviewLimit;round++) {
+      const slot=join(dir,'flash-review-'+thread+'-'+round)
+      try {fs.writeFileSync(slot,run,{flag:'wx',mode:0o600}); break}
+      catch(e) {if(e.code!=='EEXIST') throw e}
+    }
+    check(round<=flashReviewLimit,'Limite review Flash First raggiunto per questa chat e progetto')
+    state.reviewRound=round
+    state.reviewRoundLimit=flashReviewLimit
+    try {save(join(dir,run+'.json'),state)}
+    catch(e) {fs.unlinkSync(join(dir,'flash-review-'+thread+'-'+round)); throw e}
+  } else save(join(dir,run+'.json'),state)
+  appendRunEvent(run,{rev:0,type:'start',attempt:1,action:state.action,at:now})
+  registerProjectFast()
+  return {...output(state),preferences}
+}
+async function runEventCommand(args, {c,global,cmd}) {
+  const [run,rev,event,...extra] = args
+  const workerThreadArg = extra.find(arg=>arg.startsWith('--worker-thread='))
+  const workerThread = workerThreadArg ? workerThreadArg.slice(16) : null
+  const turnArg = extra.find(arg=>arg.startsWith('--turn='))
+  const turnId = turnArg ? turnArg.slice(7) : null
+  const costArg = extra.find(arg=>arg.startsWith('--cost='))
+  const id = extra.find(arg=>!arg.startsWith('--cost=') && !arg.startsWith('--worker-thread=') && !arg.startsWith('--turn='))
+  const cost = costArg === undefined ? undefined : Number(costArg.slice(7))
+  check(cost===undefined || (costArg.length>7 && Number.isFinite(cost) && cost>=0),'Costo non valido')
+  check(/^[0-9a-f-]{36}$/.test(run),'ID ciclo non valido')
+  const file = join(root,'.orchestrator','runs',run+'.json')
+  const lock = file+'.lock'
+  const fd = fs.openSync(lock,'wx')
+  try {
+    let s = read(file)
+    if(s.reviewLink) {
+      if(cmd==='state') return output(s)
+      check(['help','reply','progress','failed','stalled'].includes(event) && s.run === run,
+        'Usare review-loop submit per chiudere i run della campagna')
+      const {checkHelp}=await import('./review/cli.mjs')
+      checkHelp({c,global,project:optional(paths.project),cwd,home:dirname(dirname(paths.global)),hashRawId,policyHash},s)
+    } else {
+    check(s.run === run && s.policy === policyHash(c,s.role),'Configurazione cambiata. Riesaminare il task.')
+    // Congela la scelta iniziale anche se altri worker terminano nel frattempo.
+    const baseline = plan(c,s.role,s.complexity,s.risk,s.uncertainty,s.category,s.requestedLevel)
+    const {score} = baseline
+    const level = s.feedback?.level ?? baseline.initialLevel ?? score
+    check(score===s.score && Number.isInteger(level) && level>=0 && level<levelCount &&
+      (s.profile!=='Adaptive' ? level===score : s.requestedLevel!==undefined ? level===s.requestedLevel :
+        reviewRoute(c,s.role) ? level===baseline.initialLevel :
+        level>=minimumLevel(c,s.role,score) && level<=automaticCeiling && (level>=baseline.initialLevel || s.risk===0) && level<=score+1) &&
+      json(s.routes)===json(selectedRoutes(c,baseline,level,s.feedback?.order)),'Piano incoerente')
+    }
+    if(cmd==='event') {
+      check(String(s.rev)===rev,'Revisione superata. Leggere state.')
+      check(event!=='review_rejected' || s.reviewLink,'REVIEW_LINK_REQUIRED')
+      const now = Date.now()
+      const eventAttempt = s.attempt
+      const next = advance(c,s,event,id)
+      const previous = s.observations?.length ?? 0
+      s = c.learning.enabled ? observe(s,next,event,now,cost) : next
+      s.updatedAt = now
+      if (['verified','blocked','takeover','review_rejected'].includes(s.action)) s.finishedAt = now
+      if(s.reviewLink && s.action==='takeover') s.reviewOutcome='takeover'
+      save(file,s)
+      appendRunEvent(run,{
+        rev:s.rev,
+        type:event,
+        helpId:id ?? null,
+        action:s.action,
+        attempt:eventAttempt,
+        workerThreadHash:workerThread ? hashRawId(workerThread) : null,
+        turnId,
+        cost:cost ?? null,
+        at:now,
+      })
+      if (c.learning.global && s.observations?.length > previous) {
+        try {
+          for (const record of observations([{...s,observations:s.observations.slice(previous)}],c.learning.lookbackDays,Date.now(),models(c))) {
+            publish(record)
+            recordExcludedGlobalSampleIfNeeded(record.run, record.attempt)
+          }
+        } catch(e) {
+          return {...output(s),warning:'Esito salvato solo nel progetto. Riprovare con sync. '+e.message}
+        }
+      }
+    }
+    return output(s)
+  } finally { fs.closeSync(fd); fs.unlinkSync(lock) }
+}
 async function main([cmd='status', ...args]) {
-  if(['help','--help','-h'].includes(cmd)) return ['status','doctor','setup list','setup show NOME','setup current','setup apply global|project NOME [--dry-run]','setup reset project [--dry-run]','plan develop simple private low coding','plan --help','start --help','review-loop --help','trust status','dashboard [--no-open]','dashboard stop','analytics status|sync|summary|models|reviews|savings|recommendations|doctor|export|disable|enable']
+  if(['help','--help','-h'].includes(cmd)) return ['status','doctor','setup list','setup show NOME','setup current','setup apply global|project NOME [--dry-run]','setup reset project [--dry-run]','plan develop simple private low coding','plan --help','start --help','smart status|plan|record|start|reserve|link|complete|activate|off|reconcile','smart --help','review-loop --help','trust status','dashboard [--no-open]','dashboard stop','analytics status|sync|summary|models|reviews|savings|recommendations|doctor|export|disable|enable']
+  if(cmd==='smart' && args.length && ['help','--help','-h'].includes(args[0])) {
+    const {smartCli}=await import('./smart/cli.mjs')
+    return smartCli(args,{})
+  }
   if(cmd==='dashboard' || cmd==='analytics') {
     const mod=await import('./analytics/index.mjs')
     return await mod.runAnalyticsCli(cmd,args,{root,paths,dir,shared,resolveConfig,optional,models,categories})
@@ -547,16 +843,69 @@ async function main([cmd='status', ...args]) {
   const summary = {paths,flashReviewLimit,flashWorkersOnly:p.flashWorkersOnly===true,mode:c.mode,sensitiveProviders:c.sensitiveProviders,trustSource:trust.source,sensitiveExternalModels:c.sensitiveExternalModels,sensitive:c.sensitive,blockedReason:c.blockedReason,supervisorApprovalRequired:c.supervisorApprovalRequired,automaticCeiling:c.profile==='Adaptive'?automaticCeiling:undefined,enabled:c.enabled,profile:c.profile,supervisor:p.supervisor,parallel:p.parallel,
     globalOpenaiOnly:resolveConfig(global).openaiOnly,providerApprovalRequired:!!c.providerApprovalRequired,
     providerPolicy:{mode:c.mode,openaiOnly:c.openaiOnly,allowedModels:c.externalModels,maxExternalRisk:c.maxExternalRisk},
-    openaiOnly:c.openaiOnly,externalModels:c.externalModels,maxExternalRisk:c.maxExternalRisk,loop:c.loop,reviewLoop:c.reviewLoop,learning:c.learning,feedback:c.feedback}
-  if(cmd==='status') return summary
+    openaiOnly:c.openaiOnly,externalModels:c.externalModels,maxExternalRisk:c.maxExternalRisk,loop:c.loop,reviewLoop:c.reviewLoop,learning:c.learning,feedback:c.feedback,
+    smartDelegation:c.smartDelegation}
+  if(cmd==='smart') {
+    const {smartCli}=await import('./smart/cli.mjs')
+    const localRows=stats(false)
+    let globalRows=[]
+    if(c.learning.global) {
+      try {globalRows=stats(true)} catch {globalRows=[]}
+    }
+    const setupInfo=setup(['current'])
+    return await smartCli(args.length?args:['status'],{
+      c,global,project:optional(paths.project),cwd:root,root,codexHome,
+      threadId:process.env.CODEX_THREAD_ID,paths,dir,setupInfo,
+      history:{local:localRows,global:globalRows,minSamples:c.learning.minSamples},
+      startDelegated:async options => {
+        const taskArgs=[options.role,String(options.complexity),String(options.risk),
+          String(options.uncertainty),options.category]
+        return await planOrStart('start',taskArgs,{
+          c,global,stats,fixedRun:options.runRef,expectedRoute:options.route,
+          smart:{requestGroupId:options.requestGroupId,decisionId:options.decisionId,
+            unitId:options.unitId,reservationId:options.reservationId,
+            attempt:options.attempt,wave:options.wave,
+            reportTokenLimit:options.reportTokenLimit},
+        })
+      },
+      applyRunEvent:async ({run,event,cost}) => {
+        const runFile=join(dir,run+'.json')
+        if(!fs.existsSync(runFile)) return null
+        rejectLink(runFile)
+        const current=read(runFile)
+        const eventArgs=[run,String(current.rev),event]
+        if(cost!==undefined) eventArgs.push('--cost='+cost)
+        return await runEventCommand(eventArgs,{c,global,cmd:'event'})
+      },
+    })
+  }
+  if(cmd==='status') {
+    const {smartCli}=await import('./smart/cli.mjs')
+    const smart=await smartCli(['status'],{
+      c,global,project:optional(paths.project),cwd:root,root,codexHome,
+      threadId:process.env.CODEX_THREAD_ID,setupInfo:setup(['current']),
+    })
+    return {...summary,smart}
+  }
   if(cmd==='show') return c
   if(cmd==='doctor') {
     const thread=process.env.CODEX_THREAD_ID
     const marker=thread && join(dir,'session-'+hash(thread))
     if(marker) rejectLink(marker)
+    const chatRef=thread?'chat_'+hashRawId(thread).slice(0,32):null
+    const smartActivation=smartActivationFor(c.smartDelegation,chatRef)
     const hook={threadKnown:Boolean(thread),started:Boolean(marker && fs.existsSync(marker)),
-      lastHookAt:marker ? optional(marker)?.lastHookAt ?? null : null,enabled:c.enabled && c.feedback.implicit}
-    return {...summary,node:process.version,catalog,categories,required:requirements(c),hook}
+      lastHookAt:marker ? optional(marker)?.lastHookAt ?? null : null,
+      enabled:c.enabled && c.feedback.implicit,
+      feedbackEnabled:c.enabled && !c.blockedReason && c.feedback.implicit,
+      smartEnabled:c.enabled && !c.blockedReason && c.smartDelegation.enabled && smartActivation.active,
+      smartMode:smartActivation.mode,smartReason:smartActivation.reason}
+    const {smartCli}=await import('./smart/cli.mjs')
+    const smart=await smartCli(['status'],{
+      c,global,project:optional(paths.project),cwd:root,root,codexHome,
+      threadId:thread,setupInfo:setup(['current']),
+    })
+    return {...summary,node:process.version,catalog,categories,required:requirements(c),hook,smart}
   }
   if(cmd==='categories') return categories
   if(cmd==='stats' || cmd==='report') {
@@ -586,176 +935,10 @@ async function main([cmd='status', ...args]) {
     return {synced}
   }
   if(cmd==='plan' || cmd==='start') {
-    const sensitive=c.sensitive || args.includes('--sensitive') || args.includes('-s')
-    args=args.filter(a=>a!=='--sensitive' && a!=='-s')
-    const flags=args.filter(a=>a.startsWith('--level'))
-    check(flags.length===0 || flags.length===1 && /^--level=[67]$/.test(flags[0]),'Usare --level=6 o --level=7 una sola volta')
-    const requestedLevel=flags.length ? Number(flags[0].slice(8)) : undefined
-    args=args.filter(a=>!a.startsWith('--level'))
-    check(args.length===4 || args.length===5,'Indicare ruolo, complessità, rischio, incertezza e categoria facoltativa')
-    const [complexity,risk,uncertainty]=args.slice(1,4).map(taskValue)
-    let s=plan(c,args[0],complexity,sensitive?2:risk,uncertainty,args[4],requestedLevel)
-    const prefs=weigh([...entries('project'),...entries('global')],c)
-      .filter(e=>e.category===s.category && e.weight>0)
-    const preferences=prefs.filter(e=>e.summary).slice(0,5).map(({summary,dimension,source})=>({summary,dimension,source}))
-    if (c.learning.enabled && c.profile === 'Adaptive') {
-      let globalRows
-      const getGlobal = () => {
-        try { return globalRows ??= stats(true) }
-        catch(e) {
-          console.error('Storico globale non disponibile, uso quello locale.',e.message)
-          return globalRows = []
-        }
-      }
-      const local=stats(false)
-      const rate=c.learning.explorationPct
-      const budget=c.learning.explorationBudget
-      let explore=false
-      if(cmd==='start' && s.risk===0 && rate && budget && Math.random()*100<rate) {
-        prepareDir()
-        const file=join(dir,'exploration.json')
-        rejectLink(file)
-        const lock=file+'.lock'
-        const fd=fs.openSync(lock,'wx')
-        try {
-          const used=optional(file).used ?? 0
-          check(Number.isSafeInteger(used) && used>=0,'Contatore esplorazione non valido')
-          if(used<budget) {
-            const trial=recommend(c,s,local,getGlobal,ratings(prefs),true)
-            if(trial.feedback.reason==='exploration') {
-              save(file,{used:used+1})
-              s=trial
-              explore=true
-            }
-          }
-        } finally {fs.closeSync(fd); fs.unlinkSync(lock)}
-      }
-      if(!explore) s=recommend(c,s,local,getGlobal,ratings(prefs))
-    }
-    if(cmd==='plan') return {...s,preferences}
-    prepareDir()
-    ensureSessionMarker()
-    const now = Date.now()
-    const run = randomUUID()
-    const projectRaw = optional(paths.project)
-    const setupMeta = readSetupMeta(projectRaw)
-    if(global.profile && !setupMeta.setupName && !Object.keys(splitSetup(projectRaw).routing).length) {
-      const active=setup(['current'])
-      if(active.source==='global' && active.setup!=='custom') Object.assign(setupMeta,{setupName:active.setup,setupOrigin:'setup'})
-    }
-    const analyticsOn = isAnalyticsCollectionEnabled()
-    const state = {
-      ...s,
-      run,
-      policy: policyHash(c,s.role),
-      telemetryVersion: 2,
-      startedAt: now,
-      updatedAt: now,
-      ...(analyticsOn ? {
-        threadIdHash: process.env.CODEX_THREAD_ID ? hashRawId(process.env.CODEX_THREAD_ID) : null,
-        supervisor: c.profiles[c.profile].supervisor,
-        mode: c.mode,
-        sensitive: s.risk === 2 || c.sensitive,
-        setupName: setupMeta.setupName,
-        setupOrigin: setupMeta.setupOrigin,
-      } : {}),
-    }
-    if(s.role==='review' && flashReviewLimit) {
-      const thread=hashRawId(process.env.CODEX_THREAD_ID)
-      check(thread,'Review Flash First: avvia il lavoro nella chat Codex con CODEX_THREAD_ID')
-      // Una prenotazione esclusiva per round, anche con due start simultanei.
-      // Conta anche le review registrate prima dell'aggiornamento della chat.
-      let round=1
-      for(const entry of fs.readdirSync(dir,{withFileTypes:true})) {
-        if(!entry.isFile() || !/^[0-9a-f-]{36}\.json$/.test(entry.name)) continue
-        const prior=read(join(dir,entry.name))
-        if(prior.role==='review' && prior.threadIdHash===thread && !prior.reviewRound) round++
-      }
-      for(;round<=flashReviewLimit;round++) {
-        const slot=join(dir,'flash-review-'+thread+'-'+round)
-        try {fs.writeFileSync(slot,run,{flag:'wx',mode:0o600}); break}
-        catch(e) {if(e.code!=='EEXIST') throw e}
-      }
-      check(round<=flashReviewLimit,'Limite review Flash First raggiunto per questa chat e progetto')
-      state.reviewRound=round
-      state.reviewRoundLimit=flashReviewLimit
-      try {save(join(dir,run+'.json'),state)}
-      catch(e) {fs.unlinkSync(join(dir,'flash-review-'+thread+'-'+round)); throw e}
-    } else save(join(dir,run+'.json'),state)
-    appendRunEvent(run,{rev:0,type:'start',attempt:1,action:state.action,at:now})
-    registerProjectFast()
-    return {...output(state),preferences}
+    return await planOrStart(cmd,args,{c,global,stats})
   }
   check(['event','state'].includes(cmd),'Comando sconosciuto')
-  const [run,rev,event,...extra] = args
-  const workerThreadArg = extra.find(arg=>arg.startsWith('--worker-thread='))
-  const workerThread = workerThreadArg ? workerThreadArg.slice(16) : null
-  const turnArg = extra.find(arg=>arg.startsWith('--turn='))
-  const turnId = turnArg ? turnArg.slice(7) : null
-  const costArg = extra.find(arg=>arg.startsWith('--cost='))
-  const id = extra.find(arg=>!arg.startsWith('--cost=') && !arg.startsWith('--worker-thread=') && !arg.startsWith('--turn='))
-  const cost = costArg === undefined ? undefined : Number(costArg.slice(7))
-  check(cost===undefined || (costArg.length>7 && Number.isFinite(cost) && cost>=0),'Costo non valido')
-  check(/^[0-9a-f-]{36}$/.test(run),'ID ciclo non valido')
-  const file = join(root,'.orchestrator','runs',run+'.json')
-  const lock = file+'.lock'
-  const fd = fs.openSync(lock,'wx')
-  try {
-    let s = read(file)
-    if(s.reviewLink) {
-      if(cmd==='state') return output(s)
-      check(['help','reply','progress','failed','stalled'].includes(event) && s.run === run,
-        'Usare review-loop submit per chiudere i run della campagna')
-      const {checkHelp}=await import('./review/cli.mjs')
-      checkHelp({c,global,project:optional(paths.project),cwd,home:dirname(dirname(paths.global)),hashRawId,policyHash},s)
-    } else {
-    check(s.run === run && s.policy === policyHash(c,s.role),'Configurazione cambiata. Riesaminare il task.')
-    // Congela la scelta iniziale anche se altri worker terminano nel frattempo.
-    const baseline = plan(c,s.role,s.complexity,s.risk,s.uncertainty,s.category,s.requestedLevel)
-    const {score} = baseline
-    const level = s.feedback?.level ?? baseline.initialLevel ?? score
-    check(score===s.score && Number.isInteger(level) && level>=0 && level<levelCount &&
-      (s.profile!=='Adaptive' ? level===score : s.requestedLevel!==undefined ? level===s.requestedLevel :
-        reviewRoute(c,s.role) ? level===baseline.initialLevel :
-        level>=minimumLevel(c,s.role,score) && level<=automaticCeiling && (level>=baseline.initialLevel || s.risk===0) && level<=score+1) &&
-      json(s.routes)===json(selectedRoutes(c,baseline,level,s.feedback?.order)),'Piano incoerente')
-    }
-    if(cmd==='event') {
-      check(String(s.rev)===rev,'Revisione superata. Leggere state.')
-      check(event!=='review_rejected' || s.reviewLink,'REVIEW_LINK_REQUIRED')
-      const now = Date.now()
-      const eventAttempt = s.attempt
-      const next = advance(c,s,event,id)
-      const previous = s.observations?.length ?? 0
-      s = c.learning.enabled ? observe(s,next,event,now,cost) : next
-      s.updatedAt = now
-      if (['verified','blocked','takeover','review_rejected'].includes(s.action)) s.finishedAt = now
-      if(s.reviewLink && s.action==='takeover') s.reviewOutcome='takeover'
-      save(file,s)
-      appendRunEvent(run,{
-        rev:s.rev,
-        type:event,
-        helpId:id ?? null,
-        action:s.action,
-        attempt:eventAttempt,
-        workerThreadHash:workerThread ? hashRawId(workerThread) : null,
-        turnId,
-        cost:cost ?? null,
-        at:now,
-      })
-      if (c.learning.global && s.observations?.length > previous) {
-        try {
-          for (const record of observations([{...s,observations:s.observations.slice(previous)}],c.learning.lookbackDays,Date.now(),catalog)) {
-            publish(record)
-            recordExcludedGlobalSampleIfNeeded(record.run, record.attempt)
-          }
-        } catch(e) {
-          return {...output(s),warning:'Esito salvato solo nel progetto. Riprovare con sync. '+e.message}
-        }
-      }
-    }
-    return output(s)
-  } finally { fs.closeSync(fd); fs.unlinkSync(lock) }
+  return await runEventCommand(args,{c,global,cmd})
 }
 function recordExcludedGlobalSampleIfNeeded(runId, attempt) {
   try {
@@ -782,8 +965,9 @@ function recordExcludedGlobalSampleIfNeeded(runId, attempt) {
   } catch {}
 }
 function hash(c) {return createHash('sha256').update(json(c)).digest('hex')}
-function policyHash({feedback,reviewLoop,...policy},role='review') {
-  // Conserva la firma dei run esistenti non coinvolti nella modifica.
+function policyHash({feedback,reviewLoop,smartDelegation,...policy},role='review') {
+  // Conserva la firma dei run esistenti: feedback, reviewLoop e Smart
+  // Delegation non cambiano le rotte autorizzate del motore.
   if(role!=='review' || !policy.profiles.Adaptive.flashReviewLimit) {
     const {flashReviewLimit,...Adaptive}=policy.profiles.Adaptive
     policy.profiles={...policy.profiles,Adaptive}
@@ -802,5 +986,5 @@ Promise.resolve(main(process.argv.slice(2)))
   .then(result => { process.stdout.write(json(result)) })
   .catch(e => {
     if(process.argv[2]==='hook') process.stdout.write('{}')
-    else {console.error(e.message);process.exitCode=1}
+    else {console.error(process.env.CODEX_ORCHESTRATOR_DEBUG==='1' ? e.stack : e.message);process.exitCode=1}
   })

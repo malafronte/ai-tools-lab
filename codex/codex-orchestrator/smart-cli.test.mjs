@@ -1,0 +1,487 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { randomUUID } from 'node:crypto'
+import {
+  readActivation, writeActivation, clearActivation,
+} from './plugins/codex-orchestrator/smart/activation.mjs'
+import { validateSmartEventStream } from './plugins/codex-orchestrator/smart/contracts.mjs'
+
+const cli = fileURLToPath(new URL('./plugins/codex-orchestrator/cli.mjs', import.meta.url))
+const flashModel = 'deepseek/deepseek-v4.1-flash'
+const supervisorRoute = { provider: 'openai', model: 'gpt-6.3-astra', effort: 'medium' }
+
+function fixture(t, options = {}) {
+  const base = mkdtempSync(join(tmpdir(), 'smart-cli-test-'))
+  t.after(() => rmSync(base, { recursive: true, force: true }))
+  const project = join(base, 'project')
+  const home = options.home ?? join(base, 'codex-home')
+  mkdirSync(join(project, '.git'), { recursive: true })
+  mkdirSync(join(project, '.orchestrator'), { recursive: true })
+  const call = (args, opts = {}) => {
+    const threadId = opts.threadId === undefined ? 'synthetic-chat' : opts.threadId
+    const env = { ...process.env, CODEX_HOME: opts.home ?? home }
+    if (threadId === null) delete env.CODEX_THREAD_ID
+    else env.CODEX_THREAD_ID = threadId
+    const result = spawnSync(process.execPath, [cli, ...args], {
+      cwd: opts.cwd ?? project,
+      encoding: 'utf8',
+      env,
+      input: opts.input,
+      maxBuffer: 8 * 1024 * 1024,
+    })
+    if (result.status !== 0) {
+      throw new Error(result.stderr || result.stdout || `exit ${result.status}`)
+    }
+    return JSON.parse(result.stdout)
+  }
+  const run = (...args) => call(args)
+  const hook = (payload, opts = {}) => call(['hook'], {
+    ...opts,
+    input: typeof payload === 'string' ? payload : JSON.stringify(payload),
+  })
+  return { base, project, home, call, run, hook }
+}
+
+function dailyHost(overrides = {}) {
+  return {
+    schemaVersion: 1,
+    chat: {
+      identity: 'observed',
+      idKnown: true,
+      chatRef: 'chat_synthetic',
+      route: { ...supervisorRoute },
+      configuredRoute: { ...supervisorRoute },
+    },
+    routes: [
+      { provider: 'deepseek', model: 'deepseek-v4.1-flash', effort: 'low', status: 'available' },
+      { provider: 'deepseek', model: 'deepseek-v4.1-flash', effort: 'high', status: 'available' },
+      { provider: 'deepseek', model: 'deepseek-v4.1-flash', effort: 'max', status: 'available' },
+    ],
+    capabilities: {
+      canDelegate: true,
+      canRead: true,
+      canWrite: true,
+      canIsolate: true,
+      canReview: true,
+      parallel: 3,
+    },
+    permissions: {
+      externalSend: true,
+      supervisorApproved: true,
+      sensitiveTrusted: false,
+      sessionConsent: false,
+      automationAllowed: false,
+    },
+    ...overrides,
+  }
+}
+
+function smartInput(overrides = {}) {
+  return {
+    schemaVersion: 1,
+    unitId: 'unit_cycle',
+    requestGroupId: 'req_cycle',
+    role: 'develop',
+    category: 'coding',
+    complexity: 1,
+    risk: 1,
+    uncertainty: 0,
+    independent: false,
+    operation: 'inspect',
+    requestedAction: 'delegate',
+    isolatable: true,
+    permissions: {
+      delegation: true,
+      write: false,
+      externalSend: true,
+      independentReview: true,
+    },
+    chat: null,
+    estimates: {
+      newContextTokens: { low: 12000, high: 12000 },
+      alreadyInChatTokens: 0,
+      coordinationTokens: 800,
+      reportTokens: 500,
+      verificationTokens: 700,
+      repetitiveOperations: 0,
+      fileCount: 1,
+    },
+    ...overrides,
+  }
+}
+
+test('attivazione Smart: scrittura, scadenza, spegnimento, cancellazione e ID opachi', t => {
+  const f = fixture(t)
+  const projectKey = 'project_demo'
+  const chatRef = 'chat_demo'
+  const written = writeActivation({ codexHome: f.home, projectKey, chatRef, mode: 'session', ttlMs: 500, now: 1000 })
+  assert.deepEqual(written, { active: true, mode: 'session', expiresAt: 1500, reason: 'active' })
+  assert.equal(readActivation({ codexHome: f.home, projectKey, chatRef, now: 1499 }).active, true)
+  assert.deepEqual(readActivation({ codexHome: f.home, projectKey, chatRef, now: 1500 }),
+    { active: false, mode: 'session', expiresAt: 1500, reason: 'expired' })
+  assert.equal(readActivation({ codexHome: f.home, projectKey, chatRef: 'chat_other', now: 1200 }).reason, 'missing')
+  const disabled = writeActivation({ codexHome: f.home, projectKey, chatRef, mode: 'invoked', now: 1600 })
+  assert.deepEqual(disabled, { active: false, mode: 'invoked', expiresAt: null, reason: 'disabled' })
+  assert.deepEqual(clearActivation({ codexHome: f.home, projectKey, chatRef }), { cleared: true })
+  assert.equal(readActivation({ codexHome: f.home, projectKey, chatRef, now: 1700 }).reason, 'missing')
+  assert.throws(() => writeActivation({
+    codexHome: f.home, projectKey: '../fuori', chatRef, mode: 'session', ttlMs: 10, now: 1,
+  }), error => error.code === 'INVALID_ID')
+  assert.equal(fs.existsSync(join(f.project, '.orchestrator', 'smart')), false)
+})
+
+test('setup Daily, origine e stato, piano deterministico senza scritture', t => {
+  const f = fixture(t)
+  const preview = f.run('setup', 'apply', 'project', 'daily', '--dry-run')
+  assert.equal(preview.dryRun, true)
+  assert.equal(existsSync(preview.file), false)
+  f.run('setup', 'apply', 'project', 'daily')
+  const current = f.run('setup', 'current')
+  assert.equal(current.setup, 'daily')
+  assert.equal(current.smartDelegation.enabled, true)
+  assert.equal(current.smartOrigin, 'project')
+  const status = f.run('smart', 'status')
+  assert.equal(status.enabled, true)
+  assert.equal(status.origin.config, 'project')
+  assert.equal(status.origin.setup, 'daily')
+  assert.equal(status.activation.configured, 'invoked')
+  assert.equal(status.availability.observed, false)
+  assert.equal(status.availability.status, 'unknown')
+  assert.equal(status.manualFallback.available, true)
+  assert.equal(status.blockedReason, null)
+
+  const beforeRuns = readdirSync(join(f.project, '.orchestrator', 'runs')).sort()
+  const host = dailyHost()
+  const args = [
+    'smart', 'plan', 'explore', 'simple', 'private', 'low', 'analysis',
+    '--context=12000', '--report=500', '--overhead=800', '--verify=700',
+    '--independent', '--isolatable=true', `--host=${JSON.stringify(host)}`,
+  ]
+  const first = f.run(...args)
+  const second = f.run(...args)
+  assert.deepEqual(first, second)
+  assert.equal(first.action, 'delegate')
+  assert.deepEqual(first.route, { provider: 'deepseek', model: 'deepseek-v4.1-flash', effort: 'high' })
+  assert.equal(first.estimatedNetContextTokens, 10000)
+  assert.equal(first.reportTokenLimit, 600)
+  assert.equal(first.level, 2)
+  assert.deepEqual(readdirSync(join(f.project, '.orchestrator', 'runs')).sort(), beforeRuns)
+  assert.equal(existsSync(join(f.home, 'orchestrator', 'smart')), false)
+
+  const unknown = dailyHost({
+    chat: {
+      identity: 'unknown', idKnown: false, chatRef: null, route: null,
+      configuredRoute: { ...supervisorRoute },
+    },
+  })
+  const blocked = f.run('smart', 'plan', 'develop', 'simple', 'private', 'low',
+    '--context=12000', '--overhead=800', '--report=500', '--verify=700',
+    '--requested=delegate', `--host=${JSON.stringify(unknown)}`)
+  assert.equal(blocked.action, 'blocked')
+  assert.ok(blocked.reasons.includes('unknown_identity'))
+  assert.equal(existsSync(join(f.home, 'orchestrator', 'smart')), false)
+})
+
+test('preferenza Smart indipendente, cambio setup, consenso di sessione e reset', t => {
+  const sharedHome = join(mkdtempSync(join(tmpdir(), 'smart-cli-home-')), 'home')
+  t.after(() => rmSync(join(sharedHome, '..'), { recursive: true, force: true }))
+  const first = fixture(t, { home: sharedHome })
+  const second = fixture(t, { home: sharedHome })
+  first.run('setup', 'apply', 'global', 'daily')
+  assert.equal(second.run('setup', 'current').setup, 'daily')
+  first.run('setup', 'apply', 'project', 'openai-only')
+  assert.equal(first.run('setup', 'current').setup, 'openai-only')
+  assert.equal(second.run('setup', 'current').setup, 'daily')
+  assert.equal(first.run('status').mode, 'openai-only')
+  assert.deepEqual(first.run('status').externalModels, [])
+  assert.equal(first.run('plan', 'develop', 'simple', 'private', 'low').routes[0].model.includes('/'), false)
+  const preview = first.run('setup', 'reset', 'project', '--dry-run')
+  assert.equal(preview.dryRun, true)
+  assert.equal(first.run('setup', 'current').setup, 'openai-only')
+  first.run('setup', 'reset', 'project')
+  assert.equal(first.run('setup', 'current').source, 'global')
+  assert.equal(first.run('setup', 'current').setup, 'daily')
+
+  first.run('setup', 'apply', 'project', 'flash-first')
+  first.run('set', 'project', 'smartDelegation.minNetContextTokens', '2400')
+  assert.equal(first.run('setup', 'current').setup, 'flash-first')
+  assert.equal(first.run('smart', 'status').config.minNetContextTokens, 2400)
+  first.run('set', 'project', 'smartDelegation.enabled', 'true')
+  first.run('smart', 'activate', 'session', '--ttl-ms=60000')
+  assert.equal(first.run('smart', 'status').activation.active, true)
+  assert.equal(first.run('smart', 'status').activation.mode, 'session')
+  first.run('setup', 'apply', 'project', 'openai-only')
+  const afterSwitch = first.run('smart', 'status')
+  assert.equal(afterSwitch.activation.active, false)
+  assert.equal(afterSwitch.activation.reason, 'invoked_only')
+  assert.equal(first.run('setup', 'current').flashWorkersOnly, false)
+})
+
+test('hook indipendente da feedback: matrice on/off, deduplicazione e soppressione', t => {
+  const f = fixture(t)
+  f.run('setup', 'apply', 'project', 'daily')
+  const payload = turn => ({
+    hook_event_name: 'UserPromptSubmit',
+    session_id: 'synthetic-chat',
+    turn_id: turn,
+    prompt: 'testo privato sintetico',
+  })
+  // smart off + feedback on: il marker di sessione non esiste ancora.
+  assert.deepEqual(f.hook(payload('f1')), {})
+  f.run('set', 'project', 'smartDelegation.enabled', 'false')
+  f.run('start', 'develop', 'simple', 'public', 'low')
+  const runsBeforeSmartHooks = readdirSync(join(f.project, '.orchestrator', 'runs')).sort()
+  const feedbackOnly = f.hook(payload('f2')).hookSpecificOutput.additionalContext
+  assert.match(feedbackOnly, /orchestrator-feedback/)
+  assert.doesNotMatch(feedbackOnly, /Smart Delegation/)
+
+  // feedback off + smart session on.
+  f.run('set', 'project', 'feedback.implicit', 'false')
+  f.run('set', 'project', 'smartDelegation.enabled', 'true')
+  f.run('smart', 'activate', 'session', '--ttl-ms=60000')
+  const smartOnly = f.hook(payload('s1')).hookSpecificOutput.additionalContext
+  assert.match(smartOnly, /Smart Delegation/)
+  assert.doesNotMatch(smartOnly, /orchestrator-feedback/)
+  assert.deepEqual(f.hook(payload('s1')), {})
+  assert.match(f.hook(payload('s2')).hookSpecificOutput.additionalContext, /Smart Delegation/)
+
+  // entrambi on.
+  f.run('set', 'project', 'feedback.implicit', 'true')
+  const both = f.hook(payload('b1')).hookSpecificOutput.additionalContext
+  assert.match(both, /orchestrator-feedback/)
+  assert.match(both, /Smart Delegation/)
+
+  // messaggio di servizio, chat senza ID, worker/agente.
+  assert.deepEqual(f.hook({ hook_event_name: 'UserPromptSubmit', session_id: 'synthetic-chat', turn_id: 'x', prompt: 'delivery_complete' }), {})
+  assert.deepEqual(f.hook({ hook_event_name: 'UserPromptSubmit', turn_id: 'x', prompt: 'normale' }), {})
+  assert.deepEqual(f.hook({ hook_event_name: 'UserPromptSubmit', session_id: 'synthetic-chat', agent_id: 'worker-1', turn_id: 'x', prompt: 'normale' }), {})
+  assert.deepEqual(f.hook('{json non valido'), {})
+
+  // auto configurato + spegnimento esplicito, poi ritorno all'auto.
+  f.run('set', 'project', 'feedback.implicit', 'false')
+  f.run('set', 'project', 'smartDelegation.activation', 'auto')
+  f.run('smart', 'off')
+  assert.deepEqual(f.hook(payload('off-1')), {})
+  f.run('smart', 'clear-activation')
+  // Un file di progetto non concede il consenso: serve un opt-in esterno.
+  assert.deepEqual(f.hook(payload('auto-1')), {})
+  assert.equal(f.run('smart', 'status').activation.active, false)
+  f.run('smart', 'activate', 'auto', '--ttl-ms=60000')
+  assert.match(f.hook(payload('auto-2')).hookSpecificOutput.additionalContext, /Smart Delegation/)
+  assert.deepEqual(readdirSync(join(f.project, '.orchestrator', 'runs')).sort(), runsBeforeSmartHooks)
+
+  const turnDir = join(f.home, 'orchestrator', 'smart', 'hook-turns')
+  const stored = readFileSync(join(turnDir, readdirSync(turnDir)[0]), 'utf8')
+  assert.doesNotMatch(stored, /testo privato|normale|delivery_complete/)
+})
+
+test('input JSON validato, piano direct/split e richiesta multicomponente', t => {
+  const f = fixture(t)
+  f.run('setup', 'apply', 'project', 'daily')
+  const host = dailyHost()
+  const splitInput = smartInput({
+    unitId: 'unit_split', requestGroupId: 'req_split', role: 'explore',
+    operation: 'inspect', requestedAction: 'auto', complexity: 3, risk: 1,
+    uncertainty: 0, isolatable: true, estimates: {
+      newContextTokens: { low: 12000, high: 12000 },
+      coordinationTokens: 800, reportTokens: 500, verificationTokens: 700,
+      fileCount: 12, repetitiveOperations: 0,
+    },
+  })
+  const split = f.run('smart', 'plan', `--input=${JSON.stringify({ input: splitInput, host })}`)
+  assert.equal(split.action, 'split')
+  assert.equal(split.route, null)
+  assert.equal(split.units.at(-1).kind, 'synthesis')
+  assert.equal(split.units.at(-1).action, 'direct')
+
+  const directInput = smartInput({
+    unitId: 'unit_direct', requestGroupId: 'req_multi', requestedAction: 'direct',
+    role: 'explore', complexity: 0, risk: 0, uncertainty: 0, operation: 'inspect',
+    independent: false, estimates: { newContextTokens: { low: 100, high: 100 } },
+  })
+  const delegateInput = smartInput({
+    unitId: 'unit_delegate', requestGroupId: 'req_multi', requestedAction: 'delegate',
+    role: 'develop', complexity: 1, risk: 1, uncertainty: 0, operation: 'inspect',
+  })
+  const multi = f.run('smart', 'plan', `--input=${JSON.stringify({
+    schemaVersion: 1, inputs: [directInput, delegateInput], host,
+  })}`)
+  assert.equal(multi.schemaVersion, 1)
+  assert.equal(multi.requestGroupId, 'req_multi')
+  assert.equal(multi.decisions[0].action, 'direct')
+  assert.equal(multi.decisions[1].action, 'delegate')
+  assert.deepEqual(multi.decisions[1].route, { provider: 'deepseek', model: 'deepseek-v4.1-flash', effort: 'high' })
+
+  assert.throws(() => f.run('smart', 'plan', `--input=${JSON.stringify({
+    input: { ...delegateInput, prompt: 'non ammesso' }, host,
+  })}`), /UNKNOWN_FIELD|non valido|sconosciuto/i)
+  assert.equal(fs.existsSync(join(f.home, 'orchestrator', 'smart')), false)
+})
+
+test('T06/T11/T16 · --plan non sostituisce la decisione ricalcolata', t => {
+  const f = fixture(t)
+  f.run('setup', 'apply', 'project', 'daily')
+  const args = [
+    'develop', 'simple', 'private', 'low', 'coding',
+    '--context=12000', '--report=500', '--overhead=800', '--verify=700',
+    `--host=${JSON.stringify(dailyHost())}`,
+  ]
+  const plan = f.run('smart', 'plan', ...args)
+  assert.equal(plan.action, 'delegate')
+  const runs = join(f.project, '.orchestrator', 'runs')
+  const runsBefore = existsSync(runs) ? readdirSync(runs).sort() : []
+  f.run('set', 'project', 'smartDelegation.enabled', 'false')
+  assert.throws(() => f.run('smart', 'start', ...args,
+    `--plan=${JSON.stringify(plan)}`, '--request=req_plan', '--decision=dec_plan'),
+  /non coincide con la decisione ricalcolata/)
+  f.run('set', 'project', 'smartDelegation.enabled', 'true')
+  // Il vincolo corrente (divieto di delega) deve essere ricalcolato e non può
+  // essere aggirato riutilizzando il piano delegate prodotto in precedenza.
+  assert.throws(() => f.run('smart', 'record', ...args, '--no-delegate',
+    `--plan=${JSON.stringify(plan)}`, '--request=req_plan', '--decision=dec_plan'),
+  /non coincide con la decisione ricalcolata/)
+  assert.deepEqual(existsSync(runs) ? readdirSync(runs).sort() : [], runsBefore)
+})
+
+test('ciclo reale: prenotazione, start idempotente, identità alla consegna, completamento ed eventi', t => {
+  const f = fixture(t)
+  f.run('setup', 'apply', 'project', 'daily')
+  const host = dailyHost()
+  const input = smartInput()
+  const wrapper = JSON.stringify({ input, host })
+  const runRef = randomUUID()
+  const startArgs = [
+    'smart', 'start', `--input=${wrapper}`,
+    '--request=req_cycle', '--decision=dec_cycle', `--run=${runRef}`, '--unit=unit_cycle',
+  ]
+  const started = f.run(...startArgs)
+  assert.equal(started.started, true)
+  assert.equal(started.run.run, runRef)
+  assert.deepEqual(started.run.current, { model: flashModel, effort: 'high' })
+  assert.equal(started.budget.used.reservedWorkers, 1)
+  assert.equal(started.budget.used.startedWorkers, 1)
+  assert.equal(started.budget.used.activeWorkers, 1)
+
+  const replay = f.run(...startArgs)
+  assert.equal(replay.replayed.decided, true)
+  assert.equal(replay.replayed.reservation, true)
+  assert.equal(replay.replayed.linked, true)
+  assert.equal(replay.budget.used.reservedWorkers, 1)
+  const runFiles = readdirSync(join(f.project, '.orchestrator', 'runs'))
+    .filter(name => /^[0-9a-f-]{36}\.json$/.test(name))
+  assert.deepEqual(runFiles, [runRef + '.json'])
+
+  assert.throws(() => f.run('smart', 'complete', '--request=req_cycle', `--run=${runRef}`,
+    '--outcome=verified', '--report=650', '--evidence=5'), /identità/i)
+  assert.throws(() => f.run('smart', 'complete', '--request=req_cycle', `--run=${runRef}`,
+    '--outcome=verified', `--model=${flashModel}`, '--effort=low'), /differente/i)
+  const stateBefore = f.run('smart', 'state', '--request=req_cycle')
+  assert.equal(stateBefore.events.length, 2)
+  assert.equal(stateBefore.budget.used.activeWorkers, 1)
+
+  const completeArgs = [
+    'smart', 'complete', '--request=req_cycle', `--run=${runRef}`,
+    '--outcome=verified', `--model=${flashModel}`, '--effort=high',
+    '--report=650', '--evidence=5', '--external-tokens=1200', '--coverage=partial',
+  ]
+  const completed = f.run(...completeArgs)
+  assert.equal(completed.completed, true)
+  assert.equal(completed.event.verification, 'verified')
+  assert.equal(completed.event.report.withinLimit, false)
+  assert.ok(completed.event.reasons.includes('report_too_long'))
+  assert.equal(completed.event.evidenceCount, 5)
+  assert.equal(completed.budget.used.activeWorkers, 0)
+  assert.equal(completed.engine.action, 'verified')
+  assert.deepEqual(completed.identity.status, 'matches')
+
+  const doneReplay = f.run(...completeArgs)
+  assert.equal(doneReplay.replayed, true)
+  assert.throws(() => f.run('smart', 'complete', '--request=req_cycle', `--run=${runRef}`,
+    '--outcome=failed', `--model=${flashModel}`, '--effort=high'), /già concluso/i)
+
+  const state = f.run('smart', 'state', '--request=req_cycle')
+  assert.equal(state.events.length, 3)
+  validateSmartEventStream(state.events)
+  assert.equal(state.budget.used.reservedWorkers, 1)
+  assert.equal(state.budget.used.startedWorkers, 1)
+  assert.equal(state.budget.used.activeWorkers, 0)
+
+  // Una decisione direct non richiama start e non apre cicli del motore.
+  const directInput = smartInput({
+    unitId: 'unit_direct', requestGroupId: 'req_direct', requestedAction: 'direct',
+    role: 'explore', complexity: 0, risk: 0, uncertainty: 0, operation: 'inspect',
+    estimates: { newContextTokens: { low: 100, high: 100 } },
+  })
+  const before = readdirSync(join(f.project, '.orchestrator', 'runs')).length
+  const direct = f.run('smart', 'start', `--input=${JSON.stringify({ input: directInput, host })}`,
+    '--request=req_direct', '--decision=dec_direct')
+  assert.equal(direct.started, false)
+  assert.equal(direct.decision.action, 'direct')
+  assert.equal(readdirSync(join(f.project, '.orchestrator', 'runs')).length, before)
+  const directState = f.run('smart', 'state', '--request=req_direct')
+  assert.equal(directState.events.length, 1)
+  assert.equal(directState.events[0].decision.action, 'direct')
+  validateSmartEventStream(directState.events)
+})
+
+test('ciclo manuale: record, reserve, link e complete senza avvio del motore', t => {
+  const f = fixture(t)
+  f.run('setup', 'apply', 'project', 'daily')
+  const wrapper = JSON.stringify({ input: smartInput({
+    unitId: 'unit_manual', requestGroupId: 'req_manual',
+  }), host: dailyHost() })
+  const decided = f.run('smart', 'record', `--input=${wrapper}`,
+    '--request=req_manual', '--decision=dec_manual', '--unit=unit_manual')
+  assert.equal(decided.event.type, 'decided')
+  assert.equal(decided.event.decision.action, 'delegate')
+
+  const reserved = f.run('smart', 'reserve', '--request=req_manual',
+    '--decision=dec_manual', '--unit=unit_manual', '--run=run_manual')
+  assert.equal(reserved.replayed, false)
+  assert.equal(reserved.budget.used.reservedWorkers, 1)
+  assert.equal(reserved.budget.used.startedWorkers, 0)
+
+  const linked = f.run('smart', 'link', '--request=req_manual',
+    '--decision=dec_manual', '--run=run_manual')
+  assert.equal(linked.event.type, 'worker_linked')
+  assert.equal(linked.budget.used.startedWorkers, 1)
+  assert.equal(linked.budget.used.activeWorkers, 1)
+
+  const completed = f.run('smart', 'complete', '--request=req_manual',
+    '--run=run_manual', '--outcome=failed', '--report=100')
+  assert.equal(completed.completed, true)
+  assert.equal(completed.event.outcome, 'failed')
+  assert.equal(completed.event.verification, 'failed')
+  assert.equal(completed.budget.used.activeWorkers, 0)
+  const state = f.run('smart', 'state', '--request=req_manual')
+  assert.equal(state.events.length, 3)
+  validateSmartEventStream(state.events)
+})
+
+test('Smart non cambia la firma policy dei run esistenti e rispetta TTL/ID chat', t => {
+  const f = fixture(t)
+  f.run('setup', 'apply', 'project', 'daily')
+  const task = f.run('start', 'develop', 'simple', 'public', 'low', 'coding')
+  f.run('set', 'project', 'smartDelegation.minNetContextTokens', '1700')
+  const finished = f.run('event', task.run, '0', 'verified')
+  assert.equal(finished.action, 'verified')
+
+  const noChat = f.call(['smart', 'activate', 'session'], { threadId: null })
+  assert.equal(noChat.active, false)
+  assert.equal(noChat.reason, 'chat_id_missing')
+  assert.equal(noChat.currentRequestOnly, true)
+  const withChat = f.run('smart', 'activate', 'session', '--ttl-ms=25')
+  assert.equal(withChat.active, true)
+  const activationFile = join(f.home, 'orchestrator', 'smart', 'activations.json')
+  assert.equal(readFileSync(activationFile, 'utf8').includes('synthetic-chat'), false)
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 40)
+  const expired = f.run('smart', 'status').activation
+  assert.equal(expired.active, false)
+  assert.equal(expired.reason, 'expired')
+})

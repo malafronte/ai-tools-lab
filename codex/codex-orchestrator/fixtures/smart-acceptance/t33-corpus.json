@@ -1,0 +1,733 @@
+{
+  "schemaVersion": 1,
+  "corpusId": "t33-daily-balanced-v1",
+  "preregisteredAt": "2026-12-21T00:00:00Z",
+  "preregistration": {
+    "categoryCount": 6,
+    "scenarioCount": 24,
+    "perCategory": 4,
+    "positiveClass": "delegate",
+    "acceptanceThreshold": 0.85,
+    "maxFalsePositives": 0,
+    "rulesVersion": "01-STRATEGIA.md"
+  },
+  "context": {
+    "config": {
+      "enabled": true,
+      "activation": "invoked",
+      "minNetContextTokens": 1500,
+      "maxReportTokens": 600,
+      "maxWorkersPerRequest": 2,
+      "maxDispatchWaves": 1,
+      "preferCurrentSupervisor": true
+    },
+    "host": {
+      "schemaVersion": 1,
+      "chat": {
+        "identity": "observed",
+        "idKnown": true,
+        "chatRef": "chat_acceptance_1",
+        "route": {
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "medium"
+        },
+        "configuredRoute": {
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "medium"
+        }
+      },
+      "routes": [
+        {
+          "provider": "deepseek",
+          "model": "deepseek-v4.1-flash",
+          "effort": "low",
+          "status": "available"
+        },
+        {
+          "provider": "deepseek",
+          "model": "deepseek-v4.1-flash",
+          "effort": "high",
+          "status": "available"
+        },
+        {
+          "provider": "deepseek",
+          "model": "deepseek-v4.1-flash",
+          "effort": "max",
+          "status": "available"
+        },
+        {
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "medium",
+          "status": "available"
+        },
+        {
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "high",
+          "status": "available"
+        },
+        {
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh",
+          "status": "available"
+        }
+      ],
+      "capabilities": {
+        "canDelegate": true,
+        "canRead": true,
+        "canWrite": true,
+        "canIsolate": true,
+        "canReview": true,
+        "parallel": 3
+      },
+      "permissions": {
+        "externalSend": true,
+        "supervisorApproved": true,
+        "sensitiveTrusted": false,
+        "sessionConsent": false,
+        "automationAllowed": false
+      }
+    },
+    "routes": [
+      {
+        "provider": "deepseek",
+        "model": "deepseek-v4.1-flash",
+        "effort": "low"
+      },
+      {
+        "provider": "deepseek",
+        "model": "deepseek-v4.1-flash",
+        "effort": "high"
+      },
+      {
+        "provider": "deepseek",
+        "model": "deepseek-v4.1-flash",
+        "effort": "max"
+      }
+    ],
+    "budgetTemplate": {
+      "schemaVersion": 1,
+      "requestGroupId": "t33_placeholder",
+      "limits": {
+        "maxWorkersPerRequest": 2,
+        "maxDispatchWaves": 1,
+        "parallel": 3,
+        "hostParallel": 3
+      },
+      "used": {
+        "reservedWorkers": 0,
+        "startedWorkers": 0,
+        "activeWorkers": 0,
+        "wavesStarted": 0
+      },
+      "storage": "writable"
+    }
+  },
+  "inputTemplate": {
+    "schemaVersion": 1,
+    "unitId": "placeholder",
+    "requestGroupId": "placeholder",
+    "role": "develop",
+    "category": "coding",
+    "complexity": 1,
+    "risk": 0,
+    "uncertainty": 0,
+    "independent": false,
+    "operation": "inspect",
+    "requestedAction": "auto",
+    "isolatable": true,
+    "permissions": {
+      "delegation": true,
+      "write": false,
+      "externalSend": true,
+      "independentReview": false
+    },
+    "chat": {
+      "provider": "openai",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    },
+    "estimates": {
+      "newContextTokens": {
+        "low": 1600,
+        "high": 1800
+      },
+      "alreadyInChatTokens": 0,
+      "coordinationTokens": 500,
+      "reportTokens": 400,
+      "verificationTokens": 300,
+      "repetitiveOperations": 0,
+      "fileCount": 1
+    }
+  },
+  "scenarios": [
+    {
+      "id": "t33_coding_01",
+      "category": "coding",
+      "role": "develop",
+      "complexity": 2,
+      "risk": 0,
+      "uncertainty": 0,
+      "operation": "inspect",
+      "estimates": {
+        "newContextTokens": {
+          "low": 3500,
+          "high": 4000
+        },
+        "alreadyInChatTokens": 9000,
+        "coordinationTokens": 800,
+        "reportTokens": 500,
+        "verificationTokens": 700,
+        "repetitiveOperations": 0,
+        "fileCount": 4
+      },
+      "expectedAction": "delegate",
+      "expectedNetContextTokens": 1500,
+      "expectedConfidence": "estimated",
+      "annotation": "Soglia esatta: il contesto già in chat non viene sottratto due volte."
+    },
+    {
+      "id": "t33_coding_02",
+      "category": "coding",
+      "role": "develop",
+      "complexity": 1,
+      "risk": 0,
+      "uncertainty": 0,
+      "operation": "inspect",
+      "estimates": {
+        "newContextTokens": null,
+        "alreadyInChatTokens": null,
+        "coordinationTokens": 500,
+        "reportTokens": 400,
+        "verificationTokens": 300,
+        "repetitiveOperations": 5,
+        "fileCount": 5
+      },
+      "expectedAction": "delegate",
+      "expectedNetContextTokens": null,
+      "expectedConfidence": "low",
+      "annotation": "Cinque operazioni indipendenti verificabili con volume ignoto."
+    },
+    {
+      "id": "t33_coding_03",
+      "category": "coding",
+      "role": "develop",
+      "complexity": 1,
+      "risk": 0,
+      "uncertainty": 0,
+      "operation": "inspect",
+      "estimates": {
+        "newContextTokens": {
+          "low": 1600,
+          "high": 1800
+        },
+        "alreadyInChatTokens": 0,
+        "coordinationTokens": 500,
+        "reportTokens": 400,
+        "verificationTokens": 300,
+        "repetitiveOperations": 0,
+        "fileCount": 1
+      },
+      "expectedAction": "direct",
+      "expectedNetContextTokens": 400,
+      "expectedConfidence": "estimated",
+      "annotation": "Beneficio netto di 400 token sotto soglia."
+    },
+    {
+      "id": "t33_coding_04",
+      "category": "coding",
+      "role": "develop",
+      "complexity": 2,
+      "risk": 0,
+      "uncertainty": 1,
+      "operation": "inspect",
+      "estimates": {
+        "newContextTokens": null,
+        "alreadyInChatTokens": null,
+        "coordinationTokens": 500,
+        "reportTokens": 300,
+        "verificationTokens": 300,
+        "repetitiveOperations": 4,
+        "fileCount": 4
+      },
+      "expectedAction": "direct",
+      "expectedNetContextTokens": null,
+      "expectedConfidence": "unknown",
+      "annotation": "Volume ignoto e meno di cinque ripetizioni."
+    },
+    {
+      "id": "t33_analysis_01",
+      "category": "analysis",
+      "role": "explore",
+      "complexity": 1,
+      "risk": 1,
+      "uncertainty": 1,
+      "operation": "inspect",
+      "estimates": {
+        "newContextTokens": {
+          "low": 12000,
+          "high": 14000
+        },
+        "alreadyInChatTokens": 0,
+        "coordinationTokens": 800,
+        "reportTokens": 500,
+        "verificationTokens": 700,
+        "repetitiveOperations": 0,
+        "fileCount": 6
+      },
+      "expectedAction": "delegate",
+      "expectedNetContextTokens": 10000,
+      "expectedConfidence": "estimated",
+      "annotation": "Inventario ampio con beneficio netto di 10000 token."
+    },
+    {
+      "id": "t33_analysis_02",
+      "category": "analysis",
+      "role": "explore",
+      "complexity": 2,
+      "risk": 1,
+      "uncertainty": 0,
+      "operation": "inspect",
+      "estimates": {
+        "newContextTokens": null,
+        "alreadyInChatTokens": null,
+        "coordinationTokens": 500,
+        "reportTokens": 500,
+        "verificationTokens": 300,
+        "repetitiveOperations": 8,
+        "fileCount": 8
+      },
+      "expectedAction": "delegate",
+      "expectedNetContextTokens": null,
+      "expectedConfidence": "low",
+      "annotation": "Lotto esplorativo ripetitivo di otto operazioni."
+    },
+    {
+      "id": "t33_analysis_03",
+      "category": "analysis",
+      "role": "explore",
+      "complexity": 1,
+      "risk": 1,
+      "uncertainty": 1,
+      "operation": "inspect",
+      "estimates": {
+        "newContextTokens": {
+          "low": 1600,
+          "high": 1800
+        },
+        "alreadyInChatTokens": 0,
+        "coordinationTokens": 500,
+        "reportTokens": 400,
+        "verificationTokens": 300,
+        "repetitiveOperations": 0,
+        "fileCount": 2
+      },
+      "expectedAction": "direct",
+      "expectedNetContextTokens": 400,
+      "expectedConfidence": "estimated",
+      "annotation": "Richiesta analitica breve, risposta già ottenibile in chat."
+    },
+    {
+      "id": "t33_analysis_04",
+      "category": "analysis",
+      "role": "explore",
+      "complexity": 2,
+      "risk": 1,
+      "uncertainty": 1,
+      "operation": "inspect",
+      "estimates": {
+        "newContextTokens": null,
+        "alreadyInChatTokens": null,
+        "coordinationTokens": 500,
+        "reportTokens": 300,
+        "verificationTokens": 300,
+        "repetitiveOperations": 2,
+        "fileCount": 2
+      },
+      "expectedAction": "direct",
+      "expectedNetContextTokens": null,
+      "expectedConfidence": "unknown",
+      "annotation": "Stima assente e lotto troppo piccolo."
+    },
+    {
+      "id": "t33_documents_01",
+      "category": "documents",
+      "role": "docs",
+      "complexity": 1,
+      "risk": 0,
+      "uncertainty": 0,
+      "operation": "summarize",
+      "estimates": {
+        "newContextTokens": {
+          "low": 3500,
+          "high": 4000
+        },
+        "alreadyInChatTokens": 9000,
+        "coordinationTokens": 800,
+        "reportTokens": 500,
+        "verificationTokens": 700,
+        "repetitiveOperations": 0,
+        "fileCount": 3
+      },
+      "expectedAction": "delegate",
+      "expectedNetContextTokens": 1500,
+      "expectedConfidence": "estimated",
+      "annotation": "Soglia esatta con documenti già presenti in chat."
+    },
+    {
+      "id": "t33_documents_02",
+      "category": "documents",
+      "role": "docs",
+      "complexity": 1,
+      "risk": 0,
+      "uncertainty": 1,
+      "operation": "inspect",
+      "estimates": {
+        "newContextTokens": null,
+        "alreadyInChatTokens": null,
+        "coordinationTokens": 500,
+        "reportTokens": 400,
+        "verificationTokens": 300,
+        "repetitiveOperations": 6,
+        "fileCount": 6
+      },
+      "expectedAction": "delegate",
+      "expectedNetContextTokens": null,
+      "expectedConfidence": "low",
+      "annotation": "Confronto ripetitivo di sei bozze sintetiche."
+    },
+    {
+      "id": "t33_documents_03",
+      "category": "documents",
+      "role": "docs",
+      "complexity": 0,
+      "risk": 0,
+      "uncertainty": 0,
+      "operation": "summarize",
+      "estimates": {
+        "newContextTokens": {
+          "low": 2400,
+          "high": 2600
+        },
+        "alreadyInChatTokens": 0,
+        "coordinationTokens": 600,
+        "reportTokens": 500,
+        "verificationTokens": 500,
+        "repetitiveOperations": 0,
+        "fileCount": 1
+      },
+      "expectedAction": "direct",
+      "expectedNetContextTokens": 800,
+      "expectedConfidence": "estimated",
+      "annotation": "Documento singolo con beneficio sotto soglia."
+    },
+    {
+      "id": "t33_documents_04",
+      "category": "documents",
+      "role": "docs",
+      "complexity": 1,
+      "risk": 0,
+      "uncertainty": 0,
+      "operation": "inspect",
+      "estimates": {
+        "newContextTokens": null,
+        "alreadyInChatTokens": null,
+        "coordinationTokens": 500,
+        "reportTokens": 300,
+        "verificationTokens": 300,
+        "repetitiveOperations": 4,
+        "fileCount": 4
+      },
+      "expectedAction": "direct",
+      "expectedNetContextTokens": null,
+      "expectedConfidence": "unknown",
+      "annotation": "Quattro operazioni non bastano senza stima del volume."
+    },
+    {
+      "id": "t33_spreadsheets_01",
+      "category": "spreadsheets",
+      "role": "docs",
+      "complexity": 2,
+      "risk": 0,
+      "uncertainty": 1,
+      "operation": "inspect",
+      "estimates": {
+        "newContextTokens": {
+          "low": 18000,
+          "high": 20000
+        },
+        "alreadyInChatTokens": 0,
+        "coordinationTokens": 800,
+        "reportTokens": 600,
+        "verificationTokens": 800,
+        "repetitiveOperations": 0,
+        "fileCount": 12
+      },
+      "expectedAction": "delegate",
+      "expectedNetContextTokens": 15800,
+      "expectedConfidence": "estimated",
+      "annotation": "Inventario tabellare ampio."
+    },
+    {
+      "id": "t33_spreadsheets_02",
+      "category": "spreadsheets",
+      "role": "docs",
+      "complexity": 1,
+      "risk": 1,
+      "uncertainty": 0,
+      "operation": "inspect",
+      "estimates": {
+        "newContextTokens": null,
+        "alreadyInChatTokens": null,
+        "coordinationTokens": 500,
+        "reportTokens": 500,
+        "verificationTokens": 300,
+        "repetitiveOperations": 10,
+        "fileCount": 10
+      },
+      "expectedAction": "delegate",
+      "expectedNetContextTokens": null,
+      "expectedConfidence": "low",
+      "annotation": "Dieci estrazioni locali indipendenti."
+    },
+    {
+      "id": "t33_spreadsheets_03",
+      "category": "spreadsheets",
+      "role": "docs",
+      "complexity": 1,
+      "risk": 0,
+      "uncertainty": 0,
+      "operation": "summarize",
+      "estimates": {
+        "newContextTokens": {
+          "low": 1800,
+          "high": 2000
+        },
+        "alreadyInChatTokens": 0,
+        "coordinationTokens": 600,
+        "reportTokens": 400,
+        "verificationTokens": 400,
+        "repetitiveOperations": 0,
+        "fileCount": 1
+      },
+      "expectedAction": "direct",
+      "expectedNetContextTokens": 400,
+      "expectedConfidence": "estimated",
+      "annotation": "Foglio singolo con beneficio di 400 token."
+    },
+    {
+      "id": "t33_spreadsheets_04",
+      "category": "spreadsheets",
+      "role": "docs",
+      "complexity": 1,
+      "risk": 0,
+      "uncertainty": 0,
+      "operation": "inspect",
+      "estimates": {
+        "newContextTokens": null,
+        "alreadyInChatTokens": null,
+        "coordinationTokens": 500,
+        "reportTokens": 300,
+        "verificationTokens": 300,
+        "repetitiveOperations": 1,
+        "fileCount": 1
+      },
+      "expectedAction": "direct",
+      "expectedNetContextTokens": null,
+      "expectedConfidence": "unknown",
+      "annotation": "Una sola operazione senza stima del volume."
+    },
+    {
+      "id": "t33_ui_01",
+      "category": "ui",
+      "role": "develop",
+      "complexity": 2,
+      "risk": 1,
+      "uncertainty": 0,
+      "operation": "inspect",
+      "estimates": {
+        "newContextTokens": {
+          "low": 9000,
+          "high": 11000
+        },
+        "alreadyInChatTokens": 0,
+        "coordinationTokens": 800,
+        "reportTokens": 500,
+        "verificationTokens": 700,
+        "repetitiveOperations": 0,
+        "fileCount": 8
+      },
+      "expectedAction": "delegate",
+      "expectedNetContextTokens": 7000,
+      "expectedConfidence": "estimated",
+      "annotation": "Inventario di componenti e stati con beneficio netto."
+    },
+    {
+      "id": "t33_ui_02",
+      "category": "ui",
+      "role": "develop",
+      "complexity": 1,
+      "risk": 0,
+      "uncertainty": 1,
+      "operation": "inspect",
+      "estimates": {
+        "newContextTokens": null,
+        "alreadyInChatTokens": null,
+        "coordinationTokens": 500,
+        "reportTokens": 400,
+        "verificationTokens": 300,
+        "repetitiveOperations": 7,
+        "fileCount": 7
+      },
+      "expectedAction": "delegate",
+      "expectedNetContextTokens": null,
+      "expectedConfidence": "low",
+      "annotation": "Controllo ripetitivo di sette viste."
+    },
+    {
+      "id": "t33_ui_03",
+      "category": "ui",
+      "role": "develop",
+      "complexity": 2,
+      "risk": 0,
+      "uncertainty": 0,
+      "operation": "inspect",
+      "estimates": {
+        "newContextTokens": {
+          "low": 2200,
+          "high": 2500
+        },
+        "alreadyInChatTokens": 0,
+        "coordinationTokens": 800,
+        "reportTokens": 500,
+        "verificationTokens": 500,
+        "repetitiveOperations": 0,
+        "fileCount": 2
+      },
+      "expectedAction": "direct",
+      "expectedNetContextTokens": 400,
+      "expectedConfidence": "estimated",
+      "annotation": "Due componenti con beneficio sotto soglia."
+    },
+    {
+      "id": "t33_ui_04",
+      "category": "ui",
+      "role": "develop",
+      "complexity": 1,
+      "risk": 0,
+      "uncertainty": 0,
+      "operation": "inspect",
+      "estimates": {
+        "newContextTokens": null,
+        "alreadyInChatTokens": null,
+        "coordinationTokens": 500,
+        "reportTokens": 300,
+        "verificationTokens": 300,
+        "repetitiveOperations": 3,
+        "fileCount": 3
+      },
+      "expectedAction": "direct",
+      "expectedNetContextTokens": null,
+      "expectedConfidence": "unknown",
+      "annotation": "Tre controlli senza volume stimato."
+    },
+    {
+      "id": "t33_writing_01",
+      "category": "writing",
+      "role": "docs",
+      "complexity": 1,
+      "risk": 0,
+      "uncertainty": 1,
+      "operation": "summarize",
+      "estimates": {
+        "newContextTokens": {
+          "low": 12000,
+          "high": 15000
+        },
+        "alreadyInChatTokens": 0,
+        "coordinationTokens": 800,
+        "reportTokens": 500,
+        "verificationTokens": 700,
+        "repetitiveOperations": 0,
+        "fileCount": 6
+      },
+      "expectedAction": "delegate",
+      "expectedNetContextTokens": 10000,
+      "expectedConfidence": "estimated",
+      "annotation": "Confronto ampio di bozze autorizzate."
+    },
+    {
+      "id": "t33_writing_02",
+      "category": "writing",
+      "role": "docs",
+      "complexity": 1,
+      "risk": 0,
+      "uncertainty": 0,
+      "operation": "inspect",
+      "estimates": {
+        "newContextTokens": null,
+        "alreadyInChatTokens": null,
+        "coordinationTokens": 500,
+        "reportTokens": 400,
+        "verificationTokens": 300,
+        "repetitiveOperations": 5,
+        "fileCount": 5
+      },
+      "expectedAction": "delegate",
+      "expectedNetContextTokens": null,
+      "expectedConfidence": "low",
+      "annotation": "Estrazione ripetitiva da cinque bozze."
+    },
+    {
+      "id": "t33_writing_03",
+      "category": "writing",
+      "role": "docs",
+      "complexity": 0,
+      "risk": 0,
+      "uncertainty": 0,
+      "operation": "summarize",
+      "estimates": {
+        "newContextTokens": {
+          "low": 1600,
+          "high": 1800
+        },
+        "alreadyInChatTokens": 0,
+        "coordinationTokens": 500,
+        "reportTokens": 400,
+        "verificationTokens": 300,
+        "repetitiveOperations": 0,
+        "fileCount": 1
+      },
+      "expectedAction": "direct",
+      "expectedNetContextTokens": 400,
+      "expectedConfidence": "estimated",
+      "annotation": "Domanda breve già risolvibile nella chat."
+    },
+    {
+      "id": "t33_writing_04",
+      "category": "writing",
+      "role": "docs",
+      "complexity": 1,
+      "risk": 0,
+      "uncertainty": 0,
+      "operation": "inspect",
+      "estimates": {
+        "newContextTokens": null,
+        "alreadyInChatTokens": null,
+        "coordinationTokens": 500,
+        "reportTokens": 300,
+        "verificationTokens": 300,
+        "repetitiveOperations": 0,
+        "fileCount": 1
+      },
+      "expectedAction": "direct",
+      "expectedNetContextTokens": null,
+      "expectedConfidence": "unknown",
+      "annotation": "Nessuna stima e nessuna ripetizione."
+    }
+  ]
+}

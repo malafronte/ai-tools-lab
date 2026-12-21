@@ -8,8 +8,11 @@ Dalla radice del progetto usa `codex-orchestrator` oppure `cxo`. Vedi [installaz
 | --- | --- |
 | `cxo setup list` | Nomi, modalità, supervisori, worker e ID mancanti nel catalogo globale. |
 | `cxo setup show NOME` | Stampa il JSON incluso. Usa il nome senza estensione. |
+| `cxo setup current` | Mostra file globale e locale, origine del setup effettivo, preset riconosciuto e risoluzione. |
 | `cxo setup apply project NOME --dry-run` | Verifica la configurazione e mostra file e autorizzazioni previste senza scrivere. |
 | `cxo setup apply project NOME` | Sostituisce gli override locali con un solo backup e registra i permessi dei worker. |
+| `cxo setup apply global NOME --dry-run` / `cxo setup apply global NOME` | Anteprima o applicazione del preset come default personale, conservando catalogo e preferenze. |
+| `cxo setup reset project --dry-run` / `cxo setup reset project` | Anteprima o rimozione del setup locale riconosciuto, con revoca del consenso al supervisore esterno e senza cancellare fiducia e preferenze indipendenti. |
 
 Consulta [il flusso completo](../examples/README.md#uso-in-un-progetto). Per un JSON personalizzato usa `cxo import project FILE`.
 
@@ -35,7 +38,7 @@ La CLI risale dalla directory corrente fino alla cartella che contiene `.git` e 
 
 | Comando | Descrizione |
 | --- | --- |
-| `status` (predefinito) | Riepilogo effettivo: `paths` (file global e project), `enabled`, `profile`, `supervisor`, `parallel`, `openaiOnly`, `externalModels`, `loop`, `reviewLoop`, `flashWorkersOnly`, `flashReviewLimit`, `learning`, `feedback`. |
+| `status` (predefinito) | Riepilogo effettivo: `paths` (file global e project), `enabled`, `profile`, `supervisor`, `parallel`, `openaiOnly`, `externalModels`, `loop`, `reviewLoop`, `flashWorkersOnly`, `flashReviewLimit`, `learning`, `feedback`, `smartDelegation` e `smart` con origine, attivazione, disponibilità e blocco. |
 | `show` | Configurazione effettiva completa, con tutti i valori predefiniti fusi con gli override. |
 | `doctor` | Come `status`, più la versione di `node`, il `catalog` dei modelli con gli effort ammessi, l'elenco `categories` e i requisiti dei profili (`required`). |
 | `check [ID=EFFORT[,EFFORT...]]...` | Senza argomenti elenca i requisiti dei profili. Con i modelli disponibili nella sessione restituisce `ok`, `missing` per profilo e `available`. |
@@ -168,6 +171,36 @@ Output di `start` (campi principali):
 
 `event` rifiuta l'operazione se la revisione non è l'ultima («Revisione superata. Leggere state.») o se la configurazione è cambiata dopo `start` («Configurazione cambiata. Riesaminare il task.»). Se la copia nello storico globale fallisce restituisce comunque lo stato con un campo `warning`.
 
+## Smart Delegation
+
+Il sottocomando `smart` governa la decisione locale, la prenotazione del budget e il collegamento ai run. La CLI non lancia agenti: `smart start` prepara la prenotazione e usa il ciclo `start` soltanto per `delegate` o `split`; la consegna richiede l’identità osservata del modello. Tutti i comandi restituiscono JSON. Vedi [contratti e decisione](dashboard-analytics.md#smart-delegation), [configurazione](configurazione.md#9-smart-delegation-e-daily) e [protocollo H1/H2](protocollo-h1-h2.md).
+
+| Comando | Effetto |
+| --- | --- |
+| `smart status` | Mostra `enabled`, `config`, `configVersion`, `origin`, `activation`, `availability`, `blockedReason` e `manualFallback`; non accetta opzioni. |
+| `smart plan RUOLO COMPLESSITÀ RISCHIO INCERTEZZA [CATEGORIA] [--context=N] [--already=N] [--report=N] [--overhead=N] [--verify=N] [--independent] [--isolatable=true\|false] [--operation=...] [--requested=...]` | Valuta la decisione `direct`, `delegate`, `split` o `blocked` con soglia, confidenza, limiti e budget residuo. Non scrive, non prenota e non avvia worker. |
+| `smart plan --input=JSON [--host=JSON] [--available=JSON] [--budget=JSON] [--history=JSON]` | Accetta uno `SmartInput` diretto oppure un bundle con `input`/`inputs`, `host`, rotte, budget e storico. Gli input non validi vengono rifiutati prima del calcolo. |
+| `smart record ...` | Registra la decisione senza avviare worker; utile per un ciclo manuale o per un audit sintetico. |
+| `smart start ... [--request=ID] [--decision=ID] [--run=UUID] [--unit=ID] [--wave=1] [--attempt=1]` | Accetta una sola unità, registra la decisione e, solo se autorizzata, prenota e delega al ciclo `start`. `direct` e `blocked` non avviano nulla. |
+| `smart reserve --request=ID --decision=ID [--unit=ID] [--run=ID] [--wave=1] [--reservation=ID]` | Prenota un worker prima dell’avvio, con replay idempotente e limiti di richiesta, ondata e concorrenza. |
+| `smart link --request=ID --decision=ID --run=ID [--unit=ID] [--reservation=ID] [--review-link=JSON]` | Collega un run alla prenotazione e, se presente, il relativo `ReviewLink` separato dal budget Smart. |
+| `smart complete --request=ID --run=ID --outcome=verified [--model=ID --effort=EFFORT \| --delivered=RouteJSON] [--report-tokens=N] [--evidence=0..5] [--external-tokens=N] [--reasons=a,b] [--coverage=none\|partial\|complete]` | Registra l’esito reale e l’identità osservata alla consegna. Gli esiti ammessi includono `verified`, `failed`, `blocked`, `takeover`, `cancelled`, `unavailable` e `incomplete`. |
+| `smart state --request=ID` / `smart reconcile --request=ID` | Legge lo stato derivato o riconcilia una prenotazione interrotta senza inventare un esito. |
+| `smart activate [session\|auto] [--ttl-ms=N \| --ttl-hours=N]` | Registra il consenso della chat in `$CODEX_HOME/orchestrator/smart/activations.json`. `session` è circoscritto a progetto e chat pseudonimo; `auto` richiede opt-in esplicito e host compatibile. |
+| `smart off` / `smart clear-activation` | Revoca l’attivazione della sessione oppure elimina il record attivo della chat. |
+
+Il flag `--context` accetta un valore singolo oppure un intervallo `MIN..MAX`. `--already` è solo il dato già presente in chat e non viene sottratto due volte; il beneficio usa il limite inferiore di `--context`. Un lotto con `--repetitive` almeno 5 può ottenere `repetitive_batch` con confidenza `low` e risparmio `N/D` quando il volume è ignoto. Per una decisione reale servono `--can-delegate`, capacità dell’host, identità della chat (`--chat-model`, `--chat-effort`, `--chat-ref` o `--host`) e disponibilità osservata (`--available` o `--host`). Senza questi dati il piano espone lo stato esplicito, per esempio `unknown_identity`.
+
+```powershell
+cxo smart status
+cxo smart plan explore simple public low analysis --context=12000 --already=0 --report=500 --overhead=800 --verify=700
+cxo smart plan --input=smart-input.json --host=host.json --available=available.json --budget=budget.json
+cxo smart start develop simple private low coding --request=req-demo --decision=dec-demo --unit=unit-demo --run=run-demo
+cxo smart state --request=req-demo
+cxo smart activate session --ttl-hours=8
+cxo smart off
+```
+
 ## Automatic Review Loop
 
 Il sottocomando `review-loop` governa l’accettazione di un artefatto fra versioni. Tutti i comandi restituiscono JSON e la CLI non avvia agenti. Il registro sta in `$CODEX_HOME/orchestrator/review-loops/<projectKey>/<campaignId>/`. Per il contratto e i prompt consulta [Automatic Review Loop](automatic-review-loop.md).
@@ -276,6 +309,13 @@ cxo preferences global list
 | `loop.maxCorrections` | `2` | 0–2 |
 | `loop.maxAttempts` | 2 in Adaptive Solo OpenAI, altrimenti 4 salvo override | 1–10 |
 | `loop.maxEvents` | `16` | 1–100 |
+| `smartDelegation.enabled` | `false` | booleano; Daily propone `true` |
+| `smartDelegation.activation` | `invoked` | `invoked`, `session`, `auto` |
+| `smartDelegation.minNetContextTokens` | `1500` | intero 0–100000 |
+| `smartDelegation.maxReportTokens` | `600` | intero 100–4000 |
+| `smartDelegation.maxWorkersPerRequest` | `2` | intero 1–8 |
+| `smartDelegation.maxDispatchWaves` | `1` | intero 1–3 |
+| `smartDelegation.preferCurrentSupervisor` | `true` | booleano |
 | `reviewLoop.enabled` | `false` | booleano |
 | `reviewLoop.mode` | `adaptive` | `adaptive`, `fixed` |
 | `reviewLoop.maxRounds` | `5` | 1–30 |
@@ -288,11 +328,13 @@ cxo preferences global list
 | `reviewLoop.budget.maxTokens`, `maxMinutes` | 300000, 120 | intero positivo o `null` |
 | `reviewLoop.budget.maxCost`, `currency`, `onUnknown` | `null`, `null`, `warn` | costo positivo con valuta ISO, `warn` o `pause` |
 | `profiles.<nome>.parallel` | 2–6 | 1–12 |
+| `profiles.Adaptive.flashReviewLimit` | `0` | intero 0–2; Daily e Flash First usano `2` |
+| `profiles.Adaptive.flashWorkersOnly` | `false` | booleano; `true` nel solo Flash First API diretta |
 | `profiles.<nome>.levels[N].cost` | 1–8 | numero ≥ 0 |
 
 ## Hook
 
-`hook` è il comando richiamato da Codex per l'evento `UserPromptSubmit`. Legge l'evento da `stdin`, non stampa nulla di sensibile e risponde `{}` quando non deve intervenire. Il protocollo è descritto in [Feedback e preferenze](feedback-preferenze.md).
+`hook` è il comando richiamato da Codex per l'evento `UserPromptSubmit`. Legge l'evento da `stdin`, non stampa nulla di sensibile e risponde `{}` quando non deve intervenire. Quando Smart Delegation è attiva con consenso di sessione o `auto`, può aggiungere un promemoria breve e deduplicato per turno, senza creare worker né registrare il testo del prompt. Il protocollo è descritto in [Feedback e preferenze](feedback-preferenze.md).
 
 ## Assegnazioni, report e preferenze
 
@@ -336,14 +378,16 @@ Per architettura, fonti opt-in, privacy, costi e limiti consulta [Dashboard e An
 | `cxo analytics sync` | Importazione incrementale delle fonti abilitate. |
 | `cxo analytics summary [--project] [--days N]` | Riepilogo aggregato e copertura delle attribuzioni. |
 | `cxo analytics models [--category CAT] [--days N]` | Performance modello × effort con intervalli di Wilson 95%. |
+| `cxo analytics smart [--project [ID]] [--days N] [--setup VERSION] [--category CAT] [--demo] [--csv] [--out FILE] [--json]` | Proiezione Smart con decisioni uniche, copertura, esclusioni, costo esterno e riduzione stimata; `--demo` usa dati sintetici senza database reale. |
 | `cxo analytics reviews [--project] [--days N] [--campaign ID] [--state STATO] [--severity P1] [--page N] [--page-size N]` | Report delle campagne di review con KPI, difetti, copertura e costi per valuta. |
 | `cxo analytics export reviews.csv\|review-findings.csv\|reviews.json [--project] [--days N] [--out FILE]` | Export di review con schema condiviso. `reviews.csv` ha una riga per campagna e valuta, `review-findings.csv` una per difetto senza costi duplicati. |
+| `cxo analytics export smart.csv\|smart.json [--project [ID]] [--days N] [--setup VERSION] [--category CAT] [--out FILE]` | Export Smart con colonne canoniche, una riga per decisione, valori assenti distinti da zero e protezione da formule. |
 | `cxo analytics savings [--baseline REF] [--mode constant_tokens\|historical_effort\|per_verified_task] [--days N]` | Confronto economico nelle tre modalità supportate (rifiuta confronti tra valute miste senza cambio). |
 | `cxo analytics recommendations [--project] [--mode project\|global\|adaptive] [--days N]` | Suggerimenti statistici locali (zero chiamate LLM), isolati per progetto/periodo e casi insufficienti. |
 | `cxo analytics doctor` | Verifica `node:sqlite`, fonti disponibili e stato del server. |
-| `cxo analytics export csv\|json [--out FILE]` | Esportazione anonimizzata (CSV protetto da formula injection). |
+| `cxo analytics export csv\|strategies.csv\|models.csv\|json [--out FILE]` | Esportazione anonimizzata (CSV protetto da formula injection): strategie economiche, metriche individuali o JSON. |
 | `cxo analytics disable` / `enable` | Sospende o ripristina la raccolta locale senza riattivare fonti non autorizzate. |
 
 I comandi `event` supportano inoltre i flag facoltativi `--worker-thread=<id>` e `--turn=<id>` per collegare esplicitamente un tentativo al thread del worker e al turno.
 
-Gli endpoint HTTP di review sono `GET /api/reviews` (filtri e paginazione `page`, `pageSize`), `GET /api/reviews/:id`, `GET /api/export/reviews.csv`, `GET /api/export/review-findings.csv`, `GET /api/export/reviews.json` e `GET /api/demo`. CLI, HTTP e dashboard restituiscono lo stesso schema `schemaVersion: 1` con `total`, `page`, `pageSize`, `kpis` e `campaigns`. Maggiori dettagli in [Dashboard e analytics](dashboard-analytics.md).
+Gli endpoint HTTP di review sono `GET /api/reviews` (filtri e paginazione `page`, `pageSize`), `GET /api/reviews/:id`, `GET /api/export/reviews.csv`, `GET /api/export/review-findings.csv`, `GET /api/export/reviews.json` e `GET /api/demo`. CLI, HTTP e dashboard restituiscono lo stesso schema `schemaVersion: 1` con `total`, `page`, `pageSize`, `kpis` e `campaigns`. Gli endpoint Smart sono `GET /api/analytics/smart`, `GET /api/export/smart.csv` e `GET /api/export/smart.json`, con gli stessi filtri `project`, `days`, `setup` e `category`; `/api/demo` include anche `smart`. Maggiori dettagli in [Dashboard e analytics](dashboard-analytics.md).

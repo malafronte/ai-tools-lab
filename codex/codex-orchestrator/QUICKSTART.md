@@ -12,15 +12,16 @@ Hai già [installato il plugin](README.md)? Apri la cartella o il repository in 
 
 Se il setup va bene, passa al punto 3. **Il plugin si installa una volta per ambiente.** Ogni progetto aperto con lo stesso `CODEX_HOME` eredita le impostazioni globali, salvo override locali. Di fabbrica si parte con Solo OpenAI. Il profilo Adaptive decide il livello di difficoltà, il setup stabilisce quali modelli possono lavorare.
 
-### 2. Scegli una delle tre configurazioni
+### 2. Scegli una delle quattro configurazioni
 
 | Scelta | Chat principale | Esecuzione e review | Quando usarla |
 |---|---|---|---|
+| [Daily](examples/daily.json) | Astra medium | Flash L0–L4; Astra L5–L7; review Flash max L4 | Vuoi usare Smart Delegation e delegare a Flash solo quando conviene |
 | [Flash First](examples/flash-first.json) | Astra medium | DeepSeek V4.1 Flash via API diretta | Vuoi conservare la quota OpenAI per il coordinamento |
 | [Solo OpenAI](examples/openai-only.json) | Astra medium | Modelli OpenAI | Vuoi escludere deleghe esterne nel progetto |
 | [Tutto DeepSeek](examples/deepseek-only.json) | DeepSeek V4.1 Flash max | DeepSeek V4.1 Flash via API diretta | Vuoi usare Flash anche per coordinare |
 
-Per Flash First e Tutto DeepSeek configura prima [Codex Router](examples/progetto-router.md#preparazione) e verifica che la sessione esponga `deepseek/deepseek-v4.1-flash` con gli effort low, high e max. Il setup non installa il provider né configura le credenziali. Le API possono comportare costi.
+Daily, Flash First e Tutto DeepSeek usano DeepSeek V4.1 Flash via API diretta e autorizzano i worker fino al rischio 1. Configura prima [Codex Router](examples/progetto-router.md#preparazione) e verifica che la sessione esponga `deepseek/deepseek-v4.1-flash` con gli effort low, high e max. Il setup non installa il provider né configura le credenziali. Le API possono comportare costi. Daily parte da Flash First, riserva Astra ai livelli L5–L7 e abilita Smart Delegation, ma non avvia review automatiche e non modifica gli hook.
 
 **A. Flash First come default personale.** Invia una volta questo messaggio se vuoi delegare anche codice privato ordinario a DeepSeek nei progetti nuovi **e in quelli esistenti senza override**.
 
@@ -28,11 +29,15 @@ Per Flash First e Tutto DeepSeek configura prima [Codex Router](examples/progett
 
 Se vuoi limitare la scelta alla cartella aperta, sostituisci “come setup globale” con “solo per questo progetto”. Nei due setup Flash, L0 usa low, L1 e L2 high, da L3 a L7 max. Anche il revisore usa Flash max. Se Flash è indisponibile o vietato, la delega si ferma.
 
-**B. Solo OpenAI in un repository.** Puoi conservare Flash First negli altri progetti.
+**B. Daily in un repository.** Daily affida a Flash i livelli L0–L4, mantiene Astra medium per L5–L7 e usa Flash max L4 per la review indipendente, con al massimo due round e un passaggio di correzione. Non attiva hook, automazioni o review automatiche.
+
+> @Codex Orchestrator applica daily solo a questo progetto. Autorizzo DeepSeek Flash via API diretta per attività pubbliche e codice privato ordinario. Mantieni Astra medium come supervisore e attiva Smart Delegation. Non cambiare gli hook e non avviare review automatiche. Verifica il risultato senza fare chiamate ai modelli.
+
+**C. Solo OpenAI in un repository.** Puoi conservare Flash First o Daily negli altri progetti.
 
 > @Codex Orchestrator applica openai-only solo a questo progetto. Controlla che il piano di sviluppo e quello di review usino solo OpenAI. Segnalami eventuali personalizzazioni locali prima di sostituirle.
 
-**C. Tutto DeepSeek, chat compresa.** Prima di condividere contenuti privati, controlla che il modello sia selezionabile come chat principale e che supporti i subagenti.
+**D. Tutto DeepSeek, chat compresa.** Prima di condividere contenuti privati, controlla che il modello sia selezionabile come chat principale e che supporti i subagenti.
 
 > @Codex Orchestrator applica deepseek-only solo a questo progetto. Autorizzo i worker DeepSeek Flash per attività pubbliche e codice privato ordinario. Verifica il setup e attendi il mio consenso separato per il supervisore.
 
@@ -59,6 +64,8 @@ Apri il terminale nella radice del progetto. Scegli una delle righe di applicazi
 | Obiettivo | Comando |
 |---|---|
 | Leggere setup globale, locale ed effettivo | `cxo setup current` |
+| Usare Daily solo in questo progetto | `cxo setup apply project daily` |
+| Usare Daily come default personale | `cxo setup apply global daily` |
 | Usare Flash First come default personale | `cxo setup apply global flash-first` |
 | Usare Flash First solo qui | `cxo setup apply project flash-first` |
 | Usare Solo OpenAI solo qui | `cxo setup apply project openai-only` |
@@ -75,17 +82,37 @@ Apri il terminale nella radice del progetto. Scegli una delle righe di applicazi
 
 Se il subagente si blocca, può usare il [protocollo H1/H2](docs/protocollo-h1-h2.md) per chiedere aiuto. Per vedere attività, modelli ed esiti esegui `cxo dashboard` nella radice del progetto. [Come leggere la dashboard e le stime di risparmio](README.md#dashboard-e-statistiche).
 
+### Smart Delegation e Daily
+
+Con Daily, la chat valuta se il lavoro conviene in base al beneficio di contesto: stima i token nuovi da leggere e sottrae coordinamento, rapporto e verifica. Decide tra esecuzione diretta, delega a uno o più worker, suddivisione in raccolta e sintesi, oppure blocco. Le decisioni sono deterministiche e usano solo metadati strutturati. Una domanda breve, un piano richiesto o una richiesta già risolta in chat non devono creare worker.
+
+Daily abilita Smart Delegation nel preset con modalità `invoked`. Se vuoi un consenso limitato alla chat, usa `cxo smart activate session` oppure `session` dal menu; per un promemoria nelle chat compatibili serve un opt-in esplicito con `cxo smart activate auto`. `cxo smart off` revoca l’attivazione della sessione e `cxo smart clear-activation` elimina il record. Senza un identificativo di chat affidabile resta disponibile soltanto la richiesta corrente. Gli hook restano indipendenti dal feedback implicito e non vengono abilitati da Daily.
+
+Per riconoscere la decisione effettiva guarda il report della chat e le prove prodotte, non soltanto la tabella dei modelli previsti. Con `direct` non parte alcun worker. Con `delegate` trovi il worker reale, modello ed effort osservati, evidenze e test, oltre al limite del rapporto. Con `split` compaiono unità separate e una sola sintesi finale. Con `blocked` la chat spiega il motivo, la rotta mancante o il limite di budget senza avviare deleghe. Il comando `cxo smart plan` è una simulazione deterministica: non scrive, non prenota, non consuma budget e non avvia worker. La CLI non crea agenti.
+
+Esempi di richieste quotidiane:
+
+> @Codex Orchestrator usa Daily in questa conversazione. Rispondi direttamente alle domande brevi. Delega la raccolta ripetitiva quando conviene, chiedi risultati sintetici e occupati della diagnosi finale. Non avviare review automatiche.
+
+> Perché la pagina delle statistiche si apre lentamente? Trova le prove e proponimi una correzione. Non modificare file.
+
+> Confronta le tre bozze autorizzate. Estrai solo le discrepanze con riferimenti alle sezioni e proponimi un testo finale di dieci righe.
+
+> Rispondimi in due righe senza delegare. Cosa significa il valore di copertura che abbiamo appena visto?
+
+Con Smart Delegation attiva, il supervisore usa il brief breve e `HELP H1`/`H2` in modo distinto dalla review automatica. Prima di ripetere una strategia fallita il worker indica passo, domanda, tentativo, prova e stato del blocco. Il supervisore risponde con azione diversa e verifica, applicando `REPLY H1` una sola volta. Se la campagna è in pausa o fermata, `HELP` non autorizza la ripresa. Il limite del rapporto produce `report_too_long` senza avviare un riassuntore remoto; se manca una sola prova si chiede quella con il prossimo `HELP Hn` entro i limiti. Il dettaglio è in [H1/H2](docs/protocollo-h1-h2.md), [supervisione](docs/supervisione.md) e [riferimento CLI](docs/riferimento-cli.md).
+
 ## Permessi e blocchi
 
 **Solo OpenAI** funziona senza Codex Router. **Per usare provider non OpenAI nell’app Codex con i setup di questa guida occorre [Codex Router](examples/progetto-router.md#preparazione)**, anche quando il modello esterno lavora solo come subagente. Vale per DeepSeek via API diretta, OpenRouter e OpenCode Go. Codex Router collega l’app ai servizi configurati. OpenRouter è uno di questi servizi. “API diretta” significa che usi l’account DeepSeek senza passare per OpenRouter.
 
-| Cosa serve | Solo OpenAI | Flash First | Tutto DeepSeek |
-|---|---|---|---|
-| Codex Router attivo e accesso al provider | No | Sì | Sì |
-| Autorizzazione dei worker esterni | No | Inclusa quando applichi il setup | Inclusa quando applichi il setup |
-| Consenso a condividere il contesto della chat con il supervisore esterno | No | No, coordina Astra | Sì, per ogni progetto |
-| Fiducia in DeepSeek per dati sensibili | No | Solo per delegare dati sensibili | Prima di usare una chat DeepSeek con dati sensibili |
-| Hook per il feedback implicito | Facoltativo | Facoltativo | Facoltativo |
+| Cosa serve | Solo OpenAI | Flash First | Daily | Tutto DeepSeek |
+|---|---|---|---|---|
+| Codex Router attivo e accesso al provider | No | Sì | Sì | Sì |
+| Autorizzazione dei worker esterni | No | Inclusa quando applichi il setup | Inclusa quando applichi il setup | Inclusa quando applichi il setup |
+| Consenso a condividere il contesto della chat con il supervisore esterno | No | No, coordina Astra | No, coordina Astra | Sì, per ogni progetto |
+| Fiducia in DeepSeek per dati sensibili | No | Solo per delegare dati sensibili | Solo per delegare dati sensibili | Prima di usare una chat DeepSeek con dati sensibili |
+| Hook o automazioni Smart | Facoltativi | Facoltativi | Hook facoltativo; `activation` resta `invoked` | Facoltativi |
 
 ### Se qualcosa si blocca
 
@@ -93,12 +120,13 @@ Puoi chiedere all’agente di controllare la situazione senza concedere nuovi pe
 
 > @Codex Orchestrator verifica setup current, status, trust status e doctor. Controlla se la sessione espone i modelli richiesti come worker e, se necessario, come supervisore. Dimmi quale blocco è attivo e cosa comporta rimuoverlo. Non cambiare impostazioni, non leggere credenziali e non avviare deleghe.
 
-1. **Modello assente o non disponibile.** Configura l’accesso al provider in Codex Router e apri una nuova chat. Per i due setup Flash serve `deepseek/deepseek-v4.1-flash` con gli effort low, high e max. Per Tutto DeepSeek deve essere selezionabile anche nella chat principale. Un modello elencato nel catalogo o in un piano simulato potrebbe essere assente dalla sessione. Inserisci le credenziali nella configurazione del provider, mai nel prompt o nel repository.
+1. **Modello assente o non disponibile.** Configura l’accesso al provider in Codex Router e apri una nuova chat. Per Daily e i due setup Flash serve `deepseek/deepseek-v4.1-flash` con gli effort low, high e max. Per Tutto DeepSeek deve essere selezionabile anche nella chat principale. Un modello elencato nel catalogo o in un piano simulato potrebbe essere assente dalla sessione. Inserisci le credenziali nella configurazione del provider, mai nel prompt o nel repository. Con Daily o Flash First, se manca Flash la delega o la review si ferma e non ripiega su Astra.
 2. **Blocco Solo OpenAI.** Controlla `cxo setup current` e `cxo status`. Se `globalOpenaiOnly` è vero, nessun progetto può aggirare il vincolo. Se lo hai attivato tu con `providerPolicy.openaiOnly`, rimuovilo con `cxo unset global providerPolicy.openaiOnly` solo se vuoi riattivare le autorizzazioni globali precedenti. Se deriva dal setup globale `openai-only`, devi cambiare quel setup. Se il blocco dipende solo dal setup locale, `cxo setup reset project` ripristina quello ereditato. [Come distinguere le regole globali e locali](PROVIDER.md).
-3. **Worker non autorizzato** (`providerApprovalRequired: true`). Un JSON copiato da un altro computer non trasferisce il consenso. Controlla il provider e il rischio. Se accetti, applica il setup desiderato con i comandi del punto 2. Nei due setup Flash il provider può ricevere il contenuto dei ticket pubblici (rischio 0) e il codice privato ordinario delegato (rischio 1). Le chiamate possono essere a pagamento.
+3. **Worker non autorizzato** (`providerApprovalRequired: true`). Un JSON copiato da un altro computer non trasferisce il consenso. Controlla il provider e il rischio. Se accetti, applica il setup desiderato con i comandi del punto 2. Nei setup Daily e Flash il provider può ricevere il contenuto dei ticket pubblici (rischio 0) e il codice privato ordinario delegato (rischio 1). Le chiamate possono essere a pagamento.
 4. **Supervisore non autorizzato** (`supervisorApprovalRequired: true`). Segui il secondo messaggio di **Tutto DeepSeek** solo se accetti di condividere il contesto completo. L’approvazione vale per quel progetto e quel supervisore. Per revocarla usa `cxo supervisor revoke` e passa a una chat OpenAI prima di inviare altri contenuti.
-5. **Attività sensibile bloccata.** Controlla `cxo status -s` e `cxo trust status`. Il rischio 2, `--sensitive` e la modalità persistente `cxo sensitive on` richiedono provider attendibili. Di fabbrica è attendibile solo OpenAI. In Flash First, Astra può coordinare ma non sostituisce un worker Flash escluso. Per mantenere i dati su OpenAI scegli Solo OpenAI e apri una chat OpenAI **prima di condividere il materiale**. Non abbassare il rischio per sbloccare una delega.
+5. **Attività sensibile bloccata.** Controlla `cxo status -s` e `cxo trust status`. Il rischio 2, `--sensitive` e la modalità persistente `cxo sensitive on` richiedono provider attendibili. Di fabbrica è attendibile solo OpenAI. In Daily e Flash First, Astra può coordinare ma non sostituisce un worker Flash escluso. Per mantenere i dati su OpenAI scegli Solo OpenAI e apri una chat OpenAI **prima di condividere il materiale**. Non abbassare il rischio per sbloccare una delega.
 6. **Feedback implicito inattivo.** Puoi comunque delegare. Se vuoi attivare il feedback, apri **Settings → Hooks** o `/hooks`, seleziona **codex-orchestrator → UserPromptSubmit**, verifica `node "${PLUGIN_ROOT}/cli.mjs" hook` e scegli **Trust**. Questo consenso riguarda l’hook, non i provider.
+7. **Smart Delegation bloccata o inattiva.** Esegui `cxo smart status` e controlla `origin`, `activation`, `availability`, `blockedReason` e `manualFallback`. Un piano senza worker può dipendere da identità della chat ignota, disponibilità non osservata, consenso di sessione assente o policy. `cxo smart plan` non deduce il modello effettivo dal setup e non prende il posto di un consenso. Se Daily è attivo ma Smart Delegation non è invocata, chiedi esplicitamente di usare Daily o valuta `cxo smart activate session`; non attivare `auto` né hook senza richiesta.
 
 ### Autorizzare DeepSeek per dati sensibili solo se necessario
 
@@ -158,6 +186,7 @@ Per la guida completa a configurazione, audit, ripresa e comandi usa [Automatic 
 | Voglio… | Configurazione |
 |---|---|
 | Usare solo OpenAI | [OpenAI Only](examples/openai-only.json), comportamento iniziale senza autorizzazioni esterne |
+| Usare Flash per l’esecuzione e Smart Delegation | [Daily](examples/daily.json), con Astra medium supervisore e review Flash max a due round |
 | Affidare alcune attività a Flash | [Hybrid con supervisore Astra](examples/go-deepseek.json) |
 | Far coordinare Flash e Astra da DeepSeek Pro | [Hybrid con supervisore esterno](examples/hybrid-go.json) |
 | Usare esclusivamente modelli esterni | [External Only](examples/external-only-go.json) con DeepSeek Pro e Flash |

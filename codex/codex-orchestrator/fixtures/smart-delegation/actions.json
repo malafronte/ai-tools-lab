@@ -1,0 +1,513 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "name": "direct_short",
+      "input": {
+        "schemaVersion": 1,
+        "unitId": "unit_direct_1",
+        "requestGroupId": "req_direct_1",
+        "role": "explore",
+        "category": "general",
+        "complexity": 0,
+        "risk": 0,
+        "uncertainty": 0,
+        "independent": false,
+        "operation": "inspect",
+        "requestedAction": "auto",
+        "isolatable": true,
+        "permissions": {
+          "delegation": true,
+          "write": false,
+          "externalSend": true,
+          "independentReview": false
+        },
+        "chat": {
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "medium"
+        },
+        "estimates": {
+          "newContextTokens": {
+            "low": 1600,
+            "high": 1800
+          },
+          "alreadyInChatTokens": 2000,
+          "coordinationTokens": 500,
+          "reportTokens": 400,
+          "verificationTokens": 300,
+          "repetitiveOperations": 0,
+          "fileCount": 1
+        }
+      },
+      "decision": {
+        "schemaVersion": 1,
+        "action": "direct",
+        "reasons": [
+          "net_context_below_threshold"
+        ],
+        "score": 0,
+        "level": null,
+        "route": null,
+        "estimatedNetContextTokens": 400,
+        "confidence": "estimated",
+        "reportTokenLimit": null,
+        "workerBudgetRemaining": 2,
+        "threshold": 1500,
+        "estimatedCosts": {
+          "currency": "EUR",
+          "external": 0,
+          "supervision": 0,
+          "complete": true
+        }
+      }
+    },
+    {
+      "name": "delegate_large",
+      "input": {
+        "schemaVersion": 1,
+        "unitId": "unit_delegate_1",
+        "requestGroupId": "req_delegate_1",
+        "role": "explore",
+        "category": "analysis",
+        "complexity": 1,
+        "risk": 1,
+        "uncertainty": 0,
+        "independent": false,
+        "operation": "inspect",
+        "requestedAction": "auto",
+        "isolatable": true,
+        "permissions": {
+          "delegation": true,
+          "write": false,
+          "externalSend": true,
+          "independentReview": false
+        },
+        "chat": {
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "medium"
+        },
+        "estimates": {
+          "newContextTokens": {
+            "low": 12000,
+            "high": 14000
+          },
+          "alreadyInChatTokens": 0,
+          "coordinationTokens": 800,
+          "reportTokens": 500,
+          "verificationTokens": 700,
+          "repetitiveOperations": 0,
+          "fileCount": 4
+        }
+      },
+      "decision": {
+        "schemaVersion": 1,
+        "action": "delegate",
+        "reasons": [
+          "isolated_context",
+          "net_context_above_threshold"
+        ],
+        "score": 2,
+        "level": 2,
+        "route": {
+          "provider": "deepseek",
+          "model": "deepseek-v4.1-flash",
+          "effort": "high"
+        },
+        "estimatedNetContextTokens": 10000,
+        "confidence": "estimated",
+        "reportTokenLimit": 600,
+        "workerBudgetRemaining": 2,
+        "threshold": 1500,
+        "estimatedCosts": {
+          "currency": "EUR",
+          "external": 0.02,
+          "supervision": 0.03,
+          "complete": true
+        }
+      }
+    },
+    {
+      "name": "split_analysis",
+      "input": {
+        "schemaVersion": 1,
+        "unitId": "unit_split_1",
+        "requestGroupId": "req_split_1",
+        "role": "explore",
+        "category": "analysis",
+        "complexity": 2,
+        "risk": 1,
+        "uncertainty": 1,
+        "independent": true,
+        "operation": "test",
+        "requestedAction": "split",
+        "isolatable": true,
+        "permissions": {
+          "delegation": true,
+          "write": false,
+          "externalSend": true,
+          "independentReview": true
+        },
+        "chat": {
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "medium"
+        },
+        "estimates": {
+          "newContextTokens": {
+            "low": 30000,
+            "high": 36000
+          },
+          "alreadyInChatTokens": 3000,
+          "coordinationTokens": 1000,
+          "reportTokens": 600,
+          "verificationTokens": 800,
+          "repetitiveOperations": 8,
+          "fileCount": 20
+        }
+      },
+      "decision": {
+        "schemaVersion": 1,
+        "action": "split",
+        "reasons": [
+          "separable_heavy_collection"
+        ],
+        "score": 4,
+        "level": null,
+        "route": null,
+        "estimatedNetContextTokens": 27600,
+        "confidence": "estimated",
+        "reportTokenLimit": null,
+        "workerBudgetRemaining": 2,
+        "threshold": 1500,
+        "units": [
+          {
+            "unitId": "unit_collect_1",
+            "kind": "worker",
+            "role": "explore",
+            "category": "analysis",
+            "complexity": 1,
+            "risk": 1,
+            "uncertainty": 0,
+            "independent": false,
+            "dependsOn": [],
+            "action": "delegate",
+            "route": {
+              "provider": "deepseek",
+              "model": "deepseek-v4.1-flash",
+              "effort": "high"
+            },
+            "reportTokenLimit": 600,
+            "estimatedNetContextTokens": 10000
+          },
+          {
+            "unitId": "unit_verify_1",
+            "kind": "worker",
+            "role": "test",
+            "category": "integration-test",
+            "complexity": 1,
+            "risk": 1,
+            "uncertainty": 0,
+            "independent": true,
+            "dependsOn": [
+              "unit_collect_1"
+            ],
+            "action": "delegate",
+            "route": {
+              "provider": "deepseek",
+              "model": "deepseek-v4.1-flash",
+              "effort": "max"
+            },
+            "reportTokenLimit": 600,
+            "estimatedNetContextTokens": 5000
+          },
+          {
+            "unitId": "unit_synthesis_1",
+            "kind": "synthesis",
+            "role": "supervisor",
+            "category": "analysis",
+            "complexity": 2,
+            "risk": 1,
+            "uncertainty": 0,
+            "independent": false,
+            "dependsOn": [
+              "unit_collect_1",
+              "unit_verify_1"
+            ],
+            "action": "direct",
+            "route": null,
+            "reportTokenLimit": null,
+            "estimatedNetContextTokens": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "blocked_risk_identity",
+      "input": {
+        "schemaVersion": 1,
+        "unitId": "unit_blocked_1",
+        "requestGroupId": "req_blocked_1",
+        "role": "develop",
+        "category": "security",
+        "complexity": 2,
+        "risk": 2,
+        "uncertainty": 1,
+        "independent": true,
+        "operation": "review",
+        "requestedAction": "delegate",
+        "isolatable": false,
+        "permissions": {
+          "delegation": false,
+          "write": false,
+          "externalSend": false,
+          "independentReview": false
+        },
+        "chat": null,
+        "estimates": {
+          "newContextTokens": {
+            "low": null,
+            "high": null
+          },
+          "alreadyInChatTokens": null,
+          "coordinationTokens": 500,
+          "reportTokens": null,
+          "verificationTokens": null,
+          "repetitiveOperations": null,
+          "fileCount": null
+        }
+      },
+      "decision": {
+        "schemaVersion": 1,
+        "action": "blocked",
+        "reasons": [
+          "risk_exceeds_limit",
+          "unknown_identity",
+          "consent_missing"
+        ],
+        "score": 5,
+        "level": null,
+        "route": null,
+        "estimatedNetContextTokens": null,
+        "confidence": "unknown",
+        "reportTokenLimit": null,
+        "workerBudgetRemaining": 2,
+        "threshold": 1500
+      }
+    },
+    {
+      "name": "delegate_repetitive_unknown_volume",
+      "input": {
+        "schemaVersion": 1,
+        "unitId": "unit_repeat_1",
+        "requestGroupId": "req_repeat_1",
+        "role": "explore",
+        "category": "analysis",
+        "complexity": 1,
+        "risk": 0,
+        "uncertainty": 1,
+        "independent": false,
+        "operation": "inspect",
+        "requestedAction": "auto",
+        "isolatable": true,
+        "permissions": {
+          "delegation": true,
+          "write": false,
+          "externalSend": true,
+          "independentReview": false
+        },
+        "chat": {
+          "provider": "openai",
+          "model": "gpt-6.3-astra",
+          "effort": "medium"
+        },
+        "estimates": {
+          "newContextTokens": null,
+          "alreadyInChatTokens": null,
+          "coordinationTokens": null,
+          "reportTokens": 400,
+          "verificationTokens": null,
+          "repetitiveOperations": 5,
+          "fileCount": null
+        }
+      },
+      "decision": {
+        "schemaVersion": 1,
+        "action": "delegate",
+        "reasons": [
+          "repetitive_batch"
+        ],
+        "score": 2,
+        "level": 1,
+        "route": {
+          "provider": "deepseek",
+          "model": "deepseek-v4.1-flash",
+          "effort": "high"
+        },
+        "estimatedNetContextTokens": null,
+        "confidence": "low",
+        "reportTokenLimit": 600,
+        "workerBudgetRemaining": 2,
+        "threshold": 1500
+      }
+    }
+  ],
+  "budgets": {
+    "fresh": {
+      "schemaVersion": 1,
+      "requestGroupId": "req_delegate_1",
+      "limits": {
+        "maxWorkersPerRequest": 2,
+        "maxDispatchWaves": 1,
+        "parallel": 3,
+        "hostParallel": 3
+      },
+      "used": {
+        "reservedWorkers": 0,
+        "startedWorkers": 0,
+        "activeWorkers": 0,
+        "wavesStarted": 0
+      },
+      "storage": "writable"
+    },
+    "oneReserved": {
+      "schemaVersion": 1,
+      "requestGroupId": "req_delegate_1",
+      "limits": {
+        "maxWorkersPerRequest": 2,
+        "maxDispatchWaves": 1,
+        "parallel": 3,
+        "hostParallel": 3
+      },
+      "used": {
+        "reservedWorkers": 1,
+        "startedWorkers": 1,
+        "activeWorkers": 1,
+        "wavesStarted": 1
+      },
+      "storage": "writable"
+    },
+    "exhausted": {
+      "schemaVersion": 1,
+      "requestGroupId": "req_delegate_1",
+      "limits": {
+        "maxWorkersPerRequest": 2,
+        "maxDispatchWaves": 1,
+        "parallel": 3,
+        "hostParallel": 3
+      },
+      "used": {
+        "reservedWorkers": 2,
+        "startedWorkers": 2,
+        "activeWorkers": 0,
+        "wavesStarted": 1
+      },
+      "storage": "writable"
+    },
+    "concurrency": {
+      "schemaVersion": 1,
+      "requestGroupId": "req_split_1",
+      "limits": {
+        "maxWorkersPerRequest": 4,
+        "maxDispatchWaves": 2,
+        "parallel": 2,
+        "hostParallel": 1
+      },
+      "used": {
+        "reservedWorkers": 2,
+        "startedWorkers": 2,
+        "activeWorkers": 1,
+        "wavesStarted": 1
+      },
+      "storage": "writable"
+    },
+    "readOnly": {
+      "schemaVersion": 1,
+      "requestGroupId": "req_delegate_1",
+      "limits": {
+        "maxWorkersPerRequest": 2,
+        "maxDispatchWaves": 1,
+        "parallel": 3,
+        "hostParallel": 3
+      },
+      "used": {
+        "reservedWorkers": 0,
+        "startedWorkers": 0,
+        "activeWorkers": 0,
+        "wavesStarted": 0
+      },
+      "storage": "read_only"
+    }
+  },
+  "reservationChecks": [
+    {
+      "budget": "fresh",
+      "args": {
+        "newWave": false
+      },
+      "expected": {
+        "allowed": true,
+        "reason": null,
+        "effectiveParallel": 3
+      }
+    },
+    {
+      "budget": "oneReserved",
+      "args": {
+        "newWave": true
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "dispatch_wave_exhausted"
+      }
+    },
+    {
+      "budget": "exhausted",
+      "args": {
+        "newWave": false
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "worker_budget_exhausted"
+      }
+    },
+    {
+      "budget": "concurrency",
+      "args": {
+        "newWave": false
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "concurrency_exhausted"
+      }
+    },
+    {
+      "budget": "readOnly",
+      "args": {
+        "newWave": false
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "budget_unverifiable"
+      }
+    }
+  ],
+  "reservations": [
+    {
+      "schemaVersion": 1,
+      "reservationId": "res_1",
+      "decisionId": "dec_delegate_1",
+      "requestGroupId": "req_delegate_1",
+      "unitId": "unit_delegate_1",
+      "runRef": "run_flash_1",
+      "wave": 1,
+      "route": {
+        "provider": "deepseek",
+        "model": "deepseek-v4.1-flash",
+        "effort": "high"
+      },
+      "reportTokenLimit": 600
+    }
+  ]
+}

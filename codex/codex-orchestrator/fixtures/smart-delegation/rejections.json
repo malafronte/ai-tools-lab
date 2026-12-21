@@ -1,0 +1,438 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "name": "config_boolean_type",
+      "validator": "validateSmartConfig",
+      "base": "config",
+      "patches": [
+        { "op": "set", "path": ["enabled"], "value": 1 }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "config_unknown_field",
+      "validator": "validateSmartConfig",
+      "base": "config",
+      "patches": [
+        { "op": "set", "path": ["unknown"], "value": true }
+      ],
+      "code": "UNKNOWN_FIELD"
+    },
+    {
+      "name": "config_missing_field",
+      "validator": "validateSmartConfig",
+      "base": "config",
+      "patches": [
+        { "op": "delete", "path": ["enabled"] }
+      ],
+      "code": "MISSING_FIELD"
+    },
+    {
+      "name": "config_workers_out_of_range",
+      "validator": "validateSmartConfig",
+      "base": "config",
+      "patches": [
+        { "op": "set", "path": ["maxWorkersPerRequest"], "value": 9 }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "host_observed_without_route",
+      "validator": "validateHostInput",
+      "base": "host",
+      "patches": [
+        { "op": "set", "path": ["chat", "route"], "value": null }
+      ],
+      "code": "MISSING_FIELD"
+    },
+    {
+      "name": "host_observed_route_mismatch",
+      "validator": "validateHostInput",
+      "base": "host",
+      "patches": [
+        {
+          "op": "set",
+          "path": ["chat", "route"],
+          "value": {
+            "provider": "openai",
+            "model": "gpt-6.2-sol",
+            "effort": "high"
+          }
+        }
+      ],
+      "code": "IDENTITY_MISMATCH"
+    },
+    {
+      "name": "host_unknown_id_must_not_carry_ref",
+      "validator": "validateHostInput",
+      "base": "host",
+      "patches": [
+        { "op": "set", "path": ["chat", "idKnown"], "value": false },
+        { "op": "set", "path": ["chat", "chatRef"], "value": "chat_demo" }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "host_parallel_out_of_range",
+      "validator": "validateHostInput",
+      "base": "host",
+      "patches": [
+        { "op": "set", "path": ["capabilities", "parallel"], "value": 13 }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "host_duplicate_route",
+      "validator": "validateHostInput",
+      "base": "host",
+      "patches": [
+        {
+          "op": "set",
+          "path": ["routes", 1],
+          "value": {
+            "provider": "deepseek",
+            "model": "deepseek-v4.1-flash",
+            "effort": "low",
+            "status": "available"
+          }
+        }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "input_inverted_token_range",
+      "validator": "validateSmartInput",
+      "base": "input",
+      "patches": [
+        { "op": "set", "path": ["estimates", "newContextTokens", "low"], "value": 2000 },
+        { "op": "set", "path": ["estimates", "newContextTokens", "high"], "value": 1000 }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "input_unknown_estimate_key",
+      "validator": "validateSmartInput",
+      "base": "input",
+      "patches": [
+        { "op": "set", "path": ["estimates", "promptTokens"], "value": 100 }
+      ],
+      "code": "UNKNOWN_FIELD"
+    },
+    {
+      "name": "input_invalid_role",
+      "validator": "validateSmartInput",
+      "base": "input",
+      "patches": [
+        { "op": "set", "path": ["role"], "value": "architect" }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "direct_with_route",
+      "validator": "validateDecision",
+      "base": "directDecision",
+      "patches": [
+        {
+          "op": "set",
+          "path": ["route"],
+          "value": {
+            "provider": "deepseek",
+            "model": "deepseek-v4.1-flash",
+            "effort": "high"
+          }
+        }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "delegate_without_route",
+      "validator": "validateDecision",
+      "base": "delegateDecision",
+      "patches": [
+        { "op": "set", "path": ["route"], "value": null }
+      ],
+      "code": "MISSING_FIELD"
+    },
+    {
+      "name": "blocked_with_direct_reason",
+      "validator": "validateDecision",
+      "base": "blockedDecision",
+      "patches": [
+        { "op": "set", "path": ["reasons"], "value": ["short_request"] }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "split_synthesis_missing_dependency",
+      "validator": "validateDecision",
+      "base": "splitDecision",
+      "patches": [
+        { "op": "set", "path": ["units", 2, "dependsOn"], "value": ["unit_collect_1"] }
+      ],
+      "code": "INVALID_RELATION"
+    },
+    {
+      "name": "split_unit_depends_on_later_unit",
+      "validator": "validateDecision",
+      "base": "splitDecision",
+      "patches": [
+        { "op": "set", "path": ["units", 0, "dependsOn"], "value": ["unit_verify_1"] }
+      ],
+      "code": "INVALID_RELATION"
+    },
+    {
+      "name": "budget_active_exceeds_started",
+      "validator": "validateBudgetSnapshot",
+      "base": "oneReservedBudget",
+      "patches": [
+        { "op": "set", "path": ["used", "activeWorkers"], "value": 2 }
+      ],
+      "code": "INVALID_STATE"
+    },
+    {
+      "name": "budget_reserved_exceeds_limit",
+      "validator": "validateBudgetSnapshot",
+      "base": "freshBudget",
+      "patches": [
+        { "op": "set", "path": ["used", "reservedWorkers"], "value": 3 }
+      ],
+      "code": "INVALID_STATE"
+    },
+    {
+      "name": "reservation_limit_out_of_range",
+      "validator": "validateReservation",
+      "base": "reservation",
+      "patches": [
+        { "op": "set", "path": ["reportTokenLimit"], "value": 50 }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "review_three_rounds",
+      "validator": "validateReviewLink",
+      "base": "review",
+      "patches": [
+        { "op": "set", "path": ["maxRounds"], "value": 3 }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "review_independent_without_fresh_context",
+      "validator": "validateReviewLink",
+      "base": "review",
+      "patches": [
+        { "op": "set", "path": ["freshContext"], "value": false }
+      ],
+      "code": "INVALID_STATE"
+    },
+    {
+      "name": "review_reviewer_equals_author",
+      "validator": "validateReviewLink",
+      "base": "review",
+      "patches": [
+        { "op": "set", "path": ["reviewerRunRef"], "value": "run_flash_1" }
+      ],
+      "code": "INVALID_RELATION"
+    },
+    {
+      "name": "review_automatic_repeat",
+      "validator": "validateReviewLink",
+      "base": "review",
+      "patches": [
+        { "op": "set", "path": ["automaticRepeats"], "value": 1 }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "review_correction_without_second_round",
+      "validator": "validateReviewLink",
+      "base": "review",
+      "patches": [
+        { "op": "set", "path": ["maxRounds"], "value": 1 }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "event_decided_non_null_run",
+      "validator": "validateSmartEvent",
+      "base": "eventDecided",
+      "patches": [
+        { "op": "set", "path": ["runRef"], "value": "run_flash_1" }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "event_bad_event_id",
+      "validator": "validateSmartEvent",
+      "base": "eventDecided",
+      "patches": [
+        { "op": "set", "path": ["eventId"], "value": "wrong-id" }
+      ],
+      "code": "INVALID_EVENT_ID"
+    },
+    {
+      "name": "event_private_prompt_field",
+      "validator": "validateSmartEvent",
+      "base": "eventDecided",
+      "patches": [
+        { "op": "set", "path": ["prompt"], "value": "synthetic text must be rejected" }
+      ],
+      "code": "UNKNOWN_FIELD"
+    },
+    {
+      "name": "event_invalid_revision",
+      "validator": "validateSmartEvent",
+      "base": "eventDecided",
+      "patches": [
+        { "op": "set", "path": ["revision"], "value": 0 }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "event_invalid_timestamp",
+      "validator": "validateSmartEvent",
+      "base": "eventDecided",
+      "patches": [
+        { "op": "set", "path": ["at"], "value": "2026-02-31T10:00:00Z" }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "event_decided_verified_too_early",
+      "validator": "validateSmartEvent",
+      "base": "eventDecided",
+      "patches": [
+        { "op": "set", "path": ["verification"], "value": "verified" }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "event_linked_without_run",
+      "validator": "validateSmartEvent",
+      "base": "eventLinked",
+      "patches": [
+        { "op": "set", "path": ["runRef"], "value": null }
+      ],
+      "code": "MISSING_FIELD"
+    },
+    {
+      "name": "event_linked_report_limit_out_of_range",
+      "validator": "validateSmartEvent",
+      "base": "eventLinked",
+      "patches": [
+        { "op": "set", "path": ["reportTokenLimit"], "value": 50 }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "event_finished_oversize_without_reason",
+      "validator": "validateSmartEvent",
+      "base": "eventFinished",
+      "patches": [
+        { "op": "set", "path": ["report", "tokenEstimate"], "value": 650 },
+        { "op": "set", "path": ["report", "withinLimit"], "value": false }
+      ],
+      "code": "MISSING_FIELD"
+    },
+    {
+      "name": "event_finished_false_oversize_reason",
+      "validator": "validateSmartEvent",
+      "base": "eventFinished",
+      "patches": [
+        { "op": "set", "path": ["reasons"], "value": ["completed", "report_too_long"] }
+      ],
+      "code": "INVALID_STATE"
+    },
+    {
+      "name": "event_finished_outcome_verification_mismatch",
+      "validator": "validateSmartEvent",
+      "base": "eventFinished",
+      "patches": [
+        { "op": "set", "path": ["verification"], "value": "not_verified" }
+      ],
+      "code": "INVALID_STATE"
+    },
+    {
+      "name": "event_finished_too_many_evidences",
+      "validator": "validateSmartEvent",
+      "base": "eventFinished",
+      "patches": [
+        { "op": "set", "path": ["evidenceCount"], "value": 6 }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "event_reconciled_self_reference",
+      "validator": "validateSmartEvent",
+      "base": "eventReconciled",
+      "patches": [
+        { "op": "set", "path": ["replacesEventId"], "value": "dec_delegate_1-E4" }
+      ],
+      "code": "INVALID_RELATION"
+    },
+    {
+      "name": "analytics_comparable_with_exclusion",
+      "validator": "validateAnalyticsRow",
+      "base": "analyticsRow",
+      "patches": [
+        { "op": "set", "path": ["excludedReason"], "value": "no_comparison" }
+      ],
+      "code": "INVALID_STATE"
+    },
+    {
+      "name": "analytics_comparable_without_delta",
+      "validator": "validateAnalyticsRow",
+      "base": "analyticsRow",
+      "patches": [
+        { "op": "set", "path": ["deltaTokens"], "value": null }
+      ],
+      "code": "MISSING_FIELD"
+    },
+    {
+      "name": "analytics_incomplete_cost_marked_complete",
+      "validator": "validateAnalyticsRow",
+      "base": "analyticsRow",
+      "patches": [
+        { "op": "set", "path": ["costsByCurrency", "EUR", "referenceOpenAi"], "value": null }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "projection_method_unsupported",
+      "validator": "validateAnalyticsProjection",
+      "base": "projection",
+      "patches": [
+        { "op": "set", "path": ["method"], "value": "C" }
+      ],
+      "code": "INVALID_FIELD"
+    },
+    {
+      "name": "projection_decision_count_mismatch",
+      "validator": "validateAnalyticsProjection",
+      "base": "projection",
+      "patches": [
+        { "op": "set", "path": ["summary", "decisions"], "value": 2 }
+      ],
+      "code": "INVALID_STATE"
+    },
+    {
+      "name": "projection_unique_request_mismatch",
+      "validator": "validateAnalyticsProjection",
+      "base": "projection",
+      "patches": [
+        { "op": "set", "path": ["summary", "uniqueRequests"], "value": 2 }
+      ],
+      "code": "INVALID_STATE"
+    },
+    {
+      "name": "projection_complete_cost_without_delta",
+      "validator": "validateAnalyticsProjection",
+      "base": "projection",
+      "patches": [
+        { "op": "set", "path": ["costsByCurrency", "EUR", "economicDelta"], "value": null }
+      ],
+      "code": "INVALID_FIELD"
+    }
+  ]
+}

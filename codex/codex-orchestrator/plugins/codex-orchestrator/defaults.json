@@ -6,6 +6,15 @@
   "maxExternalRisk": 0,
   "externalModels": [],
   "externalCatalog": [],
+  "smartDelegation": {
+    "enabled": false,
+    "activation": "invoked",
+    "minNetContextTokens": 1500,
+    "maxReportTokens": 600,
+    "maxWorkersPerRequest": 2,
+    "maxDispatchWaves": 1,
+    "preferCurrentSupervisor": true
+  },
   "feedback": {
     "implicit": true,
     "halfLifeDays": 180

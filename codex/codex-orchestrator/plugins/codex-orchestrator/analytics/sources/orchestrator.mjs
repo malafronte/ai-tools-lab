@@ -10,7 +10,7 @@ import {
   listRegisteredProjects,
 } from '../paths.mjs'
 import { isExcluded, getSourceCutoff } from '../storage/db.mjs'
-import { isTimestampDisabled, isProjectExcludedAt } from '../settings.mjs'
+import { isTimestampDisabled, isProjectExcludedAt, loadSettings } from '../settings.mjs'
 
 const UUID_JSON_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.json$/i
 const UUID_EVENTS_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.events\.jsonl$/i
@@ -142,7 +142,7 @@ function saveImportCheckpoint(db, source, fileKey, { byteOffset = 0, fileSize = 
   `).run(source, fileKey, byteOffset, fileSize, mtimeMs, records, anomalies, error, new Date().toISOString())
 }
 
-export function importOrchestrator({ db, codexHome, settings, extraProjectRoots = [] }) {
+export function importOrchestrator({ db, codexHome, settings = loadSettings(codexHome), extraProjectRoots = [] }) {
   const paths = resolveAnalyticsPaths(codexHome)
   const analyticsDir = paths.analyticsDir
   const excludedSet = new Set(settings?.excludedProjects || [])
@@ -157,6 +157,10 @@ export function importOrchestrator({ db, codexHome, settings, extraProjectRoots 
     globalSamplesImported: 0,
     globalSamplesSkippedDuplicate: 0,
     anomalies: 0,
+  }
+  if (!settings || settings.enabled === false || settings.syncPaused
+      || settings.sources?.orchestrator === false) {
+    return { ...stats, skipped: true }
   }
 
   const projectMap = new Map()

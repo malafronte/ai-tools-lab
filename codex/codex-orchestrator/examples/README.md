@@ -1,22 +1,23 @@
 # Esempi Adaptive per Codex Orchestrator
 
-## Tre setup per iniziare
+## Quattro setup per iniziare
 
 Apri il terminale nella radice del progetto oppure usa i [prompt da incollare in chat](../QUICKSTART.md#un-nuovo-progetto-in-tre-passi). Se vuoi vedere prima le modifiche, aggiungi `--dry-run` al comando di applicazione.
 
 | Scenario | File incluso | Comando |
 |---|---|---|
+| Daily nel progetto corrente: Flash per L0–L4, Astra per L5–L7, Smart Delegation attiva | [Daily](daily.json) | `cxo setup apply project daily` |
 | Astra coordina e Flash esegue in tutti i progetti senza override | [Flash First](flash-first.json) | `cxo setup apply global flash-first` |
 | Solo OpenAI nel progetto corrente | [Solo OpenAI](openai-only.json) | `cxo setup apply project openai-only` |
 | DeepSeek Flash max coordina e Flash esegue nel progetto corrente | [Tutto DeepSeek](deepseek-only.json) | `cxo setup apply project deepseek-only` |
 
-I due setup DeepSeek usano le API dirette e autorizzano i worker fino al codice privato ordinario. Per **Tutto DeepSeek**, segui la [procedura di consenso per la chat principale](../QUICKSTART.md#un-nuovo-progetto-in-tre-passi) e apri una nuova chat Flash max. Con `cxo setup reset project` torni alla configurazione globale. Controlla il risultato con `cxo setup current`.
+Daily, Flash First e Tutto DeepSeek usano le API dirette e autorizzano i worker fino al codice privato ordinario. Daily e Flash First mantengono Astra medium come supervisore. Daily abilita Smart Delegation con modalità `invoked`, non accende hook o automazioni e limita la review a due round con un solo passaggio di correzione. Se DeepSeek è assente, vietato per il rischio o non disponibile, la delega Daily si ferma senza ripiegare su Astra. Per **Tutto DeepSeek**, segui la [procedura di consenso per la chat principale](../QUICKSTART.md#un-nuovo-progetto-in-tre-passi) e apri una nuova chat Flash max. Con `cxo setup reset project` torni alla configurazione globale. Controlla il risultato con `cxo setup current` e `cxo smart status`.
 
 **[Come applicare un setup al tuo progetto](#uso-in-un-progetto)** · Dal terminale del progetto prova `cxo setup list` e `cxo setup show openai-only`.
 
 **Solo OpenAI funziona senza Codex Router. Per i provider non OpenAI descritti in questa guida occorre Codex Router.** [Permessi e blocchi](../QUICKSTART.md#permessi-e-blocchi). Segui [lo stesso progetto con e senza Router](progetto-router.md) per confrontare i ticket e le deleghe. Leggi i prerequisiti prima di importare una variante.
 
-**Review automatica.** Gli esempi del ciclo di review sono separati dal catalogo dei setup e non abilitano provider. Consulta [prompt, configurazioni, AGENTS.md e report sintetici](review-loop/README.md) e la [guida completa](../docs/automatic-review-loop.md). Funzionano con e senza Codex Router e rispettano il setup attivo, compresi i limiti di Flash First.
+**Review automatica.** Gli esempi del ciclo di review sono separati dal catalogo dei setup e non abilitano provider. Consulta [prompt, configurazioni, AGENTS.md e report sintetici](review-loop/README.md) e la [guida completa](../docs/automatic-review-loop.md). Funzionano con e senza Codex Router e rispettano il setup attivo, compresi i limiti di Flash First e Daily.
 
 - [Astra Only](astra-only.json) usa esclusivamente Astra, senza provider esterni
 - [Solo OpenAI](openai-only.json) usa la scala OpenAI ereditata, di fabbrica Luna, Sol e Astra
@@ -70,6 +71,7 @@ Ora il punteggio minimo è 4. In `routes` la prima scelta è `azienda/worker` co
 
 Entrambe usano GPT‑6.3 Astra come supervisore e DeepSeek V4.1 Flash tramite API diretta oppure OpenRouter come alternativa per task pubblici e codice interno ordinario autorizzato. Scegli un file per volta. Nessuno dei due cambia i valori predefiniti del plugin.
 
+- [Daily](daily.json) parte da Flash First e aggiunge Smart Delegation attiva: la chat confronta esecuzione diretta e delega in base al beneficio di contesto, con limite di rapporto e budget per richiesta. Riserva Flash a L0–L4 e Astra ad L5–L7, usa Flash max a L4 per la review e non autorizza worker Astra aggiuntivi se Flash manca.
 - [Flash First](flash-first.json) affida a Flash anche compiti articolati, come scrivere test per una libreria pubblica. Il supervisore richiesto è Astra medium.
 - [Astra First](astra-first.json) usa Flash low, high e max ai livelli 0, 1 e 2 a rischio zero. Da L3 a L4 lavora Sol. Senza Flash partono Luna a L0–L1 e Sol a L2–L4. Astra medium coordina, revisiona e interviene a L5 o in caso di difficoltà. Il supervisore richiesto è Astra medium. È il punto di partenza consigliato per confrontare i risultati.
 
@@ -101,6 +103,12 @@ La tabella indica il **primo worker** per livello, con storico vuoto e ruolo div
 | L6 | Astra high | Astra high | Flash max | Astra high |
 | L7 | Astra xhigh | Astra xhigh | Flash max | Astra xhigh |
 
+Scala compatta di Daily, indicata per indice numerico:
+
+| Indice | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| Modello · effort | Flash low | Flash high | Flash high | Flash max | Flash max | Astra medium | Astra high | Astra xhigh |
+
 ### Che cosa significano i livelli da L0 a L7?
 
 La [skill del supervisore](../plugins/codex-orchestrator/skills/orchestrate/SKILL.md#come-stimare-il-livello-di-una-task-unit) usa esempi analoghi per stimare complessità, rischio e incertezza prima della delega. Il livello indica il punto di partenza nella scala dei worker. Il modello concreto dipende dal setup. Gli esempi seguono lo stesso progetto, una libreria che esporta dati in CSV. Puoi provare ogni riga aggiungendo `cxo plan` davanti agli argomenti. [Come leggere complessità, rischio e incertezza](../PIANO.md).
@@ -117,6 +125,24 @@ La [skill del supervisore](../plugins/codex-orchestrator/skills/orchestrate/SKIL
 | L7 | Isolare la causa di una perdita di dati dopo verifiche discordanti a L6 | `debug complex private high coding --level=7` | Ulteriore difficoltà o richiesta esplicita, qui simulata dal flag |
 
 Un punteggio di 6 o 7 da solo fa partire il lavoro da L5. Il rischio sensibile impone almeno 4. La tabella illustra i livelli possibili su unità distinte. Il limite di due assegnazioni impedisce di percorrere automaticamente tutta la scala in un singolo ciclo.
+
+### Come lavora Daily
+
+Daily è il preset quotidiano per chi vuole lasciare alla chat la scelta tra risposta diretta e delega. Aggiunge `smartDelegation.enabled: true` con attivazione `invoked`, soglia di beneficio di contesto 1500 token, rapporto massimo 600 token, due worker e una ondata per richiesta. Il supervisore effettivo resta quello della chat: Astra medium nel launcher. Smart Delegation non avvia worker per una domanda breve, un piano o una richiesta già risolta, e non aggira autorizzazioni o budget. Per l’attivazione circoscritta usa `cxo smart activate session`; `auto` richiede opt-in esplicito e un host compatibile.
+
+Le decisioni `direct`, `delegate`, `split` e `blocked` sono distinte. `cxo smart plan` mostra il calcolo senza scrivere né prenotare; la chat deve poi usare il piano, il brief breve e le prove reali. Per esempio, chiedi prima:
+
+~~~sh
+cxo setup show daily
+cxo setup apply project daily --dry-run
+cxo setup apply project daily
+cxo smart status
+cxo smart plan explore simple public low analysis --context=12000 --already=0 --report=500 --overhead=800 --verify=700
+~~~
+
+Il piano da sola configurazione può riportare un blocco esplicito se l’identità della chat o la disponibilità dei modelli sono ignote: il comando non deduce il modello effettivo dal setup. Per una decisione di delega servono capacità e disponibilità osservate dall’host. Un esito nel report della chat è reale solo se cita il worker avviato, modello ed effort, evidenze e test; una tabella prevista o un JSON di simulazione non lo dimostra.
+
+**Review e casi sfavorevoli.** Daily usa Flash max a L4 per la review indipendente, con contesto pulito e al massimo due round, un passaggio di correzione e zero ripetizioni automatiche. Un errore del revisore non penalizza da solo l’esecutore. Daily non abilita la review automatica e non avvia un audit senza una richiesta esplicita. Se Flash è escluso per rischio, fiducia o disponibilità, la review si sospende senza subentro di Astra; una richiesta sensibile può invece essere eseguita in chat se la policy la consente.
 
 ### Come scegliere Astra Only
 

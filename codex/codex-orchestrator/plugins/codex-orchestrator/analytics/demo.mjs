@@ -2,6 +2,103 @@
 // Non vengono mai scritti in analytics.db né mescolati ai dati utente.
 
 import { reviewReport } from './metrics/reviews.mjs'
+import { buildSmartProjection } from './metrics/smart.mjs'
+
+function smartDemoRows() {
+  const route = {
+    provider: 'deepseek',
+    model: 'deepseek-v4.1-flash',
+    effort: 'high',
+  }
+  const base = {
+    projectRef: 'proj_demo',
+    conversationRef: 'chat_demo',
+    action: 'delegate',
+    category: 'analysis',
+    role: 'explore',
+    complexity: 1,
+    risk: 1,
+    level: 2,
+    route,
+    setupVersion: 'daily-v1',
+    verification: 'verified',
+  }
+  return [
+    {
+      ...base,
+      decisionId: 'req_A',
+      requestGroupId: 'group_A',
+      reasons: ['isolated_context', 'net_context_above_threshold'],
+      uncertainty: 0,
+      coverage: 'complete',
+      observedOpenAiTokens: 3000,
+      referenceOpenAiTokens: 10000,
+      externalTokens: 8500,
+      deltaTokens: 7000,
+      comparable: true,
+      excludedReason: null,
+      costsByCurrency: {
+        EUR: {
+          observedOpenAi: 0.03,
+          external: 0.02,
+          referenceOpenAi: 0.1,
+          complete: true,
+        },
+      },
+    },
+    {
+      ...base,
+      decisionId: 'req_B',
+      requestGroupId: 'group_B',
+      reasons: ['repetitive_batch'],
+      uncertainty: 1,
+      coverage: 'complete',
+      observedOpenAiTokens: 2500,
+      referenceOpenAiTokens: 2000,
+      externalTokens: 1500,
+      deltaTokens: -500,
+      comparable: true,
+      excludedReason: null,
+      costsByCurrency: {
+        EUR: {
+          observedOpenAi: 0.025,
+          external: 0.015,
+          referenceOpenAi: 0.02,
+          complete: true,
+        },
+      },
+    },
+    {
+      ...base,
+      decisionId: 'req_C',
+      requestGroupId: 'group_C',
+      reasons: ['isolated_context'],
+      uncertainty: 0,
+      coverage: 'partial',
+      observedOpenAiTokens: 1000,
+      referenceOpenAiTokens: null,
+      externalTokens: 600,
+      deltaTokens: null,
+      comparable: false,
+      excludedReason: 'no_comparison',
+      costsByCurrency: {
+        EUR: {
+          observedOpenAi: 0.01,
+          external: 0.006,
+          referenceOpenAi: null,
+          complete: false,
+        },
+      },
+    },
+  ]
+}
+
+export function buildSmartDemo() {
+  return buildSmartProjection({
+    rows: smartDemoRows(),
+    method: 'A',
+  })
+}
 
 function demoReviews(now) {
   const ticket = { findingId: 'demo-A', criterionId: 'AC-01', severity: 'P1' }
@@ -53,6 +150,7 @@ export function getDemoPayload() {
 
   return {
     demo: true,
+    smart: buildSmartDemo(),
     reviews: demoReviews(today),
     notice: 'MODALITÀ DEMO — Tutti i numeri seguenti sono esempi sintetici illustrativi.',
     overview: {

@@ -4,6 +4,8 @@
 
 Il plugin consente provider esterni esplicitamente autorizzati. Di fabbrica non sono presenti ID autorizzati e il blocco globale è disattivato. Per importare un setup senza modificare gli altri progetti leggi [precedenza e consenso](../PROVIDER.md).
 
+[Daily](../examples/daily.json) è un preset Hybrid con supervisore Astra medium. Autorizza DeepSeek Flash via API diretta fino al rischio 1 e abilita Smart Delegation, ma non concede fiducia per dati sensibili, consenso al supervisore o automazioni. Flash copre L0–L4, Astra L5–L7, la review usa Flash max a L4 e un Flash escluso non viene sostituito da Astra nei livelli o nella review che lo richiedono.
+
 Prima di configurare i worker scegli [OpenAI Only, Hybrid o External Only](../PROVIDER.md#tre-modalità-di-delega). Per il supervisore segui la [procedura di autorizzazione del contesto](../PROVIDER.md#autorizzare-un-supervisore-esterno).
 
 Gli esempi di review automatica in [`examples/review-loop`](../examples/review-loop/README.md) non autorizzano alcun provider. Restano separati dai setup e usano soltanto le rotte già consentite dalla configurazione attiva.
@@ -24,7 +26,7 @@ Un modello esterno entra in gioco solo se tutti e tre i livelli lo consentono. R
 
 ## 2. La regola del rischio
 
-La soglia maxExternalRisk può essere 0 (predefinita) o 1 (setup Flash). Per rischio 2 e `--sensitive` vale la [lista dei provider attendibili](../PROVIDER.md#provider-attendibili), inizialmente solo OpenAI. Il filtro vale anche per i recuperi. Le associazioni per livello e i permessi restano necessari.
+La soglia maxExternalRisk può essere 0 (predefinita) o 1 (setup Daily e Flash). Per rischio 2 e `--sensitive` vale la [lista dei provider attendibili](../PROVIDER.md#provider-attendibili), inizialmente solo OpenAI. Il filtro vale anche per i recuperi, per le rotte scelte da Smart Delegation e per il revisore. Le associazioni per livello e i permessi restano necessari.
 
 Con soglia 0 e Adaptive, autorizzando `zai-coding/glm-5.3` e `deepseek/deepseek-v4.1-flash`:
 
@@ -153,8 +155,13 @@ Note:
 - **External Only**: non è ammesso alcun fallback OpenAI, compresi test, revisore, escalation e sostituti. Se manca una rotta esterna ammessa, la campagna si sospende.
 - **Dati sensibili**: aggiungi `-s` a `review-loop plan` o `start`. La protezione vale per l’intera campagna e viene congelata. Una revoca durante la pausa o un cambio di sensibilità bloccano `resume` con `POLICY_CHANGED`. Per i dati di rischio 2 servono i [provider attendibili](../PROVIDER.md#provider-attendibili).
 - **Flash First API diretta**: `flashWorkersOnly: true` consente ai ruoli worker soltanto DeepSeek Flash. Astra medium coordina e non subentra. `flashReviewLimit: 2` limita a due le review nella stessa chat e nello stesso progetto e riduce il ciclo a due round, un passaggio di correzione, un tentativo per difetto e zero retry. Se Flash non è autorizzato, disponibile o ammesso per il rischio, la delega si ferma. La variante OpenRouter mantiene l’ID e la scala del proprio setup.
+- **Daily**: `flashWorkersOnly` resta falso, ma L0–L4 usano soltanto DeepSeek Flash e non ripiegano su Astra; L5–L7 restano Astra. `flashReviewLimit: 2` riduce la review a due round e un passaggio di correzione e la affida a Flash max a L4. Un Flash escluso per rischio, fiducia o disponibilità sospende i livelli Flash e la review senza subentro di Astra. Smart Delegation usa la stessa policy e non introduce permessi: una decisione `blocked` non aggira il veto, `direct` non trasmette un nuovo contesto e `split`/`delegate` richiedono capacità, identità, disponibilità e consenso coerenti con il piano.
 
 Gli esempi non modificano `providerPolicy`, `allowedModels`, `maxExternalRisk`, `trust` o `supervisor approve`. Per provare una rotta usa `review-loop plan` o `review-loop start` con la disponibilità corrente, senza inviare il codice a un modello durante la sola pianificazione. Non disattivare una protezione o cambiare il setup per aggirare un rifiuto della policy.
+
+## Smart Delegation e consenso di sessione
+
+`smartDelegation.enabled` e `activation` non sono autorizzazioni a inviare dati. Daily propone `enabled: true` con `activation: "invoked"` e richiede che il supervisore effettivo sia autorizzato come nel resto del plugin. `session` registra un consenso circoscritto a progetto e `chatRef` pseudonimo con scadenza in `$CODEX_HOME/orchestrator/smart/activations.json`; `auto` richiede opt-in esplicito e un host compatibile. Un file di repository, un clone o un import non trasferiscono questo consenso. Senza ID chat affidabile resta disponibile solo la richiesta corrente. Usa `cxo smart off` o `cxo smart clear-activation` per revocare il consenso e `cxo smart status` per verificare `origin`, `activation`, `availability`, `blockedReason` e `manualFallback`. Un cambio di setup da Daily a Solo OpenAI non conserva Flash, revisore o consenso di sessione del preset.
 
 ## 6. Cosa resta sotto il controllo dell'host
 

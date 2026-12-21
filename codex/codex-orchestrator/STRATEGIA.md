@@ -86,13 +86,35 @@ Per usare solo Astra scegli [Astra Only](examples/README.md#come-scegliere-astra
 
 Per delegare a DeepSeek scegli uno dei [setup Flash First o Astra First](examples/README.md). L’importazione esplicita di un setup autorizza il modello indicato nel progetto fino al rischio 1. Di fabbrica la lista è vuota. Solo un blocco globale esplicito prevale sulle autorizzazioni locali. Il rischio 2 e --sensitive usano esclusivamente i [provider attendibili](PROVIDER.md#provider-attendibili). Vedi [precedenza e consenso](PROVIDER.md). Con Flash First via API diretta un task pubblico di punteggio 2 parte senza storico con Flash high e può passare a Flash max. Da L3 a L7 il worker rimane Flash max. Astra coordina soltanto. Se Flash non è autorizzato o disponibile la delega si ferma. Con Astra First parte con Flash max se autorizzato, altrimenti con Sol medium. [Come lavora Astra First](examples/README.md#come-lavora-astra-first) descrive il ruolo di Luna, Sol e Astra e il trattamento delle revisioni. Entrambi i setup limitano il ciclo a due assegnazioni, con subentro del supervisore consentito solo in Astra First tra queste due configurazioni. Non sono garantiti ulteriori tentativi.
 
+## Daily e Smart Delegation
+
+[Daily](examples/daily.json) estende Flash First con una decisione preliminare: la chat valuta se conviene rispondere direttamente, delegare, suddividere raccolta e sintesi oppure bloccarsi. Nel preset i livelli L0–L4 usano DeepSeek Flash via API diretta (low a L0, high a L1–L2, max da L3 a L4), mentre L5–L7 tornano su Astra medium, high e xhigh. La review indipendente usa Flash max a L4, con contesto pulito, massimo due round e un passaggio di correzione. Se Flash manca, è vietato per il rischio o non è disponibile, non si effettua un recupero occulto su Astra.
+
+Il blocco `smartDelegation` ha di fabbrica `enabled: false`, `activation: "invoked"`, soglia di beneficio `minNetContextTokens: 1500`, tetto `maxReportTokens: 600`, due worker per richiesta e una ondata. Daily propone `enabled: true`, ma non abilita hook, automazioni o review automatiche. `invoked` agisce quando il plugin viene richiamato, `session` limita il consenso alla chat corrente con un record pseudonimo e scadenza fuori dal repository, `auto` richiede un opt-in esplicito e un host compatibile. Senza ID chat affidabile resta disponibile solo la richiesta corrente.
+
+Il piano Smart riceve solo metadati strutturati: ruolo, categoria, complessità, rischio, incertezza, indipendenza, isolabilità, capacità e permessi dell’host, disponibilità e stime. Non invoca un classificatore remoto e non deduce il modello effettivo dal setup. La decisione usa il beneficio di contesto (token nuovi meno coordinamento, rapporto e verifica), con soglia inclusiva a 1500. Un lotto di almeno cinque operazioni indipendenti può essere delegato come `repetitive_batch` con confidenza bassa e risparmio `N/D`. Storico locale e globale non vengono sommati; una rotta inaffidabile non viene promossa da una stima di risparmio.
+
+Il contratto di ritorno limita il rapporto a cinque evidenze, test eseguiti, incertezze, esiti e prossimo passo. Se l’host non impone un tetto rigido, il limite resta un’istruzione e va dichiarato. Un rapporto troppo lungo genera `report_too_long`, non un risparmio retroattivo e nessun riassuntore remoto. Una prova essenziale mancante si chiede con il prossimo `HELP Hn` entro i limiti. `HELP H1` e `H2` restano per run, consecutivi, con una sola risposta pendente e una sola applicazione di `REPLY Hn`; una strategia fallita non si ripete senza passo, domanda, tentativo, prova e stato del blocco. Se la campagna è in pausa o fermata, `HELP` non autorizza la ripresa.
+
+Prima di cambiare setup leggi lo stato effettivo e simula la decisione; i comandi seguenti non inviano dati e non aprono worker.
+
+~~~sh
+cxo setup current
+cxo setup show daily
+cxo setup apply project daily --dry-run
+cxo smart status
+cxo smart plan explore simple public low analysis --context=12000 --report=500 --overhead=800 --verify=700
+~~~
+
+Il risultato del comando `smart plan` è una simulazione deterministica. Un esito reale si riconosce dal report della chat e dalle prove: `direct` senza worker, `delegate` con il subagente effettivo e modello/effort osservati, `split` con unità e sintesi finale, `blocked` con motivo e nessuna delega. Passando da Daily a Solo OpenAI con la procedura `setup`, Flash, revisore e consenso di sessione del preset non devono restare attivi. Una preferenza Smart impostata a parte che descrive Flash First non cambia il nome del setup.
+
 ## Review automatica
 
 [Automatic Review Loop](docs/automatic-review-loop.md) aggiunge un ciclo esterno distinto da `loop` H1/H2. Governa l’accettazione dell’artefatto fra versioni, con criteri espliciti, revisore indipendente, correzioni per ID e verifica finale. I valori di fabbrica hanno `reviewLoop.enabled: false`. Il prompt breve «@Codex Orchestrator implementa questo progetto con review automatica e correzioni fino alla convergenza.» attiva solo la campagna corrente. Un semplice «fai una review» non autorizza modifiche.
 
 I frammenti e i prompt di esempio sono in [examples/review-loop/README.md](examples/review-loop/README.md). Gli esempi non abilitano provider e non sostituiscono i setup. Per una singola campagna si può usare `--override`, mentre i valori persistenti si applicano per singola chiave con `cxo set` e si rimuovono con `cxo unset`. `cxo import` sostituisce l’intero file dell’ambito.
 
-Con Flash First API diretta, `flashWorkersOnly` riserva i ruoli worker a DeepSeek Flash e `flashReviewLimit: 2` limita a due le review nella stessa chat e nello stesso progetto. La risoluzione riduce anche il ciclo a due round, un passaggio di correzione, un tentativo per difetto e zero retry della review, mostrando le riduzioni nel piano. Un override non amplia questi limiti. La variante [OpenRouter](examples/flash-first-openrouter.json) resta distinta dall’API diretta.
+Con Flash First API diretta, `flashWorkersOnly` riserva tutti i ruoli worker a DeepSeek Flash e `flashReviewLimit: 2` limita a due le review nella stessa chat e nello stesso progetto. Daily usa `flashReviewLimit: 2` e una scala ibrida: L0–L4 sceglono soltanto Flash esterno, senza ripiego su Astra, mentre L5–L7 restano su Astra. In entrambi i casi la risoluzione riduce il ciclo a due round, un passaggio di correzione, un tentativo per difetto e zero retry della review, mostrando le riduzioni nel piano. Un override non amplia questi limiti. La variante [OpenRouter](examples/flash-first-openrouter.json) resta distinta dall’API diretta.
 
 ## Esempi di partenza e recupero
 

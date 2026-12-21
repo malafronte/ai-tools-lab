@@ -9,6 +9,7 @@ Questa risorsa accompagna la skill `orchestrate`. Descrive il protocollo operati
 - Ogni worker lavora senza delegare, rispetta le modifiche altrui e non usa altri worker o sessioni. Il supervisore assegna un solo writer per insieme di file. Usa `fileIds` come identificativi logici e serializza gli interventi che condividono file.
 - Il contesto passato a un worker contiene solo criteri congelati, obiettivo, versione o diff, file assegnati, prove ammesse, prossimo ID `H` e, quando servono, i ticket precedenti. Non contiene prompt completi, segreti, percorsi personali o ragionamenti privati.
 - Il revisore deve avere contesto pulito e distinto da ogni writer. Usa `fork_turns="none"` o l'equivalente del host e verifica che `workerThread` sia diverso da tutti i writer. Se il host non offre questa capacità, il report deve dichiarare la verifica ridotta e `reducedVerification: true`. Non disattivare `independentReviewer` senza autorizzazione esplicita dell'utente.
+- Quando Smart Delegation è attivo, ogni run richiede anche la prenotazione Smart prima dell'avvio. Un run di review conserva `budgetBucket: "review"` in un `ReviewLink` valido con `readOnly: true`, `automaticRepeats: 0`, massimo due round e un solo passaggio di correzione. Le due prenotazioni e i due budget restano distinti. Vedi [smart-delegation.md](smart-delegation.md).
 
 ## 2. Disponibilità del host
 
@@ -196,7 +197,7 @@ Poi prenota il revisore con `worker_reserved` e `--available=<JSON>`. Delega sol
 }
 ```
 
-Ogni cella obbligatoria deve comparire una volta con esito `pass`, `fail`, `blocked` o `not_applicable`. Per `pass` e `fail` serve `proofRef`. Per `blocked` e `not_applicable` serve `reason`, mentre `proofRef` è facoltativo. Non inviare tre report separati per tre difetti: il supervisore consolida un solo lotto. Dopo `review_submitted` chiudi il run del revisore con `run_closed` e `outcome:"verified"`, quindi registra o valuta i difetti.
+Ogni cella obbligatoria deve comparire una volta con esito `pass`, `fail`, `blocked` o `not_applicable`. Per `pass` e `fail` serve `proofRef`. Per `blocked` e `not_applicable` serve `reason`, mentre `proofRef` è facoltativo. Non inviare tre report separati per tre difetti: il supervisore consolida un solo lotto. Il rapporto operativo del worker contiene esito, massimo cinque evidenze con riferimenti puntuali, test eseguiti, incertezze e prossimo passo, conservando errori e rischi. Dichiara la stima dei token entro `reportTokenLimit`. Un rapporto oltre il limite registra `report_too_long`, non viene compresso da un altro LLM e non produce risparmio retroattivo. Se manca una sola prova essenziale, usa il prossimo `HELP Hn` mirato. Dopo `review_submitted` chiudi il run del revisore con `run_closed` e `outcome:"verified"`, quindi registra o valuta i difetti.
 
 ### 3.5 Difetti e chiusura dei run
 
@@ -322,11 +323,12 @@ Un esito `incomplete` o `cancelled` richiede la stessa chiusura dei run aperti p
 node "<CLI>" review-loop pause <ID> <REV> <COMMAND_ID> user_pause
 node "<CLI>" review-loop resume <ID> <REV> <COMMAND_ID> --available=<JSON>
 node "<CLI>" review-loop resume <ID> <REV> <COMMAND_ID> --available=<JSON> --authorize-increase=budget.maxTokens
+node "<CLI>" review-loop resume <ID> <REV> <COMMAND_ID> --available=<JSON> --authorize-increase=budget.maxMinutes --max-minutes=480
 node "<CLI>" review-loop next <ID> --available=<JSON>
 node "<CLI>" review-loop stop <ID> <REV> <COMMAND_ID> user_stop
 ```
 
-`pause` e `stop` accettano un motivo facoltativo. `resume` non accetta un motivo. La ripresa rivaluta configurazione, revoche, sensibilità, lease e disponibilità. Un aumento di budget richiede `--authorize-increase` sulla foglia esplicitamente autorizzata dall'utente; senza il flag il vecchio tetto resta attivo. Se restituisce `delegate:false`, leggi `actions` e usa un nuovo `worker_reserved` solo dopo aver verificato `delegate === true`. Se l'utente chiede lo stop, interrompi i worker attivi, registra `worker_finished` con l'esito reale e chiudi i relativi run con `run_closed` prima di `stop`. Nessuna nuova delega dopo lo stop.
+`pause` e `stop` accettano un motivo facoltativo. `resume` non accetta un motivo. La ripresa rivaluta configurazione, revoche, sensibilità, lease e disponibilità. Un aumento di budget richiede `--authorize-increase` sulla foglia esplicitamente autorizzata dall'utente; senza il flag il vecchio tetto resta attivo. Per `resume`, `--max-minutes=N` richiede `--authorize-increase=budget.maxMinutes` (oppure un'autorizzazione che includa quella foglia). Accetta solo un intero positivo strettamente maggiore del limite corrente e aumenta il tempo disponibile della sola campagna indicata: non modifica la configurazione del progetto o globale, non amplia gli altri budget o il numero di avvii e conserva il valore originale nella baseline. Senza autorizzazione o con un valore non valido il comando è rifiutato senza modificare la campagna. Se restituisce `delegate:false`, leggi `actions` e usa un nuovo `worker_reserved` solo dopo aver verificato `delegate === true`. Se l'utente chiede lo stop, interrompi i worker attivi, registra `worker_finished` con l'esito reale e chiudi i relativi run con `run_closed` prima di `stop`. Nessuna nuova delega o ripresa dopo lo stop e nessuna riapertura tramite `HELP`.
 
 ## 4. Fasi e azioni correnti
 
@@ -365,5 +367,5 @@ Lo smoke controlla che il numero di spawn del host sia uguale al numero di rispo
 - Con Flash First attivo (`flashWorkersOnly` e `flashReviewLimit`), i ruoli worker usano solo DeepSeek Flash API diretta e la campagna è limitata a due review. `plan` o `start` riducono `maxRounds` a 2, `maxFixPasses` a 1, `maxFixAttemptsPerFinding` a 1 e `maxReviewRetries` a 0. Un `--override` non amplia questi limiti.
 - Con `analytics` disabilitata restano attivi i limiti locali di round, tempo e avvii. Non attivare la raccolta analytics per eseguire il ciclo.
 - Il flag `-s` protegge l'intera richiesta e viene conservato nello snapshot. Una revoca o una restrizione sopravvenuta blocca la ripresa. Non ampliare la fiducia né cambiare la modalità dei provider per far passare un comando.
-- Con `HELP H1` o `HELP Hn` un worker chiede aiuto al supervisore. Il supervisore controlla lo stato effettivo, prepara una sola risposta con azione diversa e verifica, e la consegna una volta con `REPLY Hn`. Nessun polling, reinvio o modifica dello stato della campagna da parte del worker.
+- Con `HELP H1` o `HELP Hn` un worker chiede aiuto al supervisore. Il supervisore controlla lo stato effettivo, prepara una sola risposta con azione diversa e verifica, e la consegna una volta con `REPLY Hn`. Un identificativo pendente accetta solo la propria risposta e una risposta duplicata non modifica lo stato. Nessun polling, reinvio, riapertura di run terminali o modifica dello stato della campagna da parte del worker. Una nuova osservazione del revisore non penalizza da sola l'esecutore.
 - Il report finale riporta stato CLI reale, round, passaggi, difetti residui, prove, modelli ed effort effettivamente usati, costo misurato o `N/D`, verifica ridotta se presente e limiti dell'host. Un host finto non certifica una sessione reale.

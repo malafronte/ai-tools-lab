@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 1,
+  "privacyMarkers": [
+    "SYNTHETIC_PRIVATE_PROMPT_MARKER_9F41",
+    "SYNTHETIC_TRANSCRIPT_MARKER_7C22",
+    "sk-synthetic-not-a-real-secret"
+  ],
+  "limits": {
+    "maxWorkersPerRequest": 2,
+    "maxDispatchWaves": 1,
+    "parallel": 2,
+    "hostParallel": 1
+  },
+  "directDecision": {
+    "schemaVersion": 1,
+    "action": "direct",
+    "reasons": [
+      "net_context_below_threshold"
+    ],
+    "score": 1,
+    "level": null,
+    "route": null,
+    "estimatedNetContextTokens": 100,
+    "confidence": "estimated",
+    "reportTokenLimit": null,
+    "workerBudgetRemaining": 2,
+    "threshold": 1500
+  },
+  "blockedDecision": {
+    "schemaVersion": 1,
+    "action": "blocked",
+    "reasons": [
+      "unknown_identity"
+    ],
+    "score": 2,
+    "level": null,
+    "route": null,
+    "estimatedNetContextTokens": null,
+    "confidence": "unknown",
+    "reportTokenLimit": null,
+    "workerBudgetRemaining": 2,
+    "threshold": 1500
+  },
+  "delegateDecision": {
+    "schemaVersion": 1,
+    "action": "delegate",
+    "reasons": [
+      "isolated_context",
+      "net_context_above_threshold"
+    ],
+    "score": 2,
+    "level": 2,
+    "route": {
+      "provider": "deepseek",
+      "model": "deepseek-v4.1-flash",
+      "effort": "high"
+    },
+    "estimatedNetContextTokens": 10000,
+    "confidence": "estimated",
+    "reportTokenLimit": 600,
+    "workerBudgetRemaining": 2,
+    "threshold": 1500
+  },
+  "reservation": {
+    "schemaVersion": 1,
+    "reservationId": "acc_res_1",
+    "decisionId": "acc_dec_1",
+    "requestGroupId": "acc_req_1",
+    "unitId": "acc_unit_1",
+    "runRef": "acc_run_1",
+    "wave": 1,
+    "route": {
+      "provider": "deepseek",
+      "model": "deepseek-v4.1-flash",
+      "effort": "high"
+    },
+    "reportTokenLimit": 600
+  },
+  "events": [
+    {
+      "schemaVersion": 1,
+      "eventId": "acc_dec_1-E1",
+      "type": "decided",
+      "requestGroupId": "acc_req_1",
+      "decisionId": "acc_dec_1",
+      "revision": 1,
+      "at": "2026-12-21T09:00:00Z",
+      "supervisorRef": "acc_sup_1",
+      "algorithmVersion": "smart-acceptance-v1",
+      "configVersion": "acceptance-daily-v1",
+      "runRef": null,
+      "decision": {
+        "schemaVersion": 1,
+        "action": "delegate",
+        "reasons": [
+          "isolated_context",
+          "net_context_above_threshold"
+        ],
+        "score": 2,
+        "level": 2,
+        "route": {
+          "provider": "deepseek",
+          "model": "deepseek-v4.1-flash",
+          "effort": "high"
+        },
+        "estimatedNetContextTokens": 10000,
+        "confidence": "estimated",
+        "reportTokenLimit": 600,
+        "workerBudgetRemaining": 2,
+        "threshold": 1500
+      },
+      "role": "explore",
+      "category": "analysis",
+      "complexity": 1,
+      "risk": 0,
+      "uncertainty": 1,
+      "independent": false,
+      "verification": "not_verified",
+      "estimates": {
+        "newContextTokens": {
+          "low": 12000,
+          "high": 14000
+        },
+        "alreadyInChatTokens": 0,
+        "coordinationTokens": 800,
+        "reportTokens": 500,
+        "verificationTokens": 700,
+        "repetitiveOperations": 0,
+        "fileCount": 4
+      },
+      "estimateProvenance": "input_inventory",
+      "coverage": "complete"
+    },
+    {
+      "schemaVersion": 1,
+      "eventId": "acc_dec_1-E2",
+      "type": "worker_linked",
+      "requestGroupId": "acc_req_1",
+      "decisionId": "acc_dec_1",
+      "revision": 2,
+      "at": "2026-12-21T09:00:01Z",
+      "supervisorRef": "acc_sup_1",
+      "algorithmVersion": "smart-acceptance-v1",
+      "configVersion": "acceptance-daily-v1",
+      "runRef": "acc_run_1",
+      "unitId": "acc_unit_1",
+      "attempt": 1,
+      "reservationId": "acc_res_1",
+      "role": "explore",
+      "route": {
+        "provider": "deepseek",
+        "model": "deepseek-v4.1-flash",
+        "effort": "high"
+      },
+      "estimatedNetContextTokens": 10000,
+      "reportTokenLimit": 600
+    },
+    {
+      "schemaVersion": 1,
+      "eventId": "acc_dec_1-E3",
+      "type": "finished",
+      "requestGroupId": "acc_req_1",
+      "decisionId": "acc_dec_1",
+      "revision": 3,
+      "at": "2026-12-21T09:02:00Z",
+      "supervisorRef": "acc_sup_1",
+      "algorithmVersion": "smart-acceptance-v1",
+      "configVersion": "acceptance-daily-v1",
+      "runRef": "acc_run_1",
+      "reservationId": "acc_res_1",
+      "outcome": "verified",
+      "verification": "verified",
+      "reasons": [
+        "completed"
+      ],
+      "report": {
+        "tokenEstimate": 450,
+        "tokenLimit": 600,
+        "withinLimit": true
+      },
+      "evidenceCount": 3,
+      "observedExternalTokens": 6100,
+      "coverage": "complete"
+    }
+  ]
+}

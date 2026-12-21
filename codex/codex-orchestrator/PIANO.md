@@ -41,6 +41,7 @@ In Adaptive il motore somma **complessità + rischio + incertezza**. Per l’ese
 
 | Setup e permessi | Prima scelta a L2 |
 | --- | --- |
+| Daily con DeepSeek autorizzato per il rischio 1 | DeepSeek Flash high |
 | Flash First con DeepSeek autorizzato per il rischio 1 | DeepSeek Flash high |
 | Astra First con la stessa autorizzazione | DeepSeek Flash max |
 | Solo OpenAI di fabbrica | GPT Sol medium |
@@ -50,7 +51,27 @@ Con rischio 2 il punteggio minimo è 4. Per esempio `simple private low` con `--
 
 L’avvio automatico si ferma a L5 anche se il punteggio è 6 o 7. L6 e L7 sono riservati alle difficoltà verificate o a una richiesta esplicita con `--level=6` o `--level=7`. Lo storico può modificare la scelta iniziale entro i limiti previsti. Controlla `score`, `initialLevel` e la prima voce di `routes` nel piano effettivo.
 
-Con Solo OpenAI di fabbrica, Astra Only e [Astra First](examples/README.md#come-lavora-astra-first) il ruolo `review` parte da L5 anche se il punteggio è inferiore. Con Flash First via API diretta e Tutto DeepSeek la review usa Flash max a L4. Consulta gli [esempi di lavoro da L0 a L7](examples/README.md#che-cosa-significano-i-livelli-da-l0-a-l7).
+Con Solo OpenAI di fabbrica, Astra Only e [Astra First](examples/README.md#come-lavora-astra-first) il ruolo `review` parte da L5 anche se il punteggio è inferiore. Con Daily, Flash First via API diretta e Tutto DeepSeek la review usa Flash max a L4. Consulta gli [esempi di lavoro da L0 a L7](examples/README.md#che-cosa-significano-i-livelli-da-l0-a-l7).
+
+## Smart Delegation e Daily
+
+Daily non cambia il significato di `plan`: il punteggio, il livello e le rotte restano quelli del setup. Aggiunge una decisione deterministica prima della delega, tramite `cxo smart plan`, che confronta il beneficio di contesto con la soglia di 1500 token:
+
+**beneficio di contesto = token nuovi da leggere − coordinamento − rapporto previsto − dati da rileggere per la verifica**.
+
+Per esempio, con 12000 token nuovi, 800 di coordinamento, 500 di rapporto e 700 di verifica il beneficio è 10000 token. In forma compatta:
+
+~~~sh
+cxo smart plan explore simple public low analysis --context=12000 --already=0 --report=500 --overhead=800 --verify=700
+~~~
+
+Il comando è solo una simulazione: non scrive registri, non prenota worker e non chiama modelli. Senza identità della chat, capacità dell’host o disponibilità osservate può restituire `blocked` o `unknown_identity`; una configurazione non dimostra che un modello sia disponibile. Se Daily è attivo e la chat usa la stessa rotta del supervisore, la scelta ordinaria è `direct`, salvo indipendenza richiesta o suddivisione esplicita.
+
+Le azioni possibili sono `direct`, `delegate`, `split` e `blocked`. Con `direct` non parte alcun worker; con `delegate` il report della chat deve mostrare worker, modello, effort, evidenze e test reali; con `split` compaiono unità separate con una sola sintesi finale; con `blocked` viene indicato il motivo e non si avvia nulla. Una soglia pari a 1500 è inclusiva: 1499 conclude `direct`, 1500 e 1501 sono ammissibili a parità di altre condizioni. Un lotto di almeno cinque operazioni indipendenti può produrre `repetitive_batch` con confidenza bassa e risparmio `N/D`; non si inventa un volume.
+
+Con `maxReportTokens` 600 il worker deve dichiarare una stima del rapporto e usare al massimo cinque evidenze. Oltre il limite il risultato è `report_too_long`: il rapporto è già stato ricevuto, non genera un risparmio retroattivo e non si avvia un riassuntore. Per una prova mancante si usa il prossimo `HELP Hn` mirato. `maxWorkersPerRequest` due limita anche i sostituti; una risposta H1 nello stesso worker non è un nuovo avvio. Le ondate predefinite sono una.
+
+`cxo smart status` mostra `origin`, `activation`, `availability`, `blockedReason` e `manualFallback`. L’attivazione `invoked` vale quando la skill viene invocata, `session` consente la chat corrente tramite un record pseudonimo fuori dal repository e `auto` richiede un opt-in esplicito compatibile con l’host. Un file di progetto non concede fiducia, consenso al supervisore o automazione.
 
 ## Chi assegna i valori in chat?
 
@@ -74,3 +95,5 @@ Le etichette si applicano ai tre argomenti di `plan` e `start`. Negli altri coma
 | `maxExternalRisk 1` | Limite di rischio ordinario autorizzato per i worker esterni. |
 | `learning.helpCost 1` | Costo relativo attribuito a un intervento di aiuto. |
 | `loop.maxCorrections 1`, `loop.maxAttempts 3` e `loop.maxEvents 8` | Limiti di correzioni, tentativi ed eventi del ciclo. |
+| `minNetContextTokens 1500`, `maxReportTokens 600` | Soglia inclusiva del beneficio di contesto e tetto stimato del rapporto Smart Delegation. |
+| `maxWorkersPerRequest 2`, `maxDispatchWaves 1` | Worker complessivi della richiesta, sostituti inclusi, e numero massimo di ondate. |

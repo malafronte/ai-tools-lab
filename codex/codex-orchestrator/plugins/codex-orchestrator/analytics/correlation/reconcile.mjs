@@ -1,3 +1,6 @@
+import { resolveSmartProject } from '../smart-projects.mjs'
+import { isOpenAiUsage, usageTokens, reconcileSmartCosts } from '../metrics/smart-costs.mjs'
+
 export function reconcileLinks(db) {
   const result = {
     linkedWorkerThreads: 0,
@@ -508,7 +511,457 @@ export function reconcileLinks(db) {
   return result
 }
 
-export function computeCoverage(db, { projectId = null, scope = 'global', fromIso = null, toIso = null } = {}) {
+function hasTable(db, name) {
+  return Boolean(db.prepare(
+    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?"
+  ).get(name))
+}
+
+export function computeSmartCoverage(db, {
+  projectId = null, scope = 'global', fromIso = null, toIso = null,
+} = {}) {
+  const empty = {
+    decisions: 0,
+    terminal: 0,
+    verified: 0,
+    completeCoverage: 0,
+    linked: 0,
+    unresolved: 0,
+    ambiguous: 0,
+    withOpenAiTokens: 0,
+    withExternalTokens: 0,
+    observedOpenAiTokens: 0,
+    externalTokens: 0,
+    linkedPct: null,
+    verificationPct: null,
+    coveragePct: null,
+  }
+  if (!hasTable(db, 'smart_decisions')) return empty
+  const conds = []
+  const params = []
+  if (scope === 'project' && !projectId) {
+    conds.push('1 = 0')
+  } else if (projectId) {
+    conds.push('project_id = ?')
+    params.push(projectId)
+  }
+  if (fromIso) {
+    conds.push('created_at >= ?')
+    params.push(fromIso)
+  }
+  if (toIso) {
+    conds.push('created_at <= ?')
+    params.push(toIso)
+  }
+  const where = conds.length ? `WHERE ${conds.join(' AND ')}` : ''
+  const row = db.prepare(`
+    SELECT
+      COUNT(*) AS decisions,
+      SUM(CASE WHEN terminal = 1 THEN 1 ELSE 0 END) AS terminal,
+      SUM(CASE WHEN verification = 'verified' THEN 1 ELSE 0 END) AS verified,
+      SUM(CASE WHEN coverage = 'complete' THEN 1 ELSE 0 END) AS completeCoverage,
+      SUM(CASE WHEN correlation_status = 'linked' THEN 1 ELSE 0 END) AS linked,
+      SUM(CASE WHEN correlation_status = 'unresolved' THEN 1 ELSE 0 END) AS unresolved,
+      SUM(CASE WHEN correlation_status = 'ambiguous' THEN 1 ELSE 0 END) AS ambiguous,
+      SUM(CASE WHEN observed_openai_tokens IS NOT NULL THEN 1 ELSE 0 END) AS withOpenAiTokens,
+      SUM(CASE WHEN external_tokens IS NOT NULL AND action IN ('delegate','split') THEN 1 ELSE 0 END) AS withExternalTokens,
+      COALESCE(SUM(CASE WHEN observed_openai_tokens IS NOT NULL THEN observed_openai_tokens ELSE 0 END), 0) AS observedOpenAiTokens,
+      COALESCE(SUM(CASE WHEN external_tokens IS NOT NULL THEN external_tokens ELSE 0 END), 0) AS externalTokens
+    FROM smart_decisions
+    ${where}
+  `).get(...params)
+  const decisions = Number(row?.decisions || 0)
+  const linked = Number(row?.linked || 0)
+  const verified = Number(row?.verified || 0)
+  const completeCoverage = Number(row?.completeCoverage || 0)
+  return {
+    decisions,
+    terminal: Number(row?.terminal || 0),
+    verified,
+    completeCoverage,
+    linked,
+    unresolved: Number(row?.unresolved || 0),
+    ambiguous: Number(row?.ambiguous || 0),
+    withOpenAiTokens: Number(row?.withOpenAiTokens || 0),
+    withExternalTokens: Number(row?.withExternalTokens || 0),
+    observedOpenAiTokens: Number(row?.observedOpenAiTokens || 0),
+    externalTokens: Number(row?.externalTokens || 0),
+    linkedPct: decisions > 0 ? Math.round((linked / decisions) * 1000) / 10 : null,
+    verificationPct: decisions > 0 ? Math.round((verified / decisions) * 1000) / 10 : null,
+    coveragePct: decisions > 0 ? Math.round((completeCoverage / decisions) * 1000) / 10 : null,
+  }
+}
+
+export function reconcileSmartCorrelations({ db, costCtx = null } = {}) {
+  const result = {
+    linked: 0,
+    unresolved: 0,
+    ambiguous: 0,
+  }
+  if (!db) throw new TypeError('db obbligatorio')
+  if (!hasTable(db, 'smart_decisions') || !hasTable(db, 'smart_workers')
+      || !hasTable(db, 'smart_correlations')) return result
+
+  db.exec('SAVEPOINT smart_reconcile_correlations')
+  try {
+    const nowIso = new Date().toISOString()
+    const decisions = db.prepare(`
+      SELECT * FROM smart_decisions
+      ORDER BY created_at ASC, project_key ASC, decision_id ASC
+    `).all()
+    const workersByDecision = new Map()
+    for (const worker of db.prepare(`
+      SELECT * FROM smart_workers
+      ORDER BY project_key ASC, decision_id ASC, linked_at ASC, run_ref ASC
+    `).all()) {
+      const key = `${worker.project_key}\u0000${worker.decision_id}`
+      if (!workersByDecision.has(key)) workersByDecision.set(key, [])
+      workersByDecision.get(key).push(worker)
+    }
+
+    const projects = db.prepare('SELECT id, pseudonym, root_hash FROM projects').all()
+    const projectById = new Map(projects.map(project => [project.id, project]))
+    const projectByRoot = new Map(projects.map(project => [project.root_hash, project]))
+    const projectByPseudo = new Map(projects.map(project => [project.pseudonym, project]))
+    const threads = db.prepare('SELECT id, pseudonym, project_id FROM threads').all()
+    const threadById = new Map(threads.map(thread => [thread.id, thread]))
+    const threadsByPseudo = new Map()
+    for (const thread of threads) {
+      if (!thread.pseudonym) continue
+      if (!threadsByPseudo.has(thread.pseudonym)) threadsByPseudo.set(thread.pseudonym, [])
+      threadsByPseudo.get(thread.pseudonym).push(thread)
+    }
+    const runs = db.prepare('SELECT run_id, project_id, thread_id FROM runs').all()
+    const runById = new Map(runs.map(run => [run.run_id, run]))
+    const runThreads = new Map()
+    for (const link of db.prepare(`
+      SELECT from_id, to_id FROM links
+      WHERE from_type = 'run' AND to_type = 'thread' AND status = 'active'
+      ORDER BY created_at ASC, id ASC
+    `).all()) {
+      if (!runThreads.has(link.from_id)) runThreads.set(link.from_id, new Set())
+      runThreads.get(link.from_id).add(link.to_id)
+    }
+    const attemptsByRun = new Map()
+    const attemptsByWorkerThread = new Map()
+    for (const attempt of db.prepare(`
+      SELECT run_id, attempt, worker_thread_id FROM attempts
+      ORDER BY run_id ASC, attempt ASC
+    `).all()) {
+      if (!attemptsByRun.has(attempt.run_id)) attemptsByRun.set(attempt.run_id, [])
+      attemptsByRun.get(attempt.run_id).push(attempt)
+      if (attempt.worker_thread_id) {
+        if (!attemptsByWorkerThread.has(attempt.worker_thread_id)) {
+          attemptsByWorkerThread.set(attempt.worker_thread_id, [])
+        }
+        attemptsByWorkerThread.get(attempt.worker_thread_id).push(attempt)
+      }
+    }
+    const usageByRun = new Map()
+    for (const usage of db.prepare(`
+      SELECT id, run_id, attempt, provider, model, at, total_tokens,
+             input_tokens, output_tokens
+      FROM usage
+      WHERE run_id IS NOT NULL
+        AND source != 'codex-router-cache'
+        AND attribution_status != 'superseded'
+      ORDER BY at ASC, id ASC
+    `).all()) {
+      if (!usageByRun.has(usage.run_id)) usageByRun.set(usage.run_id, [])
+      usageByRun.get(usage.run_id).push(usage)
+    }
+
+    db.prepare('DELETE FROM smart_correlations').run()
+    db.prepare('DELETE FROM smart_usage_allocations').run()
+
+    const insertCorrelation = db.prepare(`
+      INSERT INTO smart_correlations (
+        project_key, decision_id, run_ref, run_id, attempt, worker_thread_id,
+        thread_id, project_id, method, status, candidate_count, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `)
+    const updateWorkerCorrelation = db.prepare(`
+      UPDATE smart_workers SET
+        correlation_status = ?, project_id = ?, project_ref = ?, conversation_ref = ?
+      WHERE project_key = ? AND decision_id = ? AND run_ref = ?
+    `)
+    const updateDecisionCorrelation = db.prepare(`
+      UPDATE smart_decisions SET
+        project_id = ?, project_ref = ?, conversation_ref = ?,
+        correlation_status = ?, correlation_method = ?
+      WHERE project_key = ? AND decision_id = ?
+    `)
+    const updateDecisionUsage = db.prepare(`
+      UPDATE smart_decisions SET observed_openai_tokens = ?
+      WHERE project_key = ? AND decision_id = ?
+    `)
+    const insertAllocation = db.prepare(`
+      INSERT INTO smart_usage_allocations (
+        project_key, request_group_id, decision_id, usage_id, run_id, attempt, tokens, at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `)
+    const allocatedUsageIds = new Set()
+
+    const mappingFor = key => projectByRoot.get(key) || projectByPseudo.get(key)
+      || projectById.get(key) || resolveSmartProject(db, key) || null
+    const projectRef = projectId => {
+      if (!projectId) return null
+      return projectById.get(projectId)?.pseudonym || null
+    }
+
+    for (const decision of decisions) {
+      const workers = workersByDecision.get(`${decision.project_key}\u0000${decision.decision_id}`) || []
+      const mapping = mappingFor(decision.project_key)
+      const projectIds = new Set()
+      const threadIds = new Set()
+      const methods = new Set()
+      const linkedWorkers = []
+      let anyAmbiguous = false
+
+      for (const worker of workers) {
+        let status = 'unresolved'
+        let method = null
+        let run = null
+        let attempt = null
+        let workerThreadId = null
+        let candidateCount = 0
+        const directRun = runById.get(worker.run_ref)
+        if (directRun) {
+          run = directRun
+          status = 'linked'
+          method = 'run_ref'
+          const attempts = attemptsByRun.get(run.run_id) || []
+          const matching = attempts.find(row => row.attempt === worker.attempt)
+            || attempts.find(row => row.worker_thread_id === worker.run_ref)
+            || attempts.at(-1)
+          if (matching) {
+            attempt = matching.attempt
+            workerThreadId = matching.worker_thread_id ?? null
+          }
+        } else {
+          const candidates = attemptsByWorkerThread.get(worker.run_ref) || []
+          const distinctRuns = [...new Map(candidates.map(row => [row.run_id, row])).values()]
+          candidateCount = distinctRuns.length
+          if (distinctRuns.length === 1) {
+            const candidate = distinctRuns[0]
+            run = runById.get(candidate.run_id) || {
+              run_id: candidate.run_id, project_id: null, thread_id: null,
+            }
+            attempt = candidate.attempt
+            workerThreadId = candidate.worker_thread_id ?? worker.run_ref
+            method = 'worker_thread_ref'
+            status = 'linked'
+          } else if (distinctRuns.length > 1) {
+            status = 'ambiguous'
+            method = 'worker_thread_ref'
+          }
+        }
+
+        let workerThreadIdResolved = null
+        let workerProjectId = null
+        let workerConversationRef = null
+        if (run) {
+          const linkedThreads = new Set()
+          if (run.thread_id) linkedThreads.add(run.thread_id)
+          for (const threadId of runThreads.get(run.run_id) || []) linkedThreads.add(threadId)
+          if (linkedThreads.size === 1) {
+            workerThreadIdResolved = [...linkedThreads][0]
+          } else if (linkedThreads.size > 1) {
+            status = 'ambiguous'
+            candidateCount = Math.max(candidateCount, linkedThreads.size)
+          }
+          const linkedThread = workerThreadIdResolved ? threadById.get(workerThreadIdResolved) : null
+          workerProjectId = run.project_id || linkedThread?.project_id || null
+          workerConversationRef = linkedThread?.pseudonym || null
+          if (workerProjectId) projectIds.add(workerProjectId)
+          if (workerThreadIdResolved) threadIds.add(workerThreadIdResolved)
+        }
+
+        const workerProjectRef = projectRef(workerProjectId)
+          || mapping?.pseudonym || decision.project_key
+        if (status === 'linked') {
+          if (method) methods.add(method)
+          linkedWorkers.push({
+            worker, run, attempt, projectId: workerProjectId, threadId: workerThreadIdResolved,
+          })
+        } else if (status === 'ambiguous') {
+          anyAmbiguous = true
+          workerConversationRef = null
+        } else {
+          workerConversationRef = null
+        }
+
+        insertCorrelation.run(
+          worker.project_key,
+          worker.decision_id,
+          worker.run_ref,
+          run?.run_id ?? null,
+          attempt,
+          workerThreadId,
+          workerThreadIdResolved,
+          workerProjectId,
+          method,
+          status,
+          candidateCount,
+          nowIso
+        )
+        updateWorkerCorrelation.run(
+          status,
+          status === 'linked' ? workerProjectId : null,
+          status === 'linked' ? workerProjectRef : null,
+          status === 'linked' ? workerConversationRef : null,
+          worker.project_key,
+          worker.decision_id,
+          worker.run_ref
+        )
+      }
+
+      let finalProjectId = projectIds.size === 1
+        ? [...projectIds][0]
+        : (projectIds.size === 0 ? (decision.project_id || mapping?.id || null) : null)
+      let finalThreadId = threadIds.size === 1 ? [...threadIds][0] : null
+      let conversationRef = finalThreadId
+        ? threadById.get(finalThreadId)?.pseudonym || null
+        : null
+      let status
+
+      if (workers.length === 0) {
+        const supervisorThreads = (threadsByPseudo.get(decision.supervisor_ref) || [])
+          .filter(thread => !finalProjectId || !thread.project_id || thread.project_id === finalProjectId)
+        if (supervisorThreads.length === 1) {
+          const thread = supervisorThreads[0]
+          finalThreadId = thread.id
+          conversationRef = thread.pseudonym || null
+          if (!finalProjectId && thread.project_id) finalProjectId = thread.project_id
+          methods.add('supervisor_ref')
+          status = conversationRef ? 'linked' : 'unresolved'
+        } else {
+          status = supervisorThreads.length > 1 ? 'ambiguous' : 'unresolved'
+          if (status === 'ambiguous') {
+            finalThreadId = null
+            conversationRef = null
+            anyAmbiguous = true
+          }
+        }
+      } else if (anyAmbiguous || projectIds.size > 1 || threadIds.size > 1) {
+        status = 'ambiguous'
+        conversationRef = null
+        finalThreadId = null
+      } else if (linkedWorkers.length === 0 || linkedWorkers.length < workers.length) {
+        status = 'unresolved'
+      } else if (conversationRef) {
+        status = 'linked'
+      } else {
+        status = 'unresolved'
+      }
+
+      if (status === 'ambiguous') conversationRef = null
+      const finalProjectRef = projectIds.size > 1
+        ? null
+        : (projectRef(finalProjectId) || mapping?.pseudonym || decision.project_ref || decision.project_key)
+      const methodLabel = methods.size ? [...methods].sort().join('+') : null
+      updateDecisionCorrelation.run(
+        finalProjectId,
+        finalProjectRef,
+        conversationRef,
+        status,
+        methodLabel,
+        decision.project_key,
+        decision.decision_id
+      )
+      if (status === 'linked') result.linked++
+      else if (status === 'ambiguous') result.ambiguous++
+      else result.unresolved++
+
+      // Allocate each usage row at most once in the database, even when
+      // several decisions share the same supervisor run or request group.
+      const candidateUsage = new Map()
+      let hasAnyUsageRows = false
+      for (const link of linkedWorkers) {
+        const usageRows = usageByRun.get(link.run.run_id) || []
+        const attemptRows = link.attempt !== null
+          ? usageRows.filter(row => row.attempt === link.attempt) : []
+        const selected = attemptRows.length ? attemptRows : usageRows
+        if (selected.length > 0) hasAnyUsageRows = true
+        for (const usage of selected) {
+          if (!candidateUsage.has(usage.id)) {
+            candidateUsage.set(usage.id, {
+              usage,
+              runId: link.run.run_id,
+              attempt: usage.attempt ?? link.attempt,
+            })
+          }
+        }
+      }
+      const allCandidates = [...candidateUsage.values()]
+        .sort((left, right) => String(left.usage.at || '').localeCompare(String(right.usage.at || ''))
+          || String(left.usage.id).localeCompare(String(right.usage.id)))
+      let observedOpenAiTokens = null
+      let observedExternalTokens = decision.observed_external_tokens ?? null
+      const openAi = []
+      const external = []
+      for (const item of allCandidates) {
+        if (allocatedUsageIds.has(item.usage.id)) continue
+        allocatedUsageIds.add(item.usage.id)
+        const tokens = usageTokens(item.usage)
+        insertAllocation.run(
+          decision.project_key,
+          decision.request_group_id,
+          decision.decision_id,
+          item.usage.id,
+          item.runId,
+          item.attempt,
+          tokens ?? 0,
+          item.usage.at || null
+        )
+        ;(isOpenAiUsage(item.usage) ? openAi : external).push(item.usage)
+      }
+      if (openAi.length > 0) {
+        observedOpenAiTokens = 0
+        const hasKnownToken = openAi.some(item => usageTokens(item) !== null)
+        for (const item of openAi) {
+          const tokens = usageTokens(item)
+          if (tokens !== null) observedOpenAiTokens += tokens
+        }
+        if (!hasKnownToken) observedOpenAiTokens = null
+      } else if (linkedWorkers.length > 0 && hasAnyUsageRows) {
+        observedOpenAiTokens = 0
+      }
+      if (external.length > 0) {
+        const known = external.every(item => usageTokens(item) !== null)
+        observedExternalTokens = known
+          ? external.reduce((sum, item) => sum + usageTokens(item), 0) : null
+      }
+      updateDecisionUsage.run(
+        observedOpenAiTokens,
+        decision.project_key,
+        decision.decision_id
+      )
+      db.prepare(`
+        UPDATE smart_decisions SET observed_external_tokens = ?, external_tokens = ?
+        WHERE project_key = ? AND decision_id = ?
+      `).run(observedExternalTokens, observedExternalTokens, decision.project_key, decision.decision_id)
+    }
+
+    if (costCtx) reconcileSmartCosts(db, costCtx)
+    db.exec('RELEASE smart_reconcile_correlations')
+    return result
+  } catch (error) {
+    try {
+      db.exec('ROLLBACK TO smart_reconcile_correlations')
+      db.exec('RELEASE smart_reconcile_correlations')
+    } catch {}
+    throw error
+  }
+}
+
+export function computeCoverage(db, {
+  projectId = null, scope = 'global', fromIso = null, toIso = null,
+  smart = false, domain = null,
+} = {}) {
+  if (smart === true || domain === 'smart') {
+    return computeSmartCoverage(db, { projectId, scope, fromIso, toIso })
+  }
   const conds = ["source != 'codex-router-cache'", "attribution_status != 'superseded'"]
   const params = []
   if (scope === 'project' && !projectId) {
@@ -567,5 +1020,6 @@ export function computeCoverage(db, { projectId = null, scope = 'global', fromIs
     overlapNote: overlapWarning
       ? 'codex-native e codex-router sono entrambi presenti nello stesso intervallo: verificare eventuali richieste osservate da entrambe le fonti.'
       : null,
+    smart: computeSmartCoverage(db, { projectId, scope, fromIso, toIso }),
   }
 }

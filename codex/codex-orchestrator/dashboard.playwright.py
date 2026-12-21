@@ -969,6 +969,1006 @@ def verify_review_load(tmp_root: Path, result: dict) -> None:
         _stop_review_fixture(proc)
 
 
+SMART_EXPORT_COLUMNS = [
+    "decisionId", "requestGroupId", "projectRef", "conversationRef",
+    "action", "reasons", "category", "role", "complexity", "risk", "uncertainty",
+    "level", "provider", "model", "effort", "setupVersion", "verification",
+    "coverage", "observedOpenAiTokens", "referenceOpenAiTokens", "externalTokens",
+    "deltaTokens", "comparable", "excludedReason", "costsByCurrency", "projectKey",
+]
+
+SMART_BOOTSTRAP_JS = r"""
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+const codexHome = process.env.TEST_CODEX_HOME
+const serverPath = process.env.TEST_SERVER_PATH
+const mod = await import(pathToFileURL(serverPath).href)
+const pathsMod = await import(pathToFileURL(join(serverPath, '..', '..', 'paths.mjs')).href)
+const dbMod = await import(pathToFileURL(join(serverPath, '..', '..', 'storage', 'db.mjs')).href)
+const settingsMod = await import(pathToFileURL(join(serverPath, '..', '..', 'settings.mjs')).href)
+
+const paths = pathsMod.resolveAnalyticsPaths(codexHome)
+settingsMod.saveSettings({
+  enabled: true,
+  sources: { orchestrator: false, codexNative: false, codexRouter: false, smart: true },
+}, codexHome)
+const nowMs = Date.now()
+const baseIso = new Date(nowMs - 60 * 60 * 1000).toISOString()
+const updatedIso = new Date(nowMs).toISOString()
+const at = offset => new Date(nowMs - 60 * 60 * 1000 + offset * 1000).toISOString()
+
+const db = await dbMod.openAnalyticsDb(paths.analyticsDir)
+const insertProject = db.prepare(
+  'INSERT INTO projects (id,pseudonym,root_hash,display_name,kind,included,created_at,updated_at) VALUES (?,?,?,?,?,1,?,?)'
+)
+insertProject.run('proj:alpha', 'proj_alpha', pathsMod.sha256Hex('smart-alpha'), 'Alpha Test', 'folder', baseIso, updatedIso)
+insertProject.run('proj:beta', 'proj_beta', pathsMod.sha256Hex('smart-beta'), 'Beta Sicurezza', 'folder', baseIso, updatedIso)
+
+const insertDecision = db.prepare(`
+  INSERT INTO smart_decisions (
+    project_key, decision_id, request_group_id, supervisor_ref, algorithm_version,
+    setup_version, action, reasons_json, score, level, provider, model, effort,
+    confidence, role, category, complexity, risk, uncertainty, independent,
+    estimates_json, estimate_provenance, estimate_coverage, coverage, created_at,
+    updated_at, last_revision, terminal, final_event_id, outcome, verification,
+    finished_at, observed_external_tokens, project_id, project_ref, conversation_ref,
+    observed_openai_tokens, reference_openai_tokens, external_tokens,
+    costs_by_currency_json, correlation_status
+  ) VALUES (
+    ?, ?, ?, 'sup_demo', 'smart-v1', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0,
+    '{}', ?, ?, ?, ?, ?, 1, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'resolved'
+  )
+`)
+
+function add(row) {
+  const route = row.route || null
+  insertDecision.run(
+    row.projectKey, row.decisionId, row.requestGroupId,
+    row.setupVersion, row.action, JSON.stringify(row.reasons), row.score ?? 0, row.level ?? null,
+    route?.provider ?? null, route?.model ?? null, route?.effort ?? null,
+    row.confidence || (route ? 'estimated' : 'unknown'),
+    row.role, row.category, row.complexity, row.risk, row.uncertainty,
+    row.provenance || (route ? 'input_inventory' : 'none'),
+    row.coverage, row.coverage,
+    row.at, row.at,
+    `${row.decisionId}-E1`, row.outcome ?? null, row.verification,
+    row.finishedAt || row.at, row.observedExternalTokens ?? row.externalTokens ?? null,
+    row.projectId, row.projectRef, row.conversationRef ?? null,
+    row.observedOpenAiTokens ?? null, row.referenceOpenAiTokens ?? null, row.externalTokens ?? null,
+    JSON.stringify(row.costsByCurrency || {})
+  )
+}
+
+const flashHigh = { provider: 'deepseek', model: 'deepseek-v4.1-flash', effort: 'high' }
+const eurComplete = (observedOpenAi, external, referenceOpenAi) => ({
+  EUR: { observedOpenAi, external, referenceOpenAi, complete: true },
+})
+const eurPartial = (observedOpenAi, external) => ({
+  EUR: { observedOpenAi, external, referenceOpenAi: null, complete: false },
+})
+const alpha = {
+  projectKey: 'proj_alpha', projectId: 'proj:alpha', projectRef: 'proj_alpha',
+  conversationRef: 'chat_alpha', setupVersion: 'daily-v1', role: 'test',
+  category: 'unit-test', complexity: 1, risk: 1, level: 2, route: flashHigh,
+  verification: 'verified', coverage: 'complete', outcome: 'verified',
+}
+
+// Fixture A/B/C: totali canonici 6500 osservati, 10600 esterni, 12000 riferimento,
+// 5500 osservati confrontabili, delta 6500, riduzione 54,17%, copertura 2/3.
+add({
+  ...alpha, decisionId: 'req_A', requestGroupId: 'group_A', at: at(0), score: 2,
+  action: 'delegate', reasons: ['isolated_context', 'net_context_above_threshold'],
+  uncertainty: 0, observedOpenAiTokens: 3000, referenceOpenAiTokens: 10000,
+  externalTokens: 8500, observedExternalTokens: 8500, costsByCurrency: eurComplete(0.03, 0.02, 0.1),
+})
+add({
+  ...alpha, decisionId: 'req_B', requestGroupId: 'group_B', at: at(1), score: 2,
+  action: 'delegate', reasons: ['repetitive_batch'], uncertainty: 1,
+  observedOpenAiTokens: 2500, referenceOpenAiTokens: 2000, externalTokens: 1500,
+  observedExternalTokens: 1500, costsByCurrency: eurComplete(0.025, 0.015, 0.02),
+})
+add({
+  ...alpha, decisionId: 'req_C', requestGroupId: 'group_C', at: at(2), score: 2,
+  action: 'delegate', reasons: ['isolated_context'], uncertainty: 0, coverage: 'partial',
+  observedOpenAiTokens: 1000, referenceOpenAiTokens: null, externalTokens: 600,
+  observedExternalTokens: 600, costsByCurrency: eurPartial(0.01, 0.006),
+})
+
+// Decisione diretta su altro progetto e chat: non diventa un worker.
+add({
+  projectKey: 'proj_beta', projectId: 'proj:beta', projectRef: 'proj_beta',
+  conversationRef: 'chat_beta', setupVersion: 'solo-openai-v1', role: 'docs',
+  category: 'documentation', complexity: 0, risk: 0, uncertainty: 0, level: null, route: null,
+  decisionId: 'req_D', requestGroupId: 'group_D', at: at(3), score: 0, action: 'direct',
+  reasons: ['no_delegation_or_change'], verification: 'not_verified', coverage: 'complete',
+  outcome: null, observedOpenAiTokens: 800, referenceOpenAiTokens: null, externalTokens: 0,
+  observedExternalTokens: 0, costsByCurrency: eurPartial(0.008, 0),
+})
+
+// Suddivisione verificata ma senza riferimento: resta fuori dal campione di confronto.
+add({
+  projectKey: 'proj_alpha', projectId: 'proj:alpha', projectRef: 'proj_alpha',
+  conversationRef: 'chat_alpha', setupVersion: 'daily-v1', role: 'test',
+  category: 'integration-test', complexity: 2, risk: 1, uncertainty: 0, level: 3,
+  route: { provider: 'deepseek', model: 'deepseek-v4.1-flash', effort: 'max' },
+  decisionId: 'req_E', requestGroupId: 'group_E', at: at(4), score: 4, action: 'split',
+  reasons: ['separable_heavy_collection'], verification: 'verified', coverage: 'complete',
+  outcome: 'verified', observedOpenAiTokens: 2000, referenceOpenAiTokens: null,
+  externalTokens: 3200, observedExternalTokens: 3200, costsByCurrency: eurPartial(0.02, 0.032),
+})
+
+// Blocco su chat non attribuita: nessun tentativo artificiale.
+add({
+  projectKey: 'proj_beta', projectId: 'proj:beta', projectRef: 'proj_beta',
+  conversationRef: null, setupVersion: 'daily-v2', role: 'develop', category: 'security',
+  complexity: 2, risk: 2, uncertainty: 1, level: null, route: null,
+  decisionId: 'req_F', requestGroupId: 'group_F', at: at(5), score: 5, action: 'blocked',
+  reasons: ['risk_exceeds_limit', 'consent_missing'], verification: 'not_verified',
+  coverage: 'none', outcome: 'blocked', observedOpenAiTokens: null,
+  referenceOpenAiTokens: null, externalTokens: 0, observedExternalTokens: null,
+  costsByCurrency: {},
+})
+
+// Seconda chat dello stesso progetto per verificare l'approfondimento.
+add({
+  ...alpha, decisionId: 'req_G', requestGroupId: 'group_G', at: at(6), score: 1,
+  conversationRef: 'chat_gamma', category: 'analysis', role: 'explore', risk: 0,
+  action: 'delegate', reasons: ['net_context_above_threshold'], uncertainty: 0,
+  observedOpenAiTokens: 400, referenceOpenAiTokens: 1000, externalTokens: 900,
+  observedExternalTokens: 900,
+  costsByCurrency: {
+    ...eurComplete(0.004, 0.006, 0.01),
+    USD: { observedOpenAi: 0.005, external: 0.007, referenceOpenAi: 0.012, complete: true },
+  },
+})
+db.close()
+
+const srv = await mod.createDashboardServer({ codexHome, port: 0 })
+console.log(JSON.stringify({ url: srv.url }))
+process.stdin.resume()
+process.on('SIGTERM', async () => { await srv.close(); process.exit(0) })
+"""
+
+SMART_COMPOSITE_BOOTSTRAP_JS = r"""
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+const codexHome = process.env.TEST_CODEX_HOME
+const serverPath = process.env.TEST_SERVER_PATH
+const mod = await import(pathToFileURL(serverPath).href)
+const pathsMod = await import(pathToFileURL(join(serverPath, '..', '..', 'paths.mjs')).href)
+const dbMod = await import(pathToFileURL(join(serverPath, '..', '..', 'storage', 'db.mjs')).href)
+const settingsMod = await import(pathToFileURL(join(serverPath, '..', '..', 'settings.mjs')).href)
+
+const paths = pathsMod.resolveAnalyticsPaths(codexHome)
+settingsMod.saveSettings({
+  enabled: true,
+  sources: { orchestrator: false, codexNative: false, codexRouter: false, smart: true },
+}, codexHome)
+const nowMs = Date.now()
+const baseIso = new Date(nowMs - 60 * 60 * 1000).toISOString()
+const updatedIso = new Date(nowMs).toISOString()
+const at = offset => new Date(nowMs - 60 * 60 * 1000 + offset * 1000).toISOString()
+
+const db = await dbMod.openAnalyticsDb(paths.analyticsDir)
+const insertProject = db.prepare(
+  'INSERT INTO projects (id,pseudonym,root_hash,display_name,kind,included,created_at,updated_at) VALUES (?,?,?,?,?,1,?,?)'
+)
+insertProject.run(
+  'proj:alpha', 'proj_alpha', pathsMod.sha256Hex('smart-composite-alpha'),
+  'Alpha Composito', 'folder', baseIso, updatedIso
+)
+insertProject.run(
+  'proj:beta', 'proj_beta', pathsMod.sha256Hex('smart-composite-beta'),
+  'Beta Composito', 'folder', baseIso, updatedIso
+)
+
+const insertDecision = db.prepare(`
+  INSERT INTO smart_decisions (
+    project_key, decision_id, request_group_id, supervisor_ref, algorithm_version,
+    setup_version, action, reasons_json, score, level, provider, model, effort,
+    confidence, role, category, complexity, risk, uncertainty, independent,
+    estimates_json, estimate_provenance, estimate_coverage, coverage, created_at,
+    updated_at, last_revision, terminal, final_event_id, outcome, verification,
+    finished_at, observed_external_tokens, project_id, project_ref, conversation_ref,
+    observed_openai_tokens, reference_openai_tokens, external_tokens,
+    costs_by_currency_json, correlation_status
+  ) VALUES (
+    ?, ?, ?, 'sup_composite', 'smart-v1', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0,
+    '{}', ?, ?, ?, ?, ?, 1, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'resolved'
+  )
+`)
+
+function add(row) {
+  const route = row.route || null
+  insertDecision.run(
+    row.projectKey, row.decisionId, row.requestGroupId,
+    row.setupVersion, row.action, JSON.stringify(row.reasons), row.score ?? 0, row.level ?? null,
+    route?.provider ?? null, route?.model ?? null, route?.effort ?? null,
+    row.confidence || (route ? 'estimated' : 'unknown'),
+    row.role, row.category, row.complexity, row.risk, row.uncertainty,
+    row.provenance || (route ? 'input_inventory' : 'none'),
+    row.coverage, row.coverage,
+    row.at, row.at,
+    `${row.projectKey}_${row.decisionId}-E1`, row.outcome ?? null, row.verification,
+    row.finishedAt || row.at, row.observedExternalTokens ?? row.externalTokens ?? null,
+    row.projectId, row.projectRef, row.conversationRef ?? null,
+    row.observedOpenAiTokens ?? null, row.referenceOpenAiTokens ?? null,
+    row.externalTokens ?? null, JSON.stringify(row.costsByCurrency || {})
+  )
+}
+
+const flashHigh = { provider: 'deepseek', model: 'deepseek-v4.1-flash', effort: 'high' }
+const usdComplete = (observedOpenAi, external, referenceOpenAi) => ({
+  USD: { observedOpenAi, external, referenceOpenAi, complete: true },
+})
+const alpha = {
+  projectKey: 'proj_key_alpha', projectId: 'proj:alpha', projectRef: 'proj_alpha',
+  conversationRef: 'chat_alpha', setupVersion: 'daily-v1', role: 'test',
+  category: 'unit-test', complexity: 1, risk: 1, uncertainty: 0, level: 2, route: flashHigh,
+  verification: 'verified', coverage: 'complete', outcome: 'verified',
+}
+add({
+  ...alpha, decisionId: 'dec_same', requestGroupId: 'req_same', at: at(0), score: 2,
+  action: 'delegate', reasons: ['isolated_context'], observedOpenAiTokens: 100,
+  referenceOpenAiTokens: 200, externalTokens: 20, observedExternalTokens: 20,
+  costsByCurrency: usdComplete(0.1, 0.01, 0.2),
+})
+add({
+  ...alpha, projectKey: 'proj_key_beta', projectId: 'proj:beta', projectRef: 'proj_beta',
+  conversationRef: 'chat_beta', decisionId: 'dec_same', requestGroupId: 'req_same',
+  at: at(1), score: 2, action: 'delegate', reasons: ['isolated_context'],
+  observedOpenAiTokens: 200, referenceOpenAiTokens: 400, externalTokens: 40,
+  observedExternalTokens: 40, costsByCurrency: usdComplete(0.2, 0.02, 0.4),
+})
+add({
+  ...alpha, decisionId: 'dec_eur_only', requestGroupId: 'req_eur', at: at(2), score: 2,
+  coverage: 'partial', action: 'delegate', reasons: ['isolated_context'],
+  observedOpenAiTokens: 200, referenceOpenAiTokens: null, externalTokens: 30,
+  observedExternalTokens: 30,
+  costsByCurrency: {
+    EUR: { observedOpenAi: 0.2, external: 0.03, referenceOpenAi: null, complete: false },
+  },
+})
+db.close()
+
+const srv = await mod.createDashboardServer({ codexHome, port: 0 })
+console.log(JSON.stringify({ url: srv.url }))
+process.stdin.resume()
+process.on('SIGTERM', async () => { await srv.close(); process.exit(0) })
+"""
+
+SMART_BULK_BOOTSTRAP_JS = r"""
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+const codexHome = process.env.TEST_CODEX_HOME
+const serverPath = process.env.TEST_SERVER_PATH
+const mod = await import(pathToFileURL(serverPath).href)
+const pathsMod = await import(pathToFileURL(join(serverPath, '..', '..', 'paths.mjs')).href)
+const dbMod = await import(pathToFileURL(join(serverPath, '..', '..', 'storage', 'db.mjs')).href)
+const settingsMod = await import(pathToFileURL(join(serverPath, '..', '..', 'settings.mjs')).href)
+
+const paths = pathsMod.resolveAnalyticsPaths(codexHome)
+settingsMod.saveSettings({
+  enabled: true,
+  sources: { orchestrator: false, codexNative: false, codexRouter: false, smart: true },
+}, codexHome)
+const nowIso = new Date().toISOString()
+const oldIso = new Date(Date.now() - 60 * 86400 * 1000).toISOString()
+const db = await dbMod.openAnalyticsDb(paths.analyticsDir)
+db.prepare('INSERT INTO projects (id,pseudonym,root_hash,display_name,kind,included,created_at,updated_at) VALUES (?,?,?,?,?,1,?,?)')
+  .run('proj:bulk', 'proj_bulk', pathsMod.sha256Hex('smart-bulk'), 'Carico sintetico 1000', 'folder', oldIso, nowIso)
+const insert = db.prepare(`
+  INSERT INTO smart_decisions (
+    project_key, decision_id, request_group_id, supervisor_ref, algorithm_version,
+    setup_version, action, reasons_json, score, level, provider, model, effort,
+    confidence, role, category, complexity, risk, uncertainty, independent,
+    estimates_json, estimate_provenance, estimate_coverage, coverage, created_at,
+    updated_at, last_revision, terminal, final_event_id, outcome, verification,
+    finished_at, observed_external_tokens, project_id, project_ref, conversation_ref,
+    observed_openai_tokens, reference_openai_tokens, external_tokens,
+    costs_by_currency_json, correlation_status
+  ) VALUES (
+    ?, ?, ?, 'sup_demo', 'smart-v1', 'daily-v1', 'delegate', ?, 2, 2,
+    'deepseek', 'deepseek-v4.1-flash', 'high', 'estimated', 'test', 'unit-test', 1, 1, 0, 0,
+    '{}', 'input_inventory', 'complete', 'complete', ?, ?, 1, 1, ?, 'verified', 'verified',
+    ?, 1200, 'proj:bulk', 'proj_bulk', 'chat_bulk',
+    1000, 3000, 1200, ?, 'resolved'
+  )
+`)
+const costs = JSON.stringify({
+  EUR: { observedOpenAi: 0.01, external: 0.02, referenceOpenAi: 0.03, complete: true },
+})
+const seedStart = timeNow()
+db.exec('BEGIN')
+for (let i = 0; i < 1000; i++) {
+  const suffix = String(i).padStart(4, '0')
+  insert.run(
+    'proj_bulk', `smart_${suffix}`, `group_${suffix}`,
+    JSON.stringify(['isolated_context', 'net_context_above_threshold']),
+    nowIso, nowIso, `smart_${suffix}-E1`, nowIso, costs,
+  )
+}
+db.exec('COMMIT')
+const seedMs = timeNow() - seedStart
+db.close()
+function timeNow() { return Number(process.hrtime.bigint() / 1000000n) }
+
+const srv = await mod.createDashboardServer({ codexHome, port: 0 })
+console.log(JSON.stringify({ url: srv.url, seedMs }))
+process.stdin.resume()
+process.on('SIGTERM', async () => { await srv.close(); process.exit(0) })
+"""
+
+SMART_EMPTY_BOOTSTRAP_JS = r"""
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+const codexHome = process.env.TEST_CODEX_HOME
+const serverPath = process.env.TEST_SERVER_PATH
+const mod = await import(pathToFileURL(serverPath).href)
+const settingsMod = await import(pathToFileURL(join(serverPath, '..', '..', 'settings.mjs')).href)
+settingsMod.saveSettings({
+  enabled: true,
+  sources: { orchestrator: false, codexNative: false, codexRouter: false, smart: false },
+}, codexHome)
+const srv = await mod.createDashboardServer({ codexHome, port: 0 })
+console.log(JSON.stringify({ url: srv.url }))
+process.stdin.resume()
+process.on('SIGTERM', async () => { await srv.close(); process.exit(0) })
+"""
+
+
+def _start_smart_fixture(tmp_root: Path, name: str, script: str):
+    root = tmp_root / name
+    root.mkdir(parents=True, exist_ok=True)
+    home = root / ".codex"
+    home.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env["TEST_CODEX_HOME"] = str(home)
+    env["CODEX_HOME"] = str(home)
+    env["TEST_SERVER_PATH"] = str(PLUGIN_SERVER)
+    proc = subprocess.Popen(
+        ["node", "--input-type=module", "-e", script],
+        cwd=str(HERE),
+        env=env,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    line = proc.stdout.readline().strip()
+    if not line:
+        err = proc.stderr.read()
+        proc.kill()
+        raise RuntimeError(f"Fixture Smart {name} non avviata: {err}")
+    return proc, json.loads(line), home, root
+
+
+def _guard_local_requests(page) -> list[str]:
+    external: list[str] = []
+    def handler(route):
+        url = route.request.url
+        if url.startswith(("http://127.0.0.1:", "http://localhost:", "blob:", "data:")):
+            route.continue_()
+        else:
+            external.append(url)
+            route.abort()
+    page.route("**/*", handler)
+    return external
+
+
+def _smart_wait_ready(page, timeout: int = 10000) -> None:
+    page.wait_for_selector("#smartAnswer, #smartEmptyState, .smart-error", timeout=timeout)
+
+
+def _smart_click_nav(page, view: str) -> None:
+    nav_hidden = page.evaluate(
+        "getComputedStyle(document.getElementById('navList')).display === 'none'"
+    )
+    if nav_hidden:
+        page.locator("#btnMenuToggle").click()
+        page.wait_for_timeout(60)
+    page.locator(f'button[data-view="{view}"]').click()
+    if view == "smart":
+        _smart_wait_ready(page)
+    elif view == "overview":
+        page.wait_for_selector("#overviewSmartCard")
+    elif view == "orchestration":
+        page.wait_for_selector("#orchestrationSmartCard")
+    elif view == "costs":
+        page.wait_for_selector("#costsSmartCard")
+    elif view == "tasks":
+        page.wait_for_selector("#tasksSmartCard")
+    else:
+        page.wait_for_timeout(180)
+
+
+def _smart_number(text: str) -> float:
+    cleaned = _norm_text(text).replace("−", "-").replace("+", "")
+    match = re.search(r"-?\d[\d.]*(?:,\d+)?", cleaned)
+    assert match, f"Numero non trovato: {text!r}"
+    return float(match.group(0).replace(".", "").replace(",", "."))
+
+
+def _smart_percent(text: str) -> float:
+    cleaned = _norm_text(text).replace("−", "-")
+    match = re.search(r"-?\d+(?:,\d+)?", cleaned)
+    assert match and "%" in cleaned, f"Percentuale non trovata: {text!r}"
+    return float(match.group(0).replace(",", "."))
+
+
+def _smart_filter_category(page, value: str) -> None:
+    page.locator("#smartCategory").select_option(value)
+    page.wait_for_selector("#smartAnswer, #smartEmptyState")
+
+
+def _smart_filter_project(page, value: str) -> None:
+    page.locator("#smartProject").select_option(value)
+    page.wait_for_selector("#smartAnswer, #smartEmptyState")
+
+
+def verify_smart_main(tmp_root: Path, result: dict) -> None:
+    """SD-12: percorso Flash sui test, A/B/C, filtri, export, tooltip, dialog, viste integrate e responsive."""
+    proc, _info, _home, root = _start_smart_fixture(tmp_root, "smart-main", SMART_BOOTSTRAP_JS)
+    url = _info["url"]
+    console_errors: list[str] = []
+    page_errors: list[str] = []
+    bad_responses: list[str] = []
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1440, "height": 850}, accept_downloads=True)
+            external_requests = _guard_local_requests(page)
+            page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+            page.on("pageerror", lambda exc: page_errors.append(str(exc)))
+            page.on("response", lambda resp: bad_responses.append(f"{resp.status} {resp.url}") if resp.status >= 400 else None)
+
+            page.goto(url, wait_until="domcontentloaded")
+            page.wait_for_selector("text=Conversazioni principali")
+            page.wait_for_selector("#overviewSmartCard")
+            overview_card = _norm_text(page.locator("#overviewSmartCard").inner_text())
+            assert "Riduzione stimata token OpenAI" in overview_card
+            assert "54,62%" in overview_card and "14.700" in overview_card, overview_card
+            assert "La quota dell'abbonamento non è misurata" in overview_card
+
+            # Tastiera: Review Loop → Tab → Smart Delegation; caricamento visibile e annunciato.
+            page.locator('button[data-view="reviews"]').focus()
+            page.keyboard.press("Tab")
+            focused_view = page.evaluate("document.activeElement?.getAttribute('data-view')")
+            assert focused_view == "smart", focused_view
+            page.evaluate("""() => {
+                const original = window.fetch.bind(window);
+                let delayed = false;
+                window.fetch = (...args) => {
+                    const url = String(args[0] || '');
+                    if (!delayed && url.includes('/api/analytics/smart?')) {
+                        delayed = true;
+                        return new Promise(resolve => setTimeout(() => resolve(original(...args)), 400));
+                    }
+                    return original(...args);
+                };
+            }""")
+            page.keyboard.press("Enter")
+            page.wait_for_selector('#smartView[aria-busy="true"]')
+            assert "Caricamento Smart Delegation" in _norm_text(page.locator("#smartView").inner_text())
+            _smart_wait_ready(page)
+            assert page.locator('button[data-view="smart"]').get_attribute("aria-current") == "page"
+            assert _norm_text(page.locator("#breadcrumb").inner_text()) == "Globale / Smart Delegation"
+            assert "Ho risparmiato con Flash sui test?" in _norm_text(page.locator("#smartAnswer").inner_text())
+
+            # Vista globale: tutte le azioni compatte.
+            global_text = _norm_text(page.locator("#smartView").inner_text())
+            assert "Diretta" in global_text and "Delega" in global_text
+            assert "Suddivisione" in global_text and "Blocco" in global_text
+            assert "La quota dell'abbonamento non è misurata" in global_text
+            assert page.locator("#smartDecisionTable tbody tr").count() == 7
+            assert page.locator('#smartDecisionTable tr[data-action="direct"]').count() == 1
+            assert page.locator('#smartDecisionTable tr[data-action="blocked"]').count() == 1
+            assert page.locator('#smartDecisionTable tr[data-action="split"]').count() == 1
+            global_currency_rows = page.locator("#smartCostsTable tbody tr")
+            assert global_currency_rows.count() == 2
+            assert [
+                global_currency_rows.nth(i).get_attribute("data-currency") for i in range(2)
+            ] == ["EUR", "USD"], "Le valute devono restare separate e senza somma MIXED"
+
+            # Apertura dalla scheda Panoramica tramite pulsante.
+            _smart_click_nav(page, "overview")
+            assert page.locator("#overviewSmartCard [data-open-smart-view]").is_visible()
+            page.locator("#overviewSmartCard [data-open-smart-view]").click()
+            _smart_wait_ready(page)
+            assert _norm_text(page.locator("#breadcrumb").inner_text()) == "Globale / Smart Delegation"
+
+            # Filtri coerenti: progetto Alpha e categoria unit-test isolano esattamente A/B/C.
+            _smart_filter_project(page, "proj:alpha")
+            page.wait_for_selector('#smartDecisionTable tr[data-decision-id="req_G"]')
+            assert page.locator("#smartDecisionTable tbody tr").count() == 5
+            _smart_filter_category(page, "unit-test")
+            page.wait_for_selector('[data-kpi="smartReduction"] .kpi-value:has-text("54,17%")')
+            assert page.locator("#smartDecisionTable tbody tr").count() == 3
+            assert page.locator("#smartCostsTable tbody tr").count() == 1
+            assert page.locator('#smartCostsTable tr[data-currency="EUR"]').count() == 1
+            assert page.locator('#smartDecisionTable tr[data-decision-id="req_A"]').count() == 1
+            assert page.locator('#smartDecisionTable tr[data-decision-id="req_B"]').count() == 1
+            assert page.locator('#smartDecisionTable tr[data-decision-id="req_C"]').count() == 1
+
+            # Corrispondenza numerica HTML / JSON / CSV sullo stesso filtro.
+            api_resp = page.request.get(f"{url}/api/analytics/smart?days=30&project=proj%3Aalpha&category=unit-test")
+            assert api_resp.status == 200
+            projection = api_resp.json()
+            summary = projection["summary"]
+            assert summary["observedOpenAiTokens"] == 6500, summary
+            assert summary["externalTokens"] == 10600, summary
+            assert summary["comparableReferenceOpenAiTokens"] == 12000, summary
+            assert summary["comparableObservedOpenAiTokens"] == 5500, summary
+            assert summary["deltaTokens"] == 6500, summary
+            assert abs(summary["reductionPct"] - 54.166666666666664) < 1e-9, summary
+            assert summary["comparableRequests"] == 2 and summary["eligibleConcludedRequests"] == 3
+            assert abs(summary["coverage"] - 2 / 3) < 1e-9
+
+            export_json_resp = page.request.get(f"{url}/api/export/smart.json?days=30&project=proj%3Aalpha&category=unit-test")
+            assert export_json_resp.status == 200
+            assert export_json_resp.json() == projection, "Export JSON e endpoint devono usare la stessa proiezione"
+
+            export_csv_resp = page.request.get(f"{url}/api/export/smart.csv?days=30&project=proj%3Aalpha&category=unit-test")
+            assert export_csv_resp.status == 200
+            csv_reader = csv.DictReader(io.StringIO(export_csv_resp.text()))
+            assert csv_reader.fieldnames == SMART_EXPORT_COLUMNS, csv_reader.fieldnames
+            csv_rows = list(csv_reader)
+            assert len(csv_rows) == 3 and [r["decisionId"] for r in csv_rows] == ["req_A", "req_B", "req_C"]
+            by_id = {r["decisionId"]: r for r in csv_rows}
+            assert by_id["req_A"]["observedOpenAiTokens"] == "3000"
+            assert by_id["req_A"]["deltaTokens"] == "7000"
+            assert by_id["req_B"]["observedOpenAiTokens"] == "2500"
+            assert by_id["req_B"]["referenceOpenAiTokens"] == "2000"
+            assert by_id["req_B"]["deltaTokens"] == "-500"
+            assert by_id["req_C"]["referenceOpenAiTokens"] == ""
+            assert by_id["req_C"]["deltaTokens"] == ""
+            assert by_id["req_C"]["comparable"] == "false"
+            assert by_id["req_C"]["excludedReason"] == "no_comparison"
+            csv_observed = sum(int(r["observedOpenAiTokens"]) for r in csv_rows)
+            csv_external = sum(int(r["externalTokens"]) for r in csv_rows)
+            csv_ref = sum(int(r["referenceOpenAiTokens"]) for r in csv_rows if r["comparable"] == "true")
+            csv_comparable_observed = sum(int(r["observedOpenAiTokens"]) for r in csv_rows if r["comparable"] == "true")
+            csv_delta = sum(int(r["deltaTokens"]) for r in csv_rows if r["comparable"] == "true")
+            assert (csv_observed, csv_external, csv_ref, csv_comparable_observed, csv_delta) == (6500, 10600, 12000, 5500, 6500)
+
+            # Valore assente distinto da zero nel CSV canonico globale.
+            global_csv_resp = page.request.get(f"{url}/api/export/smart.csv?days=30")
+            assert global_csv_resp.status == 200
+            global_csv = {row["decisionId"]: row for row in csv.DictReader(io.StringIO(global_csv_resp.text()))}
+            assert global_csv["req_D"]["externalTokens"] == "0"
+            assert global_csv["req_F"]["observedOpenAiTokens"] == ""
+            assert global_csv["req_C"]["referenceOpenAiTokens"] == ""
+
+            # HTML: stessi numeri, segno negativo, parziale e N/D.
+            assert _norm_text(page.locator('[data-kpi="smartReduction"] .kpi-value').inner_text()) == "54,17%"
+            assert _norm_text(page.locator('[data-kpi="smartReference"] .kpi-value').inner_text()) == "12.000"
+            assert _norm_text(page.locator('[data-kpi="smartCoverage"] .kpi-value').inner_text()) == "66,67%"
+            assert _norm_text(page.locator('[data-kpi="smartCounts"] .kpi-value').inner_text()) == "3"
+            assert _norm_text(page.locator('[data-kpi="smartExternal"] .kpi-value').inner_text()) == "10.600"
+            assert _norm_text(page.locator('[data-kpi="smartOutcomes"] .kpi-value').inner_text()) == "3/3"
+            observed_all_ui = _norm_text(page.locator("#smartObservedAll").inner_text())
+            reference_ui = _norm_text(page.locator("#smartReferenceTotal").inner_text())
+            comparable_observed_ui = _norm_text(page.locator("#smartObservedComparable").inner_text())
+            delta_ui = _norm_text(page.locator("#smartDeltaTokens").inner_text())
+            assert observed_all_ui == "6500", (observed_all_ui, _norm_text(page.locator("#smartComparison").inner_text()))
+            assert reference_ui == "12.000", reference_ui
+            assert comparable_observed_ui == "5500", comparable_observed_ui
+            assert delta_ui == "+6500", delta_ui
+            assert page.locator("#smartCoverage").get_attribute("data-coverage-status") == "partial"
+            assert "2/3" in _norm_text(page.locator("#smartCoverage").inner_text())
+            assert "Campione parziale" in _norm_text(page.locator("#smartMinimumCoverage").inner_text())
+            assert "Riferimento assente: 1" in _norm_text(page.locator("#smartCoverage").inner_text())
+
+            row_b = page.locator('#smartDecisionTable tr[data-decision-id="req_B"]')
+            row_b_delta = _norm_text(row_b.locator("td").nth(7).inner_text())
+            assert "−500 token" in row_b_delta and "−25,00%" in row_b_delta, row_b_delta
+            assert row_b.locator(".smart-delta").first.get_attribute("data-sign") == "negative"
+            row_c = page.locator('#smartDecisionTable tr[data-decision-id="req_C"]')
+            assert row_c.get_attribute("data-comparable") == "false"
+            assert "N/D" in _norm_text(row_c.inner_text()) and "non confrontabile" in _norm_text(row_c.inner_text())
+
+            eur_row = page.locator('#smartCostsTable tr[data-currency="EUR"]')
+            assert abs(_parse_intl_money(eur_row.locator('[data-col="observed"]').inner_text()) - 0.065) < 2e-6
+            assert abs(_parse_intl_money(eur_row.locator('[data-col="external"]').inner_text()) - 0.041) < 2e-6
+            assert abs(_parse_intl_money(eur_row.locator('[data-col="reference"]').inner_text()) - 0.12) < 2e-6
+            assert abs(_parse_intl_money(eur_row.locator('[data-col="strategy"]').inner_text()) - 0.09) < 2e-6
+            assert abs(_parse_intl_money(eur_row.locator('[data-col="economic-delta"]').inner_text()) - 0.03) < 2e-6
+            assert abs(_smart_percent(eur_row.locator('[data-col="economic-delta-pct"]').inner_text()) - 25.0) < 0.01
+
+            # Tooltip raggiungibile da tastiera, associato via aria-describedby, chiuso con Escape.
+            help_btn = page.locator('.smart-help[aria-describedby="smartReductionTip"]')
+            help_btn.focus()
+            page.keyboard.press("Enter")
+            tip = page.locator("#smartReductionTip")
+            assert help_btn.get_attribute("aria-expanded") == "true"
+            tip_info = page.evaluate(
+                """() => {
+                    const el = document.getElementById('smartReductionTip');
+                    const cs = getComputedStyle(el);
+                    const btn = el.previousElementSibling;
+                    return [cs.visibility, cs.opacity, cs.display, el.textContent, el.getBoundingClientRect().toJSON(),
+                        btn?.outerHTML, el.matches('.smart-help[aria-expanded="true"] + .smart-tooltip'),
+                        [...document.styleSheets].flatMap(s => { try { return [...s.cssRules].map(r => r.cssText); } catch { return []; } })
+                            .filter(t => t.includes('smart-tooltip') || t.includes('aria-expanded')).slice(-8)];
+                }"""
+            )
+            assert tip.is_visible() and "100 × (ΣB − ΣA) / ΣB" in _norm_text(tip.inner_text()), tip_info
+            page.keyboard.press("Escape")
+            tip.wait_for(state="hidden")
+            assert help_btn.get_attribute("aria-expanded") == "false"
+
+            # Dialog tastiera con focus intrappolato e ripristinato.
+            detail_trigger = row_b.locator("[data-smart-detail]")
+            detail_trigger.focus()
+            page.keyboard.press("Enter")
+            page.wait_for_selector("#smartDetailDialog[open]")
+            assert page.evaluate("document.activeElement?.id") == "btnCloseSmartDetail"
+            detail_text = _norm_text(page.locator("#smartDetailBody").inner_text())
+            assert "req_B" in detail_text and "−500" in detail_text and "Confrontabile" in detail_text
+            page.keyboard.press("Tab")
+            assert page.evaluate("document.getElementById('smartDetailDialog').contains(document.activeElement)")
+            page.keyboard.press("Escape")
+            page.locator("#smartDetailDialog").wait_for(state="hidden")
+            assert page.evaluate("document.activeElement?.getAttribute('data-smart-detail')") == "req_B"
+
+            # Campione insufficiente: integrazione con split senza riferimento -> N/D e copertura 0%.
+            page.locator('[data-smart-question="integration-test"]').click()
+            page.wait_for_selector('#smartCoverage[data-coverage-status="insufficient"]')
+            assert _norm_text(page.locator('[data-kpi="smartReduction"] .kpi-value').inner_text()) == "N/D"
+            assert "Campione insufficiente" in _norm_text(page.locator("#smartMinimumCoverage").inner_text())
+
+            # Filtro senza corrispondenze -> stato vuoto con azzeramento.
+            page.locator("#smartProject").select_option("proj:beta")
+            page.wait_for_selector('#smartEmptyState[data-empty-kind="filtered"]')
+            empty_text = _norm_text(page.locator("#smartEmptyState").inner_text())
+            assert "Nessuna decisione corrisponde ai filtri selezionati" in empty_text
+            assert "non sono obbligatorie per usare Daily" in empty_text
+            page.locator("#smartResetEmpty").click()
+            page.wait_for_selector("#smartDecisionTable")
+            assert page.locator("#smartDecisionTable tbody tr").count() == 7
+
+            # Approfondimento per progetto e chat: la tabella filtra, i totali canonici non vengono ricalcolati in locale.
+            _smart_filter_project(page, "proj:alpha")
+            page.wait_for_selector('#smartDecisionTable tr[data-decision-id="req_G"]')
+            assert page.locator("#smartDecisionTable tbody tr").count() == 5
+            assert _norm_text(page.locator('[data-kpi="smartCounts"] .kpi-value').inner_text()) == "5"
+            page.locator("#smartConversation").select_option("chat_gamma")
+            page.wait_for_selector('#smartDecisionTable tr[data-decision-id="req_G"]')
+            page.locator('#smartDecisionTable tr[data-decision-id="req_A"]').wait_for(state="detached")
+            assert page.locator('#smartDecisionTable tr[data-decision-id="req_G"]').count() == 1
+            assert "Filtro approfondimento" in _norm_text(page.locator("#smartDecisions").inner_text())
+            assert "I totali canonici" in _norm_text(page.locator("#smartRequests").inner_text())
+            assert _norm_text(page.locator('[data-kpi="smartCounts"] .kpi-value').inner_text()) == "5"
+            page.locator("#smartClearConversation").click()
+            page.wait_for_selector('#smartDecisionTable tr[data-decision-id="req_A"]')
+            assert page.locator("#smartDecisionTable tbody tr").count() == 5
+            page.locator("#smartReset").click()
+            page.wait_for_selector('#smartDecisionTable tr[data-decision-id="req_G"]')
+            assert page.locator("#smartDecisionTable tbody tr").count() == 7
+
+            # Integrazione nelle viste esistenti.
+            _smart_click_nav(page, "orchestration")
+            orchestration_card = _norm_text(page.locator("#orchestrationSmartCard").inner_text())
+            assert "Diretta" in orchestration_card and "Delega" in orchestration_card
+            assert "Suddivisione" in orchestration_card and "Blocco" in orchestration_card
+            assert "5/7" in orchestration_card and "60,00%" in orchestration_card, orchestration_card
+
+            _smart_click_nav(page, "costs")
+            costs_card = _norm_text(page.locator("#costsSmartCard").inner_text())
+            assert "54,62%" in costs_card and "La quota dell'abbonamento non è misurata" in costs_card
+            assert "EUR" in costs_card and "Valute separate senza conversione" in costs_card
+
+            _smart_click_nav(page, "tasks")
+            spec_card = page.locator("#tasksSmartCard")
+            spec_text = _norm_text(spec_card.inner_text())
+            assert "Campioni equivalenti" in spec_text
+            assert "nessun suggerimento viene applicato automaticamente" in spec_text
+            assert "non modifica lo storico dei worker" in spec_text
+            assert "Latenza, rielaborazioni e recuperi" in spec_text
+            unit_group = spec_card.locator("#smartSpecializationsTable tbody tr").filter(has_text="Test unitari (unit-test)")
+            assert unit_group.count() == 1, spec_text
+            unit_cells = [_norm_text(unit_group.locator("td").nth(i).inner_text()) for i in range(10)]
+            assert "L2 · C1 · R1" in unit_cells[2], unit_cells
+            assert "deepseek/deepseek-v4.1-flash" in unit_cells[3], unit_cells
+            assert unit_cells[4] == "2" and unit_cells[5] == "2/2", unit_cells
+            assert "3250 token" in unit_cells[6] and unit_cells[7] == "1", unit_cells
+            assert unit_cells[8] == "10.000" and "0,035" in unit_cells[9] and "€" in unit_cells[9], unit_cells
+
+            # Demo: solo A/B/C sintetici, filtro coerente, export locale senza toccare il DB reale.
+            page.locator("#demoModeToggle").check()
+            _smart_click_nav(page, "smart")
+            assert page.locator("#demoBanner:not(.hidden)").count() == 1
+            assert page.locator("#smartDecisionTable tbody tr").count() == 3
+            assert page.locator('#smartDecisionTable tr[data-decision-id="req_G"]').count() == 0
+            assert _norm_text(page.locator('[data-kpi="smartReduction"] .kpi-value').inner_text()) == "54,17%"
+            with page.expect_download() as download_info:
+                page.locator("#btnSmartExportCsv").click()
+            demo_csv_path = root / "smart-demo.csv"
+            download_info.value.save_as(demo_csv_path)
+            demo_rows = list(csv.DictReader(io.StringIO(demo_csv_path.read_text(encoding="utf-8"))))
+            assert len(demo_rows) == 3 and sum(int(r["observedOpenAiTokens"]) for r in demo_rows) == 6500
+            with page.expect_download() as download_info_json:
+                page.locator("#btnSmartExportJson").click()
+            demo_json_path = root / "smart-demo.json"
+            download_info_json.value.save_as(demo_json_path)
+            demo_projection = json.loads(demo_json_path.read_text(encoding="utf-8"))
+            assert len(demo_projection["rows"]) == 3 and demo_projection["summary"]["decisions"] == 3
+            _smart_filter_category(page, "integration-test")
+            page.wait_for_selector('#smartEmptyState[data-empty-kind="filtered"]')
+            page.locator("#smartResetEmpty").click()
+            page.wait_for_selector("#smartDecisionTable")
+            assert page.locator("#smartDecisionTable tbody tr").count() == 3
+            page.locator("#demoModeToggle").uncheck()
+            page.wait_for_selector('#smartDecisionTable tr[data-decision-id="req_G"]')
+            assert page.locator("#smartDecisionTable tbody tr").count() == 7
+
+            # Responsive Smart + viste integrate a 1440, 1024 e 390.
+            for width, height in [(1440, 850), (1024, 850), (390, 850)]:
+                page.set_viewport_size({"width": width, "height": height})
+                _smart_click_nav(page, "smart")
+                _smart_wait_ready(page)
+                _assert_no_overflow(page, f"Smart {width}x{height}")
+                if width <= 900:
+                    assert page.evaluate(
+                        "getComputedStyle(document.getElementById('navList')).display === 'none'"
+                    ), "La navigazione mobile deve richiudersi dopo la scelta"
+                    assert page.locator("#smartApply").is_visible()
+                    assert page.locator("#smartProject").is_visible()
+                else:
+                    assert page.locator("#smartDecisionTable").is_visible()
+
+            page.set_viewport_size({"width": 390, "height": 850})
+            for view, card_id in [
+                ("overview", "#overviewSmartCard"),
+                ("orchestration", "#orchestrationSmartCard"),
+                ("costs", "#costsSmartCard"),
+                ("tasks", "#tasksSmartCard"),
+            ]:
+                _smart_click_nav(page, view)
+                page.wait_for_selector(card_id)
+                _assert_no_overflow(page, f"{view} Smart 390x850")
+
+            browser.close()
+        assert not external_requests, f"Richieste esterne inattese: {external_requests}"
+        assert not console_errors, f"Errori console Smart: {console_errors}"
+        assert not page_errors, f"Eccezioni pagina Smart: {page_errors}"
+        assert not bad_responses, f"Risposte HTTP >= 400 Smart: {bad_responses}"
+        result["smartChecked"] = True
+        result["smartA11y"] = {"keyboard": True, "tooltip": True, "dialogFocus": True, "responsive": True}
+    finally:
+        _stop_review_fixture(proc)
+
+
+def verify_smart_empty(tmp_root: Path, result: dict) -> None:
+    """SD-12: archivio vuoto, spiegazione fonti opzionali e passaggio esplicito alla Demo."""
+    proc, info, _home, _root = _start_smart_fixture(tmp_root, "smart-empty", SMART_EMPTY_BOOTSTRAP_JS)
+    url = info["url"]
+    console_errors: list[str] = []
+    page_errors: list[str] = []
+    bad_responses: list[str] = []
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1440, "height": 850})
+            external = _guard_local_requests(page)
+            page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+            page.on("pageerror", lambda exc: page_errors.append(str(exc)))
+            page.on("response", lambda resp: bad_responses.append(f"{resp.status} {resp.url}") if resp.status >= 400 else None)
+            page.goto(url, wait_until="domcontentloaded")
+            page.wait_for_selector("text=Conversazioni principali")
+            _smart_click_nav(page, "smart")
+            page.wait_for_selector('#smartEmptyState[data-empty-kind="no-data"]')
+            empty_text = _norm_text(page.locator("#smartEmptyState").inner_text())
+            assert "Nessun dato Smart Delegation disponibile" in empty_text
+            assert "fonti locali opzionali" in empty_text
+            assert "non sono obbligatorie per usare Daily" in empty_text
+            assert "La raccolta analytics" in empty_text
+            page.locator("#smartOpenDemo").click()
+            page.wait_for_selector("#smartDecisionTable")
+            assert page.locator("#demoModeToggle").is_checked()
+            assert page.locator("#demoBanner:not(.hidden)").count() == 1
+            assert page.locator("#smartDecisionTable tbody tr").count() == 3
+            assert _norm_text(page.locator('[data-kpi="smartReduction"] .kpi-value').inner_text()) == "54,17%"
+            real_after = page.request.get(f"{url}/api/analytics/smart?days=30")
+            assert real_after.status == 200 and real_after.json()["summary"]["decisions"] == 0
+            browser.close()
+        assert not external, f"Richieste esterne inattese: {external}"
+        assert not console_errors, f"Errori console empty Smart: {console_errors}"
+        assert not page_errors, f"Eccezioni pagina empty Smart: {page_errors}"
+        assert not bad_responses, f"Risposte HTTP >= 400 empty Smart: {bad_responses}"
+        result["smartEmptyChecked"] = True
+    finally:
+        _stop_review_fixture(proc)
+
+
+def verify_smart_load(tmp_root: Path, result: dict) -> None:
+    """SD-12/T31: 1000 richieste sintetiche, tempi API/vista/filtro e paginazione."""
+    proc, info, _home, _root = _start_smart_fixture(tmp_root, "smart-load", SMART_BULK_BOOTSTRAP_JS)
+    url = info["url"]
+    console_errors: list[str] = []
+    page_errors: list[str] = []
+    bad_responses: list[str] = []
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1440, "height": 850})
+            external = _guard_local_requests(page)
+            page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+            page.on("pageerror", lambda exc: page_errors.append(str(exc)))
+            page.on("response", lambda resp: bad_responses.append(f"{resp.status} {resp.url}") if resp.status >= 400 else None)
+
+            api_start = time.perf_counter()
+            api_resp = page.request.get(f"{url}/api/analytics/smart?days=30&category=unit-test")
+            api_ms = (time.perf_counter() - api_start) * 1000.0
+            assert api_resp.status == 200
+            api_data = api_resp.json()
+            assert api_data["summary"]["decisions"] == 1000, api_data["summary"]
+            assert api_data["summary"]["uniqueRequests"] == 1000
+
+            page.goto(url, wait_until="domcontentloaded")
+            page.wait_for_selector("text=Conversazioni principali")
+            open_start = time.perf_counter()
+            _smart_click_nav(page, "smart")
+            page.wait_for_selector('#smartDecisionCount:has-text("1000")')
+            open_ms = (time.perf_counter() - open_start) * 1000.0
+            assert page.locator("#smartDecisionTable tbody tr").count() == 25
+            assert "Pagina 1 di 40" in _norm_text(page.locator("#smartPageInfo").inner_text())
+            assert page.locator("#smartPrev").is_disabled()
+            assert not page.locator("#smartNext").is_disabled()
+            _assert_no_overflow(page, "load Smart 1440x850")
+            page.locator("#smartNext").click()
+            page.wait_for_selector('#smartPageInfo:has-text("Pagina 2 di 40")')
+            assert page.locator("#smartDecisionTable tbody tr").count() == 25
+            assert page.locator("#smartPageInfo").is_visible()
+
+            filter_start = time.perf_counter()
+            _smart_filter_category(page, "integration-test")
+            page.wait_for_selector('#smartEmptyState[data-empty-kind="filtered"]')
+            ui_filter_ms = (time.perf_counter() - filter_start) * 1000.0
+            assert ui_filter_ms < 10000, f"Filtro UI 1000 richieste troppo lento: {ui_filter_ms:.1f} ms"
+            browser.close()
+        assert not external, f"Richieste esterne inattese: {external}"
+        assert not console_errors, f"Errori console load Smart: {console_errors}"
+        assert not page_errors, f"Eccezioni pagina load Smart: {page_errors}"
+        assert not bad_responses, f"Risposte HTTP >= 400 load Smart: {bad_responses}"
+        assert api_ms < 5000, f"API Smart 1000 richieste troppo lenta: {api_ms:.1f} ms"
+        assert open_ms < 10000, f"Apertura vista Smart 1000 richieste troppo lenta: {open_ms:.1f} ms"
+        seed_ms = float(info.get("seedMs") or 0)
+        assert seed_ms < 60000, f"Seed sintetico 1000 richieste troppo lento: {seed_ms:.1f} ms"
+        result["smartLoad1000"] = {
+            "requests": 1000,
+            "fixtureSeedMs": round(seed_ms, 1),
+            "apiFilterMs": round(api_ms, 1),
+            "openViewMs": round(open_ms, 1),
+            "uiFilterMs": round(ui_filter_ms, 1),
+        }
+    finally:
+        _stop_review_fixture(proc)
+
+
+def verify_smart_composite(tmp_root: Path, result: dict) -> None:
+    """R2-F5a/F5b/G1: stessa decisione e richiesta su progetti distinti, dettaglio e valute."""
+    proc, info, _home, _root = _start_smart_fixture(
+        tmp_root, "smart-composite", SMART_COMPOSITE_BOOTSTRAP_JS
+    )
+    url = info["url"]
+    console_errors: list[str] = []
+    page_errors: list[str] = []
+    bad_responses: list[str] = []
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1440, "height": 850})
+            external = _guard_local_requests(page)
+            page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+            page.on("pageerror", lambda exc: page_errors.append(str(exc)))
+            page.on("response", lambda resp: bad_responses.append(f"{resp.status} {resp.url}") if resp.status >= 400 else None)
+
+            page.goto(url, wait_until="networkidle")
+            _smart_click_nav(page, "smart")
+            _smart_wait_ready(page)
+            assert page.locator("#smartDecisionTable tbody tr").count() == 3
+            assert _norm_text(page.locator('[data-kpi="smartCounts"] .kpi-value').inner_text()) == "3"
+
+            same_rows = page.locator('#smartDecisionTable tr[data-decision-id="dec_same"]')
+            assert same_rows.count() == 2
+            alpha_row = page.locator(
+                '#smartDecisionTable tr[data-decision-id="dec_same"][data-project-key="proj_key_alpha"]'
+            )
+            beta_row = page.locator(
+                '#smartDecisionTable tr[data-decision-id="dec_same"][data-project-key="proj_key_beta"]'
+            )
+            assert alpha_row.count() == 1 and beta_row.count() == 1
+            alpha_cost = _norm_text(alpha_row.locator("td").nth(9).inner_text())
+            beta_cost = _norm_text(beta_row.locator("td").nth(9).inner_text())
+            assert alpha_cost == "0,01 USD", alpha_cost
+            assert beta_cost == "0,02 USD", beta_cost
+            assert alpha_cost.count("USD") == 1 and beta_cost.count("USD") == 1
+
+            alpha_row.locator("[data-smart-detail]").click()
+            page.wait_for_selector("#smartDetailDialog[open]")
+            alpha_detail = _norm_text(page.locator("#smartDetailBody").inner_text())
+            assert "Alpha Composito" in alpha_detail and "proj_key_alpha" in alpha_detail
+            alpha_cost_rows = page.locator("#smartDetailBody table tbody tr")
+            assert alpha_cost_rows.count() == 1
+            alpha_cells = [_norm_text(text) for text in alpha_cost_rows.first.locator("td").all_inner_texts()]
+            assert alpha_cells[0] == "USD"
+            assert abs(_parse_intl_money(alpha_cells[1]) - 0.10) < 1e-9, alpha_cells
+            assert abs(_parse_intl_money(alpha_cells[2]) - 0.01) < 1e-9, alpha_cells
+            assert abs(_parse_intl_money(alpha_cells[3]) - 0.20) < 1e-9, alpha_cells
+            assert alpha_cells[1].count("USD") == 1 and alpha_cells[2].count("USD") == 1
+            page.keyboard.press("Escape")
+            page.wait_for_function("!document.getElementById('smartDetailDialog').open")
+
+            beta_row.locator("[data-smart-detail]").click()
+            page.wait_for_selector("#smartDetailDialog[open]")
+            beta_detail = _norm_text(page.locator("#smartDetailBody").inner_text())
+            assert "Beta Composito" in beta_detail and "proj_key_beta" in beta_detail
+            assert "Alpha Composito" not in beta_detail
+            beta_cost_rows = page.locator("#smartDetailBody table tbody tr")
+            assert beta_cost_rows.count() == 1
+            beta_cells = [_norm_text(text) for text in beta_cost_rows.first.locator("td").all_inner_texts()]
+            assert beta_cells[0] == "USD"
+            assert abs(_parse_intl_money(beta_cells[1]) - 0.20) < 1e-9, beta_cells
+            assert abs(_parse_intl_money(beta_cells[2]) - 0.02) < 1e-9, beta_cells
+            assert abs(_parse_intl_money(beta_cells[3]) - 0.40) < 1e-9, beta_cells
+            assert beta_cells[1].count("USD") == 1 and beta_cells[2].count("USD") == 1
+            page.keyboard.press("Escape")
+            page.wait_for_function("!document.getElementById('smartDetailDialog').open")
+
+            eur_row = page.locator('#smartDecisionTable tr[data-decision-id="dec_eur_only"]')
+            eur_row.locator("[data-smart-detail]").click()
+            page.wait_for_selector("#smartDetailDialog[open]")
+            eur_detail = _norm_text(page.locator("#smartDetailBody").inner_text())
+            eur_cost_rows = page.locator("#smartDetailBody table tbody tr")
+            assert eur_cost_rows.count() == 1
+            eur_cells = [_norm_text(text) for text in eur_cost_rows.first.locator("td").all_inner_texts()]
+            assert eur_cells[0] == "EUR"
+            assert abs(_parse_intl_money(eur_cells[1]) - 0.20) < 1e-9, eur_cells
+            assert abs(_parse_intl_money(eur_cells[2]) - 0.03) < 1e-9, eur_cells
+            assert eur_cells[3] == "N/D", eur_cells
+            assert "USD" not in eur_detail
+            page.keyboard.press("Escape")
+            page.wait_for_function("!document.getElementById('smartDetailDialog').open")
+
+            request_rows = page.locator("#smartRequestTable tbody tr")
+            assert request_rows.count() == 3
+            shared_requests = page.locator(
+                '#smartRequestTable tbody tr[data-request-group="req_same"]'
+            )
+            assert shared_requests.count() == 2
+            shared_projects = {
+                shared_requests.nth(index).get_attribute("data-project-key")
+                for index in range(2)
+            }
+            assert shared_projects == {"proj_key_alpha", "proj_key_beta"}
+
+            _smart_filter_project(page, "proj:alpha")
+            page.wait_for_function(
+                "document.querySelectorAll('#smartDecisionTable tbody tr').length === 2"
+            )
+            assert page.locator("#smartDecisionTable tbody tr").count() == 2
+            assert page.locator(
+                '#smartDecisionTable tr[data-decision-id="dec_same"][data-project-key="proj_key_alpha"]'
+            ).count() == 1
+            assert page.locator(
+                '#smartDecisionTable tr[data-decision-id="dec_same"][data-project-key="proj_key_beta"]'
+            ).count() == 0
+            assert _norm_text(page.locator('[data-kpi="smartCounts"] .kpi-value').inner_text()) == "2"
+            browser.close()
+        assert not external, f"Richieste esterne inattese: {external}"
+        assert not console_errors, f"Errori console Smart composite: {console_errors}"
+        assert not page_errors, f"Eccezioni pagina Smart composite: {page_errors}"
+        assert not bad_responses, f"Risposte HTTP >= 400 Smart composite: {bad_responses}"
+        result["smartCompositeChecked"] = True
+    finally:
+        _stop_review_fixture(proc)
+
+
 def main() -> int:
     def parse_it_money(text: str) -> float:
         cleaned = text.replace("−", "-").replace("\xa0", "").replace("\u202f", "").replace(" ", "")
@@ -1398,6 +2398,10 @@ def main() -> int:
         verify_review_main(Path(tmp), result)
         verify_review_empty(Path(tmp), result)
         verify_review_load(Path(tmp), result)
+        verify_smart_main(Path(tmp), result)
+        verify_smart_composite(Path(tmp), result)
+        verify_smart_empty(Path(tmp), result)
+        verify_smart_load(Path(tmp), result)
 
         print(json.dumps(result))
         return 0

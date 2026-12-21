@@ -9,6 +9,7 @@ La dashboard locale di Codex Orchestrator permette di consultare per progetto, c
 - **Database locale**: `$CODEX_HOME/orchestrator/analytics/analytics.db` (SQLite via `node:sqlite`, protetto con permessi utente).
 - **Codex Orchestrator** (attivo per impostazione predefinita): importa in sola lettura i metadati dei run (`.orchestrator/runs/<run>.json` e `<run>.events.jsonl`), lo storico globale deduplicato e i soli campi numerici delle preferenze (nessun commento libero né prompt).
 - **Automatic Review Loop** (sotto `$CODEX_HOME/orchestrator/review-loops/`): importa eventi e snapshot delle campagne con checkpoint e deduplicazione, pseudonimizzati nella proiezione SQLite. Non copia prompt, patch, percorsi assoluti, `proofRef` grezzi o comandi nei log analytics.
+- **Smart Delegation** (opt-in, `sources.smart: false`): legge i registri operativi in `$CODEX_HOME/orchestrator/smart/` solo quando la fonte è autorizzata, con checkpoint, deduplicazione e riconciliazione tardiva. Non ricostruisce decisioni per run storici e non richiede chiamate LLM; il budget operativo resta indipendente dalla telemetria.
 - **Codex nativo** (opt-in): legge in sola lettura `state_5.sqlite` (esclusi i titoli) e i rollout JSONL in `$CODEX_HOME/sessions/` e `archived_sessions/` tramite allowlist chiusa. Deduplica le notifiche cumulative e apre nuovi segmenti in caso di reset.
 - **Codex Router** (opt-in): legge in sola lettura `usage-events.jsonl` e `cache-requests.jsonl` a livello installazione. Le due fonti non vengono sommate tra loro; lo sconto cache (`savingsUsd`) resta separato dal risparmio di orchestrazione.
 - **Interfaccia web**: servita solo su `127.0.0.1` con token di sessione effimero, cookie `HttpOnly; SameSite=Strict`, protezione CSRF e **Apache ECharts distribuito localmente** (nessun CDN).
@@ -26,8 +27,10 @@ Entrambi i prefissi `cxo` e `codex-orchestrator` supportano gli stessi comandi:
 | `cxo analytics sync` | Importazione incrementale delle fonti abilitate |
 | `cxo analytics summary [--project] [--days N]` | Riepilogo sintetico e copertura |
 | `cxo analytics models [--category CAT] [--days N]` | Performance modello × effort con intervalli di Wilson 95% |
+| `cxo analytics smart [--project [ID]] [--days N] [--setup VERSION] [--category CAT] [--json]` | Decisioni Smart, richieste uniche, worker per richiesta, esiti, copertura, costo esterno e riduzione stimata |
 | `cxo analytics reviews [--project] [--days N] [--campaign ID] [--state STATO] [--severity P1] [--provider P] [--model M] [--effort E] [--page N] [--page-size N]` | Campagne di review, copertura, difetti, lateness, escalation e costi per valuta |
 | `cxo analytics export reviews.csv\|review-findings.csv\|reviews.json [--project] [--days N] [--out FILE]` | Export di review con lo stesso serializzatore di CLI, HTTP e dashboard |
+| `cxo analytics export smart.csv\|smart.json [--project [ID]] [--days N] [--setup VERSION] [--category CAT] [--out FILE]` | Export Smart con una riga per decisione, identificativi opachi, `N/D` e protezione da formule |
 | `cxo analytics savings [--baseline REF] [--days N]` | Confronto economico a token costanti |
 | `cxo analytics recommendations [--days N]` | Suggerimenti statistici locali e casi con campione insufficiente |
 | `cxo analytics doctor` | Verifica `node:sqlite`, fonti, compatibilità e stato del server |
@@ -67,6 +70,20 @@ Un successo è diretto se basta un solo tentativo eseguito. Cambiare effort dura
 - Per le strategie ordinarie, `strategy_id` dipende dal provider, dal modello e dall’effort del primo tentativo eseguito. La fase iniziale o sostitutiva non cambia l’identificativo. Rigenera gli export precedenti prima di confrontarne gli ID con quelli nuovi.
 - Per aggregare più valute, somma gli importi separatamente per valuta e conta token, tentativi e task una sola volta per `strategy_id` in ogni esportazione. Per i risultati del singolo modello usa `models.csv`.
 - Una richiesta collegata al task senza un numero di tentativo valido resta nel totale osservato. In `taskUnits` trovi i token in `tokens.unreconciled` e il costo in `costs.unreconciledAttemptCost`. La richiesta non completa la copertura del primo tentativo.
+
+## Smart Delegation
+
+La vista **Smart Delegation** risponde alla domanda «Ho risparmiato con Flash sui test?» e mostra decisioni `direct`, `delegate`, `split` e `blocked`, worker per richiesta, esiti verificati, costo esterno, copertura e riduzione stimata. È raggiungibile dalla navigazione principale e dagli approfondimenti in Panoramica, Orchestrazione, Progetti, Conversazioni e Costi e risparmio. I filtri coprono periodo, progetto, chat attribuita, setup e categoria. Le stesse combinazioni sono disponibili su CLI, API HTTP ed export.
+
+La colonna finale `projectKey` del CSV distingue i progetti. Per collegare righe, dettagli e costi usa la coppia `projectKey` e `decisionId`. Anche i gruppi di richiesta restano separati per progetto. Gli importi sono distinti per valuta. Se manca un prezzo, il totale della valuta interessata appare come `N/D`.
+
+La proiezione ha `schemaVersion: 1` e conserva una riga per decisione. `summary.decisions` conta le decisioni, `summary.uniqueRequests` i gruppi di richiesta; una richiesta condivisa non viene duplicata nei totali. Per una richiesta confrontabile il riferimento esplicito è `B` e il consumo OpenAI effettivo della strategia è `A`, comprensivo di coordinamento, H1/H2, output del supervisore, lettura dei rapporti, verifiche e tentativi falliti. `delta = B − A`; la percentuale aggregata è `100 × (ΣB − ΣA) / ΣB` e non la media delle percentuali. Il costo della strategia include il provider esterno; una richiesta con supervisore esterno e senza confronto OpenAI lascia la riduzione `N/D` e mostra solo il consumo osservato.
+
+La **copertura del confronto** è il numero di richieste uniche con almeno una decisione confrontabile diviso per le richieste uniche concluse ammissibili. Le esclusioni distinte sono `nonEquivalent`, `incompleteAttribution`, `noReference`, `active` e `blocked`; una richiesta bloccata non è un’esecuzione e viene mostrata a parte. I campi `observedOpenAiTokens`, `referenceOpenAiTokens`, `deltaTokens`, `comparable`, `excludedReason` e `costsByCurrency` mantengono gli assenti come `N/D` o `null`, non come zero. I segni negativi e gli zeri reali sono conservati. Gli importi si sommano per valuta, mai fra valute diverse, e senza un listino completo nella stessa valuta la differenza economica resta `N/D`.
+
+Nel campione canonico A/B/C, A ha riferimento 10000, OpenAI osservati 3000, esterni 8500; B ha 2000, 2500 e 1500; C non ha riferimento. Il totale OpenAI osservato è 6500, gli esterni 10600, il riferimento del campione 12000, l’osservato del campione 5500, il delta 6500 e la riduzione **54,17%** con copertura **2/3**. B ha delta −500 e riduzione −25%; C è escluso senza migliorare la percentuale. Se per A il riferimento costa 0,10 EUR, la supervisione 0,03 EUR e Flash 0,02 EUR, la differenza economica è 0,05 EUR.
+
+La card «Riduzione stimata dei token OpenAI» mostra sempre «La quota dell’abbonamento non è misurata» e distingue input stimato da totale confrontabile. Un costo esterno espresso in token non diventa automaticamente una fattura, e la quota di un abbonamento già pagato non si riduce al calare delle chiamate. Senza dati la vista indica quali fonti opzionali servono e mette a disposizione il pulsante **Demo**; attivare una fonte non è necessario per usare Daily o Smart Delegation.
 
 ## Review Loop: vista, KPI e avvisi
 
@@ -113,13 +130,14 @@ La CLI usa `--page` e `--page-size` (oppure `--page-size=N`), l’HTTP usa `page
 
 ### Modalità demo e schema `/api/demo`
 
-`GET /api/demo` restituisce un payload sintetico con `demo: true`, `notice`, `overview`, `chats`, `projects`, `models`, `tasks`, `costs`, `orchestration`, `recommendations` e `reviews`. `reviews` è prodotto dallo stesso serializzatore del report reale. Nel campione corrente `reviews.schemaVersion` è 1, `reviews.total` è 2, `reviews.page` è 1, `reviews.pageSize` è 25, le campagne sono `demo-open` in `paused` e `demo-done` in `accepted`, e `reviews.kpis.acceptance.value` è 1. La demo è esplicita, in sola lettura, non scrive in `analytics.db` e non mescola dati sintetici con quelli utente.
+`GET /api/demo` restituisce un payload sintetico con `demo: true`, `notice`, `overview`, `chats`, `projects`, `models`, `tasks`, `costs`, `orchestration`, `recommendations`, `reviews` e `smart`. `reviews` è prodotto dallo stesso serializzatore del report reale. Nel campione corrente `reviews.schemaVersion` è 1, `reviews.total` è 2, `reviews.page` è 1, `reviews.pageSize` è 25, le campagne sono `demo-open` in `paused` e `demo-done` in `accepted`, e `reviews.kpis.acceptance.value` è 1. `smart` è costruito da dati sintetici deterministici con lo stesso schema della proiezione reale. La demo è esplicita, in sola lettura, non scrive in `analytics.db`, non accede ai registri personali e non mescola dati sintetici con quelli utente.
 
 ## Privacy e cancellazione
 
 - Nessun prompt, risposta, trascrizione, commento libero o percorso assoluto viene memorizzato nel database analytics o nelle esportazioni.
 - Gli identificatori di chat e progetto sono pseudonimizzati con HMAC-SHA256 e chiave locale protetta (`.hmac-key`).
 - Per Automatic Review Loop vengono importati soltanto ID pseudonimi, stati, severità, date, misure, round, conteggi e riferimenti tecnici resi pseudonimi. I `proofRef`, gli ID run, le versioni e i riferimenti alle prove non vengono esportati in chiaro. I registri operativi completi restano nella cartella privata `$CODEX_HOME/orchestrator/review-loops/`.
+- Per Smart Delegation vengono importati solo decisioni, azioni, motivi stabili, categorie, ruoli, assi, modelli, effort, setup, esiti, copertura, token e costi. Prompt, testi liberi, patch, percorsi assoluti, ID chat in chiaro e segreti non entrano nelle righe o negli export. Fonti Smart e native seguono opt-in, esclusioni, retention e cancellazione; un purge non viene riproposto dalla sync.
 - La cancellazione selettiva dalla dashboard registra marcatori minimi (`exclusions`) per impedire la reimportazione alla sincronizzazione successiva, senza mai modificare i registri sorgente di Codex o del Router.
 - Retention, intervalli disabilitati, esclusione del progetto, cancellazione di una campagna e purge valgono anche per gli eventi `review-loop`. Un purge non viene ripristinato dalla sincronizzazione successiva. L’esclusione di un progetto ne rimuove le campagne dalla proiezione analytics.
 - Per disattivare la raccolta: `cxo analytics disable`. Per rimuovere i dati locali, elimina `$CODEX_HOME/orchestrator/analytics/`.
@@ -133,4 +151,4 @@ Per tornare a una versione software precedente ripristina software e schema comp
 
 ## Skill dedicata
 
-La skill `$orchestrator-analytics` interroga esclusivamente i comandi aggregati `cxo analytics ... --json`, segnalando sempre copertura, denominatori e limiti senza leggere file grezzi o trascrizioni.
+Le skill `$orchestrator-analytics` e `$analytics` interrogano esclusivamente i comandi aggregati `cxo analytics ... --json` e l’API locale protetta, segnalando sempre copertura, denominatori e limiti senza leggere file grezzi o trascrizioni. Gli endpoint Smart sono `GET /api/analytics/smart`, `GET /api/export/smart.csv` e `GET /api/export/smart.json`; mantengono i controlli locali su Host e Origin e restituiscono gli stessi risultati di CLI e dashboard.

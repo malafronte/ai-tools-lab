@@ -1,0 +1,393 @@
+{
+  "schemaVersion": 1,
+  "contractVersion": "smart-delegation-v1",
+  "contractModule": "plugins/codex-orchestrator/smart/contracts.mjs",
+  "fixtureRoot": "fixtures/smart-delegation",
+  "schemaVersions": {
+    "config": 1,
+    "host": 1,
+    "input": 1,
+    "decision": 1,
+    "budget": 1,
+    "reservation": 1,
+    "reviewLink": 1,
+    "event": 1,
+    "analyticsProjection": 1,
+    "interfaces": 1
+  },
+  "sharedTypes": {
+    "route": "Route",
+    "smartConfig": "SmartConfig",
+    "hostInput": "HostInput",
+    "smartInput": "SmartInput",
+    "decision": "Decision",
+    "budgetSnapshot": "BudgetSnapshot",
+    "reservation": "Reservation",
+    "reviewLink": "ReviewLink",
+    "event": "SmartEvent",
+    "analyticsProjection": "AnalyticsProjection"
+  },
+  "sharedReasonCodes": {
+    "required": [
+      "unavailable",
+      "risk_exceeds_limit",
+      "unknown_identity",
+      "report_too_long",
+      "human_intervention",
+      "already_handled",
+      "no_comparison"
+    ],
+    "source": "SMART_REASONS"
+  },
+  "exports": {
+    "module": "plugins/codex-orchestrator/smart/contracts.mjs",
+    "named": [
+      "SMART_SCHEMA_VERSION",
+      "SMART_CONTRACT_VERSION",
+      "SMART_ACTIONS",
+      "SMART_CONFIDENCES",
+      "SMART_ACTIVATION_MODES",
+      "SMART_ROLES",
+      "SMART_CATEGORIES",
+      "SMART_OPERATIONS",
+      "SMART_REQUESTED_ACTIONS",
+      "SMART_HOST_STATUSES",
+      "SMART_CHAT_IDENTITY_STATUSES",
+      "SMART_OUTCOMES",
+      "SMART_VERIFICATION_STATUSES",
+      "SMART_COVERAGE_STATUSES",
+      "SMART_ESTIMATE_PROVENANCE",
+      "SMART_EVENT_TYPES",
+      "SMART_BUDGET_STORAGE_STATES",
+      "SMART_REVIEW_KINDS",
+      "SMART_REVIEW_STATES",
+      "SMART_ANALYTICS_METHODS",
+      "SMART_REASONS",
+      "SMART_DELEGATE_REASONS",
+      "SMART_DIRECT_REASONS",
+      "SMART_SPLIT_REASONS",
+      "SMART_BLOCKED_REASONS",
+      "DEFAULT_SMART_CONFIG",
+      "SMART_EXPORT_COLUMNS",
+      "SMART_PATH_LAYOUT",
+      "PLUGIN_PATHS",
+      "isId",
+      "isVersionToken",
+      "routesEqual",
+      "validateRoute",
+      "routeFromModelId",
+      "modelIdFromRoute",
+      "validateSmartConfig",
+      "validateHostInput",
+      "validateSmartInput",
+      "validateDecision",
+      "validateBudgetSnapshot",
+      "canReserveWorker",
+      "validateReservation",
+      "validateReviewLink",
+      "validateSmartEvent",
+      "validateSmartEventStream",
+      "validateAnalyticsRow",
+      "validateAnalyticsProjection",
+      "resolveSmartPaths",
+      "isPathInside"
+    ]
+  },
+  "tickets": [
+    {
+      "id": "SD-03",
+      "owner": "agente motore",
+      "writes": [
+        { "root": "P", "path": "defaults.json" },
+        { "root": "P", "path": "engine.mjs" },
+        { "root": "P", "path": "setups/daily.json" },
+        { "root": "N", "path": "examples/daily.json" }
+      ],
+      "consumes": [
+        "validateSmartConfig",
+        "DEFAULT_SMART_CONFIG",
+        "validateRoute",
+        "routeFromModelId",
+        "modelIdFromRoute"
+      ],
+      "exports": [
+        {
+          "module": "plugins/codex-orchestrator/engine.mjs",
+          "names": [
+            "resolveConfig",
+            "policyBlock",
+            "routesAt",
+            "minimumLevel",
+            "reviewRoute",
+            "advance",
+            "requirements",
+            "models",
+            "plan"
+          ]
+        }
+      ],
+      "handoff": "Configurazione risolta con blocco smartDelegation, rotte filtrate e disponibilità normalizzata nel formato HostInput/Route."
+    },
+    {
+      "id": "SD-04",
+      "owner": "agente algoritmo",
+      "writes": [
+        { "root": "P", "path": "smart/decision.mjs" },
+        { "root": "P", "path": "learning.mjs" }
+      ],
+      "consumes": [
+        "validateSmartInput",
+        "validateHostInput",
+        "validateDecision",
+        "validateRoute",
+        "SMART_REASONS"
+      ],
+      "exports": [
+        {
+          "module": "plugins/codex-orchestrator/smart/decision.mjs",
+          "names": ["decideSmart"]
+        },
+        {
+          "module": "plugins/codex-orchestrator/learning.mjs",
+          "names": ["observe", "summarize", "recommend", "sampleIdentity"]
+        }
+      ],
+      "signatures": {
+        "decideSmart": "decideSmart(input: SmartInput, context: { config: SmartConfig, host: HostInput, routes: Route[], history?: object, budget?: BudgetSnapshot }) -> Decision"
+      },
+      "handoff": "Decisione pura e deterministica; route è null per direct, split e blocked; split contiene una sola sintesi finale."
+    },
+    {
+      "id": "SD-05",
+      "owner": "agente persistenza",
+      "writes": [
+        { "root": "P", "path": "smart/store.mjs" },
+        { "root": "N", "path": "smart-store.test.mjs" }
+      ],
+      "consumes": [
+        "validateReservation",
+        "validateSmartEvent",
+        "validateSmartEventStream",
+        "validateBudgetSnapshot",
+        "canReserveWorker",
+        "resolveSmartPaths",
+        "isPathInside"
+      ],
+      "exports": [
+        {
+          "module": "plugins/codex-orchestrator/smart/store.mjs",
+          "names": [
+            "readSmartState",
+            "reserveWorker",
+            "appendSmartEvent",
+            "reconcileSmartState"
+          ]
+        }
+      ],
+      "signatures": {
+        "readSmartState": "readSmartState({ codexHome, projectKey, requestGroupId }) -> { events, budget, revision }",
+        "reserveWorker": "reserveWorker({ codexHome, projectKey, reservation: Reservation, limits }) -> { replayed, reservation, budget }",
+        "appendSmartEvent": "appendSmartEvent({ codexHome, projectKey, requestGroupId, event: SmartEvent }) -> { replayed, events, revision, budget }",
+        "reconcileSmartState": "reconcileSmartState({ codexHome, projectKey, requestGroupId }) -> { events, budget, revision }"
+      },
+      "handoff": "Registro append-only idempotente sotto CODEX_HOME e snapshot di budget senza doppio avvio."
+    },
+    {
+      "id": "SD-06",
+      "owner": "agente dati",
+      "writes": [
+        { "root": "P", "path": "analytics/storage/db.mjs" },
+        { "root": "P", "path": "analytics/sources/smart.mjs" },
+        { "root": "P", "path": "analytics/sources/orchestrator.mjs" },
+        { "root": "P", "path": "analytics/correlation/reconcile.mjs" },
+        { "root": "P", "path": "analytics/settings.mjs" }
+      ],
+      "consumes": [
+        "validateSmartEventStream",
+        "validateAnalyticsRow",
+        "resolveSmartPaths",
+        "SMART_PATH_LAYOUT"
+      ],
+      "exports": [
+        {
+          "module": "plugins/codex-orchestrator/analytics/sources/smart.mjs",
+          "names": ["importSmart"]
+        },
+        {
+          "module": "plugins/codex-orchestrator/analytics/correlation/reconcile.mjs",
+          "names": ["reconcileLinks", "computeCoverage", "reconcileSmartCorrelations"]
+        },
+        {
+          "module": "plugins/codex-orchestrator/analytics/settings.mjs",
+          "names": ["DEFAULT_SETTINGS", "loadSettings", "saveSettings"]
+        }
+      ],
+      "signatures": {
+        "importSmart": "importSmart({ db, codexHome, settings, filters? }) -> { imported, skipped, excluded }",
+        "reconcileSmartCorrelations": "reconcileSmartCorrelations({ db }) -> { linked, unresolved, ambiguous }"
+      },
+      "handoff": "Import incrementale e riconciliazione con fonte Smart separata da budget e fonti opzionali; sources.smart è opt-in con default false."
+    },
+    {
+      "id": "SD-07",
+      "owner": "QA indipendente",
+      "writes": [
+        { "root": "N", "path": "smart-acceptance.test.mjs" },
+        { "root": "N", "path": "fixtures/smart-acceptance/" }
+      ],
+      "consumes": [
+        "fixtures/smart-delegation/contracts/interfaces.json",
+        "fixtures/smart-delegation/actions.json",
+        "fixtures/smart-delegation/events.json",
+        "fixtures/smart-delegation/economics.json"
+      ],
+      "exports": [],
+      "handoff": "Test derivati dal contratto con oracoli indipendenti."
+    },
+    {
+      "id": "SD-08",
+      "owner": "integratore CLI",
+      "writes": [
+        { "root": "P", "path": "cli.mjs" },
+        { "root": "P", "path": "smart/cli.mjs" },
+        { "root": "P", "path": "smart/activation.mjs" }
+      ],
+      "consumes": [
+        "validateDecision",
+        "validateReviewLink",
+        "resolveSmartPaths",
+        "PLUGIN_PATHS"
+      ],
+      "exports": [
+        {
+          "module": "plugins/codex-orchestrator/smart/cli.mjs",
+          "names": ["smartCli"]
+        },
+        {
+          "module": "plugins/codex-orchestrator/smart/activation.mjs",
+          "names": ["readActivation", "writeActivation", "clearActivation"]
+        }
+      ],
+      "signatures": {
+        "smartCli": "smartCli(args: string[], ctx: { c, global, project, cwd, codexHome, threadId? }) -> Promise<object>",
+        "readActivation": "readActivation({ codexHome, projectKey, chatRef, now }) -> { active, mode, expiresAt, reason }",
+        "writeActivation": "writeActivation({ codexHome, projectKey, chatRef, mode, ttlMs, now }) -> { active, mode, expiresAt, reason }",
+        "clearActivation": "clearActivation({ codexHome, projectKey, chatRef }) -> { cleared }"
+      },
+      "handoff": "Comandi smart status|plan e attivazione di sessione legata a projectKey e chatRef pseudonimo; smart plan non scrive né prenota."
+    },
+    {
+      "id": "SD-09",
+      "owner": "agente protocollo",
+      "writes": [
+        { "root": "P", "path": "skills/orchestrate/" },
+        { "root": "P", "path": "skills/orchestrator-config/" },
+        { "root": "P", "path": "review/" }
+      ],
+      "consumes": [
+        "validateReviewLink",
+        "SMART_REVIEW_STATES",
+        "SMART_REVIEW_KINDS",
+        "SMART_REASONS"
+      ],
+      "exports": [
+        {
+          "module": "plugins/codex-orchestrator/review/bridge.mjs",
+          "names": ["authorize"]
+        },
+        {
+          "module": "plugins/codex-orchestrator/review/config.mjs",
+          "names": ["resolveReviewConfig"]
+        }
+      ],
+      "handoff": "Collegamento review native/review_loop tramite ReviewLink, budget separato e massimo due round con una correzione."
+    },
+    {
+      "id": "SD-10",
+      "owner": "agente metriche",
+      "writes": [
+        { "root": "P", "path": "analytics/metrics/smart.mjs" },
+        { "root": "P", "path": "analytics/metrics/queries.mjs" },
+        { "root": "P", "path": "analytics/metrics/economics.mjs" },
+        { "root": "P", "path": "analytics/metrics/costs.mjs" },
+        { "root": "P", "path": "analytics/metrics/export.mjs" },
+        { "root": "P", "path": "analytics/recommendations/engine.mjs" }
+      ],
+      "consumes": [
+        "validateAnalyticsRow",
+        "validateAnalyticsProjection",
+        "SMART_EXPORT_COLUMNS",
+        "SMART_ANALYTICS_METHODS"
+      ],
+      "exports": [
+        {
+          "module": "plugins/codex-orchestrator/analytics/metrics/smart.mjs",
+          "names": ["buildSmartProjection", "computeSmartSummary"]
+        }
+      ],
+      "signatures": {
+        "buildSmartProjection": "buildSmartProjection({ rows, method, filters?, costContext? }) -> AnalyticsProjection",
+        "computeSmartSummary": "computeSmartSummary(rows, { costContext? } = {}) -> AnalyticsProjection['summary']"
+      },
+      "handoff": "Proiezione canonica unica con righe per decisione, totali per valuta e cause di esclusione."
+    },
+    {
+      "id": "SD-11",
+      "owner": "integratore analytics",
+      "writes": [
+        { "root": "P", "path": "analytics/index.mjs" },
+        { "root": "P", "path": "analytics/server/http.mjs" },
+        { "root": "P", "path": "analytics/demo.mjs" },
+        { "root": "P", "path": "skills/analytics/" }
+      ],
+      "consumes": [
+        "validateAnalyticsProjection",
+        "SMART_EXPORT_COLUMNS",
+        "fixtures/smart-delegation/economics.json"
+      ],
+      "exports": [
+        {
+          "module": "plugins/codex-orchestrator/analytics/index.mjs",
+          "names": ["runAnalyticsCli"]
+        },
+        {
+          "module": "plugins/codex-orchestrator/analytics/server/http.mjs",
+          "names": ["createDashboardServer"]
+        },
+        {
+          "module": "plugins/codex-orchestrator/analytics/demo.mjs",
+          "names": ["buildSmartDemo"]
+        }
+      ],
+      "http": {
+        "method": "GET",
+        "path": "/api/analytics/smart",
+        "query": ["project", "days", "setup", "category"],
+        "responseType": "AnalyticsProjection"
+      },
+      "cli": "cxo analytics smart [--project ID] [--days 30]",
+      "handoff": "JSON, CSV e demo derivano dalla stessa AnalyticsProjection; CSV usa SMART_EXPORT_COLUMNS."
+    },
+    {
+      "id": "SD-12",
+      "owner": "agente interfaccia",
+      "writes": [
+        { "root": "P", "path": "analytics/web/" },
+        { "root": "N", "path": "dashboard.playwright.py" }
+      ],
+      "consumes": [
+        "GET /api/analytics/smart",
+        "AnalyticsProjection",
+        "fixtures/smart-delegation/economics.json"
+      ],
+      "exports": [],
+      "handoff": "Vista Smart alimentata dall'endpoint e dai fixture sintetici, senza nuova proiezione dati."
+    }
+  ],
+  "http": {
+    "smartEndpoint": "/api/analytics/smart"
+  },
+  "exportsCsv": {
+    "columns": "SMART_EXPORT_COLUMNS"
+  }
+}

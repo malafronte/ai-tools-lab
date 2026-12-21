@@ -32,6 +32,25 @@ const state = {
     loadSeq: 0,
     detailTrigger: null,
   },
+  smart: {
+    filters: {
+      project: '',
+      conversation: '',
+      setup: '',
+      category: '',
+    },
+    catalog: {
+      projects: null,
+      setups: [],
+      categories: [],
+    },
+    projection: null,
+    page: 1,
+    pageSize: 25,
+    seq: 0,
+    detailTrigger: null,
+    focusAfterRender: null,
+  },
 }
 
 const el = id => document.getElementById(id)
@@ -107,6 +126,293 @@ function formatMoneyDisplay(value, currency = 'USD', byCurrency = null) {
   return esc(formatMoney(value, currency))
 }
 
+const SMART_ACTION_META = {
+  direct: { label: 'Diretta', tone: 'badge-neutral' },
+  delegate: { label: 'Delega', tone: 'badge-info' },
+  split: { label: 'Suddivisione', tone: 'badge-ok' },
+  blocked: { label: 'Blocco', tone: 'badge-warn' },
+}
+
+const SMART_VERIFICATION_META = {
+  verified: { label: 'Verificato', tone: 'badge-ok' },
+  failed: { label: 'Fallito', tone: 'badge-err' },
+  not_verified: { label: 'Non verificato', tone: 'badge-neutral' },
+}
+
+const SMART_REASON_LABELS = {
+  plan_only: 'Solo piano',
+  no_delegation_or_change: 'Nessuna delega o modifica',
+  policy_denied: 'Policy negata',
+  action_forbidden: 'Azione vietata',
+  risk_exceeds_limit: 'Rischio oltre il limite',
+  supervisor_not_allowed: 'Supervisore non ammesso',
+  consent_missing: 'Consenso mancante',
+  sensitive_data_not_trusted: 'Dati sensibili non autorizzati',
+  short_request: 'Richiesta breve',
+  answer_already_available: 'Risposta già disponibile',
+  no_delegation_benefit: 'Nessun vantaggio dalla delega',
+  net_context_below_threshold: 'Contesto netto sotto soglia',
+  net_context_above_threshold: 'Contesto netto sopra soglia',
+  benefit_meets_threshold: 'Soglia di convenienza raggiunta',
+  unknown_volume: 'Volume sconosciuto',
+  needs_full_context: 'Serve il contesto completo',
+  route_matches_supervisor: 'Rotta uguale al supervisore',
+  independent_review_required: 'Serve review indipendente',
+  review_route_missing: 'Rotta review assente',
+  delegation_forbidden_conflict: 'Conflitto con il divieto di delega',
+  separable_heavy_collection: 'Raccolta separabile e ampia',
+  isolated_context: 'Contesto isolato',
+  repetitive_batch: 'Attività ripetitiva',
+  worker_eligible: 'Worker idoneo',
+  delegation_requested: 'Delega richiesta',
+  no_safe_route: 'Nessuna rotta sicura',
+  unavailable: 'Non disponibile',
+  unknown_identity: 'Identità sconosciuta',
+  identity_mismatch: 'Identità non corrispondente',
+  worker_budget_exhausted: 'Budget worker esaurito',
+  dispatch_wave_exhausted: 'Ondate di invio esaurite',
+  concurrency_exhausted: 'Concorrenza esaurita',
+  budget_unverifiable: 'Budget non verificabile',
+  already_handled: 'Richiesta già gestita',
+  completed: 'Completato',
+  report_too_long: 'Rapporto troppo lungo',
+  human_intervention: 'Intervento umano',
+  no_comparison: 'Nessun confronto esplicito',
+  verification_failed: 'Verifica fallita',
+  policy_refusal: 'Rifiuto della policy',
+  cancelled: 'Annullato',
+  late_reconciliation: 'Riconciliazione tardiva',
+}
+
+const SMART_CATEGORY_LABELS = {
+  general: 'Generale',
+  coding: 'Programmazione',
+  feature: 'Funzionalità',
+  refactor: 'Refactoring',
+  bugfix: 'Correzione bug',
+  algorithm: 'Algoritmo',
+  architecture: 'Architettura',
+  performance: 'Prestazioni',
+  security: 'Sicurezza',
+  database: 'Database',
+  ui: 'Interfaccia',
+  infrastructure: 'Infrastruttura',
+  'unit-test': 'Test unitari',
+  'integration-test': 'Test di integrazione',
+  documentation: 'Documentazione',
+  analysis: 'Analisi',
+  writing: 'Scrittura',
+}
+
+const SMART_ROLE_LABELS = {
+  explore: 'Esplorazione',
+  develop: 'Sviluppo',
+  test: 'Test',
+  debug: 'Debug',
+  review: 'Review',
+  docs: 'Documentazione',
+  supervisor: 'Supervisore',
+}
+
+function isSmartProjection(value) {
+  return Boolean(
+    value
+    && typeof value === 'object'
+    && Array.isArray(value.rows)
+    && value.summary
+    && typeof value.summary === 'object'
+  )
+}
+
+function smartDemoProjection(data = state.demoData) {
+  if (!data || typeof data !== 'object') return null
+  const candidates = [
+    data.smartDelegation,
+    data.smartDelegation?.projection,
+    data.smart,
+    data.smart?.projection,
+    data.smartProjection,
+    data.analytics?.smart,
+    data.analytics?.smart?.projection,
+  ]
+  return candidates.find(isSmartProjection) || null
+}
+
+const SMART_EXPORT_COLUMNS = [
+  'decisionId', 'requestGroupId', 'projectRef', 'conversationRef',
+  'action', 'reasons', 'category', 'role', 'complexity', 'risk', 'uncertainty',
+  'level', 'provider', 'model', 'effort', 'setupVersion', 'verification',
+  'coverage', 'observedOpenAiTokens', 'referenceOpenAiTokens', 'externalTokens',
+  'deltaTokens', 'comparable', 'excludedReason', 'costsByCurrency', 'projectKey',
+]
+
+function emptySmartProjection(projection) {
+  return {
+    schemaVersion: projection?.schemaVersion || 1,
+    method: projection?.method || 'A',
+    rows: [],
+    summary: {
+      uniqueRequests: 0,
+      decisions: 0,
+      units: 0,
+      comparableRequests: 0,
+      eligibleConcludedRequests: 0,
+      blockedRequests: 0,
+      excluded: { nonEquivalent: 0, incompleteAttribution: 0, noReference: 0, active: 0 },
+      observedOpenAiTokens: 0,
+      externalTokens: 0,
+      comparableReferenceOpenAiTokens: null,
+      comparableObservedOpenAiTokens: null,
+      deltaTokens: null,
+      reductionPct: null,
+      coverage: null,
+    },
+    costsByCurrency: {},
+    exclusions: [],
+  }
+}
+
+function demoProjectionForFilters(projection) {
+  if (!projection || !state.demo) return projection
+  const f = state.smart.filters
+  const projectMatches = !f.project
+    || f.project === 'proj_demo'
+    || f.project === 'p-demo-1'
+    || projection.rows.some(row => row.projectRef === f.project)
+  const setupMatches = !f.setup || projection.rows.some(row => row.setupVersion === f.setup)
+  const categoryMatches = !f.category || projection.rows.some(row => row.category === f.category)
+  return projectMatches && setupMatches && categoryMatches ? projection : emptySmartProjection(projection)
+}
+
+function smartSign(value) {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return 'missing'
+  const n = Number(value)
+  if (n < 0) return 'negative'
+  if (n > 0) return 'positive'
+  return 'zero'
+}
+
+function fmtSmartNumber(value, signed = false) {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return 'N/D'
+  const n = Number(value)
+  if (n < 0) return `−${fmtNum(Math.abs(n))}`
+  if (signed && n > 0) return `+${fmtNum(n)}`
+  return fmtNum(n)
+}
+
+function smartCountText(count, singular, plural) {
+  const n = Number(count) || 0
+  return `${fmtNum(n)} ${n === 1 ? singular : plural}`
+}
+
+function fmtSmartPct(value, { digits = 2 } = {}) {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return 'N/D'
+  const n = Number(value)
+  const body = new Intl.NumberFormat('it-IT', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(Math.abs(n))
+  if (n < 0) return `−${body}%`
+  return `${body}%`
+}
+
+function formatSmartMoney(value, currency = '') {
+  const text = formatMoney(value, currency)
+  return text.startsWith('-') ? `−${text.slice(1)}` : text
+}
+
+function smartMoneyText(value, currency = '') {
+  const text = formatSmartMoney(value, currency)
+  const missing = value === null || value === undefined || !Number.isFinite(Number(value))
+  if (missing && currency && currency !== 'MIXED') return `${text} ${currency}`
+  return text
+}
+
+function smartMoneyLinesHtml(costsByCurrency, field) {
+  const entries = Object.entries(costsByCurrency && typeof costsByCurrency === 'object' ? costsByCurrency : {})
+    .sort(([a], [b]) => a.localeCompare(b))
+  if (!entries.length) return '<span class="muted">N/D</span>'
+  return `<div class="cost-lines">${entries.map(([code, values]) => (
+    `<div class="cost-line"><strong>${esc(smartMoneyText(values?.[field], code))}</strong></div>`
+  )).join('')}</div>`
+}
+
+function smartExternalCostText(costsByCurrency) {
+  const entries = Object.entries(costsByCurrency && typeof costsByCurrency === 'object' ? costsByCurrency : {})
+    .sort(([a], [b]) => a.localeCompare(b))
+  if (!entries.length) return 'Costo esterno N/D'
+  return entries
+    .map(([code, values]) => smartMoneyText(values?.external, code))
+    .join(' · ')
+}
+
+function smartReasonLabel(code) {
+  return SMART_REASON_LABELS[code] || code || 'Motivo non disponibile'
+}
+
+function smartCategoryLabel(code) {
+  const label = SMART_CATEGORY_LABELS[code]
+  return label && label !== code ? `${label} (${code})` : (code || 'N/D')
+}
+
+function smartRoleLabel(code) {
+  const label = SMART_ROLE_LABELS[code]
+  return label && label !== code ? `${label} (${code})` : (code || 'N/D')
+}
+
+function smartTooltipHtml(id, label, text) {
+  return `<span class="smart-tip-wrap"><button type="button" class="smart-help" aria-label="${esc(label)}" aria-expanded="false" aria-describedby="${esc(id)}" data-tip-toggle="true">i</button><span id="${esc(id)}" class="smart-tooltip" role="tooltip">${esc(text)}</span></span>`
+}
+
+function smartQueryParams({ includeViewFilters = true } = {}) {
+  const p = new URLSearchParams()
+  if (state.days) p.set('days', state.days)
+  if (includeViewFilters) {
+    const f = state.smart.filters
+    if (f.project) p.set('project', f.project)
+    if (f.setup) p.set('setup', f.setup)
+    if (f.category) p.set('category', f.category)
+  }
+  return p
+}
+
+function smartProjectOptions() {
+  const items = Array.isArray(state.smart.catalog.projects) ? state.smart.catalog.projects : []
+  return items.map(item => ({
+    id: String(item.id || item.projectId || item.project || ''),
+    label: item.label || item.displayName || item.projectName || item.name || item.pseudonym || item.id || 'Progetto sintetico',
+  })).filter(item => item.id)
+}
+
+async function loadSmartProjects() {
+  if (Array.isArray(state.smart.catalog.projects)) return state.smart.catalog.projects
+  let items = []
+  if (state.demo) {
+    state.demoData ||= await apiGet('/api/demo')
+    items = Array.isArray(state.demoData?.projects?.items) ? state.demoData.projects.items : []
+  } else {
+    try {
+      const payload = await apiGet('/api/projects')
+      items = Array.isArray(payload?.items) ? payload.items : []
+    } catch {
+      items = []
+    }
+  }
+  state.smart.catalog.projects = items
+  return items
+}
+
+function mergeSmartCatalog(projection) {
+  const setups = new Set(state.smart.catalog.setups || [])
+  const categories = new Set(state.smart.catalog.categories || [])
+  for (const row of projection?.rows || []) {
+    if (row.setupVersion) setups.add(row.setupVersion)
+    if (row.category) categories.add(row.category)
+  }
+  state.smart.catalog.setups = [...setups].filter(Boolean).sort()
+  state.smart.catalog.categories = [...categories].filter(Boolean).sort()
+}
+
 function showToast(msg) {
   const t = el('toast')
   t.textContent = msg
@@ -179,7 +485,7 @@ function updateCoverageBanner(ov) {
   b.textContent = `Copertura attribuzioni: ${attr} · ${fmtNum(c.attributedEvents)} richieste attribuite su ${fmtNum(c.totalEvents)} osservate · ${fmtNum(c.unattributedEvents)} non attribuite · prezzi disponibili per il ${priced} delle richieste.`
 }
 
-function renderOverview(data) {
+function renderOverview(data, smart = null) {
   const k = data.kpis
   const content = el('content')
   content.innerHTML = `
@@ -229,6 +535,7 @@ function renderOverview(data) {
         </div>
       </section>
     </div>
+    ${smartEmbeddedHtml(smart, 'overview')}
   `
 
   const daily = data.series.dailyTokens || []
@@ -458,7 +765,7 @@ function renderModels(data) {
   `
 }
 
-function renderTasks(data) {
+function renderTasks(data, smart = null) {
   const cats = data.categories || []
   const cols = data.columns || []
   const cellMap = new Map((data.cells || []).map(c => [`${c.category}|||${c.column}`, c]))
@@ -497,6 +804,7 @@ function renderTasks(data) {
         </table>
       </div>
     </section>
+    ${smartEmbeddedHtml(smart, 'tasks')}
   `
   if (cols.length && heatData.length) {
     makeChart('chartHeatmap', {
@@ -509,7 +817,7 @@ function renderTasks(data) {
   }
 }
 
-function renderCosts(data) {
+function renderCosts(data, smart = null) {
   const p = data.panels || {}
   const cur = data.currency || 'USD'
   const mode = data.mode || state.costMode || 'constant_tokens'
@@ -616,6 +924,7 @@ function renderCosts(data) {
       </div>
       ${isPerTask ? `<p class="muted">La tabella confronta esclusivamente i task interamente confrontabili nella stessa valuta: costo corrente, costo alternativo, risparmio e percentuale derivano dallo stesso campione con almeno un risultato verificato. Il costo osservato e la spesa delle attività in corso sono indicatori canonici separati.</p>${selectedComp?.reason ? `<p class="muted" id="costComparisonReason">${esc(selectedComp.reason)}</p>` : ''}` : ''}
     </section>
+    ${smartEmbeddedHtml(smart, 'costs')}
   `
   const sel = el('costModeSelect')
   if (sel) {
@@ -626,7 +935,7 @@ function renderCosts(data) {
   }
 }
 
-function renderOrchestration(data) {
+function renderOrchestration(data, smart = null) {
   const sv = data.supervisorVsWorker || {}
   el('content').innerHTML = `
     <div class="kpi-grid">
@@ -642,7 +951,1082 @@ function renderOrchestration(data) {
       <p>Attività elementari (L0–L1) con più tentativi o richieste di aiuto: <strong>${fmtNum(data.trivialHighOverhead)}</strong>.</p>
       <p class="muted">${esc(sv.note || 'Ripartizione calcolata sulle sole associazioni esplicite di thread.')}</p>
     </section>
+    ${smartEmbeddedHtml(smart, 'orchestration')}
   `
+}
+
+function smartActionCounts(rows) {
+  const counts = { direct: 0, delegate: 0, split: 0, blocked: 0 }
+  for (const row of rows || []) {
+    if (Object.hasOwn(counts, row.action)) counts[row.action]++
+  }
+  return counts
+}
+
+function smartVerificationCounts(rows) {
+  const counts = { verified: 0, failed: 0, not_verified: 0 }
+  for (const row of rows || []) {
+    if (Object.hasOwn(counts, row.verification)) counts[row.verification]++
+  }
+  return counts
+}
+
+function smartRowReductionPct(row) {
+  if (!row?.comparable || !Number.isFinite(Number(row.referenceOpenAiTokens))
+      || Number(row.referenceOpenAiTokens) === 0 || !Number.isFinite(Number(row.deltaTokens))) return null
+  return 100 * Number(row.deltaTokens) / Number(row.referenceOpenAiTokens)
+}
+
+function smartProjectLabel(projectRef) {
+  if (!projectRef) return 'Progetto non attribuito'
+  const raw = Array.isArray(state.smart.catalog.projects) ? state.smart.catalog.projects : []
+  const match = raw.find(item => (
+    item?.id === projectRef || item?.pseudonym === projectRef || item?.projectRef === projectRef
+  ))
+  if (!match) return projectRef
+  const label = match.displayName || match.label || match.name || match.pseudonym || match.id
+  return label && label !== projectRef ? `${label} (${projectRef})` : projectRef
+}
+
+function smartProjectIdentity(row) {
+  return row?.projectKey ?? row?.projectRef ?? ''
+}
+
+function smartRowIdentity(row) {
+  return JSON.stringify([smartProjectIdentity(row), row?.decisionId ?? ''])
+}
+
+function smartRequestIdentity(row) {
+  return JSON.stringify([smartProjectIdentity(row), row?.requestGroupId ?? ''])
+}
+
+function smartRowProjectLabel(row) {
+  if (row?.projectRef) return smartProjectLabel(row.projectRef)
+  if (row?.projectKey) return row.projectKey
+  return 'Progetto non attribuito'
+}
+
+function smartRowsForConversation(rows) {
+  const selected = state.smart.filters.conversation
+  if (!selected) return rows || []
+  if (selected === '__unattributed__') return (rows || []).filter(row => row.conversationRef === null)
+  return (rows || []).filter(row => row.conversationRef === selected)
+}
+
+function smartActiveFilters() {
+  return Object.values(state.smart.filters).some(value => Boolean(value))
+}
+
+function smartFiltersHtml(projection) {
+  const f = state.smart.filters
+  const projects = smartProjectOptions()
+  if (state.demo) {
+    for (const row of projection?.rows || []) {
+      if (row.projectRef && !projects.some(item => item.id === row.projectRef)) {
+        projects.push({ id: row.projectRef, label: `Progetto demo (${row.projectRef})` })
+      }
+    }
+  }
+  if (f.project && !projects.some(item => item.id === f.project)) {
+    projects.push({ id: f.project, label: f.project })
+  }
+  const conversations = new Set()
+  let hasUnattributed = false
+  for (const row of projection?.rows || []) {
+    if (row.conversationRef) conversations.add(row.conversationRef)
+    else hasUnattributed = true
+  }
+  if (f.conversation && f.conversation !== '__unattributed__') conversations.add(f.conversation)
+  if (f.conversation === '__unattributed__') hasUnattributed = true
+  const setups = new Set(state.smart.catalog.setups || [])
+  if (f.setup) setups.add(f.setup)
+  const categories = new Set(state.smart.catalog.categories || [])
+  categories.add('unit-test')
+  categories.add('integration-test')
+  if (f.category) categories.add(f.category)
+  return `
+    <form id="smartFilterForm" class="smart-filter-form" aria-label="Filtri Smart Delegation">
+      <div class="smart-filter-grid">
+        <label for="smartProject">Progetto
+          <select id="smartProject" name="project">
+            <option value="">Tutti i progetti</option>
+            ${projects.map(item => `<option value="${esc(item.id)}"${f.project === item.id ? ' selected' : ''}>${esc(item.label)}</option>`).join('')}
+          </select>
+        </label>
+        <label for="smartConversation">Chat attribuita · approfondimento
+          <select id="smartConversation" name="conversation">
+            <option value="">Tutte le chat attribuite</option>
+            ${[...conversations].sort().map(ref => `<option value="${esc(ref)}"${f.conversation === ref ? ' selected' : ''}>Chat ${esc(ref)}</option>`).join('')}
+            ${hasUnattributed ? `<option value="__unattributed__"${f.conversation === '__unattributed__' ? ' selected' : ''}>Non attribuita a una chat</option>` : ''}
+          </select>
+        </label>
+        <label for="smartSetup">Setup
+          <select id="smartSetup" name="setup">
+            <option value="">Tutti i setup</option>
+            ${[...setups].sort().map(setup => `<option value="${esc(setup)}"${f.setup === setup ? ' selected' : ''}>${esc(setup)}</option>`).join('')}
+          </select>
+        </label>
+        <label for="smartCategory">Categoria
+          <select id="smartCategory" name="category">
+            <option value="">Tutte le categorie</option>
+            ${[...categories].sort().map(category => `<option value="${esc(category)}"${f.category === category ? ' selected' : ''}>${esc(smartCategoryLabel(category))}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      <div class="smart-filter-actions">
+        <button id="smartApply" class="btn btn-primary" type="submit">Applica filtri</button>
+        <button id="smartReset" class="btn" type="button">Azzera filtri</button>
+        <span class="muted">Periodo dal filtro globale. La chat filtra l'approfondimento e la tabella delle decisioni senza ricalcolare i totali canonici.</span>
+      </div>
+    </form>
+  `
+}
+
+function smartAnswerHtml(projection) {
+  const s = projection?.summary || {}
+  const f = state.smart.filters
+  const rows = Array.isArray(projection?.rows) ? projection.rows : []
+  const testCategory = ['unit-test', 'integration-test'].includes(f.category)
+  const comparableRows = rows.filter(row => row.comparable)
+  const flashRows = comparableRows.filter(row => (
+    row.route && (
+      row.route.provider === 'deepseek'
+      || /flash/i.test(String(row.route.model || ''))
+    )
+  ))
+  const routeNames = [...new Set(comparableRows
+    .filter(row => row.route)
+    .map(row => `${row.route.provider}/${row.route.model} · ${row.route.effort}`))]
+  const allComparableFlash = comparableRows.length > 0 && flashRows.length === comparableRows.length
+  const reduction = s.reductionPct
+  const sign = smartSign(reduction)
+  let answer = 'Nessun dato nel periodo e con i filtri selezionati.'
+  if (rows.length > 0 && reduction === null) {
+    answer = `Risposta non determinabile: ${fmtNum(s.comparableRequests || 0)} richieste confrontabili su ${fmtNum(s.eligibleConcludedRequests || 0)} concluse ammissibili. Serve almeno una richiesta verificata con riferimento esplicito; la riduzione resta N/D.`
+  } else if (rows.length > 0) {
+    const amount = `${fmtNum(Math.abs(Number(s.deltaTokens || 0)))} token`
+    const pct = fmtSmartPct(reduction)
+    if (Number(reduction) > 0) {
+      answer = `Sì, nel campione confrontabile: riduzione stimata di ${amount} OpenAI (${pct}) su ${fmtNum(s.comparableRequests)} richieste verificate con riferimento esplicito.`
+    } else if (Number(reduction) < 0) {
+      answer = `No, nel campione confrontabile: il consumo OpenAI aumenta di ${amount} (${pct}) rispetto al riferimento su ${fmtNum(s.comparableRequests)} richieste.`
+    } else {
+      answer = `Nessuna riduzione stimata: differenza pari a zero (${pct}) su ${fmtNum(s.comparableRequests)} richieste confrontabili.`
+    }
+  }
+  let routeNote = ''
+  if (rows.length > 0) {
+    if (comparableRows.length === 0) {
+      routeNote = 'Nessuna riga confrontabile: la risposta resta N/D e non può essere attribuita a Flash.'
+    } else if (testCategory && allComparableFlash) {
+      routeNote = `Tutte le righe confrontabili usano una rotta Flash (${esc(routeNames.join(' · ') || 'Flash')}).`
+    } else if (testCategory) {
+      routeNote = `Il campione include rotte diverse o non riconducibili a Flash (${esc(routeNames.join(' · ') || 'rotta N/D')}): la stima riguarda l'intero filtro.`
+    } else {
+      routeNote = 'Per rispondere specificamente sui test, seleziona Test unitari o Test di integrazione con i pulsanti qui sotto.'
+    }
+  }
+  return `
+    <section class="card smart-answer-card" id="smartAnswer" data-answer-sign="${esc(sign)}" data-filter-category="${esc(f.category)}">
+      <div class="smart-answer-head">
+        <div>
+          <p class="smart-eyebrow">Risposta rapida</p>
+          <h2>Ho risparmiato con Flash sui test?</h2>
+        </div>
+        <div class="smart-question-presets" aria-label="Scorciatoie per la domanda sui test">
+          <button type="button" class="smart-question-chip${f.category === 'unit-test' ? ' active' : ''}" data-smart-question="unit-test" aria-pressed="${f.category === 'unit-test' ? 'true' : 'false'}">Test unitari</button>
+          <button type="button" class="smart-question-chip${f.category === 'integration-test' ? ' active' : ''}" data-smart-question="integration-test" aria-pressed="${f.category === 'integration-test' ? 'true' : 'false'}">Test di integrazione</button>
+        </div>
+      </div>
+      <p class="smart-answer-text" id="smartAnswerText">${answer}</p>
+      ${routeNote ? `<p class="muted smart-answer-route">${routeNote}</p>` : ''}
+      <p class="smart-quota-note">La quota dell'abbonamento non è misurata.</p>
+    </section>
+  `
+}
+
+function smartKpisHtml(projection) {
+  const s = projection.summary
+  const rows = projection.rows || []
+  const v = smartVerificationCounts(rows)
+  const excludedTotal = Object.values(s.excluded || {}).reduce((sum, n) => sum + Number(n || 0), 0)
+  const reductionSign = smartSign(s.reductionPct)
+  const reductionClass = reductionSign === 'negative' ? ' is-negative' : reductionSign === 'positive' ? ' is-positive' : ''
+  const coverage = s.coverage === null || s.coverage === undefined ? null : Number(s.coverage) * 100
+  return `
+    <div class="kpi-grid smart-kpi-grid" aria-label="Indicatori Smart Delegation">
+      <article class="card kpi-card smart-kpi-primary" data-kpi="smartReduction">
+        <div class="kpi-label smart-kpi-label"><span>Riduzione stimata dei token OpenAI</span>${smartTooltipHtml('smartReductionTip', 'Spiegazione della riduzione stimata', 'Formula: 100 × (ΣB − ΣA) / ΣB sulle sole richieste verificate con riferimento esplicito. Un valore negativo indica più token OpenAI rispetto al riferimento. La quota dell\'abbonamento non è misurata.')}</div>
+        <div class="kpi-value${reductionClass}" data-sign="${esc(reductionSign)}">${fmtSmartPct(s.reductionPct)}</div>
+        <div class="kpi-sub">${s.deltaTokens === null || s.deltaTokens === undefined
+          ? 'Nessun confronto esplicito completo: riduzione N/D.'
+          : `${esc(fmtSmartNumber(s.deltaTokens, true))} token (ΣB − ΣA) · ${fmtNum(s.comparableRequests)} richieste confrontabili`}</div>
+        <div class="kpi-sub smart-quota-note">La quota dell'abbonamento non è misurata.</div>
+      </article>
+      <article class="card kpi-card" data-kpi="smartReference">
+        <div class="kpi-label">Riferimento e campione</div>
+        <div class="kpi-value">${fmtNum(s.comparableReferenceOpenAiTokens)}</div>
+        <div class="kpi-sub">Token di riferimento (ΣB). Totale confrontabile osservato (ΣA): ${fmtNum(s.comparableObservedOpenAiTokens)}. Consumo OpenAI complessivo: ${fmtNum(s.observedOpenAiTokens)}.</div>
+      </article>
+      <article class="card kpi-card" data-kpi="smartCoverage">
+        <div class="kpi-label smart-kpi-label"><span>Copertura del confronto</span>${smartTooltipHtml('smartCoverageTip', 'Spiegazione della copertura del confronto', 'Richieste uniche con almeno una decisione confrontabile diviso richieste uniche concluse ammissibili. Le richieste bloccate sono riportate separatamente e non entrano nel denominatore.')}</div>
+        <div class="kpi-value">${fmtSmartPct(coverage)}</div>
+        <div class="kpi-sub">${fmtNum(s.comparableRequests)}/${fmtNum(s.eligibleConcludedRequests)} richieste concluse ammissibili · ${fmtNum(s.blockedRequests)} bloccate · ${fmtNum(excludedTotal)} escluse</div>
+      </article>
+      <article class="card kpi-card" data-kpi="smartCounts">
+        <div class="kpi-label">Decisioni Smart</div>
+        <div class="kpi-value">${fmtNum(s.uniqueRequests)}</div>
+        <div class="kpi-sub">Richieste uniche · ${fmtNum(s.decisions)} decisioni · ${fmtNum(s.units)} unità worker · ${fmtNum(s.blockedRequests)} blocchi</div>
+      </article>
+      <article class="card kpi-card" data-kpi="smartExternal">
+        <div class="kpi-label smart-kpi-label"><span>Consumo esterno</span>${smartTooltipHtml('smartExternalTip', 'Spiegazione del consumo esterno', 'Token esterni osservati e costo esterno per valuta. I prezzi sono opzionali: un prezzo mancante resta N/D e non viene trasformato in zero. Le valute non vengono sommate né convertite.')}</div>
+        <div class="kpi-value">${fmtNum(s.externalTokens)}</div>
+        <div class="kpi-sub">Token esterni · ${esc(smartExternalCostText(projection.costsByCurrency))}</div>
+      </article>
+      <article class="card kpi-card" data-kpi="smartOutcomes">
+        <div class="kpi-label smart-kpi-label"><span>Esiti verificati</span>${smartTooltipHtml('smartOutcomeTip', 'Spiegazione degli esiti verificati', 'Numero di decisioni con verifica riuscita sul totale delle decisioni. Le decisioni non verificate non equivalgono a successi e restano visibili tra le esclusioni.')}</div>
+        <div class="kpi-value">${fmtNum(v.verified)}/${fmtNum(rows.length)}</div>
+        <div class="kpi-sub">Verificati · ${fmtNum(v.failed)} falliti · ${fmtNum(v.not_verified)} non verificati</div>
+      </article>
+    </div>
+  `
+}
+
+function smartComparisonHtml(projection) {
+  const s = projection.summary
+  const method = projection.method === 'B' ? 'B' : 'A'
+  const refLabel = method === 'B' ? 'Riferimento esplicito · stima di input (ΣB)' : 'Riferimento esplicito · totale confrontabile (ΣB)'
+  const note = method === 'B'
+    ? 'Metodo B · scenario simulato: il riferimento (ΣB) è una stima di input, distinta dal totale confrontabile osservato (ΣA). Non viene presentato come consumo che OpenAI avrebbe inevitabilmente usato.'
+    : 'Metodo A · confronto abbinato: A e B sono totali sullo stesso campione verificato. Il conteggio canonico evita di sommare nuovamente cache e ragionamento già compresi.'
+  return `
+    <section class="card smart-comparison-card" id="smartComparison" data-method="${esc(method)}">
+      <div class="section-head">
+        <h2>Confronto e unità contabili</h2>
+        <span class="badge badge-info">Metodo ${esc(method)}</span>
+      </div>
+      <div class="smart-metric-strip">
+        <div class="smart-metric-item">
+          <span>Consumo osservato OpenAI · tutte le decisioni</span>
+          <strong id="smartObservedAll">${fmtNum(s.observedOpenAiTokens)}</strong>
+          <small>token</small>
+        </div>
+        <div class="smart-metric-item">
+          <span>${esc(refLabel)}</span>
+          <strong id="smartReferenceTotal">${fmtNum(s.comparableReferenceOpenAiTokens)}</strong>
+          <small>${method === 'B' ? 'stima di input' : 'token di riferimento'}</small>
+        </div>
+        <div class="smart-metric-item">
+          <span>Totale confrontabile osservato (ΣA)</span>
+          <strong id="smartObservedComparable">${fmtNum(s.comparableObservedOpenAiTokens)}</strong>
+          <small>token</small>
+        </div>
+        <div class="smart-metric-item">
+          <span>Differenza token (ΣB − ΣA)</span>
+          <strong id="smartDeltaTokens" data-sign="${esc(smartSign(s.deltaTokens))}" class="smart-delta is-${esc(smartSign(s.deltaTokens))}">${esc(fmtSmartNumber(s.deltaTokens, true))}</strong>
+          <small>${s.deltaTokens === null || s.deltaTokens === undefined ? 'N/D senza confronto' : 'positivo = token OpenAI evitati'}</small>
+        </div>
+      </div>
+      <p class="muted smart-method-note">${note}</p>
+    </section>
+  `
+}
+
+function smartCoverageHtml(projection) {
+  const s = projection.summary
+  const coveragePct = s.coverage === null || s.coverage === undefined ? null : Number(s.coverage) * 100
+  const meterWidth = coveragePct === null ? 0 : Math.max(0, Math.min(100, coveragePct))
+  const status = s.decisions === 0
+    ? 'empty'
+    : s.comparableRequests === 0
+      ? 'insufficient'
+      : s.coverage === 1 ? 'complete' : 'partial'
+  const excludedLabels = [
+    ['nonEquivalent', 'Esito non equivalente'],
+    ['incompleteAttribution', 'Attribuzione incompleta'],
+    ['noReference', 'Riferimento assente'],
+    ['active', 'Ancora attive'],
+  ]
+  const chips = excludedLabels
+    .filter(([key]) => Number(s.excluded?.[key] || 0) > 0)
+    .map(([key, label]) => `<span class="badge badge-neutral" data-excluded="${esc(key)}">${esc(label)}: ${fmtNum(s.excluded[key])}</span>`)
+  if (Number(s.blockedRequests || 0) > 0) {
+    chips.push(`<span class="badge badge-warn" data-excluded="blocked">Bloccate: ${fmtNum(s.blockedRequests)}</span>`)
+  }
+  const minimumMessage = status === 'empty'
+    ? 'Nessuna decisione disponibile.'
+    : status === 'insufficient'
+      ? 'Campione insufficiente per una stima: nessuna richiesta verificata con riferimento esplicito. La riduzione resta N/D.'
+      : status === 'partial'
+        ? 'Campione parziale: la riduzione riguarda solo le richieste confrontabili e non va estesa all\'intero periodo.'
+        : 'Campione completo rispetto alle richieste concluse ammissibili.'
+  const exclusions = Array.isArray(projection.exclusions) ? projection.exclusions : []
+  return `
+    <section class="card smart-coverage-card" id="smartCoverage" data-coverage-status="${esc(status)}">
+      <div class="section-head">
+        <h2>Copertura del confronto e campione minimo</h2>
+        <span class="badge ${status === 'complete' ? 'badge-ok' : status === 'partial' ? 'badge-warn' : 'badge-neutral'}" id="smartCoverageBadge">${status === 'complete' ? 'Completa' : status === 'partial' ? 'Parziale' : status === 'insufficient' ? 'Campione insufficiente' : 'Nessun dato'}</span>
+      </div>
+      <div class="smart-coverage-row">
+        <div class="smart-coverage-meter" role="progressbar" aria-label="Copertura del confronto" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${coveragePct === null ? 0 : Math.round(coveragePct * 100) / 100}">
+          <span style="width:${meterWidth}%"></span>
+        </div>
+        <strong>${fmtSmartPct(coveragePct)} · ${fmtNum(s.comparableRequests)}/${fmtNum(s.eligibleConcludedRequests)}</strong>
+      </div>
+      <p class="smart-coverage-summary">${fmtNum(s.comparableRequests)} richieste uniche confrontabili su ${fmtNum(s.eligibleConcludedRequests)} richieste uniche concluse ammissibili. Le richieste bloccate (${fmtNum(s.blockedRequests)}) sono mostrate separatamente.</p>
+      <div class="smart-exclusion-list" aria-label="Esclusioni dal confronto">${chips.join('') || '<span class="muted">Nessuna esclusione tra le richieste concluse.</span>'}</div>
+      <p class="smart-minimum-note" id="smartMinimumCoverage">${esc(minimumMessage)}</p>
+      ${exclusions.length ? `<details class="smart-exclusions-detail"><summary>Dettaglio esclusioni (${fmtNum(exclusions.length)})</summary><ul>${exclusions.slice(0, 100).map(item => `<li><span class="mono">${esc(item.decisionId)}</span> · ${esc(smartReasonLabel(item.reason))}${item.requestGroupId ? ` · richiesta <span class="mono">${esc(item.requestGroupId)}</span>` : ''}${item.projectRef || item.projectKey ? ` · progetto ${esc(smartProjectLabel(item.projectRef || item.projectKey))}` : ''}</li>`).join('')}</ul>${exclusions.length > 100 ? `<p class="muted">Mostrate le prime 100 esclusioni su ${fmtNum(exclusions.length)}.</p>` : ''}</details>` : ''}
+    </section>
+  `
+}
+
+function smartCostsTableHtml(projection) {
+  const entries = Object.entries(projection.costsByCurrency || {}).sort(([a], [b]) => a.localeCompare(b))
+  if (!entries.length) {
+    return `
+      <section class="card smart-costs-card" id="smartCostsSection">
+        <h2>Costo esterno e differenza economica</h2>
+        <p class="muted">Nessun prezzo disponibile: i token osservati restano invariati e i costi restano N/D. Le valute non vengono convertite né sommate.</p>
+      </section>
+    `
+  }
+  return `
+    <section class="card smart-costs-card" id="smartCostsSection">
+      <div class="section-head">
+        <h2>Costo esterno e differenza economica</h2>
+        <span class="badge badge-neutral">Valute separate, nessuna conversione</span>
+      </div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Costi Smart per valuta">
+        <table id="smartCostsTable">
+          <caption class="sr-only">Costi OpenAI osservati, esterni, riferimento e differenza economica per valuta</caption>
+          <thead><tr><th scope="col">Valuta</th><th scope="col" class="num">OpenAI osservati</th><th scope="col" class="num">Costo esterno</th><th scope="col" class="num">Riferimento del campione</th><th scope="col" class="num">Strategia (A + esterno)</th><th scope="col" class="num">Differenza economica</th><th scope="col" class="num">Differenza %</th><th scope="col">Completezza</th></tr></thead>
+          <tbody>
+            ${entries.map(([code, costs]) => {
+              const deltaSign = smartSign(costs?.economicDelta)
+              return `<tr data-currency="${esc(code)}">
+                <th scope="row">${esc(code)}</th>
+                <td class="num" data-col="observed">${esc(formatSmartMoney(costs?.observedOpenAi, code))}</td>
+                <td class="num" data-col="external">${esc(formatSmartMoney(costs?.external, code))}</td>
+                <td class="num" data-col="reference">${esc(formatSmartMoney(costs?.referenceOpenAi, code))}</td>
+                <td class="num" data-col="strategy">${esc(formatSmartMoney(costs?.strategyCost, code))}</td>
+                <td class="num smart-delta is-${esc(deltaSign)}" data-col="economic-delta" data-sign="${esc(deltaSign)}">${esc(formatSmartMoney(costs?.economicDelta, code))}</td>
+                <td class="num smart-delta is-${esc(deltaSign)}" data-col="economic-delta-pct" data-sign="${esc(deltaSign)}">${esc(fmtSmartPct(costs?.economicDeltaPct))}</td>
+                <td>${costs?.complete ? '<span class="badge badge-ok">Completo sul campione</span>' : '<span class="badge badge-warn">N/D su voci mancanti</span>'}</td>
+              </tr>`
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+      <p class="muted smart-costs-note">Il costo esterno include il provider esterno; la strategia somma OpenAI osservati e costo esterno sul campione confrontabile. Un prezzo assente lascia N/D il relativo aggregato senza cancellare i token. Una percentuale economica richiede prezzi completi nella stessa valuta.</p>
+    </section>
+  `
+}
+
+function smartRequestGroups(rows) {
+  const groups = new Map()
+  for (const row of rows || []) {
+    const identity = smartRequestIdentity(row)
+    if (!groups.has(identity)) groups.set(identity, [])
+    groups.get(identity).push(row)
+  }
+  return [...groups.entries()].map(([identity, groupRows]) => ({
+    identity,
+    requestGroupId: groupRows[0].requestGroupId,
+    projectRef: groupRows[0].projectRef ?? null,
+    projectKey: groupRows[0].projectKey ?? null,
+    rows: groupRows,
+    conversationRefs: [...new Set(groupRows.map(row => row.conversationRef).filter(Boolean))],
+    workerUnits: groupRows.filter(row => row.action === 'delegate' || row.action === 'split').length,
+    verified: groupRows.filter(row => row.verification === 'verified').length,
+    actions: [...new Set(groupRows.map(row => row.action))],
+  }))
+}
+
+function smartRequestsHtml(projection) {
+  const visibleRows = smartRowsForConversation(projection.rows)
+  const groups = smartRequestGroups(visibleRows)
+  const shown = groups.slice(0, 50)
+  const conversation = state.smart.filters.conversation
+  return `
+    <details class="card smart-requests-card" id="smartRequests"${groups.length <= 8 || conversation ? ' open' : ''}>
+      <summary>
+        <span><strong>Worker per richiesta</strong> <span class="muted">· ${esc(smartCountText(groups.length, 'gruppo', 'gruppi'))} nell'approfondimento corrente</span></span>
+        <span class="muted">Totale canonico richieste uniche: ${fmtNum(projection.summary.uniqueRequests)}</span>
+      </summary>
+      ${conversation ? '<p class="muted smart-conversation-note">Approfondimento filtrato sulla chat selezionata. I totali canonici in alto restano quelli della proiezione API.</p>' : ''}
+      ${shown.length ? `
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Richieste e worker Smart">
+          <table id="smartRequestTable">
+            <caption class="sr-only">Raggruppamento visivo delle decisioni per richiesta, con unità worker e esiti verificati</caption>
+            <thead><tr><th scope="col">Richiesta</th><th scope="col">Chat</th><th scope="col" class="num">Decisioni</th><th scope="col" class="num">Unità worker</th><th scope="col" class="num">Verificate</th><th scope="col">Azioni</th></tr></thead>
+            <tbody>
+              ${shown.map(group => `<tr data-request-group="${esc(group.requestGroupId)}" data-project-key="${esc(group.projectKey || '')}" data-project-ref="${esc(group.projectRef || '')}">
+                <td><div class="mono">${esc(group.requestGroupId)}</div><div class="muted">Progetto ${esc(smartRowProjectLabel(group))}</div></td>
+                <td>${group.conversationRefs.length ? group.conversationRefs.map(ref => `<span class="mono">${esc(ref)}</span>`).join(', ') : '<span class="muted">Non attribuita</span>'}</td>
+                <td class="num">${fmtNum(group.rows.length)}</td>
+                <td class="num">${fmtNum(group.workerUnits)}</td>
+                <td class="num">${fmtNum(group.verified)}/${fmtNum(group.rows.length)}</td>
+                <td>${group.actions.map(action => `<span class="badge ${SMART_ACTION_META[action]?.tone || 'badge-neutral'}">${esc(SMART_ACTION_META[action]?.label || action)}</span>`).join(' ')}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+        ${groups.length > 50 ? `<p class="muted">Mostrati i primi 50 gruppi su ${fmtNum(groups.length)}; usa filtri o approfondimento per restringere.</p>` : ''}
+      ` : '<p class="muted smart-conversation-note">Nessun gruppo per la conversazione selezionata.</p>'}
+    </details>
+  `
+}
+
+function smartDecisionRowHtml(row) {
+  const action = SMART_ACTION_META[row.action] || { label: row.action, tone: 'badge-neutral' }
+  const verification = SMART_VERIFICATION_META[row.verification] || { label: row.verification, tone: 'badge-neutral' }
+  const deltaSign = row.comparable ? smartSign(row.deltaTokens) : 'missing'
+  const rowPct = smartRowReductionPct(row)
+  const route = row.route
+    ? `<span class="mono">${esc(row.route.provider)}/${esc(row.route.model)}</span><div class="muted">effort ${esc(row.route.effort)}</div>`
+    : '<span class="muted">N/D</span>'
+  const reasons = Array.isArray(row.reasons) ? row.reasons : []
+  return `
+    <tr data-decision-id="${esc(row.decisionId)}" data-request-group-id="${esc(row.requestGroupId)}" data-project-key="${esc(row.projectKey || '')}" data-project-ref="${esc(row.projectRef || '')}" data-row-key="${esc(smartRowIdentity(row))}" data-action="${esc(row.action)}" data-comparable="${row.comparable ? 'true' : 'false'}">
+      <td>
+        <strong class="mono smart-id">${esc(row.decisionId)}</strong>
+        <div class="muted">Richiesta <span class="mono">${esc(row.requestGroupId)}</span></div>
+        <div class="muted">Progetto ${esc(smartRowProjectLabel(row))} · Chat ${esc(row.conversationRef || 'non attribuita')}</div>
+      </td>
+      <td>
+        <span class="badge ${esc(action.tone)}">${esc(action.label)}</span>
+        <div class="muted">${esc(smartReasonLabel(reasons[0]))}${reasons.length > 1 ? ` +${reasons.length - 1}` : ''}</div>
+      </td>
+      <td>
+        <strong>${esc(smartCategoryLabel(row.category))}</strong>
+        <div class="muted">${esc(smartRoleLabel(row.role))}</div>
+        <div class="muted">L${row.level ?? '—'} · C${row.complexity} · R${row.risk} · U${row.uncertainty}</div>
+      </td>
+      <td>${route}</td>
+      <td>
+        <span class="badge ${esc(verification.tone)}">${esc(verification.label)}</span>
+        <div class="muted">Copertura ${esc(row.coverage)} · setup ${esc(row.setupVersion)}</div>
+        ${!row.comparable ? `<div class="muted">${esc(smartReasonLabel(row.excludedReason || 'no_comparison'))}</div>` : ''}
+      </td>
+      <td class="num">${fmtNum(row.observedOpenAiTokens)}</td>
+      <td class="num">${fmtNum(row.referenceOpenAiTokens)}</td>
+      <td class="num">
+        ${row.comparable
+          ? `<div class="smart-delta is-${esc(deltaSign)}" data-sign="${esc(deltaSign)}">${esc(fmtSmartNumber(row.deltaTokens, true))} token</div><div class="muted">${esc(fmtSmartPct(rowPct))}</div>`
+          : '<span class="muted">N/D</span><div class="muted">non confrontabile</div>'}
+      </td>
+      <td class="num">${fmtNum(row.externalTokens)}</td>
+      <td>${smartMoneyLinesHtml(row.costsByCurrency, 'external')}</td>
+      <td><button class="btn btn-small" type="button" data-smart-detail="${esc(row.decisionId)}" data-smart-project-key="${esc(row.projectKey || '')}" data-smart-project-ref="${esc(row.projectRef || '')}" aria-label="Apri dettagli decisione ${esc(row.decisionId)}${row.projectRef || row.projectKey ? ` · progetto ${esc(smartRowProjectLabel(row))}` : ''}">Dettagli</button></td>
+    </tr>
+  `
+}
+
+function smartDecisionsHtml(projection) {
+  const visibleRows = smartRowsForConversation(projection.rows)
+  const total = visibleRows.length
+  const totalPages = Math.max(1, Math.ceil(total / state.smart.pageSize))
+  const page = Math.max(1, Math.min(totalPages, state.smart.page || 1))
+  state.smart.page = page
+  const pageRows = visibleRows.slice((page - 1) * state.smart.pageSize, page * state.smart.pageSize)
+  const conversation = state.smart.filters.conversation
+  return `
+    <section class="card smart-decisions-card" id="smartDecisions">
+      <div class="section-head">
+        <div>
+          <h2>Decisioni Smart · vista compatta</h2>
+          <p class="muted">${esc(smartCountText(total, 'decisione', 'decisioni'))} nell'approfondimento corrente su ${fmtNum(projection.rows.length)} nella proiezione API. Identificativi opachi; valori assenti mostrati come N/D.</p>
+        </div>
+        <span class="badge badge-neutral" id="smartDecisionCount">${esc(smartCountText(total, 'decisione', 'decisioni'))}</span>
+      </div>
+      ${conversation ? `<div class="smart-inline-note" role="status">Filtro approfondimento: <strong>${conversation === '__unattributed__' ? 'chat non attribuita' : `chat ${esc(conversation)}`}</strong>. <button type="button" class="btn-link" id="smartClearConversation">Rimuovi filtro chat</button></div>` : ''}
+      ${pageRows.length ? `
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Decisioni Smart Delegation">
+          <table id="smartDecisionTable">
+            <caption class="sr-only">Una riga per decisione Smart con azione, esito, token e costo esterno</caption>
+            <thead><tr><th scope="col">Decisione / richiesta</th><th scope="col">Azione</th><th scope="col">Categoria / ruolo / difficoltà</th><th scope="col">Rotta</th><th scope="col">Esito</th><th scope="col" class="num">OpenAI token</th><th scope="col" class="num">Riferimento token</th><th scope="col" class="num">Δ token / %</th><th scope="col" class="num">Esterni token</th><th scope="col">Costo esterno</th><th scope="col">Dettagli</th></tr></thead>
+            <tbody>${pageRows.map(smartDecisionRowHtml).join('')}</tbody>
+          </table>
+        </div>
+        <div class="review-pagination smart-pagination" id="smartPagination" aria-label="Paginazione decisioni Smart">
+          <button class="btn btn-small" id="smartPrev" type="button"${page <= 1 ? ' disabled' : ''}>← Precedente</button>
+          <span class="muted" id="smartPageInfo">Pagina ${fmtNum(page)} di ${fmtNum(totalPages)} · ${fmtNum(state.smart.pageSize)} decisioni per pagina</span>
+          <button class="btn btn-small" id="smartNext" type="button"${page >= totalPages ? ' disabled' : ''}>Successiva →</button>
+        </div>
+      ` : `<div class="smart-inline-empty" role="status"><p>Nessuna decisione per la conversazione selezionata.</p><button class="btn btn-small" id="smartClearConversation" type="button">Mostra tutte le chat</button></div>`}
+    </section>
+  `
+}
+
+function smartSpecializationsHtml(projection) {
+  const comparable = (projection?.rows || []).filter(row => row.comparable)
+  const groups = new Map()
+  for (const row of comparable) {
+    const route = row.route || { provider: 'N/D', model: 'N/D', effort: 'N/D' }
+    const key = [row.category, row.role, row.complexity, row.risk, row.level ?? '', route.provider, route.model, route.effort].join('|')
+    if (!groups.has(key)) {
+      groups.set(key, {
+        category: row.category,
+        role: row.role,
+        complexity: row.complexity,
+        risk: row.risk,
+        level: row.level,
+        route,
+        count: 0,
+        verified: 0,
+        deltaSum: 0,
+        observedSum: 0,
+        externalSum: 0,
+        negativeCount: 0,
+        costs: {},
+      })
+    }
+    const group = groups.get(key)
+    group.count++
+    if (row.verification === 'verified') group.verified++
+    group.deltaSum += Number(row.deltaTokens || 0)
+    group.observedSum += Number(row.observedOpenAiTokens || 0)
+    group.externalSum += Number(row.externalTokens || 0)
+    if (Number(row.deltaTokens) < 0) group.negativeCount++
+    for (const [currency, cost] of Object.entries(row.costsByCurrency || {})) {
+      if (!group.costs[currency]) group.costs[currency] = { external: 0, complete: true }
+      if (Number.isFinite(Number(cost?.external))) group.costs[currency].external += Number(cost.external)
+      else group.costs[currency].complete = false
+    }
+  }
+  const sorted = [...groups.values()].sort((a, b) => (
+    a.category.localeCompare(b.category)
+    || a.role.localeCompare(b.role)
+    || a.complexity - b.complexity
+    || a.risk - b.risk
+    || a.route.provider.localeCompare(b.route.provider)
+    || a.route.model.localeCompare(b.route.model)
+    || a.route.effort.localeCompare(b.route.effort)
+  ))
+  const shown = sorted.slice(0, 50)
+  return `
+    <section class="card smart-specializations-card" id="tasksSmartCard" data-smart-variant="tasks">
+      <div class="section-head">
+        <div>
+          <p class="smart-eyebrow">Smart Delegation</p>
+          <h2>Campioni equivalenti · categoria, ruolo e modello/effort</h2>
+        </div>
+        <button class="btn btn-small" type="button" data-open-smart-view="true">Apri Smart Delegation</button>
+      </div>
+      <p class="muted">Solo righe confrontabili con verifica riuscita e riferimento esplicito, raggruppate a parità di categoria, ruolo, complessità, rischio e livello. Indicazioni statistiche descrittive: nessun suggerimento viene applicato automaticamente e una scelta diretta non modifica lo storico dei worker.</p>
+      ${shown.length ? `
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Confronto Smart su campioni equivalenti">
+          <table id="smartSpecializationsTable">
+            <caption class="sr-only">Confronto di categoria, ruolo e coppia modello/effort su righe confrontabili equivalenti</caption>
+            <thead><tr><th scope="col">Categoria</th><th scope="col">Ruolo</th><th scope="col">Difficoltà</th><th scope="col">Modello / effort</th><th scope="col" class="num">n confrontabili</th><th scope="col" class="num">Verificate</th><th scope="col" class="num">Δ medio token</th><th scope="col" class="num">Aggravi</th><th scope="col" class="num">Token esterni</th><th scope="col">Costo esterno</th></tr></thead>
+            <tbody>
+              ${shown.map(group => {
+                const avgDelta = group.deltaSum / group.count
+                const deltaSign = smartSign(avgDelta)
+                const costEntries = Object.entries(group.costs).sort(([a], [b]) => a.localeCompare(b))
+                const costText = costEntries.length
+                  ? costEntries.map(([currency, value]) => (
+                    value.complete
+                      ? smartMoneyText(value.external, currency)
+                      : `N/D ${currency}`
+                  )).join(' · ')
+                  : 'N/D'
+                return `<tr>
+                  <td>${esc(smartCategoryLabel(group.category))}</td>
+                  <td>${esc(smartRoleLabel(group.role))}</td>
+                  <td class="mono">L${smartLevelLabel(group.level)} · C${group.complexity} · R${group.risk}</td>
+                  <td><span class="mono">${esc(group.route.provider)}/${esc(group.route.model)}</span><div class="muted">effort ${esc(group.route.effort)}</div></td>
+                  <td class="num">${fmtNum(group.count)}</td>
+                  <td class="num">${fmtNum(group.verified)}/${fmtNum(group.count)}</td>
+                  <td class="num"><span class="smart-delta is-${esc(deltaSign)}" data-sign="${esc(deltaSign)}">${esc(fmtSmartNumber(Math.round(avgDelta)))} token</span></td>
+                  <td class="num">${fmtNum(group.negativeCount)}</td>
+                  <td class="num">${fmtNum(group.externalSum)}</td>
+                  <td>${esc(costText)}</td>
+                </tr>`
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+        ${sorted.length > 50 ? `<p class="muted">Mostrati i primi 50 gruppi su ${fmtNum(sorted.length)}.</p>` : ''}
+      ` : '<p class="smart-inline-empty" role="status">Nessun campione equivalente confrontabile: non ci sono righe verificate con riferimento esplicito nel periodo.</p>'}
+      <p class="muted smart-specializations-note">Latenza, rielaborazioni e recuperi non sono esposti dalla proiezione Smart e non vengono stimati. Le preferenze implicite non vengono usate per ordinare o etichettare i gruppi e restano separate da questi indicatori.</p>
+    </section>
+  `
+}
+
+function smartLevelLabel(level) {
+  return level === null || level === undefined ? '—' : String(level)
+}
+
+function smartCostsEmbedHtml(projection) {
+  const entries = Object.entries(projection.costsByCurrency || {}).sort(([a], [b]) => a.localeCompare(b))
+  return `
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Costi Smart incorporati">
+      <table>
+        <caption class="sr-only">Riepilogo costi Smart per valuta</caption>
+        <thead><tr><th scope="col">Valuta</th><th scope="col" class="num">OpenAI osservati</th><th scope="col" class="num">Esterni</th><th scope="col" class="num">Riferimento</th><th scope="col" class="num">Strategia</th><th scope="col" class="num">Differenza</th></tr></thead>
+        <tbody>
+          ${entries.length ? entries.map(([code, costs]) => `<tr data-currency="${esc(code)}">
+            <th scope="row">${esc(code)}</th>
+            <td class="num">${esc(formatSmartMoney(costs?.observedOpenAi, code))}</td>
+            <td class="num">${esc(formatSmartMoney(costs?.external, code))}</td>
+            <td class="num">${esc(formatSmartMoney(costs?.referenceOpenAi, code))}</td>
+            <td class="num">${esc(formatSmartMoney(costs?.strategyCost, code))}</td>
+            <td class="num smart-delta is-${esc(smartSign(costs?.economicDelta))}" data-sign="${esc(smartSign(costs?.economicDelta))}">${esc(formatSmartMoney(costs?.economicDelta, code))}</td>
+          </tr>`).join('') : '<tr><td colspan="6" class="muted">N/D · nessun prezzo per valuta disponibile.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  `
+}
+
+function smartEmbeddedHtml(projection, variant) {
+  if (!isSmartProjection(projection)) return ''
+  const s = projection.summary
+  const rows = projection.rows || []
+  const id = `${variant}SmartCard`
+  if (!s.decisions) {
+    return `
+      <section class="card smart-embedded-card" id="${esc(id)}" data-smart-variant="${esc(variant)}">
+        <div class="section-head">
+          <div><p class="smart-eyebrow">Smart Delegation</p><h2>Nessuna decisione Smart nel periodo</h2></div>
+          <button class="btn btn-small" type="button" data-open-smart-view="true">Apri Smart Delegation</button>
+        </div>
+        <p class="muted">Le fonti Smart sono opzionali e la raccolta analytics non è obbligatoria per usare Daily. I valori restano N/D finché non sono presenti decisioni registrate.</p>
+        <p class="smart-quota-note">La quota dell'abbonamento non è misurata.</p>
+      </section>
+    `
+  }
+  const reduction = s.reductionPct
+  const reductionSign = smartSign(reduction)
+  const counts = smartActionCounts(rows)
+  const verified = smartVerificationCounts(rows)
+  const commonHead = `
+    <div class="section-head">
+      <div><p class="smart-eyebrow">Smart Delegation</p><h2>${variant === 'overview' ? 'Risparmio, copertura e costo esterno' : variant === 'orchestration' ? 'Decisioni, suddivisioni e worker per richiesta' : variant === 'costs' ? 'Costo esterno e confronto economico' : 'Campioni equivalenti'}</h2></div>
+      <button class="btn btn-small" type="button" data-open-smart-view="true">Apri Smart Delegation</button>
+    </div>
+  `
+  if (variant === 'orchestration') {
+    return `
+      <section class="card smart-embedded-card" id="${esc(id)}" data-smart-variant="orchestration">
+        ${commonHead}
+        <div class="smart-action-strip" aria-label="Distribuzione azioni Smart">
+          ${Object.entries(counts).map(([action, count]) => `<div class="smart-action-chip"><span class="badge ${SMART_ACTION_META[action].tone}">${esc(SMART_ACTION_META[action].label)}</span><strong>${fmtNum(count)}</strong></div>`).join('')}
+        </div>
+        <div class="smart-embed-stats">
+          <div><span>Worker / unità</span><strong>${fmtNum(s.units)}</strong></div>
+          <div><span>Richieste uniche</span><strong>${fmtNum(s.uniqueRequests)}</strong></div>
+          <div><span>Esiti verificati</span><strong>${fmtNum(verified.verified)}/${fmtNum(rows.length)}</strong></div>
+          <div><span>Copertura confronto</span><strong>${fmtSmartPct(s.coverage === null ? null : s.coverage * 100)}</strong></div>
+        </div>
+        <p class="muted">Le decisioni dirette non creano worker e non aggiornano lo storico degli esecutori. Le richieste bloccate restano separate.</p>
+      </section>
+    `
+  }
+  if (variant === 'costs') {
+    return `
+      <section class="card smart-embedded-card" id="${esc(id)}" data-smart-variant="costs">
+        ${commonHead}
+        <div class="smart-embed-stats">
+          <div><span>Riduzione stimata token OpenAI</span><strong class="smart-delta is-${esc(reductionSign)}" data-sign="${esc(reductionSign)}">${fmtSmartPct(reduction)}</strong></div>
+          <div><span>Riferimento del campione (ΣB)</span><strong>${fmtNum(s.comparableReferenceOpenAiTokens)}</strong></div>
+          <div><span>Totale confrontabile (ΣA)</span><strong>${fmtNum(s.comparableObservedOpenAiTokens)}</strong></div>
+          <div><span>Token esterni</span><strong>${fmtNum(s.externalTokens)}</strong></div>
+        </div>
+        ${smartCostsEmbedHtml(projection)}
+        <p class="muted">Valute separate senza conversione. Costi N/D non cancellano i token osservati.</p>
+        <p class="smart-quota-note">La quota dell'abbonamento non è misurata.</p>
+      </section>
+    `
+  }
+  if (variant === 'tasks') return smartSpecializationsHtml(projection)
+  return `
+    <section class="card smart-embedded-card" id="${esc(id)}" data-smart-variant="overview">
+      ${commonHead}
+      <div class="smart-embed-stats smart-embed-stats-overview">
+        <div><span>Riduzione stimata token OpenAI</span><strong class="smart-delta is-${esc(reductionSign)}" data-sign="${esc(reductionSign)}">${fmtSmartPct(reduction)}</strong><small>${fmtNum(s.comparableRequests)} richieste confrontabili · copertura ${fmtSmartPct(s.coverage === null ? null : s.coverage * 100)}</small></div>
+        <div><span>Riferimento esplicito (ΣB)</span><strong>${fmtNum(s.comparableReferenceOpenAiTokens)}</strong><small>Totale confrontabile osservato (ΣA): ${fmtNum(s.comparableObservedOpenAiTokens)}</small></div>
+        <div><span>Consumo esterno</span><strong>${fmtNum(s.externalTokens)}</strong><small>token · ${esc(smartExternalCostText(projection.costsByCurrency))}</small></div>
+        <div><span>Decisioni</span><strong>${fmtNum(s.decisions)}</strong><small>${fmtNum(counts.direct)} dirette · ${fmtNum(counts.delegate)} deleghe · ${fmtNum(counts.split)} suddivisioni · ${fmtNum(counts.blocked)} blocchi</small></div>
+      </div>
+      <p class="muted">${fmtNum(verified.verified)} esiti verificati su ${fmtNum(rows.length)} decisioni · ${fmtNum(s.units)} unità worker · ${fmtNum(s.uniqueRequests)} richieste uniche.</p>
+      <p class="smart-quota-note">La quota dell'abbonamento non è misurata.</p>
+    </section>
+  `
+}
+
+function smartEmptyStateHtml(projection) {
+  const filtered = smartActiveFilters()
+  return `
+    <section class="card smart-empty-state" id="smartEmptyState" data-empty-kind="${filtered ? 'filtered' : 'no-data'}">
+      <p class="smart-eyebrow">Smart Delegation</p>
+      <h2>${filtered ? 'Nessuna decisione corrisponde ai filtri selezionati' : 'Nessun dato Smart Delegation disponibile'}</h2>
+      <p>Smart Delegation mostra soltanto decisioni registrate e importate da fonti locali opzionali. La raccolta analytics e le fonti Smart non sono obbligatorie per usare Daily: senza fonti, con la raccolta disattivata o con filtri troppo stretti i valori restano N/D.</p>
+      <p class="muted">Periodo: ${state.days ? `ultimi ${esc(state.days)} giorni` : 'tutto lo storico'}${projection?.summary?.decisions === 0 ? ' · 0 decisioni nella proiezione' : ''}.</p>
+      <div class="row-actions">
+        <button class="btn btn-primary" id="smartRetry" type="button">Riprova</button>
+        ${filtered ? '<button class="btn" id="smartResetEmpty" type="button">Azzera filtri</button>' : ''}
+        ${!state.demo ? '<button class="btn" id="smartOpenDemo" type="button" data-smart-open-demo="true">Apri Demo</button>' : ''}
+      </div>
+    </section>
+  `
+}
+
+function renderSmartLoading() {
+  el('content').innerHTML = `
+    <div id="smartView" class="smart-view" aria-busy="true">
+      <section class="card smart-loading" role="status" aria-live="polite">
+        <span class="smart-spinner" aria-hidden="true"></span>
+        <div><strong>Caricamento Smart Delegation…</strong><p class="muted">Recupero della proiezione canonica, delle decisioni e dei costi.</p></div>
+      </section>
+      <div class="kpi-grid smart-kpi-grid" aria-hidden="true">
+        ${[1, 2, 3].map(() => '<div class="card smart-skeleton-card"><span class="smart-skeleton smart-skeleton-short"></span><span class="smart-skeleton smart-skeleton-long"></span><span class="smart-skeleton smart-skeleton-medium"></span></div>').join('')}
+      </div>
+    </div>
+  `
+}
+
+function renderSmartError(error) {
+  el('content').innerHTML = `
+    <section class="card smart-error" role="alert">
+      <p class="smart-eyebrow">Smart Delegation</p>
+      <h2>Impossibile caricare la proiezione Smart</h2>
+      <p class="muted">${esc(error?.message || 'Errore sconosciuto')}</p>
+      <p class="muted">Nessun dato dimostrativo viene sostituito ai dati reali. Controlla l'endpoint locale o riprova.</p>
+      <div class="row-actions">
+        <button class="btn btn-primary" id="smartRetry" type="button">Riprova</button>
+        <button class="btn" id="smartResetEmpty" type="button">Azzera filtri</button>
+      </div>
+    </section>
+  `
+  bindSmartStaticActions()
+}
+
+function renderSmartView(projection) {
+  mergeSmartCatalog(projection)
+  const hasRows = Array.isArray(projection.rows) && projection.rows.length > 0
+  el('content').innerHTML = `
+    <div id="smartView" class="smart-view">
+      <section class="card smart-header-card">
+        <div class="section-head">
+          <div>
+            <p class="smart-eyebrow">Decisioni, costo esterno e qualità</p>
+            <h2>Smart Delegation</h2>
+          </div>
+          <div class="smart-export-actions" aria-label="Esportazioni Smart Delegation">
+            <button class="btn btn-small" id="btnSmartExportCsv" type="button" data-smart-export="csv">CSV decisioni</button>
+            <button class="btn btn-small" id="btnSmartExportJson" type="button" data-smart-export="json">JSON proiezione</button>
+          </div>
+        </div>
+        <p class="muted">La stessa proiezione canonica alimenta questa vista, il riepilogo JSON e il CSV con una riga per decisione. Periodo e filtri restano coerenti tra le superfici.</p>
+        ${state.demo ? '<p class="badge badge-warn">Dati sintetici demo: filtri ed esportazioni usano solo il campione dimostrativo.</p>' : ''}
+        ${smartFiltersHtml(projection)}
+      </section>
+      ${hasRows ? `
+        ${smartAnswerHtml(projection)}
+        ${smartKpisHtml(projection)}
+        ${smartComparisonHtml(projection)}
+        ${smartCoverageHtml(projection)}
+        ${smartCostsTableHtml(projection)}
+        ${smartRequestsHtml(projection)}
+        ${smartDecisionsHtml(projection)}
+      ` : smartEmptyStateHtml(projection)}
+    </div>
+  `
+  bindSmartEvents(projection)
+}
+
+function readSmartFilters() {
+  const previous = { ...state.smart.filters }
+  const value = id => el(id)?.value || ''
+  state.smart.filters.project = value('smartProject')
+  state.smart.filters.conversation = value('smartConversation')
+  state.smart.filters.setup = value('smartSetup')
+  state.smart.filters.category = value('smartCategory')
+  if (previous.project !== state.smart.filters.project
+      || previous.setup !== state.smart.filters.setup
+      || previous.category !== state.smart.filters.category) {
+    state.smart.filters.conversation = ''
+  }
+  state.smart.page = 1
+}
+
+function resetSmartFilters() {
+  state.smart.filters = { project: '', conversation: '', setup: '', category: '' }
+  state.smart.page = 1
+}
+
+function closeSmartTips(except = null) {
+  for (const button of document.querySelectorAll('[data-tip-toggle]')) {
+    if (button === except) continue
+    button.setAttribute('aria-expanded', 'false')
+    button.removeAttribute('data-dismissed')
+  }
+}
+
+function smartCsvCell(value) {
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  if (typeof value === 'boolean') return value ? 'true' : 'false'
+  let text = String(value)
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
+}
+
+function demoSmartCsv(projection) {
+  const rows = (projection?.rows || []).map(row => {
+    const record = {}
+    for (const column of SMART_EXPORT_COLUMNS) {
+      if (column === 'reasons') record[column] = JSON.stringify(row.reasons || [])
+      else if (column === 'provider') record[column] = row.route?.provider ?? null
+      else if (column === 'model') record[column] = row.route?.model ?? null
+      else if (column === 'effort') record[column] = row.route?.effort ?? null
+      else if (column === 'costsByCurrency') record[column] = JSON.stringify(row.costsByCurrency || {})
+      else record[column] = row[column] ?? null
+    }
+    return record
+  })
+  return [
+    SMART_EXPORT_COLUMNS.map(smartCsvCell).join(','),
+    ...rows.map(row => SMART_EXPORT_COLUMNS.map(column => smartCsvCell(row[column])).join(',')),
+  ].join('\r\n') + '\r\n'
+}
+
+function downloadSmartDemoFile(kind, projection) {
+  const isJson = kind === 'json'
+  const text = isJson ? JSON.stringify(projection, null, 2) : demoSmartCsv(projection)
+  const blob = new Blob([text], { type: isJson ? 'application/json;charset=utf-8' : 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = `codex-orchestrator-smart-demo.${kind}`
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function downloadSmartExport(format) {
+  const kind = format === 'json' ? 'json' : 'csv'
+  if (state.demo) {
+    downloadSmartDemoFile(kind, state.smart.projection || emptySmartProjection(null))
+    return
+  }
+  const params = smartQueryParams()
+  const query = params.toString()
+  window.location.href = `/api/export/smart.${kind}${query ? `?${query}` : ''}`
+}
+
+function openSmartDetail(decisionId, projectKey, projectRef, trigger) {
+  const dialog = el('smartDetailDialog')
+  const body = el('smartDetailBody')
+  if (!dialog || !body || !decisionId) return
+  const row = state.smart.projection?.rows?.find(item => (
+    item.decisionId === decisionId
+      && (projectKey
+        ? item.projectKey === projectKey
+        : (item.projectRef ?? null) === (projectRef || null))
+  ))
+  if (!row) return
+  state.smart.detailTrigger = trigger || document.activeElement
+  const title = el('smartDetailTitle')
+  if (title) title.textContent = `Decisione Smart · ${row.decisionId}`
+  const action = SMART_ACTION_META[row.action] || { label: row.action, tone: 'badge-neutral' }
+  const verification = SMART_VERIFICATION_META[row.verification] || { label: row.verification, tone: 'badge-neutral' }
+  const costs = Object.entries(row.costsByCurrency || {}).sort(([a], [b]) => a.localeCompare(b))
+  body.innerHTML = `
+    <div class="smart-detail-badges">
+      <span class="badge ${esc(action.tone)}">${esc(action.label)}</span>
+      <span class="badge ${esc(verification.tone)}">${esc(verification.label)}</span>
+      <span class="badge badge-neutral">${row.comparable ? 'Confrontabile' : 'Non confrontabile'}</span>
+      <span class="badge badge-neutral">${esc(row.category)}</span>
+    </div>
+    <dl class="smart-detail-grid">
+      <div><dt>Decisione</dt><dd class="mono">${esc(row.decisionId)}</dd></div>
+      <div><dt>Richiesta</dt><dd class="mono">${esc(row.requestGroupId)}</dd></div>
+      <div><dt>Progetto</dt><dd>${esc(smartRowProjectLabel(row))}</dd></div>
+      ${row.projectKey ? `<div><dt>Chiave progetto</dt><dd class="mono">${esc(row.projectKey)}</dd></div>` : ''}
+      <div><dt>Chat attribuita</dt><dd class="mono">${esc(row.conversationRef || 'non attribuita')}</dd></div>
+      <div><dt>Categoria</dt><dd>${esc(smartCategoryLabel(row.category))}</dd></div>
+      <div><dt>Ruolo</dt><dd>${esc(smartRoleLabel(row.role))}</dd></div>
+      <div><dt>Difficoltà</dt><dd>L${row.level ?? '—'} · complessità ${row.complexity} · rischio ${row.risk} · incertezza ${row.uncertainty}</dd></div>
+      <div><dt>Setup</dt><dd class="mono">${esc(row.setupVersion)}</dd></div>
+      <div><dt>Rotta</dt><dd>${row.route ? `<span class="mono">${esc(row.route.provider)}/${esc(row.route.model)}</span> · ${esc(row.route.effort)}` : 'N/D'}</dd></div>
+      <div><dt>Copertura</dt><dd>${esc(row.coverage)} · ${esc(verification.label)}</dd></div>
+      <div><dt>Motivi</dt><dd>${(row.reasons || []).map(reason => `<span class="badge badge-neutral" title="${esc(reason)}">${esc(smartReasonLabel(reason))}</span>`).join(' ') || 'N/D'}</dd></div>
+      ${row.excludedReason ? `<div><dt>Esclusione dal confronto</dt><dd>${esc(smartReasonLabel(row.excludedReason))}</dd></div>` : ''}
+    </dl>
+    <section class="card review-detail-section">
+      <h3>Token e confronto</h3>
+      <div class="smart-detail-metrics">
+        <div><span>OpenAI osservati</span><strong>${fmtNum(row.observedOpenAiTokens)}</strong></div>
+        <div><span>Riferimento esplicito</span><strong>${fmtNum(row.referenceOpenAiTokens)}</strong></div>
+        <div><span>Differenza</span><strong class="smart-delta is-${esc(row.comparable ? smartSign(row.deltaTokens) : 'missing')}">${fmtSmartNumber(row.deltaTokens, true)}</strong></div>
+        <div><span>Riduzione</span><strong>${fmtSmartPct(smartRowReductionPct(row))}</strong></div>
+        <div><span>Token esterni</span><strong>${fmtNum(row.externalTokens)}</strong></div>
+      </div>
+    </section>
+    <section class="card review-detail-section">
+      <h3>Costi per valuta</h3>
+      ${costs.length ? `<div class="table-wrap"><table><thead><tr><th scope="col">Valuta</th><th scope="col" class="num">OpenAI</th><th scope="col" class="num">Esterno</th><th scope="col" class="num">Riferimento</th><th scope="col">Completezza</th></tr></thead><tbody>${costs.map(([code, value]) => `<tr><td>${esc(code)}</td><td class="num">${esc(formatSmartMoney(value?.observedOpenAi, code))}</td><td class="num">${esc(formatSmartMoney(value?.external, code))}</td><td class="num">${esc(formatSmartMoney(value?.referenceOpenAi, code))}</td><td>${value?.complete ? 'Completa' : 'N/D su voci mancanti'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">N/D · nessun prezzo registrato per questa decisione.</p>'}
+    </section>
+  `
+  if (!dialog.open) {
+    if (typeof dialog.showModal === 'function') dialog.showModal()
+    else dialog.setAttribute('open', '')
+  }
+  el('btnCloseSmartDetail')?.focus()
+}
+
+function bindSmartStaticActions() {
+  el('smartRetry')?.addEventListener('click', () => loadSmartView(++state.smart.seq))
+  el('smartResetEmpty')?.addEventListener('click', () => {
+    resetSmartFilters()
+    loadSmartView(++state.smart.seq)
+  })
+  el('smartOpenDemo')?.addEventListener('click', () => {
+    state.demo = true
+    const toggle = el('demoModeToggle')
+    if (toggle) toggle.checked = true
+    resetSmartFilters()
+    loadCurrentView()
+  })
+}
+
+function bindSmartEvents(projection) {
+  const form = el('smartFilterForm')
+  const isCurrentSmart = () => state.view === 'smart'
+  if (form) {
+    form.addEventListener('submit', event => {
+      event.preventDefault()
+      readSmartFilters()
+      loadSmartView(++state.smart.seq)
+    })
+  }
+  for (const id of ['smartProject', 'smartSetup', 'smartCategory']) {
+    el(id)?.addEventListener('change', () => {
+      if (!isCurrentSmart()) return
+      readSmartFilters()
+      loadSmartView(++state.smart.seq)
+    })
+  }
+  el('smartConversation')?.addEventListener('change', event => {
+    if (!isCurrentSmart()) return
+    state.smart.filters.conversation = event.target.value || ''
+    state.smart.page = 1
+    renderSmartView(state.smart.projection)
+  })
+  el('smartReset')?.addEventListener('click', () => {
+    resetSmartFilters()
+    loadSmartView(++state.smart.seq)
+  })
+  for (const button of el('content').querySelectorAll('[data-smart-question]')) {
+    button.addEventListener('click', () => {
+      state.smart.filters.category = button.getAttribute('data-smart-question') || ''
+      state.smart.filters.conversation = ''
+      state.smart.page = 1
+      loadSmartView(++state.smart.seq)
+    })
+  }
+  for (const button of el('content').querySelectorAll('[data-smart-export]')) {
+    button.addEventListener('click', () => downloadSmartExport(button.getAttribute('data-smart-export')))
+  }
+  el('smartPrev')?.addEventListener('click', () => {
+    state.smart.page = Math.max(1, state.smart.page - 1)
+    state.smart.focusAfterRender = 'smartPrev'
+    renderSmartView(state.smart.projection)
+  })
+  el('smartNext')?.addEventListener('click', () => {
+    state.smart.page += 1
+    state.smart.focusAfterRender = 'smartNext'
+    renderSmartView(state.smart.projection)
+  })
+  for (const button of el('content').querySelectorAll('#smartClearConversation')) {
+    button.addEventListener('click', () => {
+      state.smart.filters.conversation = ''
+      state.smart.page = 1
+      renderSmartView(state.smart.projection)
+    })
+  }
+  for (const button of el('content').querySelectorAll('[data-smart-detail]')) {
+    button.addEventListener('click', () => openSmartDetail(
+      button.getAttribute('data-smart-detail'),
+      button.getAttribute('data-smart-project-key') || null,
+      button.getAttribute('data-smart-project-ref') || null,
+      button
+    ))
+  }
+  for (const button of el('content').querySelectorAll('[data-tip-toggle]')) {
+    button.addEventListener('click', event => {
+      event.stopPropagation()
+      const open = button.getAttribute('aria-expanded') === 'true'
+      closeSmartTips(button)
+      button.setAttribute('aria-expanded', open ? 'false' : 'true')
+      button.removeAttribute('data-dismissed')
+    })
+    button.addEventListener('focus', () => button.removeAttribute('data-dismissed'))
+    button.addEventListener('blur', () => button.removeAttribute('data-dismissed'))
+  }
+  bindSmartStaticActions()
+  if (state.smart.focusAfterRender) {
+    const focusId = state.smart.focusAfterRender
+    state.smart.focusAfterRender = null
+    const target = el(focusId)
+    if (target && !target.disabled) target.focus()
+  }
+}
+
+async function fetchEmbeddedSmartProjection() {
+  if (state.demo) {
+    state.demoData ||= await apiGet('/api/demo')
+    return smartDemoProjection(state.demoData)
+  }
+  try {
+    const q = smartQueryParams({ includeViewFilters: false }).toString()
+    const payload = await apiGet(`/api/analytics/smart${q ? `?${q}` : ''}`)
+    return isSmartProjection(payload) ? payload : null
+  } catch {
+    return null
+  }
+}
+
+async function loadSmartView(seq = ++state.smart.seq) {
+  const current = () => seq === state.smart.seq && state.view === 'smart'
+  renderSmartLoading()
+  try {
+    let projection = null
+    if (state.demo) {
+      state.demoData ||= await apiGet('/api/demo')
+      await loadSmartProjects()
+      const demoProjection = smartDemoProjection(state.demoData)
+      projection = demoProjection
+        ? demoProjectionForFilters(demoProjection)
+        : emptySmartProjection(null)
+    } else {
+      const [payload] = await Promise.all([
+        apiGet(`/api/analytics/smart?${smartQueryParams().toString()}`),
+        loadSmartProjects(),
+      ])
+      projection = payload
+    }
+    if (!current()) return
+    if (!isSmartProjection(projection)) throw new Error('Risposta Smart non valida')
+    state.smart.projection = projection
+    if (state.smart.filters.conversation) {
+      const exists = projection.rows.some(row => (
+        state.smart.filters.conversation === '__unattributed__'
+          ? row.conversationRef === null
+          : row.conversationRef === state.smart.filters.conversation
+      ))
+      if (!exists) state.smart.filters.conversation = ''
+    }
+    renderSmartView(projection)
+  } catch (err) {
+    if (!current()) return
+    renderSmartError(err)
+  }
 }
 
 function renderRecommendations(data) {
@@ -1920,6 +3304,7 @@ const VIEW_LABELS = {
   costs: 'Costi e risparmio',
   orchestration: 'Orchestrazione',
   reviews: 'Review Loop',
+  smart: 'Smart Delegation',
   recommendations: 'Suggerimenti',
   settings: 'Impostazioni',
 }
@@ -1927,21 +3312,26 @@ const VIEW_LABELS = {
 async function loadCurrentView() {
   disposeCharts()
   const reviewSeq = ++state.review.loadSeq
+  const smartSeq = ++state.smart.seq
   el('breadcrumb').textContent = `${state.demo ? 'Demo' : 'Globale'} / ${VIEW_LABELS[state.view] || state.view}`
   el('demoBanner').classList.toggle('hidden', !state.demo)
+  const baselineFilter = el('filterBaseline')
+  if (baselineFilter) baselineFilter.classList.toggle('hidden', state.view === 'smart')
 
   try {
     if (state.demo) {
       state.demoData ||= await apiGet('/api/demo')
       updateCoverageBanner(state.demoData.overview)
+      if (state.view === 'smart') return loadSmartView(smartSeq)
       if (state.view === 'reviews') return loadReviewsView(reviewSeq)
-      if (state.view === 'overview') return renderOverview(state.demoData.overview)
+      const embeddedSmart = smartDemoProjection(state.demoData)
+      if (state.view === 'overview') return renderOverview(state.demoData.overview, embeddedSmart)
       if (state.view === 'chats') return renderChats(state.demoData.chats)
       if (state.view === 'projects') return renderProjects(state.demoData.projects)
       if (state.view === 'models') return renderModels(state.demoData.models)
-      if (state.view === 'tasks') return renderTasks(state.demoData.tasks)
-      if (state.view === 'costs') return renderCosts(state.demoData.costs)
-      if (state.view === 'orchestration') return renderOrchestration(state.demoData.orchestration)
+      if (state.view === 'tasks') return renderTasks(state.demoData.tasks, embeddedSmart)
+      if (state.view === 'costs') return renderCosts(state.demoData.costs, embeddedSmart)
+      if (state.view === 'orchestration') return renderOrchestration(state.demoData.orchestration, embeddedSmart)
       if (state.view === 'recommendations') return renderRecommendations(state.demoData.recommendations)
       if (state.view === 'settings') return renderSettings({ settings: { enabled: true, sources: { orchestrator: true } }, pricing: { version: 1, currency: 'USD', versions: [] } })
       return
@@ -1949,17 +3339,30 @@ async function loadCurrentView() {
 
     const qs = queryParams()
     if (state.view === 'reviews') return loadReviewsView(reviewSeq)
+    if (state.view === 'smart') return loadSmartView(smartSeq)
     if (state.view === 'overview') {
-      const ov = await apiGet(`/api/overview?${qs}`)
+      const [ov, smart] = await Promise.all([
+        apiGet(`/api/overview?${qs}`),
+        fetchEmbeddedSmartProjection(),
+      ])
       updateCoverageBanner(ov)
-      return renderOverview(ov)
+      return renderOverview(ov, smart)
     }
     if (state.view === 'chats') return renderChats(await apiGet(`/api/chats?${qs}`))
     if (state.view === 'projects') return renderProjects(await apiGet(`/api/projects?${qs}`))
     if (state.view === 'models') return renderModels(await apiGet(`/api/models?${qs}`))
-    if (state.view === 'tasks') return renderTasks(await apiGet(`/api/tasks?${qs}`))
-    if (state.view === 'costs') return renderCosts(await apiGet(`/api/costs?${qs}`))
-    if (state.view === 'orchestration') return renderOrchestration(await apiGet(`/api/orchestration?${qs}`))
+    if (state.view === 'tasks') {
+      const [tasks, smart] = await Promise.all([apiGet(`/api/tasks?${qs}`), fetchEmbeddedSmartProjection()])
+      return renderTasks(tasks, smart)
+    }
+    if (state.view === 'costs') {
+      const [costs, smart] = await Promise.all([apiGet(`/api/costs?${qs}`), fetchEmbeddedSmartProjection()])
+      return renderCosts(costs, smart)
+    }
+    if (state.view === 'orchestration') {
+      const [orchestration, smart] = await Promise.all([apiGet(`/api/orchestration?${qs}`), fetchEmbeddedSmartProjection()])
+      return renderOrchestration(orchestration, smart)
+    }
     if (state.view === 'recommendations') return renderRecommendations(await apiGet(`/api/recommendations?${qs}`))
     if (state.view === 'settings') return renderSettings(await apiGet('/api/settings'))
   } catch (err) {
@@ -1996,6 +3399,11 @@ function setupEvents() {
     state.demo = e.target.checked
     const reviewDialog = el('reviewDetailDialog')
     if (reviewDialog && reviewDialog.open) reviewDialog.close()
+    const smartDialog = el('smartDetailDialog')
+    if (smartDialog && smartDialog.open) smartDialog.close()
+    state.smart.catalog.projects = null
+    state.smart.catalog.setups = []
+    state.smart.catalog.categories = []
     loadCurrentView()
   })
   el('filterDays').addEventListener('change', e => {
@@ -2004,6 +3412,10 @@ function setupEvents() {
       state.review.filters.from = ''
       state.review.filters.to = ''
       state.review.filters.page = 1
+    }
+    if (state.view === 'smart') {
+      state.smart.page = 1
+      state.smart.filters.conversation = ''
     }
     loadCurrentView()
   })
@@ -2037,7 +3449,26 @@ function setupEvents() {
     window.location.href = `/api/export/json?${queryParams()}`
   })
   el('content').addEventListener('click', event => {
-    const target = event.target instanceof Element ? event.target.closest('[data-review-scope]') : null
+    if (!(event.target instanceof Element)) return
+    const openSmart = event.target.closest('[data-open-smart-view]')
+    if (openSmart) {
+      event.preventDefault()
+      resetSmartFilters()
+      state.view = 'smart'
+      for (const b of el('navList').querySelectorAll('[data-view]')) {
+        const active = b.getAttribute('data-view') === 'smart'
+        b.classList.toggle('active', active)
+        if (active) b.setAttribute('aria-current', 'page')
+        else b.removeAttribute('aria-current')
+      }
+      if (sidebar && menuBtn && window.innerWidth <= 900) {
+        sidebar.classList.remove('nav-open')
+        menuBtn.setAttribute('aria-expanded', 'false')
+      }
+      loadCurrentView()
+      return
+    }
+    const target = event.target.closest('[data-review-scope]')
     if (!target) return
     const scope = target.getAttribute('data-review-scope')
     if (!['project', 'thread', 'run'].includes(scope)) return
@@ -2087,6 +3518,62 @@ function setupEvents() {
       }
     })
   }
+  const smartDialog = el('smartDetailDialog')
+  if (smartDialog) {
+    const closeBtn = el('btnCloseSmartDetail')
+    if (closeBtn) closeBtn.addEventListener('click', () => smartDialog.close())
+    smartDialog.addEventListener('close', () => {
+      const trigger = state.smart.detailTrigger
+      state.smart.detailTrigger = null
+      if (trigger && typeof trigger.focus === 'function' && document.contains(trigger)) trigger.focus()
+    })
+    smartDialog.addEventListener('click', event => {
+      if (event.target === smartDialog) smartDialog.close()
+    })
+    smartDialog.addEventListener('keydown', event => {
+      if (event.key !== 'Tab' || !smartDialog.open) return
+      const focusables = [...smartDialog.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )].filter(node => node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden')
+      if (!focusables.length) {
+        event.preventDefault()
+        if (closeBtn) closeBtn.focus()
+        return
+      }
+      const first = focusables[0]
+      const last = focusables[focusables.length - 1]
+      const active = document.activeElement
+      if (!smartDialog.contains(active)) {
+        event.preventDefault()
+        first.focus()
+        return
+      }
+      if (event.shiftKey && active === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    })
+  }
+  document.addEventListener('click', event => {
+    if (!(event.target instanceof Element) || !event.target.closest('.smart-tip-wrap')) {
+      closeSmartTips()
+    }
+  })
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return
+    const activeTip = document.activeElement instanceof Element
+      ? document.activeElement.closest('[data-tip-toggle]')
+      : null
+    if (activeTip) {
+      activeTip.setAttribute('aria-expanded', 'false')
+      activeTip.setAttribute('data-dismissed', 'true')
+    } else {
+      closeSmartTips()
+    }
+  })
   window.addEventListener('resize', () => {
     for (const c of state.charts) {
       try { c.resize() } catch {}

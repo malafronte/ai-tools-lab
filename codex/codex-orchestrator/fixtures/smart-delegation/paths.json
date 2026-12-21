@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "codexHome": "C:/tmp/cxo-smart-contract-codex-home",
+  "projectKey": "proj_demo",
+  "requestGroupId": "req_demo",
+  "expectedSegments": {
+    "orchestratorDir": ["orchestrator"],
+    "smartDir": ["orchestrator", "smart"],
+    "stateDir": ["orchestrator", "smart", "state"],
+    "eventsDir": ["orchestrator", "smart", "events"],
+    "locksDir": ["orchestrator", "smart", "locks"],
+    "activationsFile": ["orchestrator", "smart", "activations.json"],
+    "analyticsDir": ["orchestrator", "analytics"],
+    "analyticsDb": ["orchestrator", "analytics", "analytics.db"],
+    "analyticsSettings": ["orchestrator", "analytics", "settings.json"],
+    "globalConfig": ["orchestrator", "config.json"],
+    "projectStateDir": ["orchestrator", "smart", "state", "proj_demo"],
+    "projectEventsDir": ["orchestrator", "smart", "events", "proj_demo"],
+    "requestStateFile": ["orchestrator", "smart", "state", "proj_demo", "req_demo.json"],
+    "requestEventFile": ["orchestrator", "smart", "events", "proj_demo", "req_demo.jsonl"]
+  },
+  "invalidOptions": [
+    {
+      "options": {
+        "projectKey": "../escape/not-an-id"
+      },
+      "code": "INVALID_FIELD"
+    },
+    {
+      "options": {
+        "requestGroupId": "req_without_project"
+      },
+      "code": "MISSING_FIELD"
+    },
+    {
+      "options": {
+        "unknown": "value"
+      },
+      "code": "UNKNOWN_FIELD"
+    }
+  ],
+  "insideChecks": [
+    {
+      "base": "C:/tmp/cxo-smart-contract-codex-home/orchestrator/smart",
+      "target": "C:/tmp/cxo-smart-contract-codex-home/orchestrator/smart/events/proj_demo/req_demo.jsonl",
+      "expected": true
+    },
+    {
+      "base": "C:/tmp/cxo-smart-contract-codex-home/orchestrator/smart",
+      "target": "C:/tmp/cxo-smart-contract-codex-home/orchestrator/analytics/settings.json",
+      "expected": false
+    },
+    {
+      "base": "C:/tmp/cxo-smart-contract-codex-home/orchestrator/smart",
+      "target": "C:/tmp/cxo-smart-contract-codex-home/orchestrator/smart/../analytics/settings.json",
+      "expected": false
+    }
+  ]
+}

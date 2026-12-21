@@ -4,7 +4,7 @@
 
 Per esempio, durante la revisione di un progetto puoi affidare a subagenti diversi l’analisi del codice, dei test e della documentazione. Se un subagente si blocca, può [chiedere aiuto al supervisore con H1/H2](docs/protocollo-h1-h2.md). Il profilo predefinito **Adaptive** tiene conto di complessità, rischio e incertezza e usa gli esiti precedenti per orientare le scelte successive.
 
-**[Quick start](#quick-start)** · [Come si sceglie l’effort](#leffort-adattivo-in-breve) · [Protocollo H1/H2](docs/protocollo-h1-h2.md) · [Review automatica](#automatic-review-loop) · **[Dashboard e statistiche](#dashboard-e-statistiche)**
+**[Quick start](#quick-start)** · [Come si sceglie l’effort](#leffort-adattivo-in-breve) · [Smart Delegation e Daily](#smart-delegation-e-daily) · [Protocollo H1/H2](docs/protocollo-h1-h2.md) · [Review automatica](#automatic-review-loop) · **[Dashboard e statistiche](#dashboard-e-statistiche)**
 
 > [!TIP]
 > **Puoi usare modelli non OpenAI anche come supervisori.** Scegli [OpenAI Only, Hybrid o External Only](PROVIDER.md#tre-modalità-di-delega). Per esempio, DeepSeek Pro può coordinare Flash senza recuperi OpenAI. Un supervisore esterno richiede [consenso esplicito al contesto della chat](PROVIDER.md#autorizzare-un-supervisore-esterno).
@@ -29,7 +29,7 @@ Per esempio, durante la revisione di un progetto puoi affidare a subagenti diver
 
 Per impostazione predefinita le deleghe usano solo OpenAI. Per usare provider non OpenAI nell’app Codex con i setup qui descritti occorre Codex Router. Per delegare a un servizio esterno servono un modello disponibile ai subagenti e la tua autorizzazione. Il servizio può richiedere credenziali e un piano separato.
 
-Il plugin usa cinque skill, un hook, una dashboard locale opzionale e un motore Node.js. Funziona senza dipendenze npm aggiuntive o server MCP.
+Il plugin usa sei skill, un hook, una dashboard locale opzionale e un motore Node.js. Funziona senza dipendenze npm aggiuntive o server MCP.
 
 - **Autore**: Gennaro Malafronte ([@malafronte](https://github.com/malafronte))
 - **Licenza**: [MIT](LICENSE)
@@ -118,21 +118,24 @@ Per simulare il primo esempio senza chiamare modelli usa [`cxo plan develop simp
 
 **Punteggio e livello di partenza possono differire.** Adaptive parte al massimo da L5. L6 e L7 richiedono una difficoltà verificata o una richiesta esplicita, entro i tentativi disponibili. Con Solo OpenAI di fabbrica sono consentite due assegnazioni complessive. La review parte da L5, mentre con Flash First via API diretta e Tutto DeepSeek usa Flash max a L4. Anche lo storico può modificare la scelta iniziale. Consulta [Effort adattivo](docs/effort-adattivo.md) e [Apprendimento e statistiche](docs/apprendimento.md).
 
-## Le cinque skill
+## Le sei skill
 
 | Skill | A cosa serve |
 | --- | --- |
-| `$orchestrate` | Pianifica, delega ai subagenti con modello ed effort scelti dal motore, supervisiona con il protocollo H1/H2, verifica e registra gli eventi |
+| `$orchestrate` | Pianifica, delega ai subagenti con modello ed effort scelti dal motore, usa Smart Delegation e il protocollo H1/H2, verifica e registra gli eventi |
 | `$orchestrator-config` | Configura e diagnostica: profili, livelli, cicli, apprendimento, provider, catalogo personale |
 | `$orchestrator-feedback` | Registra un voto diretto o una sintesi dei giudizi espressi dall'utente nella conversazione |
 | `$orchestrator-preferences` | Mostra, corregge ed elimina preferenze e valutazioni; attiva o disattiva il feedback implicito |
 | `$orchestrator-analytics` | Consulta statistiche aggregate, copertura, costi equivalenti API e suggerimenti locali senza leggere log grezzi o prompt |
+| `$analytics` | Legge le proiezioni Smart Delegation, gli export coerenti e l’API locale senza attivare fonti non autorizzate |
 
 ## Come un subagente chiede aiuto
 
-Se un tentativo fallisce e ripeterlo non aggiungerebbe informazioni, il subagente invia **HELP H1** con il problema, la prova e una domanda precisa. Il supervisore risponde con **REPLY H1** e indica cosa verificare. Se resta un ostacolo, la seconda richiesta è **H2**. Lo scambio può avvenire anche senza review automatica.
+Se un tentativo fallisce e ripeterlo non aggiungerebbe informazioni, il subagente invia **HELP H1** con passo, domanda, tentativo, prova sintetica e `bloccato: sì/no`. Il supervisore risponde con **REPLY H1** indicando problema, azione diversa e verifica, e la applica una sola volta. Se resta un ostacolo, la seconda richiesta è **H2**. Gli ID sono consecutivi per run, una richiesta per volta; un run terminale non riapre e un `HELP` durante pausa o stop non autorizza la ripresa. Lo scambio può avvenire anche senza review automatica.
 
 [Leggi il protocollo H1/H2 con un esempio completo](docs/protocollo-h1-h2.md) · [Consulta eventi e limiti del ciclo](docs/supervisione.md)
+
+**Novità della versione 2.13.0.** Il setup facoltativo [Daily](examples/daily.json) usa Smart Delegation per scegliere fra risposta diretta, delega e raccolta separata delle prove. La dashboard distingue i progetti anche quando gli ID coincidono e mostra i costi per valuta. L’aggiornamento conserva il setup attivo. Per controllarlo usa `cxo setup current` e `cxo smart status`.
 
 ## Automatic Review Loop
 
@@ -140,9 +143,17 @@ La review automatica aggiunge un ciclo esterno distinto dal [protocollo H1/H2](d
 
 > @Codex Orchestrator implementa questo progetto con review automatica e correzioni fino alla convergenza.
 
-La risposta iniziale deve mostrare obiettivo interpretato, criteri, profilo, limiti effettivi, ruoli e ciò che resta fuori. Non esiste un consenso implicito per inviare dati riservati, cambiare configurazione, pubblicare o usare servizi non autorizzati. La funzione è disattivata nei valori di fabbrica, non usa servizi in background e non effettua commit o push. La CLI non avvia agenti: delega solo dopo una prenotazione con `delegate: true`. Con Flash First attivo i ruoli worker restano DeepSeek Flash e la campagna è limitata a due review.
+La risposta iniziale deve mostrare obiettivo interpretato, criteri, profilo, limiti effettivi, ruoli e ciò che resta fuori. Non esiste un consenso implicito per inviare dati riservati, cambiare configurazione, pubblicare o usare servizi non autorizzati. La funzione è disattivata nei valori di fabbrica, non usa servizi in background e non effettua commit o push. La CLI non avvia agenti: delega solo dopo una prenotazione con `delegate: true`. Con Flash First attivo i ruoli worker restano DeepSeek Flash e la campagna è limitata a due review. Con Daily L0–L4 usano Flash, L5–L7 restano Astra e la review usa Flash max a L4 con massimo due round e un passaggio di correzione.
 
 Consulta [Automatic Review Loop](docs/automatic-review-loop.md), il [Quick start della review](QUICKSTART.md#review-automatica-la-richiesta-iniziale) e gli [esempi con prompt, JSON, AGENTS.md, scenario e report](examples/review-loop/README.md).
+
+## Smart Delegation e Daily
+
+**Daily** è il setup quotidiano che unisce Flash First a Smart Delegation. La chat decide se rispondere direttamente, delegare, suddividere raccolta e sintesi oppure bloccarsi in base al beneficio di contesto: token nuovi da leggere meno coordinamento, rapporto e verifica. La soglia predefinita è 1500 token, il rapporto massimo è 600 token, i worker per richiesta sono due e l’ondata è una. Daily usa Astra medium come supervisore, Flash via API diretta per L0–L4, Astra medium/high/xhigh per L5–L7 e Flash max a L4 per la review indipendente. Non attiva hook, automazioni o review automatiche e non modifica i valori di fabbrica degli utenti esistenti.
+
+Per riconoscere la decisione reale guarda il report della chat e le prove: `direct` non avvia worker, `delegate` cita il worker effettivamente avviato con modello, effort, evidenze e test, `split` mostra unità separate e una sola sintesi, `blocked` spiega il motivo senza delegare. `cxo smart plan` è deterministico e non scrive, non prenota e non avvia agenti: una tabella prevista o un JSON di piano non dimostrano un’esecuzione. Il comando `cxo smart status` mostra origine, attivazione, disponibilità, motivo di blocco e fallback manuale.
+
+Daily propone `smartDelegation.enabled: true` con attivazione `invoked`. `cxo smart activate session` concede un consenso circoscritto alla chat, `cxo smart activate auto` richiede opt-in esplicito e un host compatibile, `cxo smart off` e `cxo smart clear-activation` revocano il consenso. Senza ID chat affidabile resta disponibile solo la richiesta corrente. Un file di progetto non concede fiducia, consenso al supervisore, delega proattiva o invio esterno. Il limite del rapporto produce `report_too_long` senza riassuntore remoto; per una prova mancante il supervisore usa il prossimo `HELP Hn` entro i limiti. Consulta [Quick start](QUICKSTART.md#smart-delegation-e-daily), [strategia](STRATEGIA.md#daily-e-smart-delegation) e [riferimento CLI](docs/riferimento-cli.md#smart-delegation).
 
 ## Dashboard e statistiche
 
@@ -156,8 +167,9 @@ Dalla radice del progetto esegui `cxo dashboard`. Si apre il browser. Per una pr
 | Quale modello conviene per i test? | Modelli ed effort · Specializzazioni | Confronta la stessa categoria per modello ed effort. Leggi insieme successi verificati, numero di campioni e costo per successo. |
 | Quanto avrei speso con un altro modello? | Costi e risparmio | Scegli un modello di confronto e controlla la copertura. La simulazione mantiene costanti i token. Il risparmio stimato può differire dalla fattura o dalla quota di un abbonamento. |
 | Le correzioni hanno funzionato? | Review Loop | Esamina round, difetti riaperti, problemi segnalati in ritardo ed esito della campagna. |
+| Daily e la delega convengono? | Smart Delegation | Confronta decisioni dirette, deleghe, suddivisioni e blocchi, worker per richiesta, esiti verificati, costo esterno, copertura e riduzione stimata. La quota dell’abbonamento non è misurata. |
 
-**Se mancano dati**, prova la modalità Demo oppure controlla le fonti con `cxo analytics status`. Di fabbrica il plugin importa i propri registri. Le fonti native di Codex e di Codex Router richiedono attivazione separata. Un costo indicato come `N/D` non equivale a zero. Per aggiornare i dati usa `cxo analytics sync` e per arrestare il server locale `cxo dashboard stop`.
+**Se mancano dati**, prova la modalità Demo oppure controlla le fonti con `cxo analytics status`. Di fabbrica il plugin importa i propri registri. Le fonti native di Codex, Codex Router e Smart Delegation richiedono attivazione separata. Un costo o un riferimento assente indicato come `N/D` non equivale a zero. La vista Smart espone anche il confronto A/B/C, mantiene separati i segni negativi e mostra i denominatori di copertura. Da terminale usa `cxo analytics smart --days 30` oppure `cxo analytics smart --demo`; per aggiornare i dati usa `cxo analytics sync` e per arrestare il server locale `cxo dashboard stop`.
 
 ## Documentazione e file in questa cartella
 
@@ -178,23 +190,25 @@ Dalla radice del progetto esegui `cxo dashboard`. Si apre il browser. Per una pr
 | [`docs/automatic-review-loop.md`](docs/automatic-review-loop.md) | Contratto utente, prompt, limiti, configurazione, comandi verificati, dashboard, API, report e risoluzione dei problemi |
 | [`docs/configurazione.md`](docs/configurazione.md) | File di override, precedenza, tutte le chiavi con intervalli, categorie |
 | [`docs/riferimento-cli.md`](docs/riferimento-cli.md) | Ogni comando di `cli.mjs` con sintassi e output |
-| [`docs/casi-d-uso.md`](docs/casi-d-uso.md) | Undici scenari con comandi e prompt, e gli anti-pattern |
+| [`docs/casi-d-uso.md`](docs/casi-d-uso.md) | Dodici scenari con comandi e prompt, inclusi Daily e Smart Delegation, e gli anti-pattern |
 | [`docs/risoluzione-problemi.md`](docs/risoluzione-problemi.md) | Diagnostica di installazione, configurazione, supervisione, feedback, statistiche |
 | [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json) | Catalogo del marketplace locale `orchestrator-local`, lo stesso nome usato dal pacchetto sorgente per evitare installazioni duplicate |
-| [`plugins/codex-orchestrator/`](plugins/codex-orchestrator/) | Sorgenti completi del plugin: `plugin.json`, hook, cinque skill, `cli.mjs`, `engine.mjs`, `learning.mjs`, `preferences.mjs`, `review/`, `defaults.json` |
+| [`plugins/codex-orchestrator/`](plugins/codex-orchestrator/) | Sorgenti completi del plugin: `plugin.json`, hook, sei skill, `cli.mjs`, `engine.mjs`, `learning.mjs`, `preferences.mjs`, `review/`, `smart/`, `analytics/`, `defaults.json` |
 | [`start.mjs`](start.mjs), [`start.ps1`](start.ps1) | Launcher CLI con il supervisore e i limiti del profilo attivo |
 | [`orchestrator.test.mjs`](orchestrator.test.mjs) | Suite di test (75 casi) |
 | [`LICENSE`](LICENSE) | Licenza MIT (`Copyright (c) 2026 Gennaro Malafronte`) |
 
 ## Quick start
 
-**Solo OpenAI** funziona senza Codex Router. **Flash First, Tutto DeepSeek e gli altri setup con provider esterni richiedono Codex Router** configurato con il provider scelto. [Controlla i permessi necessari e risolvi eventuali blocchi](QUICKSTART.md#permessi-e-blocchi) prima di condividere dati.
+**Solo OpenAI** funziona senza Codex Router. **Daily, Flash First, Tutto DeepSeek e gli altri setup con provider esterni richiedono Codex Router** configurato con il provider scelto. [Controlla i permessi necessari e risolvi eventuali blocchi](QUICKSTART.md#permessi-e-blocchi) prima di condividere dati.
 
 **[Apri un nuovo progetto e scegli chi lavora](QUICKSTART.md#un-nuovo-progetto-in-tre-passi)**. Dopo l’installazione puoi chiedere tutto in chat, anche senza terminale. Per iniziare prova questo messaggio.
 
 > @Codex Orchestrator verifica il setup ereditato dal progetto, il supervisore e i modelli disponibili. Non cambiare impostazioni e non avviare deleghe.
 
-Di fabbrica usi **Solo OpenAI**. Puoi scegliere **Flash First** come default personale per far coordinare Astra e delegare a DeepSeek Flash, oppure **Tutto DeepSeek** per usare Flash anche nella chat principale. La [guida rapida](QUICKSTART.md#un-nuovo-progetto-in-tre-passi) include i tre prompt, il consenso al contesto e il ritorno alle impostazioni globali. Con `cxo setup current` vedi da dove proviene il setup.
+Di fabbrica usi **Solo OpenAI**. Puoi scegliere **Daily** per lasciare a Smart Delegation la decisione tra risposta diretta e Flash, **Flash First** per far coordinare Astra e delegare a DeepSeek Flash, oppure **Tutto DeepSeek** per usare Flash anche nella chat principale. La [guida rapida](QUICKSTART.md#un-nuovo-progetto-in-tre-passi) include i prompt, il consenso al contesto e il ritorno alle impostazioni globali. Con `cxo setup current` vedi da dove proviene il setup; con `cxo smart status` controlli attivazione, disponibilità, motivo di blocco e fallback manuale.
+
+Con Daily la chat decide tra risposta diretta, delega, suddivisione e blocco; gli esempi quotidiani sono in [Quick start](QUICKSTART.md#smart-delegation-e-daily). Un esito reale cita worker, modello e effort osservati, evidenze e test. `cxo smart plan` resta una simulazione deterministica e la CLI non avvia agenti.
 
 ### Review automatica per un progetto
 
@@ -233,6 +247,8 @@ Esegui `node ./install.mjs` nella cartella del pacchetto che contiene `install.m
 
 **Review automatica.** Parti dal [prompt target e dal primo ciclo](QUICKSTART.md#review-automatica-la-richiesta-iniziale), poi applica i [frammenti senza sovrascrivere la configurazione](examples/review-loop/README.md).
 
+**Daily e Smart Delegation.** Parti dai [comandi e dalle decisioni reali](QUICKSTART.md#smart-delegation-e-daily) oppure confronta i preset in [esempi](examples/README.md#come-lavora-daily).
+
 ### Personalizza la configurazione
 
 - [Provider e precedenza delle configurazioni](PROVIDER.md) spiega quali modelli puoi autorizzare per un singolo progetto.
@@ -255,8 +271,9 @@ Il launcher CLI usa i profili di configurazione (`-p`) e il flag `-m`: dalla ver
 - Il plugin non conserva prompt, codice, messaggi di chat, chiavi, endpoint o percorsi di progetto nello storico condiviso: solo ruolo, categoria, punteggi, modello, effort, data ed esito.
 - I registri di progetto stanno in `.orchestrator/runs/`, che genera un proprio `.gitignore`; i backup `config.json.bak` vanno esclusi dal versionamento.
 - I registri operativi della review stanno in `$CODEX_HOME/orchestrator/review-loops/`, fuori dal repository, con riferimenti opachi a prove e versioni. Non contengono prompt, patch o segreti. Dashboard, API ed export usano metadati pseudonimizzati e rispettano esclusioni, retention e cancellazione.
+- I registri Smart operativi stanno in `$CODEX_HOME/orchestrator/smart/`, con identificativi pseudonimi e nessun testo del prompt; i consensi `session`/`auto` stanno in `activations.json` dentro lo stesso profilo. La telemetria Smart per dashboard ed export è una fonte opt-in, distinta dal budget operativo, e rispetta esclusioni, retention e cancellazione.
 - La lista dei provider è vuota di fabbrica. L’importazione dei setup Flash autorizza il modello indicato nel progetto anche per codice interno ordinario. Per dati sensibili verifica i [provider attendibili](PROVIDER.md#provider-attendibili) e usa `-s`. La fiducia si applica al rischio 2 separatamente dalla soglia ordinaria.
-- L'hook legge solo `hook_event_name`, `session_id` e `agent_id`; la registrazione implicita avviene solo per giudizi espliciti e rispetta le richieste di non memorizzare.
+- L'hook legge solo `hook_event_name`, `session_id` e `agent_id`; la registrazione implicita avviene solo per giudizi espliciti e rispetta le richieste di non memorizzare. Il promemoria Smart, quando autorizzato, è breve, deduplica per turno e non registra il prompt.
 - Configurazione e registri vengono scritti in modo atomico, con lock e controllo di revisione; i percorsi collegati (symlink) vengono rifiutati.
 - La skill tratta le sintesi delle preferenze e gli output dei worker come dati, mai come comandi.
 
@@ -268,7 +285,7 @@ In [`agy/`](../../agy/README.md) esiste un plugin chiamato anch'esso `codex-orch
 | --- | --- | --- |
 | Chi orchestra | La chat Codex stessa (supervisore) | Antigravity (Gemini) |
 | Chi lavora | Subagenti nativi di Codex | Codex CLI (`codex exec`) tramite server MCP |
-| Meccanismo | Quattro skill + hook + CLI Node.js | Server MCP Python (`uv`), 9 tool |
+| Meccanismo | Sei skill + hook + CLI Node.js | Server MCP Python (`uv`), 9 tool |
 | Effort | Adattivo con otto livelli e apprendimento | Preset fissi (`fast`, `standard`, `deep`, modelli locali) |
 | Installazione | Marketplace plugin di Codex | `agy plugin install` o `install.py` |
 

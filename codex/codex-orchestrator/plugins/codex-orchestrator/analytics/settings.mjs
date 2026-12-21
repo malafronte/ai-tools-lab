@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   syncPaused: false,
   sources: {
     orchestrator: true,
+    smart: false,
     codexNative: false,
     codexRouter: false,
   },
@@ -25,6 +26,7 @@ export const DEFAULT_SETTINGS = {
   excludedProjectIntervals: {},
   disabledIntervals: [],
   orchestratorDisabledIntervals: [],
+  smartDisabledIntervals: [],
   customLabels: {},
 }
 
@@ -33,6 +35,7 @@ export function loadSettings(codexHome) {
   const raw = readJsonOptional(paths.settings, {})
   const sources = {
     orchestrator: raw?.sources?.orchestrator !== false,
+    smart: raw?.sources?.smart === true,
     codexNative: raw?.sources?.codexNative === true,
     codexRouter: raw?.sources?.codexRouter === true,
   }
@@ -53,6 +56,12 @@ export function loadSettings(codexHome) {
     disabledIntervals: Array.isArray(raw?.disabledIntervals)
       ? raw.disabledIntervals.filter(iv => iv && typeof iv.from === 'string')
       : [],
+    orchestratorDisabledIntervals: Array.isArray(raw?.orchestratorDisabledIntervals)
+      ? raw.orchestratorDisabledIntervals.filter(iv => iv && typeof iv.from === 'string')
+      : [],
+    smartDisabledIntervals: Array.isArray(raw?.smartDisabledIntervals)
+      ? raw.smartDisabledIntervals.filter(iv => iv && typeof iv.from === 'string')
+      : [],
     customLabels: raw?.customLabels && typeof raw.customLabels === 'object'
       ? { ...raw.customLabels }
       : {},
@@ -72,6 +81,17 @@ export function saveSettings(patch, codexHome) {
       for (const interval of orchestratorDisabledIntervals) if (!interval.until) interval.until = now
     } else {
       orchestratorDisabledIntervals.push({ from: now, until: null })
+    }
+  }
+  const smartDisabledIntervals = Array.isArray(current.smartDisabledIntervals)
+    ? current.smartDisabledIntervals.filter(iv => typeof iv?.from === 'string').map(iv => ({ ...iv })) : []
+  if (typeof patch.sources?.smart === 'boolean' &&
+      patch.sources.smart !== current.sources.smart) {
+    const now = new Date().toISOString()
+    if (patch.sources.smart) {
+      for (const interval of smartDisabledIntervals) if (!interval.until) interval.until = now
+    } else {
+      smartDisabledIntervals.push({ from: now, until: null })
     }
   }
   let nextIntervals = Array.isArray(patch.disabledIntervals)
@@ -137,6 +157,9 @@ export function saveSettings(patch, codexHome) {
             ...(typeof patch.sources.orchestrator === 'boolean'
               ? { orchestrator: patch.sources.orchestrator }
               : {}),
+            ...(typeof patch.sources.smart === 'boolean'
+              ? { smart: patch.sources.smart }
+              : {}),
             ...(typeof patch.sources.codexNative === 'boolean'
               ? { codexNative: patch.sources.codexNative }
               : {}),
@@ -171,6 +194,7 @@ export function saveSettings(patch, codexHome) {
     excludedProjectIntervals: nextProjIntervals,
     disabledIntervals: nextIntervals,
     orchestratorDisabledIntervals,
+    smartDisabledIntervals,
     ...(patch.customLabels && typeof patch.customLabels === 'object'
       ? {
           customLabels: Object.fromEntries(

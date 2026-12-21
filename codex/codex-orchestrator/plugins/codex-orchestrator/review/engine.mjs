@@ -7,6 +7,8 @@ import { applyResumeBudgetRestrictions } from './config.mjs'
 import { assessCoverage, validateCoverage } from './coverage.mjs'
 import { classifyFinding, resolveFinding } from './findings.mjs'
 import { decideRoute } from './policy.mjs'
+import { advanceReviewLink } from './bridge.mjs'
+import { validateReviewLink } from '../smart/contracts.mjs'
 
 function check(condition, code) {
   if (!condition) throw Object.assign(new Error(code), { code })
@@ -106,6 +108,34 @@ function linkRun(s, link) {
   } else check(!link.route || link.route.level <= 5, 'promotion_not_authorized')
   if (targeted) check(s.gaps.length && sameIds(link.findingIds, s.gaps), 'INVALID_RECHECK')
   s.runs.push({ ...link, targeted, linkedState: s.state })
+}
+
+function advanceSmartLinks(s, e) {
+  for (const run of s.runs) {
+    let link = run.smartReviewLink
+    if (!link) continue
+    const isRun = e.runId === run.runId
+      || (e.reservationId !== undefined && e.reservationId === run.reservationId)
+    if (e.type === 'run_linked' || e.type === 'worker_reserved') {
+      if (run.phase !== 'review' || link.state !== 'requested') continue
+      link = advanceReviewLink(link, { type: 'start', reviewerRunRef: run.runId })
+    } else if (e.type === 'worker_finished' && run.phase === 'review' && isRun) {
+      if (e.outcome === 'delivered' && link.state === 'running')
+        link = advanceReviewLink(link, { type: 'deliver', reviewerRunRef: run.runId })
+      else if (e.outcome !== 'delivered' && !['completed', 'blocked', 'stopped'].includes(link.state))
+        link = advanceReviewLink(link, 'stop')
+    } else if (e.type === 'fix_assigned' && link.state === 'delivered') {
+      link = advanceReviewLink(link, 'request_correction')
+      link = advanceReviewLink(link, 'next_round')
+    } else if (e.type === 'closed') {
+      if (e.outcome === 'accepted' && link.state === 'delivered'
+          && (run.reportAccepted || s.report?.acceptanceReady))
+        link = advanceReviewLink(link, 'complete')
+      else if (!['completed', 'blocked', 'stopped'].includes(link.state))
+        link = advanceReviewLink(link, 'stop')
+    }
+    run.smartReviewLink = validateReviewLink(link)
+  }
 }
 
 function reserve(s, e) {
@@ -377,12 +407,27 @@ function apply(s, e) {
     check(['worker_finished', 'budget_updated', 'paused', 'run_closed', 'closed'].includes(e.type),
       s.takeover ? 'TAKEOVER' : 'VERIFY_WORKER')
   }
-  checkRestrictions(s, e, s.settings, e.at)
+  let resumedSettings = s.settings
+  if (e.type === 'resumed' && e.settings) {
+    for (const key of Object.keys(s.settings))
+      if (key !== 'budget') check(equal(s.settings[key], e.settings[key]), 'SETTINGS_CHANGE_NOT_AUTHORIZED')
+    check(Object.keys(e.settings).length === Object.keys(s.settings).length
+      && Object.keys(e.settings).every(key => Object.hasOwn(s.settings, key)), 'SETTINGS_CHANGE_NOT_AUTHORIZED')
+    const reconciled = applyResumeBudgetRestrictions(s.settings, e.settings, e.budgetAuthorization ?? false)
+    check(reconciled.reductions.length === 0 && equal(reconciled.effective, e.settings),
+      'BUDGET_CHANGE_NOT_AUTHORIZED')
+    resumedSettings = e.settings
+  }
+  checkRestrictions(s, e, resumedSettings, e.at)
   const { schemaVersion, campaignRev, campaignId, eventId, commandId, at, type, ...body } = e
   switch (type) {
-    case 'run_linked': return linkRun(s, body)
+    case 'run_linked':
+      linkRun(s, body)
+      break
     case 'worker_reserved': return reserve(s, body)
-    case 'worker_finished': return finish(s, body)
+    case 'worker_finished':
+      finish(s, body)
+      break
     case 'run_closed': return closeRun(s, body)
     case 'budget_updated': {
       if (!e.reservationId) s.charges.push(e.usage)
@@ -456,15 +501,14 @@ function apply(s, e) {
       break
     case 'resumed': {
       if (e.settings) {
-        for (const key of Object.keys(s.settings))
-          if (key !== 'budget') check(equal(s.settings[key], e.settings[key]), 'SETTINGS_CHANGE_NOT_AUTHORIZED')
-        check(Object.keys(e.settings).length === Object.keys(s.settings).length
-          && Object.keys(e.settings).every(key => Object.hasOwn(s.settings, key)), 'SETTINGS_CHANGE_NOT_AUTHORIZED')
-        const reconciled = applyResumeBudgetRestrictions(s.settings, e.settings, e.budgetAuthorization ?? false)
-        check(reconciled.reductions.length === 0 && equal(reconciled.effective, e.settings),
-          'BUDGET_CHANGE_NOT_AUTHORIZED')
         s.settings = structuredClone(e.settings)
-        if (s.baseline) s.baseline = { ...s.baseline, budget: structuredClone(e.settings.budget) }
+        if (s.baseline) {
+          const originalMaxMinutes = s.baseline.budget.maxMinutes
+          s.baseline = {
+            ...s.baseline,
+            budget: { ...structuredClone(e.settings.budget), maxMinutes: originalMaxMinutes }
+          }
+        }
       } else check(e.budgetAuthorization === undefined, 'BUDGET_CHANGE_NOT_AUTHORIZED')
       delete s.resumeState
       delete s.reason
@@ -486,6 +530,7 @@ function apply(s, e) {
       break
     default: check(false, 'UNKNOWN_TYPE')
   }
+  advanceSmartLinks(s, e)
 }
 
 function action(s) {

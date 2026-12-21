@@ -2,6 +2,8 @@
 
 Questi testi sono pronti per essere adattati con il perimetro reale. Non includono percorsi personali, segreti o trascrizioni. Sostituisci solo i segnaposto tra parentesi angolari con dati sintetici o con riferimenti relativi al progetto.
 
+Per il flusso Smart Delegation, il contratto del rapporto, `ReviewLink` e le trascrizioni sintetiche H1/H2 consulta anche [smart-delegation.md](smart-delegation.md).
+
 ## Prompt target breve
 
 ```text
@@ -92,6 +94,10 @@ nuovo indica se esisteva prima, se era rilevabile e quale prova lo dimostra.
 Se non hai informazioni sufficienti dichiaralo. Non inventare difetti per
 raggiungere una quota e non nascondere problemi per migliorare le statistiche.
 Segnala immediatamente solo un pericolo urgente. Non modificare file o delegare.
+Nel riepilogo usa al massimo cinque evidenze con riferimenti puntuali, indica
+test, incertezze e prossimo passo e dichiara la stima dei token del rapporto.
+Se il limite viene superato, conserva errori e rischi e non chiedere un
+riassunto a un altro modello. Non inviare segreti o ragionamenti privati.
 Usa solo identificativi relativi al progetto per i riferimenti alle prove.
 ```
 
@@ -106,7 +112,10 @@ Correggi la causa comune, verifica le occorrenze analoghe e riesegui i test.
 Distingui problemi risolti, non riprodotti e bloccati. Segnala separatamente
 nuovi difetti senza espandere il mandato. Se serve aiuto usa HELP Hn una volta
 (la prima richiesta è HELP H1).
-Consegna un riepilogo per ID, file modificati e risultati verificabili.
+Consegna un riepilogo con esito, massimo cinque evidenze con riferimenti
+puntuali, test eseguiti, incertezze, errori, rischi e prossimo passo, più la
+stima dichiarata dei token del rapporto entro il limite ricevuto. Se manca una
+prova essenziale chiedi solo quella. Non avviare un altro LLM per comprimere.
 Non dichiarare accettato il progetto. Non delegare, non fare commit o push.
 Non eseguire comandi review-loop che modificano il registro.
 ```
@@ -121,8 +130,10 @@ tentativo, evidenza breve e bloccato sì/no. Se il canale non consente messaggi
 intermedi, usa la risposta finale del turno. Se bloccato termina il turno,
 altrimenti continua solo attività indipendenti. Nessun polling o reinvio.
 Applica REPLY Hn una volta (la prima risposta è REPLY H1) e verifica. Alla fine
-riporta modifiche, prove, problemi residui. Non includere segreti o ragionamenti
-privati.
+riporta esito, massimo cinque evidenze con riferimenti puntuali, test eseguiti,
+incertezze, errori, rischi e prossimo passo, con stima dichiarata dei token
+entro il limite ricevuto. Non usare un altro modello per riassumere. Non
+includere segreti, trascrizioni o ragionamenti privati.
 ```
 
 Il supervisore applica `REPLY Hn` una sola volta usando il canale dell'host e verifica la consegna. Per i run collegati a `review-loop`, `event RUN REV help Hn` e `event RUN REV reply Hn` riguardano solo questo scambio di aiuto e non cambiano `campaignRev`. Se la campagna è in pausa o l'utente ha chiesto lo stop, `HELP` non autorizza la ripresa.

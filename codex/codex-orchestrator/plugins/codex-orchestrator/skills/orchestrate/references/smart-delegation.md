@@ -1,0 +1,147 @@
+# Protocollo Smart Delegation e review
+
+Questa risorsa completa `orchestrate` per il flusso in chat introdotto da Smart Delegation. Tutti gli identificativi e le trascrizioni qui sotto sono sintetici. Non usare dati personali, segreti, ragionamenti privati o intere trascrizioni come esempi o riferimenti.
+
+## 1. Confini del flusso
+
+1. La chat interpreta la richiesta e prepara solo i metadati della decisione. `smart plan` è deterministico e non scrive, non prenota e non avvia worker. Un esito `direct`, `blocked` o `plan_only` non crea worker né run fittizi.
+2. Smart Delegation decide se delegare. La prenotazione Smart registra il budget del worker prima di ogni avvio e comprende anche i sostituti. Una risposta `HELP` nello stesso worker non è un nuovo avvio.
+3. Quando esiste una campagna `review-loop`, il run deve avere anche la normale prenotazione della campagna. Il responso deve avere `delegate === true`. Se una delle due prenotazioni manca o non è verificabile, non avviare il worker.
+4. Il budget della review è separato e usa sempre `budgetBucket: "review"`. Un worker o un revisore Smart non consuma il limite `maxWorkersPerRequest` della richiesta. Una prenotazione Smart non sostituisce mai quella della campagna e viceversa.
+5. Il supervisore è l'unico writer dei registri Smart e `review-loop`. I worker non avviano subagenti, sessioni, altri worker o comandi che modificano i registri. Restituiscono solo artefatti, prove e osservazioni.
+6. Un report o un'osservazione del revisore non modifica direttamente lo storico dell'esecutore. Un nuovo rilievo resta un'osservazione tecnica finché non è valutato e attribuito come difetto non risolto dell'assegnazione. I run del revisore restano registrati con ruolo `review`.
+
+## 2. Brief e mandato breve
+
+Prima di avviare un worker, il supervisore prepara un brief con obiettivo verificabile, file assegnati, vincoli, prove attese, limite `reportTokenLimit`, modalità in sola lettura quando richiesta e prossimo identificativo `H`. `buildWorkerBrief` in `review/bridge.mjs` compone il testo operativo senza aggiungere prompt altrui.
+
+Il mandato deve contenere sempre:
+
+- divieto di delegare, avviare subagenti o modificare file non assegnati
+- massimo cinque evidenze con riferimenti puntuali e relativi al progetto
+- esito, test eseguiti, incertezze e prossimo passo
+- obbligo di conservare errori e rischi
+- stima dichiarata dei token del rapporto, entro `reportTokenLimit`
+- regola `HELP Hn`, applicazione di `REPLY Hn` una sola volta e verifica
+- limite di contesto e divieto di inviare segreti o trascrizioni
+
+Per una review o un audit richiesto dall'utente il brief impone sola lettura. Un audit non crea run di sviluppo o correzione e non modifica file. Una richiesta di implementazione con review automatica abilita invece le correzioni solo entro i limiti effettivi.
+
+## 3. H1/H2
+
+Gli identificativi `H` sono per run, consecutivi e non riutilizzabili. Il primo è `H1`. Una nuova richiesta può arrivare solo dopo la risposta alla precedente. Un run terminale non accetta nuovi `HELP`. Un errore ripetuto non apre un secondo thread parallelo con lo stesso `Hn`.
+
+Il worker invia un solo messaggio breve con:
+
+- passo corrente e domanda precisa
+- tentativo già eseguito e strategia fallita
+- evidenza sintetica o `proofRef`
+- indicazione `bloccato: sì` oppure `bloccato: no`
+
+Se è bloccato termina il turno. Se non è bloccato prosegue soltanto con attività indipendenti. Non esegue polling e non reinvia la richiesta.
+
+Il supervisore controlla lo stato effettivo, la policy, il budget e la disponibilità, poi prepara una sola risposta breve con problema osservato, azione diversa e verifica attesa. Registra `reply Hn` con lo stesso identificativo e consegna `REPLY Hn` una volta. Applicare la stessa risposta due volte è un errore. Per i run collegati a `review-loop`, `help` e `reply` non cambiano `campaignRev`. Se la campagna è in pausa o l'utente ha chiesto lo stop, `HELP` non autorizza la ripresa.
+
+`HELP H1` seguito da `REPLY H1` assiste lo stesso worker e resta un solo tentativo. Dopo un secondo scambio, `current` può chiedere una sostituzione dentro i limiti già prenotati. Non si crea un nuovo run per aggirare un blocco `H1/H2` o un run terminale. Il limite interno resta `loop.maxCorrections`, distinto dai round della review.
+
+## 4. Contratto del rapporto
+
+Il worker dichiara una stima dei token. Il supervisore la verifica con `checkReport` usando `reportTokenLimit`. Se l'host non offre un tetto rigido, il limite è un'istruzione e questa limitazione deve essere dichiarata nel report. Un rapporto oltre il limite è già stato ricevuto, quindi:
+
+- genera il motivo stabile `report_too_long`
+- non produce un risparmio retroattivo
+- conserva evidenze, errori e rischi rilevanti
+- non avvia un altro LLM per comprimerlo
+
+Se manca una prova essenziale, il supervisore formula una sola richiesta mirata alla prova mancante, usando il prossimo `HELP Hn` entro i limiti. Non chiede di rileggere tutti i file e non replica la cronologia. Se il rapporto contiene già le informazioni necessarie, non avvia un riassuntore e continua la verifica.
+
+## 5. Review nativa e `review-loop`
+
+`createReviewLink` costruisce un contratto `ReviewLink` valido per entrambi i percorsi. I campi fissi non sono negoziabili:
+
+- `readOnly: true`
+- `budgetBucket: "review"`
+- `automaticRepeats: 0`
+- `maxRounds` da 1 a 2
+- `maxCorrectionPasses` da 0 a 1
+- `freshContext: true` e `reviewerRunRef` diverso da `authorRunRef` quando `independent` è vero
+
+`advanceReviewLink` applica le sole transizioni valide: `requested`, `running`, `delivered`, `correction_pending`, `completed`, `blocked`, `stopped`. Una correzione tra i round incrementa `correctionPassesUsed`, passa al round 2 e azzera `reviewerRunRef` per un revisore nuovo. `completed`, `blocked` e `stopped` sono terminali e non si riaprono. `authorize` e `authorizeReviewLink` rifiutano rotte, identità o contesti incoerenti.
+
+Il revisore usa un contesto pulito con `fork_turns="none"` o equivalente del host e un `workerThread` diverso da ogni writer. Se l'indipendenza richiesta non è disponibile, la review si blocca. Non si presenta una verifica ridotta come indipendente.
+
+Con Daily il ruolo review usa DeepSeek V4.1 Flash max a L4 e la campagna è limitata a due round, un passaggio di correzione, un tentativo per difetto e zero ripetizioni automatiche. Un `--override` non amplia questi limiti. Se Flash manca, è vietato o è bloccato, la review si sospende senza subentro di Astra.
+
+## 6. Stop e ripresa
+
+Allo stop dell'utente il supervisore interrompe subito le nuove deleghe, ferma i worker attivi, registra gli esiti reali, chiude i run aperti e chiude la campagna con `cancelled`. Una richiesta `HELP` non cambia questo esito. Dopo uno stop non si esegue `resume`, non si avvia un sostituto e non si dichiara accettato il lavoro.
+
+La ripresa è possibile solo da una pausa e dopo una nuova richiesta dell'utente. Rivaluta configurazione, revoche, fiducia, sensibilità, disponibilità del host e budget residuo. Un aumento di budget richiede autorizzazione esplicita sulla singola foglia. I contatori non tornano a zero. Si prenota un nuovo worker solo quando il responso aggiornato autorizza `delegate === true`.
+
+## 7. Trascrizioni sintetiche
+
+### 7.1 Dialogo H1 e H2
+
+```text
+# dati sintetici, un solo worker e una sola rotta disponibile
+run: run_demo_1
+start -> action=spawn route=openai/demo effort=low
+worker -> HELP H1 | passo=riproduzione | domanda=quale fixture usare | tentativo=suite-A | prova=proof_a | bloccato=no
+supervisor -> event help H1 -> action=guide pending=H1 rev=1
+supervisor -> REPLY H1: usa fixture_b e verifica AC2
+supervisor -> event reply H1 -> action=resume pending=null rev=2 corrections=1
+supervisor -> event reply H1 -> rifiutato: risposta duplicata, stato invariato rev=2
+worker -> HELP H2 | passo=verifica | domanda=quale versione confrontare | tentativo=diff-1 | prova=proof_b | bloccato=sì
+supervisor -> event help H2 -> action=guide pending=H2 rev=3
+supervisor -> REPLY H2: confronta con versione-base e fermati se manca la prova
+supervisor -> event reply H2 -> action=resume pending=null rev=4 corrections=2
+worker termina il turno perché bloccato
+```
+
+Se la rotta corrente offrisse un sostituto autorizzato, il secondo `reply` può restituire `replace` con `attempt=2` invece di `resume`. Il limite dei tentativi e il budget restano quelli già approvati. Un eventuale `HELP H3` oltre il limite produce blocco o subentro, non una nuova risposta.
+
+### 7.2 Audit in sola lettura e stop
+
+```text
+# dati sintetici
+campaign: audit_demo
+start --audit -> state=testing autoFix=false
+run_linked phase=development -> rifiutato: audit_read_only
+tests_completed -> review_submitted possibile senza worker di correzione
+finding_registered P1 -> paused reason=audit_read_only
+pause -> resumed con nuova richiesta -> resta paused/audit_read_only e non prenota worker
+stop -> state=cancelled, action=closed
+resume -> rifiutato: stato terminale, nessun nuovo worker
+```
+
+Una review di sola lettura non produce modifiche. L'eventuale passaggio in pausa riporta il limite reale e non attiva `autoFix`.
+
+### 7.3 ReviewLink con due round
+
+```text
+# dati sintetici
+link1 = createReviewLink(round=1, maxRounds=2, maxCorrectionPasses=1, independent=true)
+link1.state=requested, reviewerRunRef=null, correctionPassesUsed=0
+start(reviewerRunRef=run_review_1) -> running
+deliver -> delivered, reviewerRunRef=run_review_1
+request_correction -> correction_pending
+next_round -> requested, round=2, correctionPassesUsed=1, reviewerRunRef=null
+start(reviewerRunRef=run_review_2) -> running, revisore differente da run_author_1
+deliver -> delivered
+complete -> completed
+next_round -> rifiutato: REVIEW_TERMINAL
+```
+
+Il secondo revisore non riutilizza `run_review_1`. Un secondo passaggio di correzione, un round 3 o un tentativo di riaprire il link non sono validi.
+
+### 7.4 Rapporto troppo lungo con prova mancante
+
+```text
+# dati sintetici
+checkReport(tokenEstimate=720, tokenLimit=600, evidenceCount=5, missingProofs=[proof_3], nextHelpId=H1)
+-> withinLimit=false, reasons=[report_too_long], compressWithModel=false
+-> retainedEvidenceCount=5, preserveErrorsAndRisks=true
+-> targetedHelp={id:H1, onlyMissingProofs:true, once:true}
+```
+
+Il rapporto resta ricevuto con le sue cinque evidenze e i rischi. Il supervisore chiede una sola volta la terza prova e non avvia un riassuntore.

@@ -7,7 +7,7 @@ import { isId, validateCommand } from './contracts.mjs'
 import { checkRestrictions, nextActions, reduceCampaign } from './engine.mjs'
 import { listCampaigns, readCampaign, submitCommand } from './store.mjs'
 import { buildManifest } from './manifest.mjs'
-import { authorize, describe, nativeFile, projectRun, routing } from './bridge.mjs'
+import { authorize, checkReport, describe, nativeFile, projectRun, routing } from './bridge.mjs'
 
 const help = [
   'cxo review-loop plan|start ID --criteria=AC1,AC2 [--audit] [-s] [--override=JSON] [--available=JSON]',
@@ -21,6 +21,7 @@ const help = [
   'cxo review-loop start demo --criteria=AC --roots=[{"id":"progetto","path":"."},{"id":"libreria","path":"../B"}]',
   'Con --roots si congelano più radici nel manifest; il percorso è relativo alla cartella del progetto. Se omesso si usa la sola cartella corrente.',
   'La ripresa accetta --authorize-increase=budget.maxTokens,budget.maxMinutes (oppure JSON o true) per autorizzare esplicitamente un aumento di budget.',
+  'Per resume, --max-minutes=N richiede --authorize-increase=budget.maxMinutes, aumenta solo la campagna corrente e accetta un intero positivo maggiore del limite attuale.',
   JSON.stringify({ type:'snapshot_sealed', expectedRev:1, commandId:'seal' }),
   'cxo review-loop next demo'
 ]
@@ -64,6 +65,15 @@ function parseAuthorization(text) {
   return normalizeAuthorization(value)
 }
 
+function parseMaxMinutes(text) {
+  let value
+  try { value = JSON.parse(text) }
+  catch { throw Error('INVALID_MAX_MINUTES at budget.maxMinutes') }
+  check(typeof value === 'number' && Number.isFinite(value) && Number.isSafeInteger(value) && value > 0,
+    'INVALID_MAX_MINUTES at budget.maxMinutes')
+  return value
+}
+
 function parseJson(text) {
   try { return JSON.parse(text) }
   catch { throw Error('JSON non valido') }
@@ -74,13 +84,18 @@ function parse(args) {
   for (const arg of args) {
     if (['--json','-s','--sensitive'].includes(arg)) continue
     if (!arg.startsWith('-')) { positional.push(arg); continue }
-    const match = /^--(criteria|override|available|roots|authorize-increase|authorized-increase|complexity|risk|uncertainty|category)=(.+)$/.exec(arg)
+    const match = /^--(criteria|override|available|roots|authorize-increase|authorized-increase|max-minutes|complexity|risk|uncertainty|category|review-link|report-check)=(.+)$/.exec(arg)
     const name = match?.[1] ?? (arg === '--audit' ? 'audit' : null)
-    const key = ['authorize-increase', 'authorized-increase'].includes(name) ? 'authorizeIncrease' : name
+    const key = ['authorize-increase', 'authorized-increase'].includes(name) ? 'authorizeIncrease'
+      : name === 'review-link' ? 'reviewLink'
+        : name === 'report-check' ? 'reportCheck'
+          : name === 'max-minutes' ? 'maxMinutes' : name
     check(key && !Object.hasOwn(values,key), 'INVALID_OPTION')
     values[key] = key === 'audit' ? true : key === 'criteria' ? match[2].split(',')
-      : key === 'category' ? match[2] : key === 'authorizeIncrease' ? parseAuthorization(match[2])
-        : parseJson(match[2])
+      : key === 'category' ? match[2]
+        : ['reviewLink', 'reportCheck'].includes(key) ? parseJson(match[2])
+        : key === 'authorizeIncrease' ? parseAuthorization(match[2])
+        : key === 'maxMinutes' ? parseMaxMinutes(match[2]) : parseJson(match[2])
   }
   return { values, positional }
 }
@@ -118,13 +133,14 @@ function manifest(ctx, roots) {
     ({ id, path:resolve(base, path.split('/').join(sep)) })) })
 }
 
-function intersect(ctx, s, authorizedIncrease = false) {
+function intersect(ctx, s, authorizedIncrease = false, maxMinutes) {
   const { effective: current } = resolveReviewConfig(ctx.global.reviewLoop,ctx.project.reviewLoop,{},ctx.c.profiles[ctx.c.profile].flashReviewLimit)
   const frozen = s.settings, baseline = s.baseline ?? frozen
   // Explicit campaign limits can exceed inherited defaults. Only configured
   // host values can tighten them during execution.
   for (const k of Object.keys(current.budget))
     if (current.budget[k] === baseline.budget[k]) current.budget[k] = frozen.budget[k]
+  if (maxMinutes !== undefined) current.budget.maxMinutes = maxMinutes
   const { effective, reductions } = applyResumeBudgetRestrictions(frozen,current,authorizedIncrease)
   for (const k of Object.keys(frozen)) {
     if (k === 'budget') continue
@@ -162,11 +178,11 @@ function restrictions(ctx, snapshot, command, settings, available, at, roots) {
   const policy = routing(ctx.c,available,snapshot.task)
   check(snapshot.policyRef === ctx.policyHash(ctx.c), 'POLICY_CHANGED')
   if (['run_linked','worker_reserved','fix_assigned'].includes(command.type))
-    authorize(snapshot,command,policy)
+    authorize(snapshot,command,policy,undefined,{ now:Date.parse(at) })
   if (command.type === 'route_changed') check(policy.routes.develop.some(r => equal(r,command.route)),'ROUTE_MISMATCH')
   if (command.type === 'resumed') {
     for (const run of snapshot.runs) if (!run.closed && !run.outcome)
-      authorize(snapshot,{ type:'worker_reserved',runId:run.runId },policy)
+      authorize(snapshot,{ type:'worker_reserved',runId:run.runId },policy,undefined,{ now:Date.parse(at) })
   }
   if (command.type === 'snapshot_sealed' || command.type === 'fixes_completed') {
     const current = manifest(ctx, rootSpecs)
@@ -204,7 +220,10 @@ export function reviewCli(args,ctx) {
   if (!['plan','status','list','next','report'].includes(action))
     check(!process.env.CODEX_AGENT_ID && process.env.CODEX_ORCHESTRATOR_WORKER !== '1','SUPERVISOR_REQUIRED')
   check(starting || Object.keys(values).every(key => key === 'available' || key === 'roots'
-    || key === 'authorizeIncrease' && action === 'resume'),'INVALID_OPTION')
+    || key === 'reviewLink' && action === 'submit'
+    || key === 'reportCheck' && action === 'submit'
+    || key === 'authorizeIncrease' && action === 'resume'
+    || key === 'maxMinutes' && action === 'resume'),'INVALID_OPTION')
   if (action === 'list' && !campaignId) return listCampaigns(options)
   check(campaignId && (['pause','resume','stop'].includes(action) || !rest.length),'INVALID_ARGUMENTS')
   const { snapshot:s, events, partial, pending } = readCampaign(options)
@@ -251,6 +270,15 @@ export function reviewCli(args,ctx) {
     const body = action === 'submit' ? JSON.parse(fs.readFileSync(0,'utf8').replace(/^\uFEFF/,'')) : control(action,rest,s)
     command = { schemaVersion:1, campaignId, ...body }
     check(command.campaignId === campaignId && command.type !== 'campaign_started','INVALID_COMMAND')
+    if (values.reviewLink !== undefined) {
+      check(['run_linked','worker_reserved','fix_assigned'].includes(command.type),
+        'INVALID_REVIEW_LINK_TARGET')
+      command.smartReviewLink = structuredClone(values.reviewLink)
+    }
+    if (values.reportCheck !== undefined) {
+      check(command.type === 'review_submitted', 'INVALID_REPORT_CHECK_TARGET')
+      command.reportCheck = checkReport(values.reportCheck)
+    }
     const original = events.find(e => e.commandId === command.commandId)
     if (original) {
       // Only restore fields generated by the CLI. The store compares the
@@ -266,6 +294,8 @@ export function reviewCli(args,ctx) {
         if (original.budgetAuthorization !== undefined && !('budgetAuthorization' in command))
           command.budgetAuthorization = original.budgetAuthorization
       }
+      if (original.smartReviewLink && command.smartReviewLink === undefined)
+        command.smartReviewLink = structuredClone(original.smartReviewLink)
     } else {
       check(command.expectedRev === s.campaignRev,'STALE_REVISION')
       for (const run of s.runs.filter(r => !r.closed)) {
@@ -279,7 +309,16 @@ export function reviewCli(args,ctx) {
           check(!['verified','review_rejected'].includes(command.outcome),'PENDING_HELP')
       }
       const grant = action === 'resume' ? (values.authorizeIncrease ?? false) : false
-      const { effective: settings, reductions } = intersect(ctx,s,grant)
+      let maxMinutes
+      if (Object.hasOwn(values, 'maxMinutes')) {
+        maxMinutes = values.maxMinutes
+        const authorized = grant === true || (Array.isArray(grant) && grant.includes('budget.maxMinutes'))
+        check(authorized, 'BUDGET_CHANGE_NOT_AUTHORIZED')
+        const existing = s.settings.budget.maxMinutes
+        check(existing !== null && Number.isSafeInteger(existing) && maxMinutes > existing,
+          'MAX_MINUTES_NOT_INCREASED at budget.maxMinutes')
+      }
+      const { effective: settings, reductions } = intersect(ctx,s,grant,maxMinutes)
       budgetReductions = reductions
       policy = restrictions(ctx,s,command,settings,available,at,roots)
       if (command.type === 'resumed' && !equal(settings.budget,s.settings.budget)) {

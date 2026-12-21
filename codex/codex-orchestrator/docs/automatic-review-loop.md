@@ -265,13 +265,13 @@ Un file di progetto non amplia consensi, fiducia dei provider o protezioni `-s`.
 
 I frammenti [global.json](../examples/review-loop/global.json), [project-extended.json](../examples/review-loop/project-extended.json) e [audit.json](../examples/review-loop/audit.json) sono override parziali. Non vanno copiati sopra un file esistente. Per non perdere altre chiavi usa `cxo set` per singola foglia, come mostrato più avanti.
 
-## Flash First e limiti effettivi
+## Flash First, Daily e limiti effettivi
 
-Il setup Flash First attiva due proprietà del profilo Adaptive. Non vanno confuse con `reviewLoop`.
+Il setup Flash First attiva due proprietà del profilo Adaptive. Daily imposta `flashReviewLimit: 2` senza `flashWorkersOnly` e usa Flash soltanto per L0–L4, riservando L5–L7 ad Astra. Queste proprietà non vanno confuse con `reviewLoop`.
 
 | Proprietà | Effetto |
 | --- | --- |
-| `profiles.Adaptive.flashWorkersOnly` | I ruoli worker da L0 a L7 usano soltanto DeepSeek Flash via API diretta. Astra medium coordina e non subentra come worker. Se Flash manca, è vietato o il ciclo si blocca, la delega si ferma |
+| `profiles.Adaptive.flashWorkersOnly` | Nel setup Flash First i ruoli worker da L0 a L7 usano soltanto DeepSeek Flash via API diretta. Astra medium coordina e non subentra come worker. Con Daily restano attivi Astra L5–L7 e la review Flash; L0–L4 non ripiegano su Astra se Flash manca |
 | `profiles.Adaptive.flashReviewLimit` | Limita a due le review per chat e progetto e riduce la configurazione del ciclo a due round. Il primo round è la review completa, il secondo può verificare una sola correzione. Raggiunto il limite non si avvia un sostituto Astra |
 
 Con un limite positivo la CLI applica alla risoluzione di `reviewLoop` le seguenti riduzioni prima di avviare la campagna.
@@ -284,6 +284,8 @@ Con un limite positivo la CLI applica alla risoluzione di `reviewLoop` le seguen
 | `maxFixAttemptsPerFinding` | 1 | `limited_by_fix_passes` |
 
 Un `--override` con otto round non amplia questi limiti. `review-loop plan` mostra `settings`, `roles`, `reductions` e `loop`. Con Flash First attivo la review usa DeepSeek Flash max a L4. Un rischio che esclude DeepSeek sospende la review senza passare ad Astra.
+
+Con Daily la campagna segue la stessa riduzione a due round, un passaggio di correzione, un tentativo per difetto e zero retry automatici. Il revisore resta indipendente, ha contesto pulito e usa Flash max a L4; non entra nel budget `maxWorkersPerRequest` dei worker Smart. Una richiesta di implementazione con review automatica consente le correzioni entro questi limiti. Una richiesta di sola review o audit resta in sola lettura. Daily non abilita il ciclo di per sé e un override non amplia i limiti. Se Flash non è ammesso per il rischio, la review si sospende senza subentro di Astra. Se esiste anche una campagna `review-loop`, ogni avvio Smart richiede una prenotazione Smart e la normale prenotazione della campagna: se una manca o non è verificabile, il worker non parte.
 
 Per una prova con il setup API diretta, dopo aver applicato `flash-first` in un progetto sintetico, il piano mostra una riduzione come `{"field":"maxRounds","requested":8,"effective":2,"reason":"flash_review_limit"}`. Il setup OpenRouter conserva la strategia OpenRouter e non va sostituito con l’API diretta.
 
@@ -622,6 +624,17 @@ cxo review-loop resume C17 5 resume-2 --available=$available --authorize-increas
 
 La prima `resume` conserva 500 token effettivi e riporta la riduzione. La seconda registra `budgetAuthorization: ["budget.maxTokens"]` sull’evento, applica 2000 token e mantiene round, passaggi, run e consumi. Per delegare occorre poi una nuova prenotazione con una revisione e un `reservationId` nuovi.
 
+### Estendere il tempo di una sola campagna
+
+Se il tempo è scaduto, controlla con `cxo review-loop status ID` che lo stato sia `paused`. Dopo l’autorizzazione esplicita, indica il nuovo limite **totale** in minuti dall’avvio, compresa la pausa. Per esempio, con revisione 5 e meno di 240 minuti trascorsi, scegli un identificativo di comando nuovo e usa la disponibilità effettiva dell’host.
+
+~~~powershell
+cxo review-loop resume C17 5 ripresa-tempo-1 --max-minutes=240 --authorize-increase=budget.maxMinutes --available=$available
+cxo review-loop next C17 --available=$available
+~~~
+
+Il valore dev’essere un intero positivo superiore al limite corrente e al tempo già trascorso. La CLI mantiene le autorizzazioni, i consumi e i limiti di review e correzione. L’estensione non cambia le altre campagne o i valori predefiniti. Una campagna già chiusa con esito `incomplete` non può essere riaperta con questo comando.
+
 ### Audit e annullamento
 
 Per un audit in chat basta il prompt «Solo audit». In CLI:
@@ -636,7 +649,7 @@ Il ciclo non crea run di sviluppo o correzione. Con difetti bloccanti la campagn
 
 ## Dashboard, API ed esportazioni
 
-La dashboard del primo rilascio osserva Automatic Review Loop in sola lettura. Aggiunge la vista **Review Loop** e un collegamento dai dettagli di progetto, chat e Task Unit. La raccolta, l’importazione e le viste non invocano LLM.
+La dashboard osserva Automatic Review Loop in sola lettura. Aggiunge la vista **Review Loop** e un collegamento dai dettagli di progetto, chat e Task Unit. La vista **Smart Delegation** resta distinta: mostra decisioni, worker per richiesta, esiti verificati, costo esterno e riduzione stimata con copertura. Entrambe usano gli stessi filtri e valori assenti `N/D`; la raccolta, l’importazione e le viste non invocano LLM.
 
 | Comando | Risultato |
 | --- | --- |

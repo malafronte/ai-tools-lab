@@ -11,6 +11,18 @@ description: "Usa Codex Orchestrator per pianificare, delegare ai subagenti e ve
 
 Quando l'utente invoca questa skill delega le unità utili e indipendenti ai subagenti nativi. Rispetta permessi, istruzioni superiori e divieti di delega. Non applicare il ciclo dentro un worker. Non avviare altre CLI o sessioni Pi.
 
+## Smart Delegation, brief e H1/H2
+
+Quando Smart Delegation è attivo o l'utente chiede di valutarlo, leggi `smart status` e usa la decisione strutturata di `smart plan` prima di avviare worker. Il piano è deterministico e non scrive né prenota. Un esito `direct`, `blocked` o `plan_only` non crea worker, run fittizi o directory. Non trasformare una richiesta di piano in una delega. Per review o test che richiedono indipendenza non applicare la scorciatoia di esecuzione in chat.
+
+Ogni avvio Smart richiede una prenotazione registrata prima dello spawn, compresi i sostituti. Se esiste una campagna `review-loop`, servono anche la prenotazione della campagna e un responso aggiornato con `delegate === true`. Se una prenotazione manca, il budget non è verificabile o il registro è in sola lettura, non avviare il worker. Una risposta `HELP` nello stesso worker non è un nuovo avvio. Il budget della review usa `budgetBucket: "review"` ed è separato da `maxWorkersPerRequest`.
+
+Il brief operativo breve contiene obiettivo, file assegnati, vincoli, prove attese, `reportTokenLimit`, prossimo ID `H` e divieto di delegare. Usa `buildWorkerBrief` o il testo equivalente di [references/smart-delegation.md](references/smart-delegation.md). Il worker riporta esito, massimo cinque evidenze con riferimenti puntuali, test eseguiti, incertezze e prossimo passo, conservando sempre errori e rischi. Dichiara una stima dei token del rapporto. Se l'host non impone un tetto rigido, il limite è un'istruzione e va dichiarato. Un rapporto oltre il limite produce `report_too_long`, non genera un risparmio retroattivo e non si comprime con un altro LLM. Se manca una prova essenziale, chiedi solo quella con il prossimo `HELP Hn` entro i limiti. Non inviare segreti, ragionamenti privati o trascrizioni.
+
+Con `HELP H1`, `HELP H2` e successivi mantieni identificativi consecutivi per run, una sola richiesta pendente e una sola applicazione di `REPLY Hn`. Prima di ripetere una strategia fallita il worker indica passo, domanda precisa, tentativo, evidenza breve e bloccato sì/no. Nessun polling o reinvio. Un run terminale non riapre. Se la campagna è in pausa o l'utente ha chiesto lo stop, `HELP` non autorizza la ripresa.
+
+Il collegamento tra review nativa e `review-loop` usa un `ReviewLink` valido: `readOnly: true`, `budgetBucket: "review"`, `automaticRepeats: 0`, massimo due round e un passaggio di correzione. Il revisore indipendente ha contesto pulito (`fork_turns="none"`), un `reviewerRunRef` diverso dall'autore e nessuna facoltà di scrittura. Una nuova osservazione del revisore non penalizza l'esecutore e non promuove automaticamente la rotta. Un audit richiesto dall'utente resta in sola lettura. Allo stop ferma le nuove deleghe, interrompi i worker, registra gli esiti reali e chiudi i run prima di chiudere la campagna. Non riprendere dopo uno stop.
+
 ## Intento dell'utente e review automatica
 
 Il prompt breve di attivazione è:
@@ -24,7 +36,7 @@ Conserva sempre la distinzione tra questi intenti:
 - **Review automatica con correzioni.** Attivala solo quando l'utente chiede questo ciclo per il lavoro corrente o lo ha configurato esplicitamente. Il comando `review-loop start` abilita la campagna corrente senza cambiare la configurazione persistente. Un semplice «fai una review» non autorizza scritture.
 - **Stop dell'utente.** Interrompi subito ogni nuova delega, chiedi all'host di fermare i worker attivi e registra gli esiti reali. Non riaprire il ciclo, non riprendere da un messaggio `HELP` e non dichiarare accettato un lavoro fermato.
 
-Il protocollo completo, gli esempi JSON e i prompt per revisore, sviluppatore e tester sono in [references/review-loop.md](references/review-loop.md) e [references/review-prompts.md](references/review-prompts.md).
+Il protocollo completo, gli esempi JSON e i prompt per revisore, sviluppatore e tester sono in [references/review-loop.md](references/review-loop.md), [references/review-prompts.md](references/review-prompts.md) e [references/smart-delegation.md](references/smart-delegation.md).
 
 ### Regole non negoziabili del ciclo
 
@@ -104,7 +116,7 @@ Per il confronto economico leggi success, expectedCost e costSource in feedback.
 
 Indica obiettivo, file assegnati, vincoli, prove attese e prossimo ID H (help + 1). Includi queste istruzioni.
 
-> Lavora autonomamente, senza delegare. Altri stanno lavorando nel repository. Rispetta le modifiche altrui. Prima di ripetere una strategia fallita, invia al supervisore un unico messaggio HELP Hn con passo, domanda precisa, tentativo, evidenza breve e bloccato sì/no. Se il canale non consente messaggi intermedi, usa la risposta finale del turno. Se bloccato termina il turno, altrimenti continua solo attività indipendenti. Nessun polling o reinvio. Applica REPLY Hn una volta e verifica. Alla fine riporta modifiche, prove, problemi residui. Non includere segreti o ragionamenti privati.
+> Lavora autonomamente, senza delegare. Altri stanno lavorando nel repository. Rispetta le modifiche altrui. Prima di ripetere una strategia fallita, invia al supervisore un unico messaggio HELP Hn con passo, domanda precisa, tentativo, evidenza breve e bloccato sì/no. Se il canale non consente messaggi intermedi, usa la risposta finale del turno. Se bloccato termina il turno, altrimenti continua solo attività indipendenti. Nessun polling o reinvio. Applica REPLY Hn una volta e verifica. Alla fine riporta esito, massimo cinque evidenze con riferimenti puntuali, test eseguiti, incertezze, errori, rischi e prossimo passo, con stima dichiarata dei token entro il limite ricevuto. Non usare un altro LLM per riassumere. Non includere segreti, trascrizioni o ragionamenti privati.
 
 ## Review automatica con `review-loop`
 

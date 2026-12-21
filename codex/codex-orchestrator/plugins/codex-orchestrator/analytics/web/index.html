@@ -31,6 +31,7 @@
         <button class="nav-item" data-view="costs" type="button"><span class="nav-icon" aria-hidden="true">◈</span> Costi e risparmio</button>
         <button class="nav-item" data-view="orchestration" type="button"><span class="nav-icon" aria-hidden="true">⎇</span> Orchestrazione</button>
         <button class="nav-item" data-view="reviews" type="button"><span class="nav-icon" aria-hidden="true">✓</span> Review Loop</button>
+        <button class="nav-item" data-view="smart" type="button"><span class="nav-icon" aria-hidden="true">◉</span> Smart Delegation</button>
         <button class="nav-item" data-view="recommendations" type="button"><span class="nav-icon" aria-hidden="true">✦</span> Suggerimenti</button>
         <div class="nav-divider" role="separator"></div>
         <button class="nav-item" data-view="settings" type="button"><span class="nav-icon" aria-hidden="true">⚙</span> Impostazioni</button>
@@ -95,6 +96,13 @@
       <button id="btnCloseReviewDetail" class="btn btn-small" type="button">Chiudi</button>
     </div>
     <div id="reviewDetailBody" class="review-detail-body" tabindex="0"></div>
+  </dialog>
+  <dialog id="smartDetailDialog" class="review-dialog smart-detail-dialog" aria-labelledby="smartDetailTitle">
+    <div class="review-dialog-head">
+      <h2 id="smartDetailTitle">Dettaglio decisione Smart</h2>
+      <button id="btnCloseSmartDetail" class="btn btn-small" type="button">Chiudi</button>
+    </div>
+    <div id="smartDetailBody" class="review-detail-body" tabindex="0"></div>
   </dialog>
 </body>
 </html>

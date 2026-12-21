@@ -1,0 +1,261 @@
+{
+  "schemaVersion": 1,
+  "method": "A",
+  "requests": [
+    {
+      "decisionId": "req_A",
+      "requestGroupId": "group_A",
+      "referenceOpenAiTokens": 10000,
+      "observedOpenAiTokens": 3000,
+      "externalTokens": 8500,
+      "verification": "verified",
+      "comparable": true
+    },
+    {
+      "decisionId": "req_B",
+      "requestGroupId": "group_B",
+      "referenceOpenAiTokens": 2000,
+      "observedOpenAiTokens": 2500,
+      "externalTokens": 1500,
+      "verification": "verified",
+      "comparable": true
+    },
+    {
+      "decisionId": "req_C",
+      "requestGroupId": "group_C",
+      "referenceOpenAiTokens": null,
+      "observedOpenAiTokens": 1000,
+      "externalTokens": 600,
+      "verification": "verified",
+      "comparable": false,
+      "excludedReason": "no_comparison"
+    }
+  ],
+  "projection": {
+    "schemaVersion": 1,
+    "method": "A",
+    "rows": [
+      {
+        "decisionId": "req_A",
+        "requestGroupId": "group_A",
+        "projectRef": "proj_demo",
+        "conversationRef": "chat_demo",
+        "action": "delegate",
+        "reasons": [
+          "isolated_context",
+          "net_context_above_threshold"
+        ],
+        "category": "analysis",
+        "role": "explore",
+        "complexity": 1,
+        "risk": 1,
+        "uncertainty": 0,
+        "level": 2,
+        "route": {
+          "provider": "deepseek",
+          "model": "deepseek-v4.1-flash",
+          "effort": "high"
+        },
+        "setupVersion": "daily-v1",
+        "verification": "verified",
+        "coverage": "complete",
+        "observedOpenAiTokens": 3000,
+        "referenceOpenAiTokens": 10000,
+        "externalTokens": 8500,
+        "deltaTokens": 7000,
+        "comparable": true,
+        "excludedReason": null,
+        "costsByCurrency": {
+          "EUR": {
+            "observedOpenAi": 0.03,
+            "external": 0.02,
+            "referenceOpenAi": 0.1,
+            "complete": true
+          }
+        }
+      },
+      {
+        "decisionId": "req_B",
+        "requestGroupId": "group_B",
+        "projectRef": "proj_demo",
+        "conversationRef": "chat_demo",
+        "action": "delegate",
+        "reasons": [
+          "repetitive_batch"
+        ],
+        "category": "analysis",
+        "role": "explore",
+        "complexity": 1,
+        "risk": 1,
+        "uncertainty": 1,
+        "level": 2,
+        "route": {
+          "provider": "deepseek",
+          "model": "deepseek-v4.1-flash",
+          "effort": "high"
+        },
+        "setupVersion": "daily-v1",
+        "verification": "verified",
+        "coverage": "complete",
+        "observedOpenAiTokens": 2500,
+        "referenceOpenAiTokens": 2000,
+        "externalTokens": 1500,
+        "deltaTokens": -500,
+        "comparable": true,
+        "excludedReason": null,
+        "costsByCurrency": {
+          "EUR": {
+            "observedOpenAi": 0.025,
+            "external": 0.015,
+            "referenceOpenAi": 0.02,
+            "complete": true
+          }
+        }
+      },
+      {
+        "decisionId": "req_C",
+        "requestGroupId": "group_C",
+        "projectRef": "proj_demo",
+        "conversationRef": "chat_demo",
+        "action": "delegate",
+        "reasons": [
+          "isolated_context"
+        ],
+        "category": "analysis",
+        "role": "explore",
+        "complexity": 1,
+        "risk": 1,
+        "uncertainty": 0,
+        "level": 2,
+        "route": {
+          "provider": "deepseek",
+          "model": "deepseek-v4.1-flash",
+          "effort": "high"
+        },
+        "setupVersion": "daily-v1",
+        "verification": "verified",
+        "coverage": "partial",
+        "observedOpenAiTokens": 1000,
+        "referenceOpenAiTokens": null,
+        "externalTokens": 600,
+        "deltaTokens": null,
+        "comparable": false,
+        "excludedReason": "no_comparison",
+        "costsByCurrency": {
+          "EUR": {
+            "observedOpenAi": 0.01,
+            "external": 0.006,
+            "referenceOpenAi": null,
+            "complete": false
+          }
+        }
+      }
+    ],
+    "summary": {
+      "uniqueRequests": 3,
+      "decisions": 3,
+      "units": 3,
+      "comparableRequests": 2,
+      "eligibleConcludedRequests": 3,
+      "blockedRequests": 0,
+      "excluded": {
+        "nonEquivalent": 0,
+        "incompleteAttribution": 0,
+        "noReference": 1,
+        "active": 0
+      },
+      "observedOpenAiTokens": 6500,
+      "externalTokens": 10600,
+      "comparableReferenceOpenAiTokens": 12000,
+      "comparableObservedOpenAiTokens": 5500,
+      "deltaTokens": 6500,
+      "reductionPct": 54.166666666666664,
+      "coverage": 0.6666666666666666
+    },
+    "costsByCurrency": {
+      "EUR": {
+        "observedOpenAi": 0.065,
+        "external": 0.041,
+        "referenceOpenAi": 0.12,
+        "strategyCost": 0.09,
+        "economicDelta": 0.03,
+        "economicDeltaPct": 25,
+        "complete": true
+      }
+    },
+    "exclusions": [
+      {
+        "decisionId": "req_C",
+        "requestGroupId": "group_C",
+        "reason": "no_comparison"
+      }
+    ]
+  },
+  "costCases": {
+    "A": {
+      "currency": "EUR",
+      "referenceOpenAi": 0.1,
+      "observedOpenAi": 0.03,
+      "external": 0.02,
+      "strategyCost": 0.05,
+      "economicDelta": 0.05,
+      "complete": true
+    },
+    "missingExternalPrice": {
+      "currency": "EUR",
+      "referenceOpenAi": 0.1,
+      "observedOpenAi": 0.03,
+      "external": null,
+      "strategyCost": null,
+      "economicDelta": null,
+      "complete": false,
+      "tokensPreserved": {
+        "observedOpenAi": 3000,
+        "external": 8500
+      }
+    },
+    "mixedCurrency": {
+      "reference": {
+        "amount": 0.1,
+        "currency": "USD"
+      },
+      "observed": {
+        "amount": 0.03,
+        "currency": "EUR"
+      },
+      "economicDelta": null,
+      "byCurrency": {
+        "USD": {
+          "referenceOpenAi": 0.1
+        },
+        "EUR": {
+          "observedOpenAi": 0.03
+        }
+      }
+    }
+  },
+  "expected": {
+    "observedOpenAiTokens": 6500,
+    "externalTokens": 10600,
+    "comparableReferenceOpenAiTokens": 12000,
+    "comparableObservedOpenAiTokens": 5500,
+    "deltaTokens": 6500,
+    "reductionPct": 54.166666666666664,
+    "reductionDisplayPct": 54.17,
+    "coverageNumerator": 2,
+    "coverageDenominator": 3,
+    "coverage": 0.6666666666666666,
+    "b": {
+      "deltaTokens": -500,
+      "reductionPct": -25
+    },
+    "c": {
+      "includedInComparison": false,
+      "excludedReason": "no_comparison"
+    },
+    "economicA": {
+      "economicDelta": 0.05,
+      "currency": "EUR"
+    }
+  }
+}
