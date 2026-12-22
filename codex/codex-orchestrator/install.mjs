@@ -17,6 +17,25 @@ const manifest=dir=>load(join(dir,'.agents','plugins','marketplace.json'))
 const normalize=dir=>resolve(dir.replace(/^\\\\\?\\/,''))
 const same=(a,b)=>process.platform==='win32' ? normalize(a).toLowerCase()===normalize(b).toLowerCase() : normalize(a)===normalize(b)
 
+export function completionMessage({version,updated=false,dryRun=false,verifyCommand='codex-orchestrator status'}={}) {
+  if(dryRun) {
+    return [
+      '[ANTEPRIMA] Installazione simulata: nessuna modifica eseguita.',
+      updated
+        ? '[ANTEPRIMA] Aggiornamento simulato: il setup esistente verrebbe conservato.'
+        : '[ANTEPRIMA] Dopo un’installazione reale verranno mostrati il comando di verifica e l’invito a $orchestrator-setup.',
+    ].join('\n')
+  }
+  return [
+    `Installato ${id} ${version}`,
+    updated
+      ? 'Aggiornamento completato: il setup esistente è stato conservato.'
+      : 'Installazione completata: nessun setup, hook o automazione è stata attivata.',
+    `Verifica: ${verifyCommand}`,
+    'Avvia $orchestrator-setup per configurare il plugin o rivedere le tue scelte.',
+  ].join('\n')
+}
+
 function execute(cmd,args) {
   const result=cmd==='node' ? spawnSync(process.execPath,args,{encoding:'utf8'}) : runCodex(args)
   if(result.error) throw result.error
@@ -121,13 +140,17 @@ export function install(argv,run=execute,home=resolve(process.env.CODEX_HOME || 
   const installed=inventory()
   const markets=JSON.parse(run('codex',['plugin','marketplace','list','--json'])).marketplaces
   const config=join(home,'config.toml')
+  const updating=installed.some(x=>x.name===name && x.installed) ||
+    fs.existsSync(join(home,'orchestrator','config.json'))
   const actions=migration(installed,markets,fs.existsSync(config)?fs.readFileSync(config,'utf8'):'')
   if(!o['skip-init']) actions.push(['node',join(folder,'cli.mjs'),'init','global'])
   const tests=['node','--test',join(root,'orchestrator.test.mjs')]
   if(o['dry-run']) {
     for(const action of [...(o['skip-tests']?[]:[tests]),...actions,['codex',...list]])
       console.log('[SIMULAZIONE]',JSON.stringify(action))
-    return shell()
+    shell()
+    console.log(completionMessage({version:plugin.version,updated:updating,dryRun:true}))
+    return
   }
   if(!o['skip-tests']) run('node',tests.slice(1))
   const names=installed.filter(x=>x.name===name && x.installed).map(x=>x.marketplaceName)
@@ -141,7 +164,7 @@ export function install(argv,run=execute,home=resolve(process.env.CODEX_HOME || 
       throw Error('Versione errata, plugin inattivo o duplicato')
     shell()
   })
-  console.log('Installato',id,plugin.version,'\nControlla Settings → Hooks o /hooks. Apri una nuova chat e usa $orchestrate.')
+  console.log(completionMessage({version:plugin.version,updated:updating}))
 }
 
 if(process.argv[1] && pathToFileURL(resolve(process.argv[1])).href===import.meta.url) {

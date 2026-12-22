@@ -109,6 +109,12 @@ async function emitSmartExport(payload, { outPath = null, format }) {
 }
 
 export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
+  if (cmd === 'analytics' && args[0] === 'assistance') {
+    const { runUxAnalyticsCli } = await import('./ux-cli.mjs')
+    return await runUxAnalyticsCli(args.slice(1), {
+      root: ctx?.root ?? null,
+    }, { rawOutput: true })
+  }
   const codexHome = resolveCodexHome()
   const paths = resolveAnalyticsPaths(codexHome)
 
@@ -122,6 +128,7 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
         'cxo analytics summary [--project] [--days N] [--json]',
         'cxo analytics models [--category CAT] [--days N] [--json]',
         'cxo analytics smart [--project [ID]] [--days N] [--setup VERSION] [--category CAT] [--demo] [--csv] [--out FILE] [--json]',
+        'cxo analytics assistance status|sync|summary|requests|demo|export|delete|exclude|enable|disable [--help]',
         'cxo analytics reviews [--project] [--days N] [--campaign ID] [--state STATE] [--severity P1] [--page N] [--page-size N] [--json]',
         'cxo analytics export reviews.csv|review-findings.csv|reviews.json [--project] [--days N] [--out FILE]',
         'cxo analytics export smart.csv|smart.json [--project [ID]] [--days N] [--setup VERSION] [--category CAT] [--out FILE]',

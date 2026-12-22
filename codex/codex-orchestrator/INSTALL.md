@@ -16,17 +16,20 @@ Quando l'utente ti chiede di installare questo plugin:
    ```bash
    node install.mjs
    ```
-*(Su Windows anche `.\install.ps1`. Opzioni: `--dry-run`, `--skip-tests`, `--skip-init`. L'installer esegue i test, rimuove eventuali installazioni duplicate da altri marketplace, registra il marketplace `orchestrator-local`, installa il plugin, crea l'override globale se manca e verifica che sia attivo.)*
+*(Su Windows anche `.\install.ps1`. Opzioni: `--dry-run` (`-n`), `--skip-tests`, `--skip-init`, `--skip-shell`, `--remove-shell`, `--bin-dir DIR`, `--help`. L'installer esegue i test, rimuove eventuali installazioni duplicate da altri marketplace, registra il marketplace `orchestrator-local`, installa il plugin, crea l'override globale se manca e verifica che sia attivo. Non avvia chat, hook, automazioni o chiamate remote. Prima di modificare configurazione e cache coinvolte ne salva una copia sotto `CODEX_HOME` e in caso di errore la ripristina. Se il ripristino fallisce conserva il backup e ne mostra il percorso.)*
 3. **Verifica post-installazione**:
-   - l'installer termina con codice `0` e stampa «Plugin attivo nel marketplace orchestrator-local»;
+   - l'installer termina con codice `0` e stampa `Installato codex-orchestrator@orchestrator-local <versione>`, `Verifica: codex-orchestrator status` e «Avvia $orchestrator-setup per configurare il plugin o rivedere le tue scelte.»;
+   - in un aggiornamento segnala che il setup esistente è stato conservato;
+   - in `--dry-run` mostra solo righe `[ANTEPRIMA]` e `[SIMULAZIONE]`, dichiara che nessuna modifica è stata eseguita e non stampa il messaggio di installazione riuscita;
    - `codex plugin list --marketplace orchestrator-local --json` mostra `codex-orchestrator` con `installed` ed `enabled` a `true`;
-   - verifica i comandi `codex-orchestrator` e `cxo` in `~/.local/bin`. Se necessario consulta [PATH, conflitti e rimozione](STRATEGIA.md). Dalla cartella del progetto controlla che cxo status risponda con JSON valido.
+   - verifica i comandi `codex-orchestrator` e `cxo` in `~/.local/bin`. Se necessario consulta [PATH, conflitti e rimozione](STRATEGIA.md). Dalla cartella del progetto controlla che `codex-orchestrator status` o `cxo status` risponda con JSON valido e che `cxo setup verify` mostri il setup attivo senza scrivere.
 4. **Non modificare manualmente** `config.toml`, `AGENTS.md`, il modello predefinito dell'utente, le credenziali né gli hook: l'installer usa la CLI Codex per marketplace e plugin e crea solo `$CODEX_HOME/orchestrator/config.json` se manca.
 5. **Comunica all'utente nella risposta finale**:
    - il percorso del marketplace registrato e la versione installata;
+   - l'invito ad avviare `$orchestrator-setup` per configurare o rivedere le scelte, con verifica e diff prima di qualsiasi scrittura. Il percorso breve usa al massimo cinque schermate decisionali e ogni applicazione richiede la conferma esplicita dell'impronta. Le guide di dettaglio sono [UX-SETUP.md](UX-SETUP.md) e [docs/installazione.md](docs/installazione.md);
    - come autorizzare l'hook: **Settings → Hooks** (oppure **Review hooks** nella barra del messaggio) nell'app, `/hooks` nella CLI, selezionando `codex-orchestrator → UserPromptSubmit` e scegliendo **Trust**; senza autorizzazione manca il promemoria automatico. Per disattivare anche la raccolta implicita imposta feedback.implicit a false;
    - di aprire una **nuova chat** e richiamare `$orchestrate …` (le skill dei plugin si caricano all'avvio della chat);
-   - per la CLI, `node start.mjs "Testo del task"` oppure `.\start.ps1 -Task 'Testo del task'`, con `--preview` / `-Preview` per ispezionare parametri e profilo scritto in `$CODEX_HOME/codex-orchestrator.config.toml`;
+   - per la CLI, `node start.mjs "Testo del task"` oppure `.\start.ps1 -Task 'Testo del task'`, con `--preview` / `-Preview` per ispezionare parametri e profilo scritto in `$CODEX_HOME/codex-orchestrator.config.toml`. Per riprendere in una nuova chat servono `--resume CODE` e l'identità osservata `--chat-provider`, `--chat-model`, `--chat-effort` e `--chat-ref`;
    - il link a [README.md](README.md) e a [docs/installazione.md](docs/installazione.md).
 
 Se esiste già `codex-orchestrator@<altro marketplace>` o è registrato il vecchio marketplace pubblico `codex-orchestrator-marketplace`, l'installer rimuove la copia duplicata e migra la registrazione verso `orchestrator-local`. Gli override in `$CODEX_HOME/orchestrator/` non vengono toccati.
@@ -59,6 +62,8 @@ node plugins/codex-orchestrator/cli.mjs init global
 
 # 4. Verifica
 codex plugin list --marketplace orchestrator-local --json
+node plugins/codex-orchestrator/cli.mjs status
+node plugins/codex-orchestrator/cli.mjs setup verify
 ```
 
 ## Aggiornamento e rimozione
@@ -67,6 +72,10 @@ codex plugin list --marketplace orchestrator-local --json
 # Aggiornamento: aggiorna i sorgenti, poi
 node install.mjs
 
+# Controllo del setup conservato e delle modifiche
+cxo setup verify
+cxo setup current
+
 # Rimozione
 codex plugin remove codex-orchestrator@orchestrator-local
 codex plugin marketplace remove orchestrator-local
@@ -74,11 +83,19 @@ codex plugin marketplace remove orchestrator-local
 
 Gli override in `$CODEX_HOME/orchestrator/`, lo storico, le preferenze e le cartelle `.orchestrator/` dei progetti restano disponibili per una reinstallazione.
 
+## Ripristino e rollback
+
+- **Errore durante installazione o aggiornamento.** L'installer ripristina configurazione e cache precedenti e rimuove il backup temporaneo quando il ripristino riesce. Se il ripristino fallisce, conserva la cartella `.orchestrator-backup-*` sotto `CODEX_HOME` e ne stampa il percorso. In caso di interruzione forzata controlla il lock `.orchestrator-install.lock` e le cartelle di backup prima di riprovare.
+- **Ripristino di una configurazione Orchestrator.** Il servizio `cxo setup` conserva backup privati, journal e lock in `$CODEX_HOME/orchestrator/ux-setup/v1/`. Usa `cxo setup backups --scope project` per elencarli, `cxo setup restore --scope project --target latest` per l'anteprima e ripeti con `--confirm --fingerprint HASH` per applicare. Un ripristino non cancella fiducia, revoche, decisioni policy, approvazioni o consensi del supervisore.
+- **Interruzione durante una scrittura di setup.** Esegui `cxo setup recover --scope global|project` nello stesso ambito. Non copiare manualmente backup o journal. Un journal incoerente restituisce `SETUP_JOURNAL_INVALID`.
+- **Ritorno a una versione precedente del plugin.** Reinstalla i sorgenti della versione desiderata con `node install.mjs`. Configurazione, storico e preferenze restano nei percorsi indicati sotto. Per riallineare il setup a un backup o al valore ereditato usa `cxo setup restore`. Le revoche restano efficaci anche se ripristini una configurazione precedente.
+
 ---
 
 ## Quick English Note for Agents
 
 If the user asks you to install this plugin in Codex:
-1. Run `node install.mjs` from the folder that contains `.agents/plugins/marketplace.json` (options: `--dry-run`, `--skip-tests`, `--skip-init`).
+1. Run `node install.mjs` from the folder that contains `.agents/plugins/marketplace.json` (options: `--dry-run`, `--skip-tests`, `--skip-init`, `--skip-shell`, `--remove-shell`, `--bin-dir DIR`). On success it prints `Installato codex-orchestrator@orchestrator-local <version>`, `Verifica: codex-orchestrator status` and invites the user to run `$orchestrator-setup`. A `--dry-run` is only a preview.
 2. Confirm `codex plugin list --marketplace orchestrator-local --json` shows the plugin as installed and enabled.
-3. Tell the user to trust the `UserPromptSubmit` hook under **Settings → Hooks** (or `/hooks`), to start a new chat, and to invoke `$orchestrate`. For the CLI, `node start.mjs "<task>"` (add `--preview` to inspect).
+3. Tell the user to trust the `UserPromptSubmit` hook under **Settings → Hooks** (or `/hooks`), to start a new chat, and to invoke `$orchestrate`. Point them to `$orchestrator-setup` for guided configuration, or to `cxo setup verify` and `cxo setup prepare ...` for a preview with explicit fingerprint confirmation.
+4. For the CLI, `node start.mjs "<task>"` (add `--preview` to inspect). To resume in a new chat add `--resume CODE` and the observed `--chat-provider`, `--chat-model`, `--chat-effort` and `--chat-ref`.

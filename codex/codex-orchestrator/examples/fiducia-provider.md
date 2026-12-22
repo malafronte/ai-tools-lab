@@ -55,7 +55,7 @@ node "$cli" trust status
 | B senza override | `global` | `openai`, `azienda` |
 | A dopo il ripristino | `global` | `openai`, `azienda` |
 
-Per vedere i file creati, esegui in PowerShell `Get-ChildItem -LiteralPath "$env:CODEX_HOME/orchestrator/sensitive-trust"` oppure in Bash e zsh `ls "$CODEX_HOME/orchestrator/sensitive-trust"`. Troverai il file globale e un file con il nome derivato dal percorso di A. La semplice lettura in B non crea un override.
+Nella versione 2.14.0 i comandi `trust` scrivono nell’archivio policy v1 sotto `ux-policy/v1/`. Per vedere i file creati, esegui in PowerShell `Get-ChildItem -LiteralPath "$env:CODEX_HOME/orchestrator/ux-policy/v1" -Recurse` oppure in Bash e zsh `find "$CODEX_HOME/orchestrator/ux-policy/v1" -maxdepth 2 -type f`. Troverai `global.json`, un file in `projects/` con la chiave pseudonima del progetto A e, dopo le revoche, `revocations.jsonl`. La semplice lettura in B non crea un override. La cartella `sensitive-trust/` è la forma storica letta da `cxo trust migrate` in sola lettura quando lo stato v1 esiste già.
 
 ## 2. Simula una revisione aziendale e revoca il permesso
 
@@ -130,6 +130,20 @@ node "$cli" status -s
 ```
 
 La lista effettiva torna a OpenAI. Il progetto B è ancora in External Only, quindi il lavoro sensibile è bloccato e non passa automaticamente a OpenAI.
+
+## 4. Decisioni esatte e revoche
+
+I comandi `trust` governano la lista dei provider attendibili. La policy UX v1 aggiunge decisioni esatte per modello e ruolo e revoche autorevoli in `$CODEX_HOME/orchestrator/ux-policy/v1/`. In un laboratorio temporaneo puoi provare:
+
+```sh
+node "$cli" policy status
+node "$cli" policy allow project '{"kind":"sensitive-data","model":"azienda/worker","role":"worker"}'
+node "$cli" policy deny project '{"model":"azienda/worker","role":"reviewer"}'
+node "$cli" policy revoke project '{"provider":"azienda"}'
+node "$cli" policy status
+```
+
+Un diniego prevale su fiducia legacy, consenso esatto, preset e override locali. Una decisione `allow` con `revokedAt` produce un diniego. Le revoche restano attive anche dopo `cxo setup restore` di una configurazione precedente. Una revoca impedisce nuovi accessi e non annulla dati già trasferiti. Vedi [UX-POLICY.md](../UX-POLICY.md).
 
 ## Conclusione e uso reale
 

@@ -8,6 +8,7 @@ import { checkRestrictions, nextActions, reduceCampaign } from './engine.mjs'
 import { listCampaigns, readCampaign, submitCommand } from './store.mjs'
 import { buildManifest } from './manifest.mjs'
 import { authorize, checkReport, describe, nativeFile, projectRun, routing } from './bridge.mjs'
+import { recordReviewAssistance } from '../ux/assistance-review.mjs'
 
 const help = [
   'cxo review-loop plan|start ID --criteria=AC1,AC2 [--audit] [-s] [--override=JSON] [--available=JSON]',
@@ -338,8 +339,20 @@ export function reviewCli(args,ctx) {
     check(s.policyRef === ctx.policyHash(ctx.c),'POLICY_CHANGED')
   }
   projectRun(ctx,result,policy)
+  let assistanceWarning
+  try {
+    const assistance = recordReviewAssistance(ctx, {
+      before: s ?? null,
+      command,
+      result,
+    })
+    if (assistance.warnings?.length) assistanceWarning = assistance.warnings.join(',')
+  } catch (error) {
+    assistanceWarning = error.code ?? error.message
+  }
   if (command.type === 'closed' && command.outcome === 'accepted')
     ctx.ensureSessionMarker?.()
   return { ...result, delegate:command.type === 'worker_reserved' && !result.replayed,
-    budgetReductions, actions:result.replayed ? [] : nextActions(result.snapshot) }
+    budgetReductions, actions:result.replayed ? [] : nextActions(result.snapshot),
+    ...(assistanceWarning ? { assistanceWarning } : {}) }
 }

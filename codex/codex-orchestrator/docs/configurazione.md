@@ -226,3 +226,59 @@ Un piano da sola configurazione può indicare `unknown_identity`, `availability`
 L’attivazione è un consenso distinto dalla configurazione. `invoked` agisce quando la skill viene chiamata; `session` registra un consenso per progetto e `chatRef` pseudonimo con scadenza in `$CODEX_HOME/orchestrator/smart/activations.json`; `auto` richiede un opt-in esplicito e un host compatibile. Usa `cxo smart activate session`, `cxo smart activate auto` solo dopo una richiesta esplicita, `cxo smart off` per revocare e `cxo smart clear-activation` per eliminare il record. Se manca un ID chat affidabile, `cxo smart activate` segnala `chat_id_missing` e resta la sola richiesta corrente.
 
 Daily abilita `smartDelegation.enabled: true`, imposta `activation: "invoked"` e `profiles.Adaptive.flashReviewLimit: 2`. Non cambia i default di fabbrica, non abilita hook o automazioni e non conserva Flash, revisore o consenso di sessione quando si passa a Solo OpenAI tramite `setup`. `cxo setup apply project daily --dry-run` mostra in anteprima il file e le deleghe autorizzate; `cxo smart status` verifica l’esito. I registri operativi stanno in `$CODEX_HOME/orchestrator/smart/`, con lock, eventi append-only e riconciliazione. La telemetria per dashboard ed export è una fonte analytics opt-in (`sources.smart: false`), separata dal budget operativo. Vedi [Dashboard e analytics](dashboard-analytics.md#smart-delegation) e [Riferimento CLI](riferimento-cli.md#smart-delegation).
+
+## 10. Servizio di setup guidato e ripristino
+
+Oltre a `set`, `unset` e `import`, la versione 2.14.0 espone un servizio di setup unico per la skill `$orchestrator-setup`, la skill `$orchestrator-config` e la CLI. Il servizio rilegge configurazione, policy, autorizzazioni e catalogo con lo stesso risolutore del motore. Le operazioni di verifica, anteprima, esportazione e anteprima del ripristino sono in sola lettura.
+
+| Comando | Effetto |
+| --- | --- |
+| `cxo setup verify [--available JSON]` | Mostra setup attivo, origine `factory`, `global` o `project`, limiti globali, policy e revoche, preset compatibili, differenze, blocchi e simulazioni. |
+| `cxo setup presets [--available JSON]` | Elenca i preset catalogati con compatibilità, capacità richieste e motivi di indisponibilità. |
+| `cxo setup prepare --scope global\|project (--preset NOME \| --patch JSON \| --file PRESET.json) [--available JSON]` | Prepara l’anteprima con diff per campo, origine, valori efficaci, voci inefficaci, simulazioni, revoche previste, richieste di autorizzazione e `fingerprint`. |
+| `cxo setup apply --scope global\|project ... --fingerprint HASH --confirm` | Applica solo se l’impronta coincide con lo stato corrente. |
+| `cxo setup restore --scope global\|project [--target latest\|backup\|inherited] [--backup ID] [--confirm --fingerprint HASH]` | Anteprima o ripristino di un backup o dell’eredità globale, senza toccare fiducia, revoche o consensi. |
+| `cxo setup reset --confirm --fingerprint HASH` | Riporta il progetto all’eredità globale. Senza `--confirm` restituisce l’anteprima. |
+| `cxo setup export [--scope global\|project]` | Esporta un preset portabile senza dati locali, fiducia, revoche, approvazioni, percorsi, chat o segreti. |
+| `cxo setup import --scope global\|project --file PRESET.json [--available JSON]` | Valida un preset portabile e restituisce l’anteprima; per applicarlo ripeti con `apply --file ... --fingerprint HASH --confirm`. |
+| `cxo setup backups --scope global\|project` | Elenca i backup dell’ambito con metadati e hash verificato del contenuto. |
+| `cxo setup recover --scope global\|project` | Completa un journal già scritto oppure ripristina il backup. Un journal incoerente produce `SETUP_JOURNAL_INVALID`. |
+| `cxo setup paths [--scope global\|project]` | Mostra percorsi di configurazione, backup, journal e lock dell’ambito. |
+
+Per esempio, per passare da Astra First a Flash First solo nel progetto corrente:
+
+```powershell
+cxo setup verify
+cxo setup prepare --scope project --preset flash-first
+cxo setup apply --scope project --preset flash-first --fingerprint HASH --confirm
+cxo setup verify
+```
+
+`--patch` accetta un oggetto JSON parziale e fonde solo i campi indicati. Per modificare una sola voce usa per esempio `--patch '{"profiles":{"Adaptive":{"levels":{"2":{"effort":"high"}}}}}'`. Per `levels` puoi indicare un oggetto con indici come chiavi oppure un array. Un valore incompatibile, un campo sconosciuto o un tentativo di impostare fiducia o consenso vengono rifiutati. Se il profilo attivo è a ruoli, il diff dei livelli resta visibile come inefficace fino a una conversione esplicita ad Adaptive.
+
+L’impronta `fingerprint` è un digest SHA-256 del diff, delle precondizioni, della configurazione candidata, delle simulazioni e delle revoche previste. Se tra anteprima e applicazione cambiano configurazione, policy, autorizzazioni, catalogo o disponibilità, il servizio risponde `STALE_PREVIEW`. In quel caso ripeti `prepare` e mostra la nuova anteprima. Una seconda conferma identica sullo stesso contenuto è idempotente e non crea un secondo backup.
+
+Le simulazioni coprono un compito pubblico semplice, un compito privato complesso, un compito sensibile e una review indipendente. Non avviano worker, non creano run o prenotazioni, non consumano budget e non concedono consensi. Con `--available JSON` la mappa modello → effort è quella osservata nell’host. Una rotta mancante blocca il piano senza sostituzioni implicite. Senza `--available`, le simulazioni vengono dichiarate come tali e non dimostrano la disponibilità effettiva.
+
+Backup, journal e lock vivono in `$CODEX_HOME/orchestrator/ux-setup/v1/`, fuori dal progetto:
+
+```text
+$CODEX_HOME/orchestrator/ux-setup/v1/
+  backups/<global|projectKey>/<backupId>.json
+  journals/<global|projectKey>.json
+  locks/<global|projectKey>.lock
+```
+
+Il lock impedisce due scritture concorrenti nello stesso ambito e un lock occupato produce `SETUP_BUSY`. Un lock rimasto dopo un’interruzione forzata richiede verifica manuale. Il journal copre un’interruzione tra backup, scrittura e verifica. Se il ripristino automatico non è verificato, esegui `cxo setup recover --scope global|project` nello stesso ambito. File di configurazione, backup e journal non possono essere collegamenti simbolici o hard link. `CODEX_HOME` deve stare fuori dalla radice del progetto.
+
+`apply` e `restore` non scrivono fiducia, decisioni policy, revoche, approvazioni dei provider o consenso al supervisore. Se il routing cambia, revocano le attivazioni Smart di sessione dell’ambito. Un preset importato nel progetto può descrivere modelli esterni, che il risolutore filtra con le autorizzazioni correnti. Un import globale non aggiunge modelli a `externalModels` globale. Il backup contiene solo la configurazione precedente e non contiene dati di fiducia o consenso. Per questo una revoca successiva al backup continua a valere dopo il ripristino.
+
+La sintassi storica `setup list`, `setup show NOME`, `setup current`, `setup apply global|project NOME [--dry-run]` e `setup reset project [--dry-run]` resta disponibile e mantiene la semantica precedente. Quando `apply` riceve `--scope`, `--fingerprint` o `--confirm`, e quando `reset` riceve `--fingerprint` o `--confirm`, la CLI usa il servizio descritto qui. Il ripristino di un backup si fa con `setup restore`, non con `setup apply`.
+
+Policy, fiducia e consensi hanno archivi separati sotto `$CODEX_HOME/orchestrator/`:
+
+- `ux-policy/v1/` contiene `global.json`, `projects/<projectKey>.json` e `revocations.jsonl`. Le decisioni esatte si gestiscono con `cxo policy allow|deny|revoke` e le revoche restano autorevoli anche dopo un ripristino della configurazione.
+- `provider-approvals/` e `session-controls/` restano gli archivi del consenso locale ai worker e al supervisore esterno.
+- `sensitive-trust/` è la forma storica letta dalla migrazione `cxo trust migrate`, idempotente e in sola lettura quando lo stato v1 lo contiene già.
+
+Vedi [UX-SETUP.md](../UX-SETUP.md) per il contratto completo e [Riferimento CLI](riferimento-cli.md#servizio-di-setup) per l’elenco dei comandi.

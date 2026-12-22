@@ -11,6 +11,22 @@ import {observe,recommend,summarize,observations,selectedRoutes} from './learnin
 import {isServiceMessage} from './review/outcomes.mjs'
 import {readActivation, clearProjectActivations, clearAllActivations} from './smart/activation.mjs'
 import {resolveSmartPaths} from './smart/contracts.mjs'
+import {
+  readEffectivePolicy, policyConsent, readTrustStatus, trustCommandAdapter,
+  policyCommand, evaluateSupervisorIdentity, supervisorPolicyMessage,
+  ensurePolicyHome, clearProjectSupervisorConsents,
+} from './ux/integration.mjs'
+import {
+  extractChatFlags, observedFromHookPayload, observeIdentityAtEntry,
+  chatRefForSession, identityBlockedMessage, publicIdentity,
+} from './ux/integration-identity.mjs'
+import {
+  recordRunAssistanceEvent, resolveReplyReason, runAssistanceCli,
+  isAssistanceReason, ASSISTANCE_HELP,
+} from './ux/integration-assistance.mjs'
+import { runContinuityCli, CONTINUITY_HELP } from './ux/integration-continuity.mjs'
+import { assistanceAdapterStatus } from './ux/assistance-cli.mjs'
+import { addPolicyDecisionAdapter, revokePolicyAdapter } from './ux/policy-cli.mjs'
 
 const cwd = process.cwd()
 let root = cwd, standalone
@@ -68,39 +84,16 @@ function updateControls(value) {
   check(isAbsolute(rel) || /^\.\.(?:[\\/]|$)/.test(rel),'Tenere CODEX_HOME fuori dal progetto per i consensi')
   save(controlFile,value)
 }
-// I comandi generici di configurazione e gli import non scrivono questo archivio.
-const trustDir=join(dirname(paths.global),'sensitive-trust')
-const trustFiles={global:join(trustDir,'global.json'),project:join(trustDir,hash(fs.realpathSync(root))+'.json')}
-function trustPath(scope,writing=false) {
-  const file=trustFiles[scope]
-  rejectLink(trustDir)
-  rejectLink(file)
-  if(writing || fs.existsSync(file)){
-    const rel=relative(fs.realpathSync(root),fs.realpathSync(trustDir))
-    check(isAbsolute(rel) || /^\.\.(?:[\\/]|$)/.test(rel),'Tenere CODEX_HOME fuori dal progetto per i consensi')
-  }
-  return file
-}
+// Fiducia e decisioni di sicurezza vivono nell'archivio policy v1 sotto
+// CODEX_HOME, fuori dal progetto (UX-03). Le API storiche restano identiche.
 function trustStatus(){
-  function providers(scope){
-    const file=trustPath(scope)
-    if(!fs.existsSync(file)) return null
-    const list=read(file).providers
-    return list===null ? null : validateTrust(list)
-  }
-  const global=providers('global'),project=providers('project')
-  return {global,project,source:project!==null?'project':global!==null?'global':'default',
-    effective:project ?? global ?? ['openai']}
+  return readTrustStatus({codexHome, projectKey: smartProjectKey, projectRoot: root})
 }
 function trustCommand(args){
-  if(!args.length || (args.length===1 && args[0]==='status')) return trustStatus()
-  const [scope,op,value]=args
-  check(Object.hasOwn(trustFiles,scope) && ((op==='reset' && args.length===2) ||
-    (op==='set' && args.length===3)), 'Usare trust status, trust global|project set openai,azienda oppure trust global|project reset')
-  const providers=op==='reset'?null:validateTrust(value==='none'?[]:value.split(','))
-  fs.mkdirSync(trustDir,{recursive:true})
-  save(trustPath(scope,true),{providers})
-  return trustStatus()
+  return trustCommandAdapter(args, {codexHome, projectKey: smartProjectKey, projectRoot: root})
+}
+function policyCli(args){
+  return policyCommand(args, {codexHome, projectKey: smartProjectKey, projectRoot: root})
 }
 function encodeSettings(config,nested) {
   if(!nested) return config
@@ -300,6 +293,7 @@ function hook(c) {
   if(input.hook_event_name!=='UserPromptSubmit' || !input.session_id || input.agent_id) return {}
   if(isServiceMessage(input)) return {}
   const contexts=[]
+  const chatRef=chatRefForSession(input.session_id)
   const marker=join(dir,'session-'+hash(input.session_id))
   if(c.enabled && !c.blockedReason && c.feedback.implicit && fs.existsSync(marker)) {
     // Il promemoria funziona anche quando il registro è in sola lettura.
@@ -307,12 +301,24 @@ function hook(c) {
     contexts.push(feedbackReminder)
   }
   if(c.enabled && !c.blockedReason && c.smartDelegation.enabled) {
-    const chatRef='chat_'+hashRawId(input.session_id).slice(0,32)
     const activation=smartActivationFor(c.smartDelegation,chatRef)
     if(activation.active && !smartTurnAlreadyDelivered(chatRef,input)) {
       contexts.push(smartReminder)
     }
   }
+  try {
+    const parsed=observedFromHookPayload(input)
+    const identity=observeIdentityAtEntry({
+      c,codexHome,projectRoot:root,projectKey:smartProjectKey,chatRef,
+      observed:parsed.observed,hasObservation:parsed.hasObservation,
+      source:'turn-hook',consume:true,
+    })
+    if(identity.observedKnown && identity.warning && identity.emit) {
+      const policy=evaluateSupervisorIdentity(c,identity)
+      const extra=policy.allowed?null:supervisorPolicyMessage(policy)
+      contexts.push(identity.warning.message + (extra ? ' ' + extra : ''))
+    }
+  } catch {}
   if(!contexts.length) return {}
   return {hookSpecificOutput:{hookEventName:'UserPromptSubmit',
     additionalContext:contexts.join('\n')}}
@@ -372,7 +378,8 @@ function setup([action,...args]) {
     const global=optional(paths.global), project=optional(paths.project)
     const globalSetup=identify(global), projectSetup=identify(project)
     const control=controls(), sensitive=process.env.CODEX_ORCHESTRATOR_SENSITIVE==='1'||control.sensitive===true
-    const c=resolveConfig(global,project,approval(),{...control,sensitive,sensitiveProviders:trustStatus().effective})
+    const policyRead=readEffectivePolicy({codexHome,projectKey:smartProjectKey,projectRoot:root})
+    const c=resolveConfig(global,project,approval(),policyConsent(policyRead,control,{sensitive}))
     const p=c.profiles[c.profile]
     const chatRef=process.env.CODEX_THREAD_ID?'chat_'+hashRawId(process.env.CODEX_THREAD_ID).slice(0,32):null
     const activation=smartActivationFor(c.smartDelegation,chatRef)
@@ -402,6 +409,7 @@ function setup([action,...args]) {
     const result=settings('import','project',[],args.length===2,rest)
     if(!result.dryRun) {
       if(previous.supervisor) updateControls({sensitive:previous.sensitive===true})
+      clearProjectSupervisorConsents({codexHome,projectKey:smartProjectKey,projectRoot:root})
       try {clearProjectActivations({codexHome,projectKey:smartProjectKey})}
       catch(e) {throw Error('Setup ripristinato, consenso di sessione Smart non revocato. Eseguire smart off. '+e.message)}
       if(fs.existsSync(meta)) fs.unlinkSync(meta)
@@ -451,6 +459,24 @@ function setup([action,...args]) {
     return res
   }
   check(false,'Uso: setup apply global|project NOME [--dry-run]')
+}
+
+// UX-04/05: i nuovi comandi del servizio setup convivono con la sintassi
+// storica `setup list|show|current|apply|reset`. `apply` e `reset` restano
+// storici finché non compaiono le opzioni del servizio (--scope, --confirm,
+// --fingerprint), così i chiamanti esistenti non cambiano semantica.
+function isSetupServiceCommand(args) {
+  const [action,...rest]=args
+  if(['help','--help','-h','verify','detect','presets','prepare','restore','export','import','backups','recover','paths'].includes(action)) return true
+  if(action==='apply') return rest.some(arg=>arg==='--scope'||arg.startsWith('--scope=')||arg==='--fingerprint'||arg.startsWith('--fingerprint=')||arg==='--confirm')
+  if(action==='reset') return rest.some(arg=>arg==='--fingerprint'||arg.startsWith('--fingerprint=')||arg==='--confirm') || (rest.length>0 && rest[0]!=='project')
+  if(action==='list') return rest.length>0
+  return false
+}
+async function setupDispatch(args) {
+  if(!isSetupServiceCommand(args)) return setup(args)
+  const {runSetupCli}=await import('./ux/setup-cli.mjs')
+  return runSetupCli(args,{codexHome,projectRoot:root,projectKey:smartProjectKey})
 }
 
 const axes=[
@@ -526,7 +552,7 @@ function registerProjectFast() {
     save(projectsFile,{projects:list})
   } catch {}
 }
-async function planOrStart(cmd, rawArgs, {c,global,stats,fixedRun,expectedRoute,smart}) {
+async function planOrStart(cmd, rawArgs, {c,global,stats,fixedRun,expectedRoute,smart,identity}) {
   let args=[...rawArgs]
   const sensitive=c.sensitive || args.includes('--sensitive') || args.includes('-s')
   args=args.filter(a=>a!=='--sensitive' && a!=='-s')
@@ -537,6 +563,12 @@ async function planOrStart(cmd, rawArgs, {c,global,stats,fixedRun,expectedRoute,
   check(args.length===4 || args.length===5,'Indicare ruolo, complessità, rischio, incertezza e categoria facoltativa')
   const [complexity,risk,uncertainty]=args.slice(1,4).map(taskValue)
   let s=plan(c,args[0],complexity,sensitive?2:risk,uncertainty,args[4],requestedLevel)
+  if(identity?.info?.observedKnown && !identity.policy.allowed && cmd==='start') {
+    const error=new Error(identityBlockedMessage(identity.info,identity.policy) ?? supervisorPolicyMessage(identity.policy))
+    error.code=identity.policy.reason ?? 'POLICY_DENIED'
+    throw error
+  }
+  const identityView=identity?.info?.observedKnown?publicIdentity(identity.info,identity.policy):null
   const prefs=weigh([...entries('project'),...entries('global')],c)
     .filter(e=>e.category===s.category && e.weight>0)
   const preferences=prefs.filter(e=>e.summary).slice(0,5).map(({summary,dimension,source})=>({summary,dimension,source}))
@@ -574,7 +606,7 @@ async function planOrStart(cmd, rawArgs, {c,global,stats,fixedRun,expectedRoute,
     }
     if(!explore) s=recommend(c,s,local,getGlobal,ratings(prefs))
   }
-  if(cmd==='plan') return {...s,preferences}
+  if(cmd==='plan') return {...s,preferences,...(identityView?{identity:identityView}:{})}
   if(expectedRoute) {
     const model=expectedRoute.provider==='openai'?expectedRoute.model
       :expectedRoute.provider+'/'+expectedRoute.model
@@ -654,24 +686,44 @@ async function planOrStart(cmd, rawArgs, {c,global,stats,fixedRun,expectedRoute,
   } else save(join(dir,run+'.json'),state)
   appendRunEvent(run,{rev:0,type:'start',attempt:1,action:state.action,at:now})
   registerProjectFast()
-  return {...output(state),preferences}
+  return {...output(state),preferences,...(identityView?{identity:identityView}:{})}
 }
 async function runEventCommand(args, {c,global,cmd}) {
   const [run,rev,event,...extra] = args
-  const workerThreadArg = extra.find(arg=>arg.startsWith('--worker-thread='))
-  const workerThread = workerThreadArg ? workerThreadArg.slice(16) : null
-  const turnArg = extra.find(arg=>arg.startsWith('--turn='))
-  const turnId = turnArg ? turnArg.slice(7) : null
-  const costArg = extra.find(arg=>arg.startsWith('--cost='))
-  const id = extra.find(arg=>!arg.startsWith('--cost=') && !arg.startsWith('--worker-thread=') && !arg.startsWith('--turn='))
-  const cost = costArg === undefined ? undefined : Number(costArg.slice(7))
-  check(cost===undefined || (costArg.length>7 && Number.isFinite(cost) && cost>=0),'Costo non valido')
+  const flagValue = name => {
+    const prefix='--'+name+'='
+    const arg=extra.find(item=>item.startsWith(prefix))
+    return arg===undefined ? undefined : arg.slice(prefix.length)
+  }
+  const workerThread = flagValue('worker-thread') ?? null
+  const turnId = flagValue('turn') ?? null
+  const costArg = flagValue('cost')
+  const reasonArg = flagValue('reason')
+  const blockingArg = flagValue('blocking')
+  const workerRefArg = flagValue('worker-ref')
+  const supervisorRefArg = flagValue('supervisor-ref')
+  const knownFlags=['worker-thread','turn','cost','reason','blocking','worker-ref','supervisor-ref']
+  check(extra.every(arg=>!arg.startsWith('--')||knownFlags.some(name=>arg.startsWith('--'+name+'='))),
+    'Opzione evento sconosciuta')
+  const id = extra.find(arg=>!arg.startsWith('--'))
+  const cost = costArg === undefined ? undefined : Number(costArg)
+  check(cost===undefined || (costArg.length>0 && Number.isFinite(cost) && cost>=0),'Costo non valido')
+  check(reasonArg===undefined || isAssistanceReason(reasonArg),'Motivo assistenza non valido')
+  check(blockingArg===undefined || ['true','false'].includes(blockingArg),'Valore blocking non valido')
+  const blocking = blockingArg===undefined ? undefined : blockingArg==='true'
   check(/^[0-9a-f-]{36}$/.test(run),'ID ciclo non valido')
   const file = join(root,'.orchestrator','runs',run+'.json')
   const lock = file+'.lock'
   const fd = fs.openSync(lock,'wx')
   try {
     let s = read(file)
+    let assistanceResult
+    const withAssistance = result => ({
+      ...result,
+      ...(assistanceResult?.warning ? {assistanceWarning:assistanceResult.warning} : {}),
+      ...(assistanceResult?.recorded || assistanceResult?.replayed
+        ? {assistance:{recorded:assistanceResult.recorded===true,replayed:assistanceResult.replayed===true}} : {}),
+    })
     if(s.reviewLink) {
       if(cmd==='state') return output(s)
       check(['help','reply','progress','failed','stalled'].includes(event) && s.run === run,
@@ -679,23 +731,31 @@ async function runEventCommand(args, {c,global,cmd}) {
       const {checkHelp}=await import('./review/cli.mjs')
       checkHelp({c,global,project:optional(paths.project),cwd,home:dirname(dirname(paths.global)),hashRawId,policyHash},s)
     } else {
-    check(s.run === run && s.policy === policyHash(c,s.role),'Configurazione cambiata. Riesaminare il task.')
-    // Congela la scelta iniziale anche se altri worker terminano nel frattempo.
-    const baseline = plan(c,s.role,s.complexity,s.risk,s.uncertainty,s.category,s.requestedLevel)
-    const {score} = baseline
-    const level = s.feedback?.level ?? baseline.initialLevel ?? score
-    check(score===s.score && Number.isInteger(level) && level>=0 && level<levelCount &&
-      (s.profile!=='Adaptive' ? level===score : s.requestedLevel!==undefined ? level===s.requestedLevel :
-        reviewRoute(c,s.role) ? level===baseline.initialLevel :
-        level>=minimumLevel(c,s.role,score) && level<=automaticCeiling && (level>=baseline.initialLevel || s.risk===0) && level<=score+1) &&
-      json(s.routes)===json(selectedRoutes(c,baseline,level,s.feedback?.order)),'Piano incoerente')
+    // Lo stop resta possibile anche dopo una revoca o un cambio di policy:
+    // serve a chiudere il run senza nuovi accessi o deleghe.
+    if(!(cmd==='event' && event==='stop' && s.run===run)) {
+      check(s.run === run && s.policy === policyHash(c,s.role),'Configurazione cambiata. Riesaminare il task.')
+      // Congela la scelta iniziale anche se altri worker terminano nel frattempo.
+      const baseline = plan(c,s.role,s.complexity,s.risk,s.uncertainty,s.category,s.requestedLevel)
+      const {score} = baseline
+      const level = s.feedback?.level ?? baseline.initialLevel ?? score
+      check(score===s.score && Number.isInteger(level) && level>=0 && level<levelCount &&
+        (s.profile!=='Adaptive' ? level===score : s.requestedLevel!==undefined ? level===s.requestedLevel :
+          reviewRoute(c,s.role) ? level===baseline.initialLevel :
+          level>=minimumLevel(c,s.role,score) && level<=automaticCeiling && (level>=baseline.initialLevel || s.risk===0) && level<=score+1) &&
+        json(s.routes)===json(selectedRoutes(c,baseline,level,s.feedback?.order)),'Piano incoerente')
+    }
     }
     if(cmd==='event') {
       check(String(s.rev)===rev,'Revisione superata. Leggere state.')
       check(event!=='review_rejected' || s.reviewLink,'REVIEW_LINK_REQUIRED')
       const now = Date.now()
       const eventAttempt = s.attempt
-      const next = advance(c,s,event,id)
+      const beforeState = s
+      const effectiveReason = reasonArg ?? (event==='reply'
+        ? (resolveReplyReason({codexHome,projectRoot:root,projectKey:smartProjectKey,runId:run,helpId:id}) ?? undefined)
+        : undefined)
+      const next = advance(c,s,event,id,effectiveReason ? {reason:effectiveReason} : {})
       const previous = s.observations?.length ?? 0
       s = c.learning.enabled ? observe(s,next,event,now,cost) : next
       s.updatedAt = now
@@ -713,6 +773,13 @@ async function runEventCommand(args, {c,global,cmd}) {
         cost:cost ?? null,
         at:now,
       })
+      const requesterRef=workerRefArg ?? (workerThread ? 'worker_'+hashRawId(workerThread).slice(0,24) : null)
+      const supervisorRef=supervisorRefArg ?? (process.env.CODEX_THREAD_ID ? 'supervisor_'+hashRawId(process.env.CODEX_THREAD_ID).slice(0,24) : null)
+      assistanceResult=recordRunAssistanceEvent({
+        codexHome,projectRoot:root,projectKey:smartProjectKey,runId:run,
+        before:beforeState,after:s,event,id:id ?? null,
+        reason:effectiveReason,blocking,requesterRef,supervisorRef,
+      })
       if (c.learning.global && s.observations?.length > previous) {
         try {
           for (const record of observations([{...s,observations:s.observations.slice(previous)}],c.learning.lookbackDays,Date.now(),models(c))) {
@@ -720,15 +787,15 @@ async function runEventCommand(args, {c,global,cmd}) {
             recordExcludedGlobalSampleIfNeeded(record.run, record.attempt)
           }
         } catch(e) {
-          return {...output(s),warning:'Esito salvato solo nel progetto. Riprovare con sync. '+e.message}
+          return withAssistance({...output(s),warning:'Esito salvato solo nel progetto. Riprovare con sync. '+e.message})
         }
       }
     }
-    return output(s)
+    return withAssistance(output(s))
   } finally { fs.closeSync(fd); fs.unlinkSync(lock) }
 }
 async function main([cmd='status', ...args]) {
-  if(['help','--help','-h'].includes(cmd)) return ['status','doctor','setup list','setup show NOME','setup current','setup apply global|project NOME [--dry-run]','setup reset project [--dry-run]','plan develop simple private low coding','plan --help','start --help','smart status|plan|record|start|reserve|link|complete|activate|off|reconcile','smart --help','review-loop --help','trust status','dashboard [--no-open]','dashboard stop','analytics status|sync|summary|models|reviews|savings|recommendations|doctor|export|disable|enable']
+  if(['help','--help','-h'].includes(cmd)) return ['status [--chat-provider=... --chat-model=... --chat-effort=...]','doctor','setup list','setup show NOME','setup current','setup apply global|project NOME [--dry-run]','setup reset project [--dry-run]','setup verify|presets|prepare|apply|restore|export|import|backups|recover --help','plan develop simple private low coding','plan --help','start --help','smart status|plan|record|start|reserve|link|complete|activate|off|reconcile','smart --help','review-loop --help','policy status|allow|deny|revoke','assistance status|delivery|delivery-attempt|delivery-result|application|control|--help','continuity status|create|suspend|prepare|preview|claim|reconcile|preference|segment|read|stop|expire|revoke-code|--help','trust status|migrate','dashboard [--no-open]','dashboard stop','analytics --help','analytics status|sync|summary|models|smart|assistance|reviews|savings|recommendations|doctor|export|disable|enable']
   if(cmd==='smart' && args.length && ['help','--help','-h'].includes(args[0])) {
     const {smartCli}=await import('./smart/cli.mjs')
     return smartCli(args,{})
@@ -741,27 +808,62 @@ async function main([cmd='status', ...args]) {
     return [cmd+' RUOLO COMPLESSITÀ RISCHIO INCERTEZZA [CATEGORIA] [--sensitive] [--level=6|7]',
       ...axes.map(axisHelp),cmd+' develop simple private low coding',
       cmd==='plan'?'Simula senza aprire un ciclo':'Registra un nuovo ciclo']
-  if(cmd==='setup') return setup(args)
+  if(cmd==='setup') return await setupDispatch(args)
   if(cmd==='trust') return trustCommand(args)
+  if(cmd==='policy') return policyCli(args)
+  if(cmd==='assistance') return runAssistanceCli(args,{codexHome,projectRoot:root,projectKey:smartProjectKey})
+  if(cmd==='continuity' && args.some(a=>['help','--help','-h'].includes(a))) return CONTINUITY_HELP
   if(['init','set','unset','import','assign'].includes(cmd)) return settings(cmd,args[0],args.slice(1))
   if(cmd==='model' && args[0]!=='list') return settings('model','global',args)
   if(cmd==='supervisor' && args[0]==='revoke' && args.length===1){
     const previous=controls()
     if(previous.supervisor) updateControls({sensitive:previous.sensitive===true})
+    if(previous.supervisor){
+      try {
+        revokePolicyAdapter(
+          {codexHome,projectKey:smartProjectKey,projectRoot:root},
+          'project',
+          {model:previous.supervisor,role:'supervisor'},
+          {eventId:'supervisor_revoke_'+hashRawId(previous.supervisor).slice(0,16)},
+        )
+      } catch(error) {
+        if(error?.code!=='POLICY_HOME_INSIDE_PROJECT') throw error
+      }
+    }
     return {revoked:true}
+  }
+  let chat={observed:null,chatRef:null,hasObservation:false}
+  if(['status','doctor','check','plan','start'].includes(cmd)){
+    chat=extractChatFlags(args)
+    args=chat.rest
   }
   const global=optional(paths.global)
   const globalSwap=cmd==='swap' && args[0]==='global'
   const localControls=controls()
-  const trust=trustStatus()
+  const policyRead=readEffectivePolicy({codexHome,projectKey:smartProjectKey,projectRoot:root})
+  const trust=policyRead.trust
   const forced=process.env.CODEX_ORCHESTRATOR_SENSITIVE==='1'
   const sensitive=forced || localControls.sensitive===true ||
-    (['status','doctor','check','review-loop'].includes(cmd) && args.some(a=>['--sensitive','-s'].includes(a)))
+    (['status','doctor','check','review-loop','continuity'].includes(cmd) && args.some(a=>['--sensitive','-s'].includes(a)))
   if(cmd==='check') args=args.filter(a=>!['--sensitive','-s'].includes(a))
-  const c=globalSwap ? resolveConfig(global) : resolveConfig(global,optional(paths.project),approval(),{...localControls,sensitive,sensitiveProviders:trust.effective})
+  const c=globalSwap ? resolveConfig(global) : resolveConfig(global,optional(paths.project),approval(),policyConsent(policyRead,localControls,{sensitive}))
+  let identity=null,identityPolicy=null,identityPayload=null,identityBlock=null
+  if(['status','doctor','check','plan','start'].includes(cmd)){
+    const chatRef=chat.chatRef ?? chatRefForSession(process.env.CODEX_THREAD_ID)
+    identity=observeIdentityAtEntry({
+      c,codexHome,projectRoot:root,projectKey:smartProjectKey,chatRef,
+      observed:chat.observed,hasObservation:chat.hasObservation,
+      source:'cli',consume:chat.hasObservation,
+    })
+    identityPolicy=evaluateSupervisorIdentity(c,identity)
+    identityBlock=identity.observedKnown && !identityPolicy.allowed
+      ? identityBlockedMessage(identity,identityPolicy) : null
+    identityPayload={info:identity,policy:identityPolicy}
+  }
   if(cmd==='review-loop') {
     const {reviewCli}=await import('./review/cli.mjs')
     return reviewCli(args,{c,global,project:optional(paths.project),cwd,home:dirname(dirname(paths.global)),
+      projectKey:smartProjectKey,
       dir,prepareDir,save,read,rejectLink,appendRunEvent,registerProjectFast,hashRawId,policyHash,
       isAnalyticsCollectionEnabled,publish,recordExcludedGlobalSampleIfNeeded,ensureSessionMarker})
   }
@@ -773,6 +875,18 @@ async function main([cmd='status', ...args]) {
     check(!c.openaiOnly && ['hybrid','external-only'].includes(c.providerMode),'Supervisore esterno bloccato dalla modalità OpenAI')
     check(!sensitive || trustedForSensitive(c,id),'Protezione sensibile attiva: supervisore non attendibile')
     const grant={supervisor:id,profile:c.profile,maxExternalRisk:c.maxExternalRisk}
+    const nowIso=new Date().toISOString()
+    ensurePolicyHome({codexHome,projectRoot:root})
+    addPolicyDecisionAdapter(
+      {codexHome,projectKey:smartProjectKey,projectRoot:root},
+      'project',
+      {
+        effect:'allow',kind:'supervisor-context',model:id,role:'supervisor',
+        risk:c.maxExternalRisk,projectKey:smartProjectKey,contextApproved:true,
+        createdAt:nowIso,source:'user',
+      },
+      {now:nowIso},
+    )
     updateControls({...grant,sensitive:localControls.sensitive===true})
     return {project:root,...grant,contextApproved:true}
   }
@@ -796,9 +910,11 @@ async function main([cmd='status', ...args]) {
     })
     check(given.every(([id]) => id && !/\s|=/.test(id)),'Usare check ID=EFFORT[,EFFORT]…')
     const available = Object.fromEntries(given.map(([id, list]) => [id, list ?? catalog[id] ?? []]))
-    if (!given.length) return {profile:c.profile, blockedReason:c.blockedReason, required:requirements(c)}
+    const blockedReason=c.blockedReason ?? identityBlock
+    const identityOut=identity?publicIdentity(identity,identityPolicy):null
+    if (!given.length) return {profile:c.profile, blockedReason, required:requirements(c), ...(identityOut?{identity:identityOut}:{})}
     const absent = missing(c, available)
-    return {profile:c.profile, blockedReason:c.blockedReason, ok:!c.blockedReason && !absent.some(r => r.profile===c.profile), missing:absent, available, catalog}
+    return {profile:c.profile, blockedReason, ok:!blockedReason && !absent.some(r => r.profile===c.profile), missing:absent, available, catalog, ...(identityOut?{identity:identityOut}:{})}
   }
   if(cmd==='swap') {
     const [scope, oldId, newId, ...pairs] = args
@@ -840,11 +956,12 @@ async function main([cmd='status', ...args]) {
   const stats=global=>summarize(history(global),c.learning.lookbackDays,Date.now(),catalog)
   const p = c.profiles[c.profile]
   const flashReviewLimit=c.profile==='Adaptive' ? p.flashReviewLimit : 0
-  const summary = {paths,flashReviewLimit,flashWorkersOnly:p.flashWorkersOnly===true,mode:c.mode,sensitiveProviders:c.sensitiveProviders,trustSource:trust.source,sensitiveExternalModels:c.sensitiveExternalModels,sensitive:c.sensitive,blockedReason:c.blockedReason,supervisorApprovalRequired:c.supervisorApprovalRequired,automaticCeiling:c.profile==='Adaptive'?automaticCeiling:undefined,enabled:c.enabled,profile:c.profile,supervisor:p.supervisor,parallel:p.parallel,
+  const summary = {paths,flashReviewLimit,flashWorkersOnly:p.flashWorkersOnly===true,mode:c.mode,sensitiveProviders:c.sensitiveProviders,trustSource:trust.source,sensitiveExternalModels:c.sensitiveExternalModels,sensitive:c.sensitive,blockedReason:c.blockedReason ?? identityBlock,supervisorApprovalRequired:c.supervisorApprovalRequired,automaticCeiling:c.profile==='Adaptive'?automaticCeiling:undefined,enabled:c.enabled,profile:c.profile,supervisor:p.supervisor,parallel:p.parallel,
     globalOpenaiOnly:resolveConfig(global).openaiOnly,providerApprovalRequired:!!c.providerApprovalRequired,
     providerPolicy:{mode:c.mode,openaiOnly:c.openaiOnly,allowedModels:c.externalModels,maxExternalRisk:c.maxExternalRisk},
     openaiOnly:c.openaiOnly,externalModels:c.externalModels,maxExternalRisk:c.maxExternalRisk,loop:c.loop,reviewLoop:c.reviewLoop,learning:c.learning,feedback:c.feedback,
     smartDelegation:c.smartDelegation}
+  if(cmd==='continuity') return runContinuityCli(args,{codexHome,projectRoot:root,projectKey:smartProjectKey,status:summary})
   if(cmd==='smart') {
     const {smartCli}=await import('./smart/cli.mjs')
     const localRows=stats(false)
@@ -855,7 +972,7 @@ async function main([cmd='status', ...args]) {
     const setupInfo=setup(['current'])
     return await smartCli(args.length?args:['status'],{
       c,global,project:optional(paths.project),cwd:root,root,codexHome,
-      threadId:process.env.CODEX_THREAD_ID,paths,dir,setupInfo,
+      threadId:process.env.CODEX_THREAD_ID,paths,dir,setupInfo,projectKey:smartProjectKey,
       history:{local:localRows,global:globalRows,minSamples:c.learning.minSamples},
       startDelegated:async options => {
         const taskArgs=[options.role,String(options.complexity),String(options.risk),
@@ -883,9 +1000,9 @@ async function main([cmd='status', ...args]) {
     const {smartCli}=await import('./smart/cli.mjs')
     const smart=await smartCli(['status'],{
       c,global,project:optional(paths.project),cwd:root,root,codexHome,
-      threadId:process.env.CODEX_THREAD_ID,setupInfo:setup(['current']),
+      threadId:process.env.CODEX_THREAD_ID,setupInfo:setup(['current']),projectKey:smartProjectKey,
     })
-    return {...summary,smart}
+    return {...summary,smart,policy:policyRead.summary,identity:publicIdentity(identity,identityPolicy)}
   }
   if(cmd==='show') return c
   if(cmd==='doctor') {
@@ -903,9 +1020,13 @@ async function main([cmd='status', ...args]) {
     const {smartCli}=await import('./smart/cli.mjs')
     const smart=await smartCli(['status'],{
       c,global,project:optional(paths.project),cwd:root,root,codexHome,
-      threadId:thread,setupInfo:setup(['current']),
+      threadId:thread,setupInfo:setup(['current']),projectKey:smartProjectKey,
     })
-    return {...summary,node:process.version,catalog,categories,required:requirements(c),hook,smart}
+    let assistanceStatus
+    try {assistanceStatus=assistanceAdapterStatus({codexHome,projectRoot:null,projectKey:smartProjectKey})}
+    catch(error){assistanceStatus={error:error?.code??'ASSISTANCE_STATUS_FAILED'}}
+    return {...summary,node:process.version,catalog,categories,required:requirements(c),hook,smart,
+      policy:policyRead.summary,identity:publicIdentity(identity,identityPolicy),assistance:assistanceStatus}
   }
   if(cmd==='categories') return categories
   if(cmd==='stats' || cmd==='report') {
@@ -935,7 +1056,7 @@ async function main([cmd='status', ...args]) {
     return {synced}
   }
   if(cmd==='plan' || cmd==='start') {
-    return await planOrStart(cmd,args,{c,global,stats})
+    return await planOrStart(cmd,args,{c,global,stats,identity:identityPayload})
   }
   check(['event','state'].includes(cmd),'Comando sconosciuto')
   return await runEventCommand(args,{c,global,cmd})

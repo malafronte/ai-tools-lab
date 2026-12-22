@@ -48,6 +48,13 @@ import {
   writeActivation,
   clearActivation,
 } from './activation.mjs'
+import {
+  UX_IDENTITY_STATUSES,
+  identityFromRoute,
+  observeIdentity,
+} from '../ux/identity.mjs'
+import { applyPolicyToSmartHost } from '../ux/policy-smart.mjs'
+import { recordSmartAssistance } from '../ux/assistance-smart.mjs'
 
 const ALGORITHM_VERSION = 'smart-delegation-v1'
 const DEFAULT_TTL_MS = 12 * 60 * 60 * 1000
@@ -186,6 +193,29 @@ function parseTokenRange(value, label) {
   const high = parseNonNegativeInteger(parts[1], label)
   check(low <= high, `${label}: intervallo invertito`)
   return { low, high }
+}
+
+function routeFromChatFlags(values) {
+  const hasProvider = Object.hasOwn(values, 'chat-provider')
+  const hasModel = Object.hasOwn(values, 'chat-model')
+  const hasEffort = Object.hasOwn(values, 'chat-effort')
+  if (!hasProvider && !hasModel && !hasEffort) return null
+  check(hasModel && hasEffort, 'Indicare insieme --chat-model e --chat-effort')
+  const rawModel = values['chat-model']
+  check(typeof rawModel === 'string' && rawModel.length > 0, 'Modello chat non valido')
+  const slash = rawModel.indexOf('/')
+  if (slash !== -1) {
+    const embeddedProvider = rawModel.slice(0, slash)
+    check(!hasProvider || values['chat-provider'] === embeddedProvider,
+      '--chat-provider non coincide con il provider nel modello')
+    return routeFromModelId(rawModel, values['chat-effort'])
+  }
+  check(hasProvider, 'Indicare --chat-provider quando il modello chat non include il provider')
+  return validateRoute({
+    provider: values['chat-provider'],
+    model: rawModel,
+    effort: values['chat-effort'],
+  })
 }
 
 function axisValue(value, index) {
@@ -498,22 +528,37 @@ function buildHost(c, ctx, values, bundle, inputs, now) {
   if (chatRef !== null && chatRef !== undefined) {
     check(isId(chatRef), '--chat-ref deve essere un ID pseudonimo valido')
   }
-  let observedRoute = null
-  if (Object.hasOwn(values, 'chat-model') || Object.hasOwn(values, 'chat-effort')) {
-    check(Object.hasOwn(values, 'chat-model') && Object.hasOwn(values, 'chat-effort'),
-      'Indicare insieme --chat-model e --chat-effort')
-    observedRoute = routeFromModelId(values['chat-model'], values['chat-effort'])
+  const permissions = buildPermissions(c, values, ctx, chatRef, now)
+  const identityNow = nowIso(now)
+  const rawObservedRoute = routeFromChatFlags(values)
+  const forcedIdentity = Object.hasOwn(values, 'chat-identity')
+    ? values['chat-identity'] : null
+  if (forcedIdentity !== null) {
+    check(UX_IDENTITY_STATUSES.includes(forcedIdentity), 'Identità chat non valida')
+    if (forcedIdentity !== 'unknown') {
+      check(rawObservedRoute !== null, 'Identità chat dichiarata senza rotta effettiva')
+    }
   }
-  const identity = Object.hasOwn(values, 'chat-identity')
-    ? values['chat-identity']
-    : observedRoute
-      ? (routesEqual(observedRoute, configuredRoute) ? 'observed' : 'divergent')
-      : 'unknown'
-  check(SMART_ROLES.length && ['observed', 'divergent', 'unknown'].includes(identity),
-    'Identità chat non valida')
-  if (identity === 'unknown') observedRoute = null
-  check(identity === 'unknown' || observedRoute !== null,
-    'Identità chat dichiarata senza rotta effettiva')
+  const observation = observeIdentity({
+    schemaVersion: 1,
+    expected: identityFromRoute(configuredRoute),
+    observed: rawObservedRoute !== null && forcedIdentity !== 'unknown'
+      ? identityFromRoute(rawObservedRoute, {
+          source: 'smart-cli',
+          at: identityNow,
+          scope: 'chat',
+        })
+      : null,
+    chatRef: chatRef ?? null,
+    configVersion: smartConfigVersion(c),
+    securityState: `smart_${hashText(JSON.stringify(permissions), 32)}`,
+    now: identityNow,
+  })
+  const identity = observation.status
+  if (forcedIdentity !== null) {
+    check(identity === forcedIdentity, 'Identità chat non valida')
+  }
+  const observedRoute = identity === 'unknown' ? null : { ...rawObservedRoute }
 
   const distributed = Object.hasOwn(values, 'available') ? values.available
     : bundle.routes ?? bundle.availableRoutes
@@ -550,32 +595,14 @@ function buildHost(c, ctx, values, bundle, inputs, now) {
     },
     routes,
     capabilities: buildCapabilities(c, values, ctx),
-    permissions: buildPermissions(c, ctx, values, chatRef, now),
+    permissions,
   }
   validateHostInput(host)
   return { host, source: distributed !== undefined ? 'availability' : 'defaults' }
 }
 
-function applyConfigPolicy(c, host) {
-  const supervisor = c.profiles[c.profile].supervisor.model
-  return {
-    ...host,
-    chat: { ...host.chat },
-    routes: host.routes.map(route => ({ ...route })),
-    capabilities: { ...host.capabilities },
-    permissions: {
-      ...host.permissions,
-      externalSend: host.permissions.externalSend
-        && c.mode !== 'openai-only' && !c.openaiOnly
-        && c.externalModels.length > 0 && !c.providerApprovalRequired,
-      supervisorApproved: host.permissions.supervisorApproved
-        && !c.supervisorApprovalRequired
-        && !(c.profiles[c.profile].supervisor.model.includes('/')
-          && (c.mode === 'openai-only' || c.providerMode === 'auto')),
-      sensitiveTrusted: host.permissions.sensitiveTrusted
-        && trustedForSensitive(c, supervisor),
-    },
-  }
+function applyConfigPolicy(c, host, options) {
+  return applyPolicyToSmartHost(c, host, options)
 }
 
 function normalizeEstimates(values) {
@@ -641,11 +668,8 @@ function parseInputFromFlags(values, positional, bundleInput, ctx) {
     if (Object.hasOwn(values, 'external-send')) {
       input.permissions.externalSend = parseBoolean(values['external-send'], '--external-send')
     }
-    if (Object.hasOwn(values, 'chat-model') || Object.hasOwn(values, 'chat-effort')) {
-      check(Object.hasOwn(values, 'chat-model') && Object.hasOwn(values, 'chat-effort'),
-        'Indicare insieme --chat-model e --chat-effort')
-      input.chat = routeFromModelId(values['chat-model'], values['chat-effort'])
-    }
+    const observedChat = routeFromChatFlags(values)
+    if (observedChat) input.chat = observedChat
     return input
   }
 
@@ -800,11 +824,22 @@ function evaluatePlan({ c, ctx, values, positional, bundle, multi, now, configOv
     if (input.chat) {
       check(host.chat.route === null || routesEqual(host.chat.route, input.chat),
         'Identità chat incoerente con la rotta dell’input')
-      host.chat.route = { ...input.chat }
-      if (host.chat.identity === 'unknown') {
-        host.chat.identity = routesEqual(input.chat, host.chat.configuredRoute)
-          ? 'observed' : 'divergent'
-      }
+      const identityNow = nowIso(now)
+      const observation = observeIdentity({
+        schemaVersion: 1,
+        expected: identityFromRoute(host.chat.configuredRoute),
+        observed: identityFromRoute(input.chat, {
+          source: 'smart-input',
+          at: identityNow,
+          scope: 'chat',
+        }),
+        chatRef: host.chat.chatRef,
+        configVersion: smartConfigVersion(c),
+        securityState: `smart_${hashText(JSON.stringify(host.permissions), 32)}`,
+        now: identityNow,
+      })
+      host.chat.route = observation.status === 'unknown' ? null : { ...input.chat }
+      host.chat.identity = observation.status
       validateHostInput(host)
     }
     const level = splitLevelFor(input, history)
@@ -1549,6 +1584,18 @@ async function completeCommand(rest, ctx) {
     requestGroupId,
     event,
   })
+  let assistanceWarning
+  try {
+    recordSmartAssistance(ctx, {
+      runRef: values.run,
+      event,
+      linked,
+      root,
+      delivered,
+    })
+  } catch (error) {
+    assistanceWarning = error.message
+  }
   let engine = null
   let engineWarning
   if (typeof ctx.applyRunEvent === 'function') {
@@ -1567,6 +1614,7 @@ async function completeCommand(rest, ctx) {
     completed: true,
     replayed: appended.replayed,
     event,
+    ...(assistanceWarning ? { assistanceWarning } : {}),
     budget: appended.budget,
     identity: delivered
       ? { status: 'matches', route: delivered }

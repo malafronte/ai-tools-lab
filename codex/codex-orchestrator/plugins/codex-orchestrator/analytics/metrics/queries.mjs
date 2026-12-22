@@ -942,6 +942,17 @@ export function getModels(db, filters, costCtx) {
   const feedbackRows = queryFeedbackRows(db, filters)
   const rw = buildRunWhere(filters, 'r')
   const runs = db.prepare(`SELECT run_id, thread_id, started_at, updated_at, finished_at, status FROM runs r ${rw.where}`).all(...rw.params)
+  const helpRows = db.prepare(`
+    SELECT e.run_id, e.attempt
+    FROM events e
+    JOIN runs r ON r.run_id = e.run_id
+    ${rw.where ? `${rw.where} AND` : 'WHERE'} e.event_type = 'help' AND e.attempt IS NOT NULL
+  `).all(...rw.params)
+  const helpByAttempt = new Map()
+  for (const event of helpRows) {
+    const key = `${event.run_id}#${event.attempt}`
+    helpByAttempt.set(key, (helpByAttempt.get(key) ?? 0) + 1)
+  }
   const lastEventByRun = getLastEventAtByRun(db, runs.map(r => r.run_id))
   const { allContextRuns, allContextLastEventByRun } = getContextRunsForThreads(db, runs)
   const staleTimeoutMs = filters.staleTimeoutMs || DEFAULT_STALE_RUN_TIMEOUT_MS
@@ -1075,7 +1086,11 @@ export function getModels(db, filters, costCtx) {
         }
       }
     }
-    if (a.total_help > 0) row.helpCount += a.total_help
+    // Il totale storico del run non è attribuibile a un singolo modello se
+    // esistono più tentativi o modelli: contare solo gli HELP espliciti
+    // associati a questo tentativo.
+    const helpAtAttempt = helpByAttempt.get(attKey) ?? 0
+    if (helpAtAttempt > 0) row.helpCount += helpAtAttempt
     if (a.stage === 'replacement') row.escalationCount++
     if (Number.isFinite(a.duration_ms)) row.durations.push(a.duration_ms)
   }
@@ -1756,6 +1771,8 @@ export function getModels(db, filters, costCtx) {
       effectiveCostPerSuccessByCurrency: effCpsByCurrency,
       costPerSuccess: obsCps,
       costPerAttemptSuccess: obsCps,
+      helpCount: r.helpCount,
+      escalationCount: r.escalationCount,
       ...calcRatingStats(r),
     }
   }).sort((a, b) =>
@@ -1888,12 +1905,30 @@ export function getOrchestration(db, filters, costCtx) {
 
   let helpH1 = 0
   let helpH2 = 0
+  let helpOther = 0
+  let helpUnknown = 0
+  const explicitHelpByRun = new Map()
   for (const ev of allEvents) {
     if (ev.event_type === 'unavailable') unavailableCount++
     if (ev.event_type === 'help') {
-      if (ev.help_id === 'H1') helpH1++
-      else if (ev.help_id === 'H2') helpH2++
-      else helpH1++
+      explicitHelpByRun.set(ev.run_id, (explicitHelpByRun.get(ev.run_id) ?? 0) + 1)
+      const match = typeof ev.help_id === 'string' ? /^H([1-9]\d{0,5})$/.exec(ev.help_id) : null
+      const ordinal = match ? Number(match[1]) : null
+      if (ordinal === 1) helpH1++
+      else if (ordinal === 2) helpH2++
+      else if (ordinal !== null) helpOther++
+      else helpUnknown++
+    }
+  }
+  let legacyHelpAggregate = 0
+  let legacyAggregateRuns = 0
+  for (const run of runs) {
+    const total = Number.isSafeInteger(run.total_help) && run.total_help > 0 ? run.total_help : 0
+    const explicit = explicitHelpByRun.get(run.run_id) ?? 0
+    const missing = Math.max(0, total - explicit)
+    if (missing > 0) {
+      legacyHelpAggregate += missing
+      legacyAggregateRuns += 1
     }
   }
 
@@ -1925,6 +1960,11 @@ export function getOrchestration(db, filters, costCtx) {
     firstAttemptSuccessPct: evaluatedUnits > 0 ? Math.round((firstAttemptSuccess / evaluatedUnits) * 1000) / 10 : null,
     helpH1,
     helpH2,
+    helpOther,
+    helpUnknown,
+    helpTotal: helpH1 + helpH2 + helpOther + helpUnknown,
+    legacyHelpAggregate,
+    legacyAggregateRuns,
     escalations: escalatedUnits,
     takeovers: takeoverUnits,
     staleRuns,

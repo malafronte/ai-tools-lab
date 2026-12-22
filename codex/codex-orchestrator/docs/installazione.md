@@ -28,9 +28,10 @@ Contenuto della cartella:
 | Percorso | Ruolo |
 | --- | --- |
 | `.agents/plugins/marketplace.json` | Catalogo del marketplace locale `orchestrator-local`. |
-| `plugins/codex-orchestrator/` | Il plugin: `plugin.json`, `hooks/hooks.json`, quattro skill, `cli.mjs`, `engine.mjs`, `learning.mjs`, `preferences.mjs`, `defaults.json`. |
+| `plugins/codex-orchestrator/` | Il plugin: `plugin.json`, `hooks/hooks.json`, sette skill, `cli.mjs`, `engine.mjs`, `learning.mjs`, `preferences.mjs`, `review/`, `smart/`, `ux/`, `analytics/`, `defaults.json`. |
 | `install.mjs`, `install.ps1` | Installer cross-platform e wrapper Windows. |
 | `start.mjs`, `start.ps1` | Launcher CLI. |
+| `test-runner.mjs` | Runner locale delle suite `unit`, `integration`, `browser` e `full` in ambienti isolati. |
 | `orchestrator.test.mjs` | Suite di test (`node --test`). |
 | `INSTALL.md` | Runbook per l'installazione assistita da Codex. |
 | `docs/` | Questa documentazione. |
@@ -41,7 +42,7 @@ Apri la cartella in Codex (app o CLI) e chiedi:
 
 > Leggi `INSTALL.md` in questa cartella e installa `codex-orchestrator` nel mio Codex, poi verifica che tutto funzioni.
 
-Il runbook indica all'agente di eseguire l'installer, controllare il codice di uscita, verificare il plugin con `codex plugin list` e ricordarti l'autorizzazione dell'hook.
+Il runbook indica all'agente di eseguire l'installer, controllare il codice di uscita, verificare il plugin con `codex plugin list`, comunicare il messaggio finale e l'invito ad avviare `$orchestrator-setup` e ricordarti l'autorizzazione dell'hook. L'installer non avvia chat, hook, automazioni o chiamate remote.
 
 ## 4. Installazione da terminale
 
@@ -54,9 +55,11 @@ node .\install.mjs            # Windows, macOS, Linux
 
 | Opzione | Effetto |
 | --- | --- |
-| `--dry-run` (`-n`) | Legge versione e inventario e simula test, rimozioni, registrazione e verifica. |
+| `--dry-run` (`-n`) | Legge versione e inventario e simula test, rimozioni, registrazione e verifica. Mostra solo righe `[ANTEPRIMA]` e `[SIMULAZIONE]` e non dichiara l'installazione riuscita. |
 | `--skip-tests` | Salta la suite di test. |
 | `--skip-init` | Non crea il file di override globale. |
+| `--skip-shell` / `--remove-shell` | Non crea i comandi della shell oppure li rimuove. |
+| `--bin-dir DIR` | Cambia la cartella dei comandi `codex-orchestrator` e `cxo`. |
 | `--help` (`-h`) | Sintesi delle opzioni. |
 
 Cosa fa l'installer, in ordine:
@@ -67,9 +70,10 @@ Cosa fa l'installer, in ordine:
 4. registra il marketplace con `codex plugin marketplace add <cartella> --json` (e lo ripunta a questa cartella se `orchestrator-local` era già registrato altrove);
 5. installa il plugin con `codex plugin add codex-orchestrator@orchestrator-local --json`;
 6. crea `$CODEX_HOME/orchestrator/config.json` solo se manca (`init global`);
-7. verifica che il plugin risulti installato e attivo.
+7. verifica che il plugin risulti installato e attivo;
+8. stampa `Installato codex-orchestrator@orchestrator-local <versione>`, `Verifica: codex-orchestrator status` e «Avvia $orchestrator-setup per configurare il plugin o rivedere le tue scelte.». In un aggiornamento segnala che il setup esistente è stato conservato.
 
-Su Windows la ricerca nel PATH considera codex.exe e il programma Node di @openai/codex senza passare per cmd.exe. Prima di apportare modifiche il programma salva configurazione e cache interessate. Se una fase fallisce ripristina i file precedenti. Evita modifiche concorrenti durante la migrazione. Vedi la [guida operativa](../README.md) per i dettagli e il recupero manuale.
+Su Windows la ricerca nel PATH considera codex.exe e il programma Node di @openai/codex senza passare per cmd.exe. Prima di apportare modifiche il programma salva configurazione e cache interessate sotto `$CODEX_HOME`. Se una fase fallisce ripristina i file precedenti. Se il ripristino fallisce conserva la cartella `.orchestrator-backup-*` e indica il percorso. In caso di interruzione forzata controlla il lock `.orchestrator-install.lock` e le cartelle di backup prima di riprovare. Evita modifiche concorrenti durante la migrazione. Vedi la [guida operativa](../README.md) per i dettagli e il recupero manuale.
 
 ## 5. Installazione manuale
 
@@ -98,7 +102,7 @@ Dopo un aggiornamento che modifica lo script dell'hook la fiducia può essere ri
 
 ## 7. Verifica
 
-L’installer crea `codex-orchestrator` e `cxo` in `~/.local/bin`. [Gestisci il PATH, cambia cartella con --bin-dir o escludi i comandi con --skip-shell](../STRATEGIA.md). Apri il terminale nella radice del progetto e controlla `paths.project` con `cxo status`. Per vedere gli esempi disponibili esegui `cxo setup list`.
+L’installer crea `codex-orchestrator` e `cxo` in `~/.local/bin`. [Gestisci il PATH, cambia cartella con --bin-dir o escludi i comandi con --skip-shell](../STRATEGIA.md). Apri il terminale nella radice del progetto e controlla `paths.project` con `cxo status`. Per vedere gli esempi disponibili esegui `cxo setup list`. Per uno stato completo in sola lettura del setup attivo, dei limiti, delle revoche e delle simulazioni usa `cxo setup verify`.
 
 Per macOS e Linux vedi [CLI portabile e avvio](../STRATEGIA.md).
 
@@ -106,9 +110,11 @@ Per macOS e Linux vedi [CLI portabile e avvio](../STRATEGIA.md).
 codex plugin list --marketplace orchestrator-local --json   # installed, enabled, version
 cxo status
 cxo doctor
+cxo setup verify
 ```
 
 Apri una **nuova chat** nel progetto e segui il [Quick start](../QUICKSTART.md) per controllare i modelli, delegare la prima analisi e verificare il feedback implicito.
+Per la configurazione guidata invoca `$orchestrator-setup` nella chat oppure usa `cxo setup prepare` e `cxo setup apply --fingerprint HASH --confirm`. Le guide di dettaglio sono [UX-SETUP.md](../UX-SETUP.md) e [configurazione](configurazione.md#10-servizio-di-setup-guidato-e-ripristino).
 
 Dalla CLI, per applicare automaticamente il supervisore del profilo e il limite di worker:
 
@@ -122,7 +128,14 @@ Il launcher scrive `$CODEX_HOME/codex-orchestrator.config.toml` (effort del supe
 
 ## 8. Aggiornare
 
-Aggiorna i sorgenti (per esempio `git pull`), poi rilancia `node install.mjs`: la registrazione del marketplace e l'installazione si ripetono senza errori e la copia in cache viene aggiornata. Apri una nuova chat per caricare la versione nuova e controlla lo stato dell'hook. Gli override globali e di progetto, lo storico e le preferenze non vengono toccati.
+Aggiorna i sorgenti (per esempio `git pull`), poi rilancia `node install.mjs`: la registrazione del marketplace e l'installazione si ripetono senza errori e la copia in cache viene aggiornata. L'installer segnala che il setup esistente è stato conservato. Dopo l'aggiornamento esegui `cxo setup verify` e `cxo setup current` per controllare il setup e `cxo smart status` per l'eventuale attivazione Smart. Apri una nuova chat per caricare la versione nuova e controlla lo stato dell'hook. Gli override globali e di progetto, lo storico, le preferenze, fiducia, revoche e consensi non vengono toccati. Se l'aggiornamento interrompe una scrittura del servizio di setup, usa `cxo setup recover --scope global|project`.
+
+### Ripristino e rollback
+
+- **Configurazione del servizio setup.** Backup, journal e lock stanno in `$CODEX_HOME/orchestrator/ux-setup/v1/`. `cxo setup backups --scope project` elenca i backup con i relativi metadati e l'hash verificato del contenuto. `cxo setup restore --scope project --target latest` produce un'anteprima con diff, simulazioni e impronta. Ripeti con `--confirm --fingerprint HASH` per applicare. `--target inherited` riporta il progetto all'eredità globale e richiede la scelta di un backup o di chiavi singole se il setup è personalizzato.
+- **Cosa sopravvive al ripristino.** Policy, fiducia, decisioni, revoche, approvazioni dei provider e consenso al supervisore restano nelle rispettive fonti. Un backup della configurazione non li contiene. Una revoca successiva al backup continua a impedire gli accessi.
+- **Installazione del plugin.** Un errore durante installazione o aggiornamento ripristina configurazione e cache precedenti. Se il ripristino non riesce, l'installer conserva il backup e ne indica il percorso. Per ritornare a una versione precedente reinstalla i sorgenti scelti con `node install.mjs`.
+- **Dati analytics.** `analytics.db` e `ux-analytics.db` restano separati e non vengono retrocessi da `setup restore` o da una disinstallazione. Prima di una migrazione reale prepara un backup consistente.
 
 ## 9. Rimuovere
 
@@ -139,6 +152,17 @@ Il primo comando disinstalla il plugin e la sua cache, il secondo deregistra il 
 | `$CODEX_HOME/codex-orchestrator.config.toml` | Profilo scritto dal launcher |
 | `<progetto>/.orchestrator/` | Override, registri dei cicli, preferenze di progetto |
 
+Restano inoltre sotto `$CODEX_HOME/orchestrator/` gli archivi della versione 2.14.0. Non servono al funzionamento del plugin e si possono eliminare se non interessano più:
+
+| Percorso | Contenuto |
+| --- | --- |
+| `ux-setup/v1/` | Backup, journal e lock del servizio di setup. |
+| `ux-policy/v1/` | Policy globale e di progetto, decisioni e revoche. |
+| `ux-identity/v1/` | Ultima osservazione e chiave di avviso per chat. |
+| `ux-continuity/v1/state.json` | Snapshot, codici di ripresa, preferenze e segmenti. |
+| `ux-assistance/v1/events.jsonl` | Eventi tipizzati del protocollo assistenza. |
+| `analytics/ux-v1/ux-analytics.db` | Proiezione analytics di assistenza, continuità e policy. |
+
 ## 10. Dove stanno i file
 
 | Cosa | Percorso |
@@ -149,9 +173,12 @@ Il primo comando disinstalla il plugin e la sua cache, il secondo deregistra il 
 | Storico globale | `$CODEX_HOME/orchestrator/history/` |
 | Preferenze globali | `$CODEX_HOME/orchestrator/preferences.json` |
 | Override, registri e preferenze di progetto | `<radice Git>/.orchestrator/` |
+| Stato del servizio setup, policy, identità, continuità, assistenza | `$CODEX_HOME/orchestrator/ux-*/v1/` e `state.json` |
 
 `CODEX_HOME` predefinito è `~/.codex`.
 
 ## 11. App desktop e CLI
 
 Nell'app e nelle chat aperte normalmente il supervisore è il modello della chat: apri una chat con il modello che vuoi come supervisore e richiama `$orchestrate`. Il launcher CLI serve quando si vuole impostare automaticamente supervisore e limiti del profilo. In entrambi i casi i limiti dell'host prevalgono su `parallel`, i subagenti ereditano la sandbox e la policy di approvazione della chat, e ogni worker consuma token propri.
+
+L'identità effettiva resta un dato dell'host. Il plugin la confronta quando l'host la espone oppure riceve `--chat-provider`, `--chat-model`, `--chat-effort` e `--chat-ref` espliciti. Il launcher non cambia il selettore della chat aperta e non può osservare da sé il modello di una nuova chat. Senza prova completa risponde `IDENTITY_REQUIRED` e non deduce l'identità dal catalogo. Vedi [identità](../UX-IDENTITY.md) e [continuità](../UX-CONTINUITY.md). La CLI dell'assistenza registra il canale pianificato e le evidenze, senza inviare messaggi o riavviare worker.

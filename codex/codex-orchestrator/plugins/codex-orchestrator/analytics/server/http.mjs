@@ -44,6 +44,7 @@ export { sanitizeCsvCell, toCsv } from '../metrics/export.mjs'
 export { exportModelsCsv, exportStrategiesCsv, exportModelMetricsCsv }
 import { generateRecommendations, simulateRecommendationReadOnly } from '../recommendations/engine.mjs'
 import { getDemoPayload } from '../demo.mjs'
+import { resolveUxHttpRoute } from './ux-http.mjs'
 
 const WEB_ROOT = fileURLToPath(new URL('../web/', import.meta.url))
 const smartDecisionStorageKey = (projectKey, decisionId) => `${projectKey}:${decisionId}`
@@ -350,6 +351,33 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
         }
 
         const params = Object.fromEntries(url.searchParams.entries())
+        if (pathname.startsWith('/api/ux/')) {
+          const cookies = parseCookies(req.headers.cookie)
+          const authorized = safeEqual(String(cookies.cxo_session || ''), sessionToken)
+          let body = {}
+          if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+            try {
+              body = await readJsonBody(req)
+            } catch {
+              return sendJson(res, 400, { error: 'JSON non valido', code: 'UX_INVALID_BODY' })
+            }
+          }
+          const routed = await resolveUxHttpRoute({
+            method: req.method,
+            pathname,
+            params,
+            body,
+            codexHome,
+            projectRoot: extraProjectRoots.find(Boolean) ?? null,
+            authorized,
+          })
+          if (!routed) return sendJson(res, 404, { error: 'Endpoint UX non trovato' })
+          if (routed.json) {
+            return sendJson(res, routed.status, routed.json, routed.headers ?? {})
+          }
+          res.writeHead(routed.status, routed.headers ?? {})
+          return res.end(routed.body ?? '')
+        }
         const currentSettings = loadSettings(codexHome)
         const staleTimeoutMs = (currentSettings.staleRunTimeoutMinutes || 30) * 60000
         const filters = parseFilters({ ...params, staleTimeoutMs })

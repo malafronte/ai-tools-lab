@@ -38,6 +38,52 @@
 
 **`Storico globale disattivato` con `stats global`.** `learning.global` è `false` nel progetto o nel globale. `stats` senza `global` resta disponibile.
 
+## Setup guidato e ripristino
+
+**`STALE_PREVIEW` durante `setup apply`.** Configurazione, policy, autorizzazioni, catalogo o disponibilità sono cambiati dopo `prepare`. Esegui di nuovo `cxo setup prepare` con gli stessi argomenti, mostra il nuovo diff e conferma la nuova impronta. Non riutilizzare la conferma precedente.
+
+**`SETUP_CONFIRMATION_REQUIRED`.** `setup apply --scope ...` richiede `--fingerprint HASH --confirm`. `setup restore --scope ...` senza `--confirm` restituisce un’anteprima. `setup reset --confirm --fingerprint HASH` richiede conferma e impronta.
+
+**`SETUP_BUSY`.** Un altro processo sta scrivendo nello stesso ambito. Attendi che termini. Un lock rimasto dopo un’interruzione forzata richiede verifica manuale del processo e del journal prima di riprovare.
+
+**`SETUP_RECOVERY_REQUIRED` oppure `SETUP_JOURNAL_INVALID`.** Una scrittura è stata interrotta o il journal non è coerente. Esegui `cxo setup recover --scope global|project` nello stesso ambito. Un journal incoerente non viene eseguito e richiede di fermarsi senza copiare manualmente backup o configurazione.
+
+**`SETUP_UNSAFE_PATH` oppure `SETUP_BACKUP_NOT_FOUND`.** Il percorso o il backup indicato non è un file regolare consentito oppure non esiste nell’ambito. Controlla `cxo setup backups --scope global|project` e `cxo setup paths --scope global|project`. `CODEX_HOME` deve stare fuori dalla radice del progetto.
+
+**`SETUP_CONSENT_FORBIDDEN` o `SETUP_UNKNOWN_FIELD`.** Il patch o il preset contiene un campo non ammesso, per esempio fiducia, revoca, consenso o campo sconosciuto. Rimuovilo. Il setup non modifica fiducia, policy, revoche, approvazioni o consenso al supervisore. Una richiesta di autorizzazione resta separata e richiede conferma esplicita.
+
+**`SETUP_BLOCKED` oppure `applicable: false`.** Il piano è incompatibile con un blocco globale, con il profilo attivo o con la disponibilità dichiarata. Leggi `blockingReasons` e le voci inefficaci del diff. Non aggirare il blocco con un override locale. Con `--available` una rotta mancante non viene sostituita implicitamente.
+
+**`SETUP_INVALID_CONFIG` o `SETUP_INVALID_PROJECT_CONFIG`.** La configurazione candidata non supera la validazione del motore. Controlla l’output di `prepare`, correggi il patch o il preset e ripeti l’anteprima.
+
+**Ho annullato o ripreso la guida a metà.** Annullare non scrive nulla e conserva le risposte già date. Riprendi dal punto interrotto. Un valore già indicato non viene richiesto di nuovo.
+
+**Ho perso il codice di ripresa.** `cxo_resume_…` è restituito una sola volta e non compare nello stato su disco. Prepara un nuovo codice con `cxo continuity prepare SNAPSHOT_ID` oppure crea un nuovo snapshot. Un codice revocato o sconosciuto produce `CONTINUITY_CODE_INVALID` o `CONTINUITY_CODE_REVOKED`.
+
+## Identità, continuità e policy
+
+**`IDENTITY_REQUIRED`.** Manca un’identità completa e verificata. Passa `--chat-provider`, `--chat-model` e `--chat-effort` osservati dalla chat, con `--chat-ref` quando serve, oppure usa un host che esponga il modello effettivo. Un modello `provider/modello` non richiede il provider separato. Il launcher non deduce il modello dal catalogo.
+
+**`unknown`, divergenza o avviso duplicato dell’identità.** `unknown` indica dati mancanti e blocca gli accessi che richiedono fiducia verificata. `divergent` segnala una rotta effettiva diversa da quella prevista senza riscrivere il setup salvato. Lo stesso cambio resta un solo avviso per chat, configurazione e stato di sicurezza. Senza `chatRef` stabile la chiave diventa volatile e l’avviso può ricomparire.
+
+**`OWNER_CONFLICT` durante la ripresa.** Lo snapshot è già stato acquisito da un altro destinatario o da un altro proprietario concorrente. Lo stesso destinatario può recuperare una presa in carico già avvenuta dopo un’interruzione. Non forzare una seconda presa in carico. Se serve un nuovo destinatario, prepara un nuovo snapshot.
+
+**`STALE_SNAPSHOT`.** Configurazione, policy, assistenza o risorse sono cambiate dopo la preparazione dello snapshot. Crea un nuovo snapshot e un nuovo codice. Lo snapshot precedente non viene riutilizzato.
+
+**`CONTINUITY_EXPIRED`, `CONTINUITY_EVIDENCE_MISSING`, `CONTINUITY_RELEASE_UNPROVEN`.** Il codice o lo snapshot sono scaduti, oppure manca la prova di riconciliazione o di rilascio dei file di un worker non raggiungibile. Non marcare un worker come libero senza prova esplicita. Un lavoratore raggiungibile conserva il proprio stato.
+
+**`RECONCILE_DELIVERY` durante la riconciliazione.** Esiste una consegna `attempted`, `accepted` o `unknown` non conclusa. Verifica lo stato reale dello stesso tentativo con `cxo assistance status RUN --recover` e registra l’esito. Non inviare un secondo messaggio.
+
+**`POLICY_BUSY`, `POLICY_CONFLICT`, `POLICY_UNKNOWN_FIELD`, `POLICY_UNSUPPORTED_SCHEMA`.** Un’altra scrittura è in corso oppure la revisione è cambiata: rileggi `cxo policy status` prima di ripetere. Campi sconosciuti o versioni future vengono rifiutati. `POLICY_HOME_INSIDE_PROJECT` indica che `CODEX_HOME` è dentro il progetto, sposta il profilo fuori dal repository.
+
+**Una revoca sembra scomparsa dopo il ripristino di un backup.** Le revoche sono autorevoli e restano attive anche se la configurazione viene ripristinata. Controlla `cxo policy status` e `cxo trust status`. Una revoca impedisce accessi successivi e non annulla dati già trasferiti.
+
+**`ID non consecutivo` o `H2 prima di H1`.** Gli ID di assistenza sono progressivi per run. Una richiesta per volta e risposta con lo stesso ID. Un run terminale non si riapre e una risposta tardiva viene rifiutata.
+
+**La dashboard Assistenza e continuità è vuota o mostra `N/D`.** Verifica `cxo analytics assistance status`, esegui `cxo analytics assistance sync` solo se la raccolta è autorizzata e controlla filtri, progetto escluso, periodo e retention. Con la raccolta disattivata `sync` restituisce `telemetry_disabled`. Per provare l’interfaccia usa `cxo analytics assistance demo` oppure `GET /api/ux/demo`. Una risposta registrata non basta per il successo: servono consegna confermata ed esito verificato.
+
+**`UX_LOCAL_AUTH_REQUIRED` o `403` sulle rotte `/api/ux/*`.** Le rotte richiedono il cookie di sessione locale `cxo_session` emesso da `/api/session` o dal caricamento della dashboard e, per le mutazioni, `X-CSRF-Token`. Apri la dashboard dallo stesso host locale e verifica Origine. Il CORS non è abilitato.
+
 ## Supervisione
 
 **`Revisione superata. Leggere state.`** L'evento è già stato registrato o la revisione non è l'ultima. Leggi `cxo state RUN` e prosegui da lì, senza duplicare la consegna.

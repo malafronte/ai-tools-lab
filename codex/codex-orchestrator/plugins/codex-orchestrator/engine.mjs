@@ -3,6 +3,10 @@ import {resolveReviewConfig} from './review/config.mjs'
 import {
   DEFAULT_SMART_CONFIG, validateSmartConfig, validateRoute, routeFromModelId, modelIdFromRoute
 } from './smart/contracts.mjs'
+import {
+  evaluatePolicy, explainPolicy, hasSensitiveTrust, normalizePolicyTrust,
+  normalizeProjectKey,
+} from './ux/policy.mjs'
 
 export const levelCount = defaults.profiles.Adaptive.levels.length
 const defaultConfig = {
@@ -187,11 +191,43 @@ export function resolveConfig(global = {}, project = {}, approval, consent = {},
     c.profiles={...c.profiles,Adaptive:{...c.profiles.Adaptive,reviewAndEscalation}}
     c.loop={...c.loop,maxAttempts:local.loop?.maxAttempts ?? global.loop?.maxAttempts ?? 2}
   }
-  c.supervisorApprovalRequired=external && (consent.supervisor!==supervisor ||
-    consent.profile!==c.profile || !(consent.maxExternalRisk>=c.maxExternalRisk))
+  const policyTrust = consent.policy !== undefined ? normalizePolicyTrust(consent.policy) : null
+  if(consent.projectKey!==undefined) c.projectKey=normalizeProjectKey(consent.projectKey)
+  if(policyTrust){
+    c.policyDecisions=policyTrust.decisions
+    c.policyRevocations=policyTrust.revocations
+    c.sensitiveProviders=validateTrust(policyTrust.legacyProviders)
+  } else {
+    c.sensitiveProviders=validateTrust(consent.sensitiveProviders ?? ['openai'])
+  }
+  if(consent.now!==undefined && consent.now!==null){
+    check(typeof consent.now==='string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(consent.now) &&
+      new Date(consent.now).toISOString()===consent.now,'Istante policy non valido')
+    c.policyNow=consent.now
+  }
+  if(consent.identity!==undefined && consent.identity!==null) c.identityProof=structuredClone(consent.identity)
+  if(consent.requireIdentity!==undefined){
+    check(typeof consent.requireIdentity==='boolean','requireIdentity non valido')
+    c.requireIdentity=consent.requireIdentity
+  }
+  const legacySupervisorApproved=external && consent.supervisor===supervisor &&
+    consent.profile===c.profile && consent.maxExternalRisk>=c.maxExternalRisk
+  const explicitConsent=consent.supervisorConsent ?? (legacySupervisorApproved ? {
+    model:supervisor,
+    projectKey:c.projectKey ?? 'legacy-unbound',
+    contextApproved:true,
+    maxExternalRisk:consent.maxExternalRisk,
+  } : null)
+  if(explicitConsent!==null) c.supervisorConsent=structuredClone(explicitConsent)
+  if(external){
+    const supervisorPolicy=explainEnginePolicy(c,supervisor,'supervisor',c.maxExternalRisk)
+    // Un consenso esplicito è richiesto anche quando una revoca o un diniego
+    // rendono la rotta non autorizzata: il chiamante deve vedere il consenso
+    // mancante invece di un generico errore di policy.
+    c.supervisorApprovalRequired=!supervisorPolicy.allowed
+  } else c.supervisorApprovalRequired=false
   c.sensitive=consent.sensitive===true
-  c.sensitiveProviders=validateTrust(consent.sensitiveProviders ?? ['openai'])
-  c.sensitiveExternalModels=c.externalModels.filter(id=>trustedForSensitive(c,id))
+  c.sensitiveExternalModels=c.externalModels.filter(id=>trustedForSensitive(c,id,'worker'))
   const smart={...c.smartDelegation}
   // Un diniego esplicito dell'utente prevale sul preset o sulla richiesta.
   if(consent.smartDelegation===false) smart.enabled=false
@@ -210,10 +246,54 @@ export function validateTrust(ids) {
     (id.toLowerCase()!=='openai' || id==='openai')), 'Provider non valido: usare nomi esatti, ad esempio openai,azienda')
   return [...new Set(ids)]
 }
-export function trustedForSensitive(c,id) {
-  if(!isProvider(id)) return c.sensitiveProviders.includes('openai')
-  const provider=id.split('/')[0]
-  return provider!=='openai' && c.sensitiveProviders.includes(provider)
+function policyRoleFor(role='worker') {
+  if(role==='review' || role==='reviewer') return 'reviewer'
+  if(role==='supervisor') return 'supervisor'
+  return 'worker'
+}
+
+// Adapter unico fra configurazione risolta e policy UX v1. Gli input legacy
+// senza projectKey restano confinati al segnaposto `legacy-unbound`, quindi
+// non possono soddisfare decisioni legate a un progetto reale.
+export function enginePolicyInput(c,{model,role='worker',risk=0,trustOnly=false}={}) {
+  const input={
+    schemaVersion:1,
+    model,
+    role:policyRoleFor(role),
+    risk,
+    projectKey:c.projectKey ?? 'legacy-unbound',
+    mode:c.mode,
+    providerMode:c.providerMode,
+    openaiOnly:c.openaiOnly===true,
+    allowedModels:c.externalModels ?? [],
+    maxExternalRisk:c.maxExternalRisk ?? 0,
+    sensitive:c.sensitive===true,
+    trust:{
+      legacyProviders:c.sensitiveProviders ?? ['openai'],
+      decisions:c.policyDecisions ?? [],
+      revocations:c.policyRevocations ?? [],
+    },
+    supervisorConsent:c.supervisorConsent ?? null,
+    identity:c.identityProof ?? null,
+    requireIdentity:c.requireIdentity===true,
+    trustOnly,
+  }
+  if(c.policyNow!==undefined) input.now=c.policyNow
+  return input
+}
+
+function explainEnginePolicy(c,model,role='worker',risk=0,options={}) {
+  return explainPolicy(enginePolicyInput(c,{model,role,risk,...options}))
+}
+
+function engineModelAllowed(c,model,role='worker',risk=0) {
+  if(typeof model!=='string' || !model) return false
+  return explainEnginePolicy(c,model,role,risk).allowed
+}
+
+export function trustedForSensitive(c,id,role='worker') {
+  if(typeof id!=='string' || !id) return false
+  return hasSensitiveTrust(enginePolicyInput(c,{model:id,role,risk:2}))
 }
 function flashWorkers(c) {
   return c.profile==='Adaptive' && c.profiles.Adaptive.flashWorkersOnly
@@ -224,15 +304,16 @@ function dailyRouting(c) {
   const p = c.profiles.Adaptive
   return c.profile==='Adaptive' && !p.flashWorkersOnly && p.flashReviewLimit>0
 }
-function workerAllowed(c,r,risk) {
-  return (!flashWorkers(c) || r.external==='deepseek/deepseek-v4.1-flash') && externalAllowed(c,r.external,risk)
+function workerAllowed(c,r,risk,role='worker') {
+  return (!flashWorkers(c) || r.external==='deepseek/deepseek-v4.1-flash') && externalAllowed(c,r.external,risk,role)
 }
-function nativeAllowed(c,risk) {
-  return c.mode!=='external-only' && (!(c.sensitive || risk===2) || c.sensitiveProviders.includes('openai'))
+function nativeAllowed(c,risk,role='worker') {
+  if(c.mode==='external-only' || c.openaiOnly && c.providerMode==='external-only') return false
+  return engineModelAllowed(c,'gpt-6.3-astra',role,risk)
 }
-function externalAllowed(c,id,risk) {
-  if(!id || c.mode==='openai-only' || !c.externalModels.includes(id)) return false
-  return c.sensitive || risk===2 ? trustedForSensitive(c,id) : risk<=c.maxExternalRisk
+function externalAllowed(c,id,risk,role='worker') {
+  if(!id) return false
+  return engineModelAllowed(c,id,role,risk)
 }
 
 // Il consenso del supervisore è distinto dalla lista dei worker autorizzati.
@@ -250,7 +331,7 @@ export function policyBlock(c, risk=0) {
   if(sensitive && !trustedForSensitive(c,profile.supervisor.model))
     return 'Task sensibile: supervisore non attendibile. Verificare trust status prima di aprire la chat'
   if(external && c.supervisorApprovalRequired)
-    return 'Consenso del supervisore esterno mancante: verificare status e autorizzare il modello nel progetto'
+    return 'Consenso del supervisore esterno mancante o revocato (Policy): verificare status e autorizzare il modello nel progetto'
   if(!sensitive && external && risk>c.maxExternalRisk)
     return 'Rischio superiore al limite del provider esterno'
   if(onlyExternal) {
@@ -261,7 +342,14 @@ export function policyBlock(c, risk=0) {
   }
   if(sensitive && !nativeAllowed(c,2)){
     const rows=profile.levels ?? Object.values(profile.roles)
-    if(!rows.some(r=>externalAllowed(c,r.external,2))) return 'Task sensibile: nessun worker attendibile nel profilo'
+    if(!rows.some(r=>externalAllowed(c,r.external,2,'worker'))) return 'Task sensibile: nessun worker attendibile nel profilo'
+  }
+  const supervisorPolicy=explainEnginePolicy(c,profile.supervisor.model,'supervisor',risk)
+  if(!supervisorPolicy.allowed){
+    if(supervisorPolicy.reason==='IDENTITY_REQUIRED')
+      return 'Identità del supervisore non verificata: impossibile condividere il contesto'
+    if(!['external_supervisor_blocked','supervisor_consent_missing','supervisor_mode_explicit_required'].includes(supervisorPolicy.detail))
+      return 'Policy: supervisore non autorizzato per questo ruolo o rischio'
   }
   return null
 }
@@ -405,10 +493,11 @@ function routeRowsAt(c,role,risk,level) {
   const p = c.profiles[c.profile]
   if(flashReview(c,role)) {
     const {external:model,externalEffort:effort}=p.levels[4]
-    check(model==='deepseek/deepseek-v4.1-flash' && effort==='max' && externalAllowed(c,model,risk),
+    check(model==='deepseek/deepseek-v4.1-flash' && effort==='max' && externalAllowed(c,model,risk,'reviewer'),
       'Review sospesa: DeepSeek Flash max L4 assente o non autorizzato per questo rischio')
     return [[{model,effort}]]
   }
+  const routePolicyRole=policyRoleFor(role)
   const escalate=p.reviewAndEscalation && level<automaticCeiling
   const levels = escalate ? [p.levels[level],...p.levels.slice(automaticCeiling)] :
     p.levels?.slice(level) ?? [p.roles[role]]
@@ -418,8 +507,8 @@ function routeRowsAt(c,role,risk,level) {
     // dello schema: non deve diventare un ripiego quando Flash manca.
     const levelIndex = p.levels?.indexOf(r) ?? -1
     const externalPrimary = dailyRouting(c) && levelIndex>=0 && levelIndex<automaticCeiling
-    const models = workerAllowed(c,r,risk) ? [r.external] : []
-    if(!externalPrimary && !flashWorkers(c) && nativeAllowed(c,risk)) models.push(r.model)
+    const models = workerAllowed(c,r,risk,routePolicyRole) ? [r.external] : []
+    if(!externalPrimary && !flashWorkers(c) && engineModelAllowed(c,r.model,routePolicyRole,risk)) models.push(r.model)
     // Non promuovere automaticamente un livello iniziale privo di rotte.
     if(!models.length && !rows.length) return []
     // Quando Flash è ammesso, il modello locale dello stesso livello
@@ -509,11 +598,11 @@ function escalate(s,loop) {
   if (s.attempt >= loop.maxAttempts || s.attempt >= s.routes.length) return finish(s,'takeover')
   return {...finish(s,'replace'),attempt:s.attempt+1}
 }
-export function advance(c,old,event,id) {
-  const next=advanceLoop(c,old,event,id)
+export function advance(c,old,event,id,context={}) {
+  const next=advanceLoop(c,old,event,id,context ?? {})
   return flashWorkers(c) && next.action==='takeover' ? finish(next,'blocked') : next
 }
-function advanceLoop(c,old,event,id) {
+function advanceLoop(c,old,event,id,context={}) {
   check(!['verified','blocked','takeover','review_rejected'].includes(old.action),'Ciclo chiuso')
   const s = {...old,rev:old.rev+1}
   if(event==='review_rejected') return finish(s,'review_rejected')
@@ -542,6 +631,9 @@ function advanceLoop(c,old,event,id) {
   }
   if (event === 'progress') return finish(s,'continue')
   if (event === 'reply') {
+    // Un incidente di permesso già classificato non consuma una correzione:
+    // il diniego resta distinto da un fallimento tecnico del worker.
+    if(context?.reason==='permissions') return {...finish(s,'resume'),corrections:s.corrections}
     const next = s.corrections > 0 && s.attempt < Math.min(s.routes.length,c.loop.maxAttempts)
       ? escalate(s,c.loop) : finish(s,'resume')
     return {...next,corrections:s.corrections+1}

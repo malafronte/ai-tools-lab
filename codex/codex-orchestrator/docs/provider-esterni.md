@@ -12,7 +12,7 @@ Gli esempi di review automatica in [`examples/review-loop`](../examples/review-l
 
 ## Dove leggere le autorizzazioni
 
-La cartella personale `$CODEX_HOME/orchestrator/sensitive-trust/` contiene `global.json` e un file per percorso reale di progetto. Consulta [struttura, precedenza ed esempi JSON](../PROVIDER.md#dove-vengono-salvati-i-provider-attendibili) oppure [esegui i tre workflow in un ambiente temporaneo](../examples/fiducia-provider.md).
+Lo stato della policy vive in `$CODEX_HOME/orchestrator/ux-policy/v1/`, fuori dal progetto: `global.json` per restrizioni e fiducia globali, `projects/<projectKey>.json` per le decisioni del progetto e `revocations.jsonl` per le revoche append-only. `cxo policy status` e `cxo trust status` mostrano lo stato effettivo. La cartella storica `$CODEX_HOME/orchestrator/sensitive-trust/` viene letta dalla migrazione idempotente `cxo trust migrate` e resta disponibile per compatibilità. Consulta [struttura, precedenza ed esempi JSON](../PROVIDER.md#dove-vengono-salvati-i-provider-attendibili) oppure [esegui i tre workflow in un ambiente temporaneo](../examples/fiducia-provider.md).
 
 ## 1. I tre livelli che governano un worker esterno
 
@@ -162,6 +162,22 @@ Gli esempi non modificano `providerPolicy`, `allowedModels`, `maxExternalRisk`, 
 ## Smart Delegation e consenso di sessione
 
 `smartDelegation.enabled` e `activation` non sono autorizzazioni a inviare dati. Daily propone `enabled: true` con `activation: "invoked"` e richiede che il supervisore effettivo sia autorizzato come nel resto del plugin. `session` registra un consenso circoscritto a progetto e `chatRef` pseudonimo con scadenza in `$CODEX_HOME/orchestrator/smart/activations.json`; `auto` richiede opt-in esplicito e un host compatibile. Un file di repository, un clone o un import non trasferiscono questo consenso. Senza ID chat affidabile resta disponibile solo la richiesta corrente. Usa `cxo smart off` o `cxo smart clear-activation` per revocare il consenso e `cxo smart status` per verificare `origin`, `activation`, `availability`, `blockedReason` e `manualFallback`. Un cambio di setup da Daily a Solo OpenAI non conserva Flash, revisore o consenso di sessione del preset.
+
+## Decisioni esatte, revoche e ripristino
+
+Oltre alla lista dei provider attendibili, la policy UX v1 registra decisioni esatte per modello e ruolo (`sensitive-data`, `model-role`) e consensi al supervisore (`supervisor-context`). I comandi `cxo policy allow|deny|revoke global|project JSON` gestiscono queste decisioni. Un diniego prevale su fiducia legacy, consenso esatto, preset e override locali. Una decisione `allow` con `revokedAt` produce comunque un diniego.
+
+```powershell
+cxo policy status
+cxo policy allow project '{"kind":"sensitive-data","model":"deepseek/deepseek-v4.1-flash","role":"worker"}'
+cxo policy deny project '{"model":"deepseek/deepseek-v4.1-flash","role":"reviewer"}'
+cxo policy revoke global '{"provider":"deepseek"}'
+cxo trust migrate
+```
+
+Una decisione `sensitive-data` vale per l’ID esatto e per il ruolo indicato, non per l’intero provider. Per esempio, un permesso `worker` per `deepseek/deepseek-v4.1-flash` non autorizza un altro modello DeepSeek, il ruolo `reviewer` o il ruolo `supervisor`. I dinieghi esatti prevalgono sulle regole legacy. `legacyProviders` copre tutti i modelli di quel provider per la sola fiducia sensibile, ma non una rotta esterna `openai/...`.
+
+Lo stato è scritto con lock esclusivo, file temporaneo, rename atomico e rilettura di verifica. In caso di lock occupato l’errore è `POLICY_BUSY`, in caso di revisione cambiata `POLICY_CONFLICT`. Le revoche sono autorevoli anche se una configurazione o un backup dello stato policy vengono ripristinati e impediscono gli accessi successivi, senza revocare dati già trasferiti. Un progetto non può scrivere il proprio archivio tramite una configurazione importata. `cxo setup restore` non modifica fiducia, decisioni, revoche o consensi. Vedi [UX-POLICY.md](../UX-POLICY.md) e [Riferimento CLI](riferimento-cli.md#policy-fiducia-e-revoche).
 
 ## 6. Cosa resta sotto il controllo dell'host
 

@@ -97,3 +97,9 @@ Le etichette si applicano ai tre argomenti di `plan` e `start`. Negli altri coma
 | `loop.maxCorrections 1`, `loop.maxAttempts 3` e `loop.maxEvents 8` | Limiti di correzioni, tentativi ed eventi del ciclo. |
 | `minNetContextTokens 1500`, `maxReportTokens 600` | Soglia inclusiva del beneficio di contesto e tetto stimato del rapporto Smart Delegation. |
 | `maxWorkersPerRequest 2`, `maxDispatchWaves 1` | Worker complessivi della richiesta, sostituti inclusi, e numero massimo di ondate. |
+
+## Identità e disponibilità nelle simulazioni
+
+`plan` e `start` accettano anche `--chat-provider`, `--chat-model`, `--chat-effort` e `--chat-ref`. Un nome nel formato `provider/modello` non richiede il provider separato. Un nome senza provider richiede `--chat-provider` esplicito. Una divergenza fra la rotta prevista e quella osservata non cambia il piano né il setup salvato e produce un solo avviso per chat e configurazione. Senza osservazione completa lo stato è `unknown` e `start` si ferma con `IDENTITY_REQUIRED`. `status --chat-...` e `doctor --chat-...` mostrano lo stesso confronto.
+
+Per le simulazioni del servizio di setup e per le prenotazioni che richiedono la disponibilità corrente, `--available` accetta una mappa modello → effort come `{"deepseek/deepseek-v4.1-flash":["low","high","max"]}`. Senza questa mappa il piano è dichiarato simulato e non dimostra che i modelli siano presenti nella sessione. Con la mappa, una rotta mancante blocca il piano senza sostituzioni implicite. Vedi [UX-SETUP.md](UX-SETUP.md) e [UX-IDENTITY.md](UX-IDENTITY.md).

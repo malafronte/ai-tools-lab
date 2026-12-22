@@ -64,6 +64,27 @@ In un’esecuzione senza correzioni precedenti, la prima risposta normalmente fa
 
 Con Solo OpenAI di fabbrica, un lavoro partito con Sol medium a L2 può passare ad Astra medium a L5. Con Flash First via API diretta può passare da Flash high a Flash max. Con Daily L0–L4 usano Flash e L5–L7 restano Astra; se il budget o una rotta mancano, il supervisore può subentrare solo dove è consentito. Daily e Flash First non sostituiscono una review Flash esclusa con Astra. Tutto DeepSeek blocca la delega esaurita senza sostituire Flash con Astra.
 
+## Motivi, consegna e applicazione
+
+Gli eventi del protocollo assistenza usano un contratto chiuso con identificativi pseudonimi e soli campi enumerati. I motivi ammessi sono `permissions`, `environment`, `ambiguous_requirement`, `technical_error`, `insufficient_proof`, `other` e `unknown`. Un incidente `permissions` non consuma correzioni: quando il supervisore risponde con quel motivo il motore restituisce `resume` e conserva `corrections`. Gli ID restano progressivi anche oltre H2 se il budget lo consente. Gli eventi sono conservati in `$CODEX_HOME/orchestrator/ux-assistance/v1/events.jsonl`, fuori dal progetto, senza prompt, log, trascrizioni o testo libero.
+
+La consegna è un passaggio distinto dalla risposta. La CLI sceglie `send_message` per un worker attivo, `followup_task` per uno inattivo se supportato e `final_response` quando non esistono messaggi intermedi. In ogni caso la risposta non riavvia il worker. `delivery_attempted` precede `delivery_result` (`accepted`, `error`, `confirmed`, `unknown`). Dopo un’interruzione un tentativo non concluso viene marcato `unknown`: `RECONCILE_DELIVERY` impone di osservare lo stesso tentativo, senza un nuovo invio. Una sola applicazione `verified` è ammessa per richiesta e richiede una consegna confermata.
+
+```powershell
+cxo event RUN REV help H1 --reason=permissions --blocking=true
+cxo event RUN REV reply H1
+cxo assistance status RUN
+cxo assistance delivery RUN H1 --worker-active
+cxo assistance delivery-attempt RUN H1 --channel=send_message --recipient=REF
+cxo assistance delivery-result RUN H1 --attempt=1 --state=confirmed
+cxo assistance application RUN H1 --state=verified
+cxo assistance control RUN --control=pause
+```
+
+`assistance control` registra `start`, `pause`, `resume_time`, `resume`, `replace`, `stop` e `end`. In pausa nuove richieste e risposte sono bloccate. Dopo stop o fine run una risposta tardiva non riapre il lavoro. `resume_time` autorizza esplicitamente il solo campo `time` e lascia invariati gli altri limiti e contatori. La CLI non invia messaggi e non avvia worker. Dashboard e `cxo analytics assistance` distinguono richiesta, risposta registrata, consegna confermata e successo verificato. Vedi [UX-POLICY.md](../UX-POLICY.md) e [Dashboard e analytics](dashboard-analytics.md#assistenza-e-continuità).
+
+Con la continuità tra chat, una richiesta H pendente resta visibile nello snapshot e nella riconciliazione. Una richiesta H1 aperta resta aperta, una consegna `attempted`, `accepted` o `unknown` resta segnalata con `deliveryReconcileRequired: true` e non viene rinviata automaticamente. Un run in pausa o terminale non viene riaperto da una risposta tardiva. Vedi [UX-CONTINUITY.md](../UX-CONTINUITY.md).
+
 ## H1/H2 e review automatica
 
 H1/H2 interviene **durante una singola assegnazione**. L’[Automatic Review Loop](automatic-review-loop.md) verifica **il risultato prodotto** e gestisce i difetti fra versioni. Una richiesta H2 non avvia una seconda review e non riapre una campagna sospesa. Nei run collegati a una campagna, `help` e `reply` non cambiano `campaignRev` e non consentono al worker di eseguire comandi `review-loop`. I due meccanismi possono lavorare insieme.

@@ -42,6 +42,19 @@ Se è bloccato termina il turno. Se non è bloccato prosegue soltanto con attivi
 
 Il supervisore controlla lo stato effettivo, la policy, il budget e la disponibilità, poi prepara una sola risposta breve con problema osservato, azione diversa e verifica attesa. Registra `reply Hn` con lo stesso identificativo e consegna `REPLY Hn` una volta. Applicare la stessa risposta due volte è un errore. Per i run collegati a `review-loop`, `help` e `reply` non cambiano `campaignRev`. Se la campagna è in pausa o l'utente ha chiesto lo stop, `HELP` non autorizza la ripresa.
 
+Con la CLI centrale registra il motivo enumerato della richiesta e l’esito reale della consegna:
+
+```text
+node "<CLI>" event RUN REV help H1 --reason=permissions --blocking=true --worker-thread=<id>
+node "<CLI>" event RUN REV reply H1 --reason=permissions
+node "<CLI>" assistance status RUN
+node "<CLI>" assistance delivery RUN H1 --worker-active --recipient=<rif>
+node "<CLI>" assistance delivery-attempt RUN H1 --channel=send_message --recipient=<rif>
+node "<CLI>" assistance delivery-result RUN H1 --attempt=1 --state=confirmed
+```
+
+`reply` eredita dalla richiesta aperta lo stesso motivo se `--reason` è omesso. Un motivo `permissions` non consuma correzioni. Usa `followup_task` per un worker inattivo raggiungibile e `final_response` quando non esiste un canale intermedio; la CLI non avvia worker. Dopo un’interruzione, `delivery` restituisce `RECONCILE_DELIVERY` finché lo stesso tentativo non ha un esito certo: non reinviare. Registra l’applicazione solo con evidenza reale (`assistance application RUN H1 --state=verified|not_verified|unknown|abandoned`). Lo stato operativo resta in CODEX_HOME, fuori dal progetto, e non contiene testo libero.
+
 `HELP H1` seguito da `REPLY H1` assiste lo stesso worker e resta un solo tentativo. Dopo un secondo scambio, `current` può chiedere una sostituzione dentro i limiti già prenotati. Non si crea un nuovo run per aggirare un blocco `H1/H2` o un run terminale. Il limite interno resta `loop.maxCorrections`, distinto dai round della review.
 
 ## 4. Contratto del rapporto
@@ -77,6 +90,8 @@ Con Daily il ruolo review usa DeepSeek V4.1 Flash max a L4 e la campagna è limi
 Allo stop dell'utente il supervisore interrompe subito le nuove deleghe, ferma i worker attivi, registra gli esiti reali, chiude i run aperti e chiude la campagna con `cancelled`. Una richiesta `HELP` non cambia questo esito. Dopo uno stop non si esegue `resume`, non si avvia un sostituto e non si dichiara accettato il lavoro.
 
 La ripresa è possibile solo da una pausa e dopo una nuova richiesta dell'utente. Rivaluta configurazione, revoche, fiducia, sensibilità, disponibilità del host e budget residuo. Un aumento di budget richiede autorizzazione esplicita sulla singola foglia. I contatori non tornano a zero. Si prenota un nuovo worker solo quando il responso aggiornato autorizza `delegate === true`.
+
+`event RUN REV stop` chiude il run anche se una revoca o un cambio di policy hanno già invalidato l’impronta precedente. Per sospendere e trasferire il lavoro tra chat usa `continuity create|prepare|preview|claim|reconcile` oppure `start.mjs --resume <codice>` con identità osservata completa: nessuna presa in carico implicita, nessun reinvio e nessun azzeramento dei contatori.
 
 ## 7. Trascrizioni sintetiche
 

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "identity": [["astra-medium","astra-medium","observed"],["astra-medium","sol-high","divergent"],["astra-medium",null,"unknown"]],
+  "policy": [["worker-only","supervisor",false],["deny","worker",false]],
+  "setup": [["stale","STALE_PREVIEW"]],
+  "continuity": [["second-owner","OWNER_CONFLICT"]],
+  "resources": {"workers":5,"spaces":5,"internalPrompts":0,"privilegedGroups":1,"hostPrompts":null},
+  "runs": {
+    "A":["H1","reply1","confirmed1","verified"],
+    "B":["H1","reply1","confirmed1","H2","reply2","confirmed2","verified"],
+    "C":["H1","reply1","unknown1","replace","verified"],
+    "D":["H1"],
+    "E":["aggregate1"]
+  },
+  "expected":{"requests":[4,1],"replies":[3,1],"confirmed":3,"unknown":1,"pending":1,"legacy":1,"success":[[1,3],[1,1]],"replacements":1}
+}

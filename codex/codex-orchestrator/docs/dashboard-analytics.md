@@ -7,6 +7,7 @@ La dashboard locale di Codex Orchestrator permette di consultare per progetto, c
 ## Architettura e fonti dati
 
 - **Database locale**: `$CODEX_HOME/orchestrator/analytics/analytics.db` (SQLite via `node:sqlite`, protetto con permessi utente).
+- **Assistenza e continuità**: un database dedicato `$CODEX_HOME/orchestrator/analytics/ux-v1/ux-analytics.db` (schema SQLite `schemaVersion: 1`) raccoglie dal protocollo assistenza richieste, risposte, consegne e applicazioni, dagli snapshot e dai segmenti di continuità supervisori, preferenze, token e costi, e un riepilogo policy privo di consensi. Non modifica `analytics.db` né gli archivi operativi.
 - **Codex Orchestrator** (attivo per impostazione predefinita): importa in sola lettura i metadati dei run (`.orchestrator/runs/<run>.json` e `<run>.events.jsonl`), lo storico globale deduplicato e i soli campi numerici delle preferenze (nessun commento libero né prompt).
 - **Automatic Review Loop** (sotto `$CODEX_HOME/orchestrator/review-loops/`): importa eventi e snapshot delle campagne con checkpoint e deduplicazione, pseudonimizzati nella proiezione SQLite. Non copia prompt, patch, percorsi assoluti, `proofRef` grezzi o comandi nei log analytics.
 - **Smart Delegation** (opt-in, `sources.smart: false`): legge i registri operativi in `$CODEX_HOME/orchestrator/smart/` solo quando la fonte è autorizzata, con checkpoint, deduplicazione e riconciliazione tardiva. Non ricostruisce decisioni per run storici e non richiede chiamate LLM; il budget operativo resta indipendente dalla telemetria.
@@ -28,6 +29,7 @@ Entrambi i prefissi `cxo` e `codex-orchestrator` supportano gli stessi comandi:
 | `cxo analytics summary [--project] [--days N]` | Riepilogo sintetico e copertura |
 | `cxo analytics models [--category CAT] [--days N]` | Performance modello × effort con intervalli di Wilson 95% |
 | `cxo analytics smart [--project [ID]] [--days N] [--setup VERSION] [--category CAT] [--json]` | Decisioni Smart, richieste uniche, worker per richiesta, esiti, copertura, costo esterno e riduzione stimata |
+| `cxo analytics assistance status\|sync\|summary\|requests\|demo\|export\|delete\|exclude\|enable\|disable [--help]` | Assistenza H1/H2/H3+ e continuità: richieste, risposte, consegne confermate, applicazioni, esiti, latenze, costi attribuibili, supervisori, identità e copertura. `export` accetta `json`, `portable.json`, `requests.csv` e `summary.csv` |
 | `cxo analytics reviews [--project] [--days N] [--campaign ID] [--state STATO] [--severity P1] [--provider P] [--model M] [--effort E] [--page N] [--page-size N]` | Campagne di review, copertura, difetti, lateness, escalation e costi per valuta |
 | `cxo analytics export reviews.csv\|review-findings.csv\|reviews.json [--project] [--days N] [--out FILE]` | Export di review con lo stesso serializzatore di CLI, HTTP e dashboard |
 | `cxo analytics export smart.csv\|smart.json [--project [ID]] [--days N] [--setup VERSION] [--category CAT] [--out FILE]` | Export Smart con una riga per decisione, identificativi opachi, `N/D` e protezione da formule |
@@ -85,6 +87,36 @@ Nel campione canonico A/B/C, A ha riferimento 10000, OpenAI osservati 3000, este
 
 La card «Riduzione stimata dei token OpenAI» mostra sempre «La quota dell’abbonamento non è misurata» e distingue input stimato da totale confrontabile. Un costo esterno espresso in token non diventa automaticamente una fattura, e la quota di un abbonamento già pagato non si riduce al calare delle chiamate. Senza dati la vista indica quali fonti opzionali servono e mette a disposizione il pulsante **Demo**; attivare una fonte non è necessario per usare Daily o Smart Delegation.
 
+## Assistenza e continuità
+
+La vista **Assistenza e continuità** misura il percorso richiesta → risposta → consegna → applicazione → esito usando gli eventi operativi del protocollo assistenza, gli snapshot e i segmenti di continuità, l’identità del supervisore e, quando attivati, i collegamenti Smart. Dashboard, CLI, HTTP ed export usano la stessa funzione di calcolo, `computeUxAnalytics`.
+
+La coorte usa `requestAt`, con `from` incluso e `to` escluso. Risposte ed esiti tardivi restano collegati alla richiesta. H1, H2 e H3+ sono separati e gli ID uguali in progetti diversi restano distinti. Una risposta registrata non dimostra la consegna: per il successo `sameWorker` servono esito del run verificato, consegna confermata e assenza di richieste o sostituzioni successive. Sostituzioni e subentri sono conteggiati a parte. Una risposta H2 successiva esclude il successo H1. Con denominatore zero `rate` vale `null` e la visualizzazione mostra `N/D`.
+
+Le latenze usano la mediana e il p95 per rango più vicino superiore, escludendo tempi mancanti o negativi con il motivo. Token e importi provengono solo dai campi attribuibili allo scambio. Le valute restano separate senza conversioni e un costo mancante produce copertura parziale o `N/D`. I costi dei segmenti di continuità compaiono nella sezione supervisione e non vengono ripartiti tra le richieste. Un segmento con più run viene segnalato come condiviso. Gli eventi rifiutati dal protocollo restano fuori dai conteggi e compaiono in `summary.orphans`.
+
+Filtri: `--from`, `--to`, `--project KEY`, `--model ID`, `--role worker|reviewer|supervisor`, `--setup VERSION`, `--h H1|H2|H3|other`, `--reason MOTIVO`, `--supervisor REF`, `--now ISO` e `--demo`. Un filtro sconosciuto o incoerente produce `UX_ANALYTICS_UNKNOWN_FILTER` o `UX_ANALYTICS_INVALID_FILTER`.
+
+```powershell
+cxo analytics assistance status
+cxo analytics assistance sync
+cxo analytics assistance summary --h H2 --from 2026-12-01T00:00:00.000Z --to 2026-12-22T00:00:00.000Z
+cxo analytics assistance requests --role worker --reason permissions
+cxo analytics assistance demo
+cxo analytics assistance export portable.json --out .\riepilogo.json
+cxo analytics assistance export requests.csv --out .\richieste.csv
+cxo analytics assistance disable
+cxo analytics assistance enable
+cxo analytics assistance delete --project project_...
+cxo analytics assistance exclude --project project_...
+```
+
+`demo` produce la vista sintetica A–E riconoscibile da `demo: true`, senza scrivere nel database reale. L’export portabile è un riepilogo aggregato: rimuove identificativi di progetto, run, evento e supervisore, filtri, richieste, aggregati legacy e decisioni policy. Non è un backup dei dati locali. Il CSV delle richieste riusa la sanificazione contro formula injection. Con `--out` il file viene scritto con permessi `0600`. Senza `--out`, gli export CSV scrivono su stdout.
+
+Le rotte locali della dashboard sono `GET /api/ux/status`, `GET /api/ux/assistance`, `GET /api/ux/assistance/summary`, `GET /api/ux/assistance/requests`, `GET /api/ux/demo`, `GET /api/ux/export/json`, `GET /api/ux/export/portable.json`, `GET /api/ux/export/requests.csv`, `GET /api/ux/export/summary.csv`, `POST /api/ux/sync`, `POST /api/ux/delete`, `POST /api/ux/exclude` e `POST /api/ux/settings`. Tutte richiedono il cookie di sessione locale `cxo_session` emesso da `/api/session` o dal caricamento della dashboard. Le mutazioni richiedono anche `X-CSRF-Token`. Host e Origin sono verificati dal server e il CORS non è abilitato. Senza sessione la risposta è `403` con `UX_LOCAL_AUTH_REQUIRED`.
+
+Con la raccolta disattivata (`cxo analytics disable` o `POST /api/ux/settings`), `sync` restituisce `telemetry_disabled` e non importa nuovi eventi. Intervalli disabilitati ed esclusioni del progetto vengono applicati anche durante la sincronizzazione. La cancellazione per progetto o per esclusione impedisce il reimport. La cancellazione per run o per intervallo rimuove le righe e registra tombstone, così una sincronizzazione successiva non le ripristina. Il documento di ripresa in `$CODEX_HOME` non viene modificato dalla consultazione analitica. I dettagli del contratto sono in [UX-ANALYTICS.md](../UX-ANALYTICS.md).
+
 ## Review Loop: vista, KPI e avvisi
 
 La vista **Review Loop** è raggiungibile dalla navigazione principale e dai dettagli di progetto, chat e Task Unit. Il primo rilascio è in sola lettura. In alto mostra stato, motivo di pausa, round consumati e residui, costo, copertura e difetti aperti. Al centro espone la cronologia per round con difetti nuovi, persistenti, chiusi, riaperti, tardivi ed escalation motivate. In basso confronta ruoli e prove. I filtri coprono periodo, progetto, campagna, stato, ruolo, categoria, provider, modello, effort e severità. Filtrare le campagne agisce sull’intera campagna, mentre la ripartizione per fase o ruolo non riduce il denominatore dei KPI di campagna.
@@ -138,6 +170,7 @@ La CLI usa `--page` e `--page-size` (oppure `--page-size=N`), l’HTTP usa `page
 - Gli identificatori di chat e progetto sono pseudonimizzati con HMAC-SHA256 e chiave locale protetta (`.hmac-key`).
 - Per Automatic Review Loop vengono importati soltanto ID pseudonimi, stati, severità, date, misure, round, conteggi e riferimenti tecnici resi pseudonimi. I `proofRef`, gli ID run, le versioni e i riferimenti alle prove non vengono esportati in chiaro. I registri operativi completi restano nella cartella privata `$CODEX_HOME/orchestrator/review-loops/`.
 - Per Smart Delegation vengono importati solo decisioni, azioni, motivi stabili, categorie, ruoli, assi, modelli, effort, setup, esiti, copertura, token e costi. Prompt, testi liberi, patch, percorsi assoluti, ID chat in chiaro e segreti non entrano nelle righe o negli export. Fonti Smart e native seguono opt-in, esclusioni, retention e cancellazione; un purge non viene riproposto dalla sync.
+- Per assistenza e continuità vengono importati solo eventi, snapshot, segmenti e collegamenti validati dai rispettivi contratti: identificativi pseudonimi, ruoli, modelli, provider, effort, motivi, stati, latenze, token e importi. Campi liberi, prompt, trascrizioni, credenziali e percorsi vengono rifiutati dai normalizzatori. Il riepilogo policy contiene solo stato, revisioni e conteggi, senza decisioni, fiducia o consensi. Il documento di ripresa non viene modificato dalla sincronizzazione o dalla consultazione.
 - La cancellazione selettiva dalla dashboard registra marcatori minimi (`exclusions`) per impedire la reimportazione alla sincronizzazione successiva, senza mai modificare i registri sorgente di Codex o del Router.
 - Retention, intervalli disabilitati, esclusione del progetto, cancellazione di una campagna e purge valgono anche per gli eventi `review-loop`. Un purge non viene ripristinato dalla sincronizzazione successiva. L’esclusione di un progetto ne rimuove le campagne dalla proiezione analytics.
 - Per disattivare la raccolta: `cxo analytics disable`. Per rimuovere i dati locali, elimina `$CODEX_HOME/orchestrator/analytics/`.
@@ -147,8 +180,10 @@ La CLI usa `--page` e `--page-size` (oppure `--page-size=N`), l’HTTP usa `page
 
 La proiezione corrente porta lo schema SQLite alla versione 5 con migrazione transazionale da v4 e tabelle dedicate a campagne, eventi, collegamenti ai run e difetti. Prima di migrare dati reali prepara un backup consistente di `analytics.db` e prova la copia. I registri operativi e le configurazioni non vanno cancellati per eseguire un rollback.
 
-Per tornare a una versione software precedente ripristina software e schema compatibili conservando i dati dell’utente. Disattivare `analytics` o `reviewLoop` non retrocede lo schema del database. Un purge già applicato non viene annullato dal rollback. Le quote di supervisione già attribuite restano canoniche e non vanno ricalcolate a mano nei report.
+Assistenza e continuità usano un database separato, `$CODEX_HOME/orchestrator/analytics/ux-v1/ux-analytics.db`, con schema proprio `schemaVersion: 1` e tabelle `ux_assistance_events`, `ux_legacy_aggregates`, `ux_continuity_snapshots`, `ux_supervision_segments`, `ux_smart_links`, `ux_exclusions`, `ux_tombstones` e `ux_sync_state`. Una versione futura viene rifiutata con `UX_ANALYTICS_SCHEMA_UNSUPPORTED`. Reimportare gli stessi eventi, anche in ordine invertito o duplicato, non cambia le proiezioni. Un evento con lo stesso ID e contenuto diverso viene conteggiato come conflitto senza sovrascrivere il primo. L’import storico riusa `migrateLegacyAssistance` e non inventa H1, risposte, consegne o applicazioni.
+
+Per tornare a una versione software precedente ripristina software e schema compatibili conservando i dati dell’utente. Disattivare `analytics` o `reviewLoop` non retrocede lo schema del database. Un purge già applicato non viene annullato dal rollback. Le quote di supervisione già attribuite restano canoniche e non vanno ricalcolate a mano nei report. Il ripristino di una configurazione con `cxo setup restore` non modifica `analytics.db` né `ux-analytics.db`.
 
 ## Skill dedicata
 
-Le skill `$orchestrator-analytics` e `$analytics` interrogano esclusivamente i comandi aggregati `cxo analytics ... --json` e l’API locale protetta, segnalando sempre copertura, denominatori e limiti senza leggere file grezzi o trascrizioni. Gli endpoint Smart sono `GET /api/analytics/smart`, `GET /api/export/smart.csv` e `GET /api/export/smart.json`; mantengono i controlli locali su Host e Origin e restituiscono gli stessi risultati di CLI e dashboard.
+Le skill `$orchestrator-analytics` e `$analytics` interrogano esclusivamente i comandi aggregati `cxo analytics ... --json` e l’API locale protetta, segnalando sempre copertura, denominatori e limiti senza leggere file grezzi o trascrizioni. Gli endpoint Smart sono `GET /api/analytics/smart`, `GET /api/export/smart.csv` e `GET /api/export/smart.json`. Gli endpoint di assistenza e continuità sono `GET /api/ux/assistance` e gli altri descritti in [Assistenza e continuità](#assistenza-e-continuità). Tutti mantengono i controlli locali su sessione, Host e Origin e restituiscono gli stessi risultati di CLI e dashboard.

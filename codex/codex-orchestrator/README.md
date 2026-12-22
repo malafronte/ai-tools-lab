@@ -29,7 +29,7 @@ Per esempio, durante la revisione di un progetto puoi affidare a subagenti diver
 
 Per impostazione predefinita le deleghe usano solo OpenAI. Per usare provider non OpenAI nell’app Codex con i setup qui descritti occorre Codex Router. Per delegare a un servizio esterno servono un modello disponibile ai subagenti e la tua autorizzazione. Il servizio può richiedere credenziali e un piano separato.
 
-Il plugin usa sei skill, un hook, una dashboard locale opzionale e un motore Node.js. Funziona senza dipendenze npm aggiuntive o server MCP.
+Il plugin usa sette skill, un hook, una dashboard locale opzionale e un motore Node.js. Funziona senza dipendenze npm aggiuntive o server MCP. La skill `$orchestrator-setup` guida configurazione, modifica di una sola scelta, esportazione di un preset portabile e ripristino.
 
 - **Autore**: Gennaro Malafronte ([@malafronte](https://github.com/malafronte))
 - **Licenza**: [MIT](LICENSE)
@@ -118,11 +118,12 @@ Per simulare il primo esempio senza chiamare modelli usa [`cxo plan develop simp
 
 **Punteggio e livello di partenza possono differire.** Adaptive parte al massimo da L5. L6 e L7 richiedono una difficoltà verificata o una richiesta esplicita, entro i tentativi disponibili. Con Solo OpenAI di fabbrica sono consentite due assegnazioni complessive. La review parte da L5, mentre con Flash First via API diretta e Tutto DeepSeek usa Flash max a L4. Anche lo storico può modificare la scelta iniziale. Consulta [Effort adattivo](docs/effort-adattivo.md) e [Apprendimento e statistiche](docs/apprendimento.md).
 
-## Le sei skill
+## Le sette skill
 
 | Skill | A cosa serve |
 | --- | --- |
 | `$orchestrate` | Pianifica, delega ai subagenti con modello ed effort scelti dal motore, usa Smart Delegation e il protocollo H1/H2, verifica e registra gli eventi |
+| `$orchestrator-setup` | Guida configurazione, verifica, modifica di una sola scelta, preset portabile e ripristino con diff, simulazioni e conferma dell’impronta |
 | `$orchestrator-config` | Configura e diagnostica: profili, livelli, cicli, apprendimento, provider, catalogo personale |
 | `$orchestrator-feedback` | Registra un voto diretto o una sintesi dei giudizi espressi dall'utente nella conversazione |
 | `$orchestrator-preferences` | Mostra, corregge ed elimina preferenze e valutazioni; attiva o disattiva il feedback implicito |
@@ -135,7 +136,119 @@ Se un tentativo fallisce e ripeterlo non aggiungerebbe informazioni, il subagent
 
 [Leggi il protocollo H1/H2 con un esempio completo](docs/protocollo-h1-h2.md) · [Consulta eventi e limiti del ciclo](docs/supervisione.md)
 
-**Novità della versione 2.13.0.** Il setup facoltativo [Daily](examples/daily.json) usa Smart Delegation per scegliere fra risposta diretta, delega e raccolta separata delle prove. La dashboard distingue i progetti anche quando gli ID coincidono e mostra i costi per valuta. L’aggiornamento conserva il setup attivo. Per controllarlo usa `cxo setup current` e `cxo smart status`.
+**Novità della versione 2.14.0.** La skill `$orchestrator-setup` e il servizio `cxo setup` aggiungono configurazione guidata, patch parziali, preset portabili, conferma dell’impronta, backup, journal e ripristino. La continuità tra chat con `cxo continuity` e `start.mjs --resume` verifica l’identità osservata e acquisisce una ripresa una sola volta. La policy UX v1 unifica decisioni e revoche. Il protocollo assistenza traccia richiesta, risposta, consegna e applicazione, e la dashboard aggiunge la vista Assistenza e continuità. L’aggiornamento conserva il setup attivo. Per controllarlo usa `cxo setup current`, `cxo setup verify` e `cxo smart status`. La versione 2.13.0 aveva introdotto il setup facoltativo [Daily](examples/daily.json), la distinzione dei progetti in dashboard e i costi per valuta.
+
+## Setup guidato e passaggio Astra → Flash
+
+La skill `$orchestrator-setup` è il percorso per chi preferisce poche domande numerate. Mostra una scelta per volta, accetta il numero o il testo dell’opzione e offre «indietro», «salta», «spiega» e «annulla». Il percorso breve con conferma occupa al massimo cinque schermate decisive. Annullare non scrive nulla e conserva le risposte già date per riprendere dal punto interrotto. Le cinque strade proposte sono verifica, configurazione, modifica di una sola scelta, esportazione di un preset portabile e ripristino.
+
+Da terminale il servizio usa lo stesso contratto. La sequenza è sempre anteprima in sola lettura, conferma esplicita dell’impronta, applicazione e verifica:
+
+```powershell
+cxo setup verify
+cxo setup presets
+cxo setup prepare --scope project --preset flash-first
+cxo setup apply --scope project --preset flash-first --fingerprint HASH --confirm
+```
+
+Sostituisci `HASH` con il valore `fingerprint` restituito da `prepare`. L’anteprima mostra il diff per campo con origine e valore efficace, le voci inefficaci con il motivo, le revoche previste, le simulazioni per compito pubblico, privato complesso, sensibile e review, e gli effetti su Smart, parallelismo, protocollo H1/H2 e limiti effettivi della review. Se configurazione, policy, autorizzazioni, catalogo o disponibilità cambiano prima di `apply`, il servizio risponde `STALE_PREVIEW` e richiede una nuova anteprima. Ripetere la stessa conferma sullo stesso contenuto non crea un secondo backup.
+
+Per il passaggio da Astra First a Flash First puoi chiedere in chat «Passa da Astra First a Flash First solo in questo progetto. Mostrami diff e simulazioni, fammi confermare l’impronta e non cambiare fiducia, revoche o consensi.» Da terminale usa `prepare` con `--preset flash-first` e applica con l’impronta mostrata. Flash First conserva Astra medium come supervisore, riserva DeepSeek Flash ai worker e richiede che `deepseek/deepseek-v4.1-flash` sia disponibile in Codex Router. Se Flash manca, la delega o la review si ferma senza ripiegare su Astra.
+
+Per cambiare una sola voce si passa un `patch` parziale, per esempio il solo effort del livello 2:
+
+```powershell
+cxo setup prepare --scope project --patch '{"profiles":{"Adaptive":{"levels":{"2":{"effort":"high"}}}}}'
+cxo setup apply --scope project --patch '{"profiles":{"Adaptive":{"levels":{"2":{"effort":"high"}}}}}' --fingerprint HASH --confirm
+```
+
+`--scope project` vale solo per il progetto corrente. `--scope global` cambia il valore ereditato dai progetti senza override e non modifica i loro override. Un preset, un import o un file del repository non concede fiducia, revoche, approvazioni dei provider o consenso al supervisore. `apply` e `restore` non scrivono gli archivi di policy e consenso. Se il routing cambia, il servizio revoca le attivazioni Smart di sessione dell’ambito interessato. Il ripristino di un backup della configurazione non cancella una revoca successiva.
+
+Preset portabile, backup e ripristino:
+
+```powershell
+cxo setup export --scope project
+cxo setup import --scope project --file .\preset.json
+cxo setup apply --scope project --file .\preset.json --fingerprint HASH --confirm
+cxo setup backups --scope project
+cxo setup restore --scope project --target latest
+cxo setup restore --scope project --target latest --confirm --fingerprint HASH
+cxo setup recover --scope project
+```
+
+`export` restituisce il preset portabile nel campo `preset`, senza catalogo locale, preferenze, fiducia, decisioni, revoche, approvazioni, percorsi assoluti, chat, credenziali o segreti. Per riusarlo salva quel solo oggetto in `preset.json`. Un’attivazione Smart `auto` o `session` viene declassata a `invoked` con avviso. `import` restituisce un’anteprima. Backup, journal e lock stanno in `$CODEX_HOME/orchestrator/ux-setup/v1/`, fuori dal progetto. Se una scrittura si interrompe, il servizio ripristina la configurazione precedente tramite il journal. Se il ripristino non è verificato, usa `cxo setup recover --scope project` nello stesso ambito. La sintassi storica `setup list`, `setup show NOME`, `setup current`, `setup apply global|project NOME [--dry-run]` e `setup reset project [--dry-run]` resta disponibile.
+
+## Continuità tra chat e ripresa
+
+Il supervisore effettivo è il modello della chat. Il plugin confronta la rotta prevista con quella osservata, senza dedurla dal catalogo o dal setup salvato. A `status`, `doctor`, `check`, `plan` e `start` puoi passare `--chat-provider`, `--chat-model`, `--chat-effort` e `--chat-ref`. Un modello nel formato `provider/modello` non richiede il provider separato. Un nome senza provider richiede il flag esplicito.
+
+```powershell
+cxo status --chat-provider=openai --chat-model=gpt-6.3-astra --chat-effort=medium
+cxo status --chat-model=deepseek/deepseek-v4.1-flash --chat-effort=max
+```
+
+L’esito può essere `observed`, `divergent` o `unknown`. Una divergenza stabile produce un solo avviso per chat, configurazione e stato di sicurezza e non riscrive il setup salvato. `unknown` indica dati mancanti e blocca gli accessi che richiedono un’identità verificata. Un ID esatto non concede da solo permessi, concorrenza, invio esterno o approvazione del supervisore.
+
+La continuità prepara il passaggio del lavoro a un’altra chat senza inviare messaggi e senza riavviare worker. Lo stato vive in `$CODEX_HOME/orchestrator/ux-continuity/v1/state.json`, fuori dal progetto. Il ciclo è `suspended → prepared → claimed → reconciled`, con `stopped` ed `expired` terminali. Il codice di ripresa `cxo_resume_…` è monouso, legato allo snapshot con HMAC e restituito una sola volta.
+
+```powershell
+cxo continuity status
+cxo continuity create --input=bozza.json
+cxo continuity suspend --input=bozza.json
+cxo continuity prepare SNAPSHOT_ID
+cxo continuity preview CODE --chat-ref=chat_... --recipient=chat_... --chat-provider=openai --chat-model=gpt-6.3-astra --chat-effort=medium
+cxo continuity claim CODE --chat-ref=chat_... --recipient=chat_... --chat-provider=openai --chat-model=gpt-6.3-astra --chat-effort=medium
+cxo continuity reconcile SNAPSHOT_ID --input=riconciliazione.json
+```
+
+`preview` non scrive e non consuma il codice. `claim` acquisisce lo snapshot una sola volta per il destinatario indicato. Un secondo destinatario o un secondo proprietario concorrente ottiene `OWNER_CONFLICT`. Un codice scaduto, revocato o alterato viene rifiutato. Se policy, assistenza, risorse o configurazione sono cambiate dopo lo snapshot, il servizio risponde `STALE_SNAPSHOT` e occorre un nuovo snapshot. Lo snapshot contiene solo campi enumerati e riferimenti pseudonimi, senza prompt, trascrizioni, percorsi assoluti, credenziali o codici di ripresa.
+
+Il launcher applica gli stessi controlli:
+
+```powershell
+node .\start.mjs "Riprendi il lavoro sospeso" --resume cxo_resume_... --chat-provider openai --chat-model gpt-6.3-astra --chat-effort medium --chat-ref chat_... --preview
+```
+
+Senza `--preview` il launcher acquisisce la ripresa e avvia Codex con il profilo scritto in `$CODEX_HOME/codex-orchestrator.config.toml`. `--require-identity` impone la verifica dell’identità anche senza ripresa. `--use-preference` applica una rotta preferita solo se l’identità osservata è completa e la policy lo consente. Le preferenze `activity` e `session` sono temporanee, `permanent` resta separata, e una revoca o una scadenza richiedono una nuova verifica. `continuity preference set|resolve|revoke` e `continuity segment open|close` gestiscono preferenze e segmenti di supervisione. Il modulo non cambia il selettore dell’app. Se l’host non espone il modello effettivo, il launcher dichiara `IDENTITY_REQUIRED` e non deduce l’identità dal catalogo.
+
+La riconciliazione rilegge worker, richieste H pendenti, consegne incerte e policy. Una richiesta H1 aperta resta aperta. Una consegna `attempted`, `accepted` o `unknown` resta visibile e non viene rinviata automaticamente. Un run in pausa resta in pausa, uno stop non si riapre e una risposta tardiva resta rifiutata. L’unica estensione ammessa è il tempo, tramite `timeResume` con `authorized: true`, campo `time` e limite positivo non inferiore al precedente.
+
+### Passaggio Astra → Flash come supervisore
+
+Il caso tipico è esaurire il credito OpenAI e voler far coordinare la chat da DeepSeek Flash. Il plugin non inferisce il credito e non cambia il modello in automatico. Se il profilo salvato deve restare Astra, registra una preferenza temporanea della continuità e applicala al launcher solo dopo aver verificato l’identità della nuova chat:
+
+```powershell
+cxo continuity preference set --mode=session --chat-ref=chat_... --expires-at=2026-12-21T20:00:00.000Z --route='{"provider":"deepseek","model":"deepseek-v4.1-flash","effort":"max"}'
+cxo continuity preference resolve --chat-ref=chat_...
+node .\start.mjs "Riprendi il lavoro" --resume cxo_resume_... --chat-provider deepseek --chat-model deepseek/deepseek-v4.1-flash --chat-effort max --chat-ref chat_... --use-preference --preview
+```
+
+`activity` termina con l’attività, `session` richiede una scadenza e `permanent` non scade. Una preferenza non è un consenso: policy, fiducia e budget vengono sempre riletti dalle fonti correnti. Il supervisore Flash deve essere autorizzato per il progetto, per esempio con Hybrid o External Only e con `cxo supervisor approve deepseek/deepseek-v4.1-flash --allow-context` dopo aver accettato la condivisione del contesto. La preferenza non modifica il selettore dell’app. Apri una nuova chat con Flash max se l’host lo consente, altrimenti resta su Astra come supervisore e usa Flash First per i worker. `cxo continuity preference revoke --preference-id=ID` revoca la preferenza e impone una nuova verifica dell’identità. Per un cambio permanente del supervisore usa `$orchestrator-setup` con il preset `deepseek-only` o un patch del supervisore, con lo stesso consenso separato. Il ritorno al profilo salvato non è automatico dopo un cambio manuale nell’app.
+
+## Policy, permessi e revoche
+
+`cxo policy status` riepiloga lo stato della policy UX v1. Le decisioni esatte si registrano con `cxo policy allow|deny|revoke global|project JSON`. I tipi di decisione sono `sensitive-data`, `supervisor-context` e `model-role`. Per il consenso al supervisore esterno continua a valere `cxo supervisor approve ID --allow-context`, perché serve il consenso esplicito alla condivisione del contesto. `cxo supervisor revoke` aggiunge una revoca valida anche dopo un ripristino della configurazione.
+
+```powershell
+cxo policy status
+cxo policy allow project '{"kind":"sensitive-data","model":"deepseek/deepseek-v4.1-flash","role":"worker"}'
+cxo policy deny project '{"model":"deepseek/deepseek-v4.1-flash","role":"reviewer"}'
+cxo policy revoke global '{"provider":"deepseek"}'
+cxo trust status
+cxo trust migrate
+```
+
+L’archivio policy vive in `$CODEX_HOME/orchestrator/ux-policy/v1/` (`global.json`, `projects/<projectKey>.json`, `revocations.jsonl`) ed è separato dai JSON del repository. Un diniego prevale su fiducia legacy, consenso esatto, preset e override locali. Una decisione `sensitive-data` vale per modello e ruolo esatti, non per l’intero provider. `legacyProviders` resta la compatibilità per provider della lista di fiducia. La migrazione da `$CODEX_HOME/orchestrator/sensitive-trust/` è idempotente e legge i file storici in sola lettura quando lo stato v1 non li contiene già. Le revoche sono autorevoli anche dopo un backup o un ripristino della configurazione, senza annullare dati già trasferiti.
+
+L’assistenza registra richieste, risposte, consegne e applicazioni in `$CODEX_HOME/orchestrator/ux-assistance/v1/events.jsonl`, senza prompt, log o testo libero. I motivi ammessi sono `permissions`, `environment`, `ambiguous_requirement`, `technical_error`, `insufficient_proof`, `other` e `unknown`. Un incidente di permessi non consuma correzioni.
+
+```powershell
+cxo assistance status RUN
+cxo assistance delivery RUN H1 --worker-active
+cxo assistance control RUN --control=pause
+```
+
+La CLI non invia messaggi e non riavvia worker. Sceglie `send_message` per un worker attivo, `followup_task` per uno inattivo se supportato e `final_response` quando non esistono messaggi intermedi. Dopo un’interruzione un tentativo non concluso diventa `unknown` e `RECONCILE_DELIVERY` impone di riconciliare lo stesso tentativo senza un nuovo invio. Una sola applicazione `verified` è ammessa per richiesta e richiede una consegna confermata. Gli ID `H1`, `H2`, `H3` e successivi sono progressivi e restano distinti, anche nella dashboard.
 
 ## Automatic Review Loop
 
@@ -168,8 +281,11 @@ Dalla radice del progetto esegui `cxo dashboard`. Si apre il browser. Per una pr
 | Quanto avrei speso con un altro modello? | Costi e risparmio | Scegli un modello di confronto e controlla la copertura. La simulazione mantiene costanti i token. Il risparmio stimato può differire dalla fattura o dalla quota di un abbonamento. |
 | Le correzioni hanno funzionato? | Review Loop | Esamina round, difetti riaperti, problemi segnalati in ritardo ed esito della campagna. |
 | Daily e la delega convengono? | Smart Delegation | Confronta decisioni dirette, deleghe, suddivisioni e blocchi, worker per richiesta, esiti verificati, costo esterno, copertura e riduzione stimata. La quota dell’abbonamento non è misurata. |
+| Il supervisore ha aiutato e il lavoro è riuscito? | Assistenza e continuità | Confronta richieste H1, H2 e H3+, risposte registrate, consegne confermate, applicazioni e successi verificati. Una risposta registrata non dimostra la consegna. |
 
 **Se mancano dati**, prova la modalità Demo oppure controlla le fonti con `cxo analytics status`. Di fabbrica il plugin importa i propri registri. Le fonti native di Codex, Codex Router e Smart Delegation richiedono attivazione separata. Un costo o un riferimento assente indicato come `N/D` non equivale a zero. La vista Smart espone anche il confronto A/B/C, mantiene separati i segni negativi e mostra i denominatori di copertura. Da terminale usa `cxo analytics smart --days 30` oppure `cxo analytics smart --demo`; per aggiornare i dati usa `cxo analytics sync` e per arrestare il server locale `cxo dashboard stop`.
+
+Per assistenza e continuità da terminale usa `cxo analytics assistance status`, `sync`, `summary`, `requests`, `demo` ed `export`. I filtri sono `--from` e `--to` (ISO UTC, fine esclusa), `--project`, `--model`, `--role`, `--setup`, `--h` (`H1`, `H2`, `H3`, `other`), `--reason` e `--supervisor`. L’export portabile `portable.json` è un riepilogo aggregato senza identificativi, filtri, richieste o decisioni. La raccolta segue le stesse impostazioni di opt-in, retention, esclusioni e cancellazioni di analytics. Con la raccolta disattivata `sync` restituisce `telemetry_disabled`. Una cancellazione o un’esclusione registra tombstone che una sincronizzazione successiva non ripristina. Il database dedicato è `$CODEX_HOME/orchestrator/analytics/ux-v1/ux-analytics.db` e non modifica `analytics.db`. Le quote di continuità restano nella sezione supervisione e non vengono ripartite tra le richieste.
 
 ## Documentazione e file in questa cartella
 
@@ -190,13 +306,15 @@ Dalla radice del progetto esegui `cxo dashboard`. Si apre il browser. Per una pr
 | [`docs/automatic-review-loop.md`](docs/automatic-review-loop.md) | Contratto utente, prompt, limiti, configurazione, comandi verificati, dashboard, API, report e risoluzione dei problemi |
 | [`docs/configurazione.md`](docs/configurazione.md) | File di override, precedenza, tutte le chiavi con intervalli, categorie |
 | [`docs/riferimento-cli.md`](docs/riferimento-cli.md) | Ogni comando di `cli.mjs` con sintassi e output |
-| [`docs/casi-d-uso.md`](docs/casi-d-uso.md) | Dodici scenari con comandi e prompt, inclusi Daily e Smart Delegation, e gli anti-pattern |
+| [`docs/casi-d-uso.md`](docs/casi-d-uso.md) | Quindici scenari con comandi e prompt, inclusi Daily, Smart Delegation, setup guidato e continuità, e gli anti-pattern |
 | [`docs/risoluzione-problemi.md`](docs/risoluzione-problemi.md) | Diagnostica di installazione, configurazione, supervisione, feedback, statistiche |
 | [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json) | Catalogo del marketplace locale `orchestrator-local`, lo stesso nome usato dal pacchetto sorgente per evitare installazioni duplicate |
-| [`plugins/codex-orchestrator/`](plugins/codex-orchestrator/) | Sorgenti completi del plugin: `plugin.json`, hook, sei skill, `cli.mjs`, `engine.mjs`, `learning.mjs`, `preferences.mjs`, `review/`, `smart/`, `analytics/`, `defaults.json` |
+| [`plugins/codex-orchestrator/`](plugins/codex-orchestrator/) | Sorgenti completi del plugin: `plugin.json`, hook, sette skill, `cli.mjs`, `engine.mjs`, `learning.mjs`, `preferences.mjs`, `review/`, `smart/`, `ux/`, `analytics/`, `defaults.json` |
 | [`start.mjs`](start.mjs), [`start.ps1`](start.ps1) | Launcher CLI con il supervisore e i limiti del profilo attivo |
 | [`orchestrator.test.mjs`](orchestrator.test.mjs) | Suite di test (75 casi) |
 | [`LICENSE`](LICENSE) | Licenza MIT (`Copyright (c) 2026 Gennaro Malafronte`) |
+
+Le guide di dettaglio della versione 2.14.0 sono [UX-SETUP.md](UX-SETUP.md), [UX-IDENTITY.md](UX-IDENTITY.md), [UX-CONTINUITY.md](UX-CONTINUITY.md), [UX-POLICY.md](UX-POLICY.md), [UX-RESOURCES.md](UX-RESOURCES.md) e [UX-ANALYTICS.md](UX-ANALYTICS.md).
 
 ## Quick start
 
@@ -272,6 +390,7 @@ Il launcher CLI usa i profili di configurazione (`-p`) e il flag `-m`: dalla ver
 - I registri di progetto stanno in `.orchestrator/runs/`, che genera un proprio `.gitignore`; i backup `config.json.bak` vanno esclusi dal versionamento.
 - I registri operativi della review stanno in `$CODEX_HOME/orchestrator/review-loops/`, fuori dal repository, con riferimenti opachi a prove e versioni. Non contengono prompt, patch o segreti. Dashboard, API ed export usano metadati pseudonimizzati e rispettano esclusioni, retention e cancellazione.
 - I registri Smart operativi stanno in `$CODEX_HOME/orchestrator/smart/`, con identificativi pseudonimi e nessun testo del prompt; i consensi `session`/`auto` stanno in `activations.json` dentro lo stesso profilo. La telemetria Smart per dashboard ed export è una fonte opt-in, distinta dal budget operativo, e rispetta esclusioni, retention e cancellazione.
+- Policy, continuità, assistenza e setup vivono in `$CODEX_HOME/orchestrator/ux-policy/v1/`, `ux-continuity/v1/`, `ux-assistance/v1/` e `ux-setup/v1/`, fuori dal progetto. Le revoche restano autorevoli dopo un ripristino. Gli snapshot di continuità e gli eventi di assistenza usano campi chiusi e riferimenti pseudonimi, senza prompt, trascrizioni, percorsi assoluti, credenziali o testo libero.
 - La lista dei provider è vuota di fabbrica. L’importazione dei setup Flash autorizza il modello indicato nel progetto anche per codice interno ordinario. Per dati sensibili verifica i [provider attendibili](PROVIDER.md#provider-attendibili) e usa `-s`. La fiducia si applica al rischio 2 separatamente dalla soglia ordinaria.
 - L'hook legge solo `hook_event_name`, `session_id` e `agent_id`; la registrazione implicita avviene solo per giudizi espliciti e rispetta le richieste di non memorizzare. Il promemoria Smart, quando autorizzato, è breve, deduplica per turno e non registra il prompt.
 - Configurazione e registri vengono scritti in modo atomico, con lock e controllo di revisione; i percorsi collegati (symlink) vengono rifiutati.
@@ -285,13 +404,15 @@ In [`agy/`](../../agy/README.md) esiste un plugin chiamato anch'esso `codex-orch
 | --- | --- | --- |
 | Chi orchestra | La chat Codex stessa (supervisore) | Antigravity (Gemini) |
 | Chi lavora | Subagenti nativi di Codex | Codex CLI (`codex exec`) tramite server MCP |
-| Meccanismo | Sei skill + hook + CLI Node.js | Server MCP Python (`uv`), 9 tool |
+| Meccanismo | Sette skill + hook + CLI Node.js | Server MCP Python (`uv`), 9 tool |
 | Effort | Adattivo con otto livelli e apprendimento | Preset fissi (`fast`, `standard`, `deep`, modelli locali) |
 | Installazione | Marketplace plugin di Codex | `agy plugin install` o `install.py` |
 
 ## Verdetto onesto e limiti noti
 
-Verificati su questa macchina:
+Le prove riportate qui sotto riguardano la versione 2.13.0 e restano storiche. Per la versione 2.14.0 queste righe non dichiarano un collaudo concluso.
+
+Verificati su questa macchina nella versione 2.13.0:
 
 - **Suite di test** (`node --test orchestrator.test.mjs`): **75/75** passati con Node.js 24.22.1.
 - **Installer** verificato con Codex CLI 0.179.0 in un profilo temporaneo. Le prove storiche su chat e installazione personale sotto riportate riguardano una versione precedente.
@@ -308,6 +429,9 @@ Le cautele da dichiarare:
 - **Costi**: i pesi 1–8 sono valori relativi configurati, non prezzi. Il motore non misura i consumi; si possono fornire misure con `--cost=`.
 - **Subagenti**: ogni worker consuma token propri, eredita la sandbox e la policy di approvazione della chat, e i limiti dell'host prevalgono su `parallel`.
 - **Ciclo di supervisione**: la qualità delle stime e la correttezza degli eventi dipendono dal supervisore; le prove facoltative sono disabilitate inizialmente.
+- **Identità e cambio di modello**: il plugin non cambia il selettore dell’app. La continuità richiede `--chat-provider`, `--chat-model` e `--chat-effort` osservati, oppure un adattatore dell’host. Senza dati completi il launcher risponde `IDENTITY_REQUIRED` e non deduce l’identità dal setup.
+- **Consegna dell’assistenza**: la CLI registra evidenze e restituisce il canale pianificato, senza inviare messaggi o riavviare worker. Se l’host non supporta messaggi intermedi si usa la risposta finale del turno. Una consegna incerta richiede riconciliazione e non viene rinviata automaticamente.
+- **Disponibilità del provider**: il catalogo e il setup non dimostrano che un modello sia disponibile nella sessione. `--available` e la mappa del host restano necessari per simulazioni e prenotazioni affidabili.
 
 ## Guida operativa
 

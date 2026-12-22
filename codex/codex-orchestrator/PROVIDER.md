@@ -73,7 +73,7 @@ La lista del progetto **sostituisce** quella globale e può ampliarla o restring
 
 - **Permessi distinti**. La fiducia non registra né abilita un modello. Un worker deve essere già autorizzato in `allowedModels` e associato al livello o al ruolo. Un supervisore esterno richiede anche il [consenso alla conversazione](#autorizzare-un-supervisore-esterno). OpenAI Only continua a escludere gli esterni ed External Only non introduce recuperi OpenAI.
 - **Rischio ordinario e sensibile**. La soglia `maxExternalRisk` riguarda i rischi 0 e 1. La fiducia è un permesso separato per il rischio 2. Se includi un servizio nella lista, i suoi modelli autorizzati possono ricevere attività sensibili anche in un setup con soglia ordinaria 0. Un task ordinario di rischio 1 resta soggetto alla soglia 0. Non usare il flag per aggirare un limite ordinario.
-- **Conservazione**. I comandi `trust` salvano la scelta in `$CODEX_HOME/orchestrator/sensitive-trust/`, separata dai JSON del repository. Tieni `CODEX_HOME` fuori dai progetti. Un clone o un import non concede fiducia. L’override locale è legato al percorso reale. Prima di riutilizzare una cartella verifica la lista. Se cambia la lista effettiva, riesamina i cicli in corso prima di proseguire.
+- **Conservazione**. I comandi `trust` salvano la scelta nell’archivio policy v1 in `$CODEX_HOME/orchestrator/ux-policy/v1/`, separato dai JSON del repository. La forma storica in `$CODEX_HOME/orchestrator/sensitive-trust/` viene letta dalla migrazione idempotente `cxo trust migrate`. Tieni `CODEX_HOME` fuori dai progetti. Un clone o un import non concede fiducia. L’override locale è legato al percorso reale. Prima di riutilizzare una cartella verifica la lista. Se cambia la lista effettiva, riesamina i cicli in corso prima di proseguire.
 
 Per una prova senza dati reali segui [l’esempio aziendale](examples/README.md#esempio-con-un-provider-aziendale). Controlla `cxo status -s` prima di avviare Codex. `sensitiveProviders` indica la lista effettiva, `trustSource` l’origine e `sensitiveExternalModels` i worker esterni autorizzati e attendibili. Verifica che `blockedReason` sia `null` e controlla le rotte con `plan … -s`.
 
@@ -99,6 +99,8 @@ $CODEX_HOME/
 | `session-controls/` | Consenso al supervisore esterno e stato persistente di `sensitive on` per progetto. |
 | `sensitive-trust/global.json` | Lista personale di provider attendibili ereditata dai progetti senza override. |
 | `sensitive-trust/<hash-del-progetto>.json` | Lista che sostituisce quella globale soltanto per questa cartella di lavoro. |
+
+Da questa versione i comandi `trust` e `policy` scrivono nell’archivio policy v1 sotto `$CODEX_HOME/orchestrator/ux-policy/v1/` (`global.json`, `projects/<projectKey>.json`, `revocations.jsonl`). La cartella `sensitive-trust/` descritta sopra è la forma storica: `cxo trust migrate` la converte una sola volta e, quando lo stato v1 esiste già, i file storici vengono letti in sola lettura senza essere riscritti. Un `providers: null` conserva il significato di eredità o reset.
 
 Al primo utilizzo i file di fiducia possono mancare. Il comando `cxo trust global set openai,azienda` crea o aggiorna `global.json` con questo contenuto di esempio.
 
@@ -231,6 +233,22 @@ cxo unset global providerPolicy.openaiOnly
 [Significato degli altri parametri numerici](PIANO.md#altri-numeri-della-cli)
 
 Lo sblocco globale ripristina le autorizzazioni già presenti. Un progetto non può rimuoverlo. I nomi brevi openaiOnly, externalModels e maxExternalRisk restano compatibili. Evita di specificare due nomi per la stessa chiave nello stesso file. Un vecchio openaiOnly globale impostato esplicitamente a true continua a bloccare i provider. Una vecchia lista globale externalModels senza un’attivazione esplicita resta inattiva.
+
+## Policy, decisioni e revoche
+
+La policy UX v1 unifica fiducia legacy, decisioni esatte e revoche. Lo stato vive in `$CODEX_HOME/orchestrator/ux-policy/v1/` (`global.json`, `projects/<projectKey>.json`, `revocations.jsonl`) ed è separato dai JSON versionabili. I comandi disponibili sono `cxo policy status`, `cxo policy allow|deny|revoke global|project JSON` e `cxo trust migrate`. Per il consenso al supervisore esterno resta `cxo supervisor approve ID --allow-context`, che registra anche la decisione esatta `supervisor-context`.
+
+```powershell
+cxo policy status
+cxo policy allow project '{"kind":"sensitive-data","model":"deepseek/deepseek-v4.1-flash","role":"worker"}'
+cxo policy deny project '{"model":"deepseek/deepseek-v4.1-flash","role":"reviewer"}'
+cxo policy revoke global '{"provider":"deepseek"}'
+cxo trust migrate
+```
+
+Un diniego pertinente prevale su fiducia legacy, consenso esatto, preset e override locali. Anche una decisione `allow` con `revokedAt` produce un diniego. Una decisione `sensitive-data` vale per modello e ruolo esatti: un permesso `worker` non autorizza un altro modello dello stesso provider, né i ruoli `reviewer` o `supervisor`. `legacyProviders` conserva la compatibilità per provider della lista di fiducia, senza coprire una rotta esterna `openai/...`.
+
+La scrittura usa lock esclusivo, file temporaneo, rename atomico e rilettura di verifica. In caso di lock occupato l’errore è `POLICY_BUSY`, con una revisione cambiata `POLICY_CONFLICT`. Le revoche sono autorevoli anche se una configurazione o un backup vengono ripristinati e impediscono gli accessi successivi, senza revocare dati già trasferiti. Il servizio `cxo setup` non modifica fiducia, decisioni, revoche, approvazioni o consenso. Vedi [Policy e assistenza](UX-POLICY.md).
 
 ## Consenso e diagnosi
 

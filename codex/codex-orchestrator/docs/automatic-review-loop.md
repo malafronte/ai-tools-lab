@@ -263,6 +263,8 @@ La precedenza è per foglia: valori predefiniti, `$CODEX_HOME/orchestrator/confi
 
 Un file di progetto non amplia consensi, fiducia dei provider o protezioni `-s`. Le impostazioni effettive e la provenienza vengono congelate all’avvio. Alla ripresa vengono rivalutate revoche, sensibilità, disponibilità e budget. Le restrizioni sopravvenute si applicano subito. Gli aumenti di budget richiedono un’autorizzazione esplicita e non azzerano i contatori.
 
+Per modificare una chiave di review persistente con anteprima e ripristino puoi usare il servizio di setup: `cxo setup prepare --scope global|project --patch '{"reviewLoop":{"maxRounds":8}}'`, poi `cxo setup apply --scope ... --fingerprint HASH --confirm`. Il diff mostra anche le voci inefficaci, per esempio una riduzione imposta dal limite Flash. Il servizio non modifica fiducia, revoche o consenso al supervisore.
+
 I frammenti [global.json](../examples/review-loop/global.json), [project-extended.json](../examples/review-loop/project-extended.json) e [audit.json](../examples/review-loop/audit.json) sono override parziali. Non vanno copiati sopra un file esistente. Per non perdere altre chiavi usa `cxo set` per singola foglia, come mostrato più avanti.
 
 ## Flash First, Daily e limiti effettivi
@@ -730,6 +732,8 @@ Per i problemi di installazione, configurazione e analytics generali consulta la
 - Non leggere file arbitrari indicati da un report. I `proofRef` sono riferimenti locali protetti con scadenza oppure vengono rigenerati con una nuova verifica.
 - Prima di una migrazione reale prepara un backup consistente di `analytics.db`. La migrazione attuale porta lo schema SQLite alla versione 5 con transazione. Il flag di disattivazione non retrocede lo schema.
 - Per il rollback ripristina software e schema compatibili senza cancellare log, configurazioni o modifiche dell’utente. I backup `config.json.bak` servono a ripristinare gli override. Una migrazione già applicata non si annulla cancellando il solo flag.
+- La policy UX v1 sotto `$CODEX_HOME/orchestrator/ux-policy/v1/` è autorevole per decisioni e revoche. Una revoca resta efficace anche dopo un ripristino della configurazione e blocca `resume` con `POLICY_CHANGED`. `cxo setup restore` non modifica fiducia, revoche o consensi.
+- Gli eventi di assistenza collegati alla campagna stanno in `$CODEX_HOME/orchestrator/ux-assistance/v1/events.jsonl`, senza prompt o testo libero. Una richiesta o consegna pendente viene conservata dalla continuità e non viene rinviata automaticamente. Vedi [UX-POLICY.md](../UX-POLICY.md) e [UX-CONTINUITY.md](../UX-CONTINUITY.md).
 - Non avviare review indipendenti o prove con provider reali senza autorizzazione e budget. Un test con host finto verifica la logica e non certifica una sessione reale.
 
 ## Verifica

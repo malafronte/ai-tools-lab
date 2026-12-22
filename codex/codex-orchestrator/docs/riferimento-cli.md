@@ -16,6 +16,37 @@ Dalla radice del progetto usa `codex-orchestrator` oppure `cxo`. Vedi [installaz
 
 Consulta [il flusso completo](../examples/README.md#uso-in-un-progetto). Per un JSON personalizzato usa `cxo import project FILE`.
 
+## Servizio di setup
+
+La versione 2.14.0 aggiunge il servizio a due fasi usato da `$orchestrator-setup`, `$orchestrator-config` e dalla CLI. La sintassi storica di `setup list|show|current|apply NOME|reset project` resta disponibile. Quando `apply` riceve `--scope`, `--fingerprint` o `--confirm`, e quando `reset` riceve `--fingerprint` o `--confirm`, la CLI usa il servizio descritto qui. Il contratto completo è in [UX-SETUP.md](../UX-SETUP.md) e le chiavi in [Configurazione](configurazione.md#10-servizio-di-setup-guidato-e-ripristino).
+
+| Comando | Effetto |
+| --- | --- |
+| `cxo setup verify [--available JSON]` | Sola lettura. Setup attivo e origine, limiti globali, policy e revoche, preset compatibili, differenze, blocchi, modelli mancanti rispetto a `--available` e fatti su Smart, parallelismo, H1/H2 e limiti review. |
+| `cxo setup presets [--available JSON]` | Sola lettura. Preset catalogati con compatibilità, capacità richieste e motivi di indisponibilità. |
+| `cxo setup prepare --scope global\|project (--preset NOME \| --patch JSON \| --file PRESET.json) [--available JSON]` | Sola lettura. Diff per campo con origine e valore efficace, voci inefficaci, simulazioni, revoche previste, richieste di autorizzazione e `fingerprint`. |
+| `cxo setup apply --scope global\|project ... --fingerprint HASH --confirm` | Applica se l’impronta è ancora corrente. Una divergenza produce `STALE_PREVIEW`. |
+| `cxo setup restore --scope global\|project [--target latest\|backup\|inherited] [--backup ID] [--confirm --fingerprint HASH]` | Senza conferma restituisce un’anteprima. Con conferma ripristina la configurazione senza toccare fiducia, revoche o consensi. |
+| `cxo setup reset --confirm --fingerprint HASH` | Riporta il progetto all’eredità globale. Senza `--confirm` restituisce l’anteprima. |
+| `cxo setup export [--scope global\|project]` | Esporta un preset portabile nel campo `preset` senza dati locali, fiducia, revoche, approvazioni, percorsi, chat o segreti. Salva quel solo oggetto per riutilizzarlo con `import`. |
+| `cxo setup import --scope global\|project --file PRESET.json [--available JSON]` | Valida il file portabile e restituisce l’anteprima. Per applicare usa `apply --file PRESET.json --fingerprint HASH --confirm`. |
+| `cxo setup backups --scope global\|project` | Elenca i backup dell’ambito con metadati e hash verificato. |
+| `cxo setup recover --scope global\|project` | Completa un journal già scritto oppure ripristina il backup. Un journal incoerente produce `SETUP_JOURNAL_INVALID`. |
+| `cxo setup paths [--scope global\|project]` | Percorsi di configurazione, backup, journal e lock dell’ambito. |
+
+Esempio di passaggio da Astra First a Flash First solo nel progetto:
+
+```powershell
+cxo setup verify
+cxo setup prepare --scope project --preset flash-first
+cxo setup apply --scope project --preset flash-first --fingerprint HASH --confirm
+cxo setup verify
+```
+
+`--patch` accetta un oggetto JSON parziale e fonde solo i campi indicati. Per il solo effort del livello 2: `--patch '{"profiles":{"Adaptive":{"levels":{"2":{"effort":"high"}}}}}'`. `--available` accetta una mappa modello → effort come `{"deepseek/deepseek-v4.1-flash":["low","high","max"]}` oppure l’elenco di rotte di Smart. Senza disponibilità esplicita le simulazioni dichiarano di non dimostrare la presenza dei modelli.
+
+`apply` e `restore` non scrivono fiducia, decisioni policy, revoche, approvazioni provider o consenso al supervisore. Se il routing cambia, revocano le attivazioni Smart di sessione dell’ambito. Backup, journal e lock stanno in `$CODEX_HOME/orchestrator/ux-setup/v1/` e richiedono `CODEX_HOME` fuori dal progetto. Errori stabili frequenti: `STALE_PREVIEW`, `SETUP_BUSY`, `SETUP_BLOCKED`, `SETUP_CONFIRMATION_REQUIRED`, `SETUP_RECOVERY_REQUIRED`, `SETUP_JOURNAL_INVALID`, `SETUP_BACKUP_NOT_FOUND`, `SETUP_UNSAFE_PATH`, `SETUP_CONSENT_FORBIDDEN`, `SETUP_UNSUPPORTED_SCHEMA`, `SETUP_INVALID_CONFIG`, `SETUP_INVALID_PROJECT_CONFIG`.
+
 ## Convenzioni comuni
 
 | Voce | Significato |
@@ -38,11 +69,13 @@ La CLI risale dalla directory corrente fino alla cartella che contiene `.git` e 
 
 | Comando | Descrizione |
 | --- | --- |
-| `status` (predefinito) | Riepilogo effettivo: `paths` (file global e project), `enabled`, `profile`, `supervisor`, `parallel`, `openaiOnly`, `externalModels`, `loop`, `reviewLoop`, `flashWorkersOnly`, `flashReviewLimit`, `learning`, `feedback`, `smartDelegation` e `smart` con origine, attivazione, disponibilità e blocco. |
+| `status` (predefinito) | Riepilogo effettivo: `paths` (file global e project), `enabled`, `profile`, `supervisor`, `parallel`, `openaiOnly`, `externalModels`, `loop`, `reviewLoop`, `flashWorkersOnly`, `flashReviewLimit`, `learning`, `feedback`, `smartDelegation`, `smart` con origine, attivazione, disponibilità e blocco, `policy` e `identity`. |
 | `show` | Configurazione effettiva completa, con tutti i valori predefiniti fusi con gli override. |
-| `doctor` | Come `status`, più la versione di `node`, il `catalog` dei modelli con gli effort ammessi, l'elenco `categories` e i requisiti dei profili (`required`). |
-| `check [ID=EFFORT[,EFFORT...]]...` | Senza argomenti elenca i requisiti dei profili. Con i modelli disponibili nella sessione restituisce `ok`, `missing` per profilo e `available`. |
+| `doctor` | Come `status`, più la versione di `node`, il `catalog` dei modelli con gli effort ammessi, l'elenco `categories`, i requisiti dei profili (`required`) e lo stato dell’assistenza. |
+| `check [ID=EFFORT[,EFFORT...]]...` | Senza argomenti elenca i requisiti dei profili. Con i modelli disponibili nella sessione restituisce `ok`, `missing` per profilo e `available`. Riporta anche `identity` quando sono presenti i flag chat. |
 | `categories` | Le 30 categorie ammesse. |
+
+`status`, `doctor`, `check`, `plan` e `start` accettano i flag di osservazione dell’identità del supervisore: `--chat-provider`, `--chat-model`, `--chat-effort` e `--chat-ref`. Un modello `provider/modello` non richiede il provider separato. Un nome senza provider richiede `--chat-provider` esplicito e un conflitto fra i due viene rifiutato. `identity` espone l’osservazione normalizzata, lo stato `observed`, `divergent` o `unknown`, `warningKey`, `emit`, la valutazione policy e l’eventuale blocco. Una divergenza stabile produce un solo avviso per chat, configurazione e stato di sicurezza e non riscrive il setup salvato. `unknown` blocca `start` e gli accessi che richiedono identità verificata. Vedi [UX-IDENTITY.md](../UX-IDENTITY.md).
 
 ```powershell
 cxo status
@@ -50,6 +83,8 @@ cxo show
 cxo doctor
 cxo check gpt-6-luna=low,medium,high gpt-6.2-sol=low,medium,high,xhigh gpt-6.3-astra=low,medium,high,xhigh
 cxo categories
+cxo status --chat-provider=openai --chat-model=gpt-6.3-astra --chat-effort=medium
+cxo status --chat-model=deepseek/deepseek-v4.1-flash --chat-effort=max
 ```
 
 ## Configurazione
@@ -366,6 +401,67 @@ Controlla `mode`, `sensitive`, `supervisorApprovalRequired` e `blockedReason` in
 
 Usa providerPolicy.allowedModels, providerPolicy.openaiOnly e providerPolicy.maxExternalRisk. La lista locale autorizzata prevale sulla globale. status espone providerPolicy, globalOpenaiOnly e providerApprovalRequired. Aggiungi --sensitive a plan o start per portare il rischio a 2 e usare solo i [provider attendibili](../PROVIDER.md#provider-attendibili). Consulta [esempi e consenso](../PROVIDER.md).
 
+## Policy, fiducia e revoche
+
+La policy UX v1 unifica decisioni esatte, blocchi, revoche e fiducia legacy sotto `$CODEX_HOME/orchestrator/ux-policy/v1/`, fuori dal progetto. Lo stato comprende `global.json`, `projects/<projectKey>.json` e `revocations.jsonl` append-only. Un diniego prevale su fiducia legacy, consenso esatto, preset e override locali. Una revoca resta autorevole anche se una configurazione o un backup vengono ripristinati e non annulla dati già trasferiti. Vedi [UX-POLICY.md](../UX-POLICY.md).
+
+| Comando | Effetto |
+| --- | --- |
+| `cxo policy status` | Sola lettura. Riepilogo della policy, fonte della fiducia, decisioni e revoche. |
+| `cxo policy allow global\|project JSON` | Registra una decisione esatta. Per `allow` indica `kind`: `sensitive-data`, `supervisor-context` o `model-role`. |
+| `cxo policy deny global\|project JSON` | Registra un diniego esatto per modello, provider e ruolo. |
+| `cxo policy revoke global\|project JSON` | Aggiunge una revoca idempotente per provider, modello o ruolo. |
+| `cxo supervisor approve ID --allow-context` | Consenso esplicito al supervisore esterno del progetto e del profilo attivo. Registra anche la decisione `supervisor-context` con `contextApproved: true`. |
+| `cxo supervisor revoke` | Revoca il consenso del progetto e aggiunge una revoca valida anche dopo un ripristino. |
+| `cxo trust status` / `cxo trust migrate` | Mostra la fiducia effettiva oppure esegue la migrazione idempotente da `sensitive-trust/`. |
+| `cxo trust global\|project set LISTA` / `reset` | Imposta o ripristina la lista dei provider attendibili per i dati sensibili. |
+| `cxo sensitive on\|off\|status` | Attiva, disattiva o controlla la protezione persistente del progetto. |
+
+```powershell
+cxo policy status
+cxo policy allow project '{"kind":"sensitive-data","model":"deepseek/deepseek-v4.1-flash","role":"worker"}'
+cxo policy deny project '{"model":"deepseek/deepseek-v4.1-flash","role":"reviewer"}'
+cxo policy revoke global '{"provider":"deepseek"}'
+cxo trust migrate
+```
+
+Una decisione `sensitive-data` vale per modello e ruolo esatti, non per tutti i modelli del provider. `legacyProviders` resta la compatibilità per provider. I campi sconosciuti o una versione futura vengono rifiutati con `POLICY_UNKNOWN_FIELD` e `POLICY_UNSUPPORTED_SCHEMA`. Le scritture concorrenti produce `POLICY_BUSY` o `POLICY_CONFLICT`. Tenere `CODEX_HOME` fuori dal progetto è obbligatorio per scrivere la policy.
+
+## Assistenza H1/H2/H3+
+
+Gli eventi del protocollo assistenza vivono in `$CODEX_HOME/orchestrator/ux-assistance/v1/events.jsonl`, fuori dal progetto. Contengono solo campi enumerati e identificativi pseudonimi, senza prompt, log, testo libero o credenziali. Gli ID `H1`, `H2`, `H3` e successivi sono progressivi per run, con una sola richiesta pendente e una sola risposta dello stesso ID. I motivi ammessi sono `permissions`, `environment`, `ambiguous_requirement`, `technical_error`, `insufficient_proof`, `other` e `unknown`. Un incidente `permissions` non consuma correzioni.
+
+| Comando | Effetto |
+| --- | --- |
+| `cxo assistance status [RUN] [--recover]` | Stato e cronologia dell’assistenza. `--recover` marca come `unknown` i tentativi non conclusi dopo un’interruzione. |
+| `cxo assistance delivery RUN HELP_ID --worker-active\|--worker-inactive [--followup] [--no-channel] [--recipient=REF] [--event-id=ID]` | Pianifica il canale senza inviare messaggi. |
+| `cxo assistance delivery-attempt RUN HELP_ID --channel=send_message\|followup_task\|final_response --recipient=REF [--requester=REF] [--event-id=ID]` | Registra il tentativo reale. |
+| `cxo assistance delivery-result RUN HELP_ID --attempt=N --state=accepted\|error\|confirmed\|unknown [--event-id=ID]` | Registra l’esito del trasporto. |
+| `cxo assistance application RUN HELP_ID --state=verified\|not_verified\|unknown\|abandoned [--event-id=ID]` | Registra l’applicazione della risposta. `verified` richiede una consegna confermata. |
+| `cxo assistance control RUN --control=start\|pause\|resume_time\|resume\|replace\|stop\|end [--event-id=ID]` | Registra una transizione del run. `resume_time` autorizza il solo campo `time`. |
+
+`send_message` è previsto per un worker attivo, `followup_task` per uno inattivo se supportato, `final_response` quando non esistono messaggi intermedi. La CLI non avvia worker, non invia messaggi e non riapre run fermati. Dopo un’interruzione un tentativo non concluso resta `unknown`: `RECONCILE_DELIVERY` richiede di riconciliare lo stesso tentativo senza un nuovo invio. Vedi [protocollo H1/H2](protocollo-h1-h2.md) e [UX-POLICY.md](../UX-POLICY.md).
+
+## Continuità e ripresa
+
+La continuità conserva lo snapshot sanificato in `$CODEX_HOME/orchestrator/ux-continuity/v1/state.json`, fuori dal progetto. Il ciclo è `suspended → prepared → claimed → reconciled`, con `stopped` ed `expired` terminali. Il codice `cxo_resume_…` è monouso, legato allo snapshot con HMAC e restituito una sola volta al momento della preparazione. Vedi [UX-CONTINUITY.md](../UX-CONTINUITY.md).
+
+| Comando | Effetto |
+| --- | --- |
+| `cxo continuity status` | Riepilogo di snapshot, codici, preferenze e segmenti. |
+| `cxo continuity create --input=JSON` / `suspend --input=JSON` | Crea o sospende uno snapshot da una bozza validata. |
+| `cxo continuity prepare SNAPSHOT_ID [--expires-at=ISO]` | Prepara lo snapshot e restituisce il codice di ripresa una sola volta. |
+| `cxo continuity preview CODE --chat-ref=REF [--recipient=REF] [--chat-provider=P --chat-model=M --chat-effort=E] [--resource-revision=REV]` | Sola lettura. Verifica codice, scadenza, progetto, impronta, revisioni, identità e policy senza consumare il codice. |
+| `cxo continuity claim CODE --chat-ref=REF [...] [--event-id=ID]` | Presa in carico atomica una sola volta per il destinatario indicato. |
+| `cxo continuity reconcile SNAPSHOT_ID --input=JSON` | Rilegge worker, H pendenti, consegne incerte e policy senza inviare messaggi o riassegnare worker. |
+| `cxo continuity preference set --mode=activity\|session\|permanent --route=JSON [...]` | Registra una preferenza temporanea o permanente, separata da configurazione e consenso. |
+| `cxo continuity preference resolve [...]` / `revoke --preference-id=ID` | Risolve una preferenza o la revoca. La revoca e la scadenza impongono una nuova verifica dell’identità. |
+| `cxo continuity segment open --route=JSON` / `close SEGMENT_ID` | Registra i segmenti di supervisione con token e costo per valuta. |
+| `cxo continuity read SNAPSHOT_ID` | Documento sanificato dello snapshot, senza codice di ripresa. |
+| `cxo continuity stop SNAPSHOT_ID [--reason=TEST]` / `expire` / `revoke-code CODE` | Chiusura, scadenza o revoca del codice. |
+
+Il launcher `start.mjs` applica gli stessi controlli con `--resume CODE`, `--chat-provider`, `--chat-model`, `--chat-effort`, `--chat-ref`, `--principal`, `--require-identity`, `--use-preference`, `--activity` e `--resource-revision`. Con `--preview` non scrive il profilo, non consuma il codice e non richiama Codex. Senza identità completa risponde `IDENTITY_REQUIRED`. Senza `--chat-ref` e senza `CODEX_THREAD_ID` non è possibile dedurre un riferimento pseudonimo. Il modulo non cambia il selettore della chat e non promette un ritorno automatico.
+
 ## Dashboard e analytics locali
 
 Per architettura, fonti opt-in, privacy, costi e limiti consulta [Dashboard e Analytics](dashboard-analytics.md).
@@ -379,6 +475,7 @@ Per architettura, fonti opt-in, privacy, costi e limiti consulta [Dashboard e An
 | `cxo analytics summary [--project] [--days N]` | Riepilogo aggregato e copertura delle attribuzioni. |
 | `cxo analytics models [--category CAT] [--days N]` | Performance modello × effort con intervalli di Wilson 95%. |
 | `cxo analytics smart [--project [ID]] [--days N] [--setup VERSION] [--category CAT] [--demo] [--csv] [--out FILE] [--json]` | Proiezione Smart con decisioni uniche, copertura, esclusioni, costo esterno e riduzione stimata; `--demo` usa dati sintetici senza database reale. |
+| `cxo analytics assistance status\|sync\|summary\|requests\|demo\|export\|delete\|exclude\|enable\|disable [--help]` | Vista canonica di assistenza e continuità: richieste H1/H2/H3+, risposte, consegne, applicazioni, esiti, latenze, costi attribuibili, copertura, supervisori e identità. `export` accetta `json`, `portable.json`, `requests.csv` e `summary.csv`. |
 | `cxo analytics reviews [--project] [--days N] [--campaign ID] [--state STATO] [--severity P1] [--page N] [--page-size N]` | Report delle campagne di review con KPI, difetti, copertura e costi per valuta. |
 | `cxo analytics export reviews.csv\|review-findings.csv\|reviews.json [--project] [--days N] [--out FILE]` | Export di review con schema condiviso. `reviews.csv` ha una riga per campagna e valuta, `review-findings.csv` una per difetto senza costi duplicati. |
 | `cxo analytics export smart.csv\|smart.json [--project [ID]] [--days N] [--setup VERSION] [--category CAT] [--out FILE]` | Export Smart con colonne canoniche, una riga per decisione, valori assenti distinti da zero e protezione da formule. |
@@ -387,6 +484,8 @@ Per architettura, fonti opt-in, privacy, costi e limiti consulta [Dashboard e An
 | `cxo analytics doctor` | Verifica `node:sqlite`, fonti disponibili e stato del server. |
 | `cxo analytics export csv\|strategies.csv\|models.csv\|json [--out FILE]` | Esportazione anonimizzata (CSV protetto da formula injection): strategie economiche, metriche individuali o JSON. |
 | `cxo analytics disable` / `enable` | Sospende o ripristina la raccolta locale senza riattivare fonti non autorizzate. |
+
+Per `cxo analytics assistance` i filtri sono `--from` e `--to` (ISO UTC, fine esclusa), `--project`, `--model`, `--role`, `--setup`, `--h` (`H1`, `H2`, `H3`, `other`), `--reason`, `--supervisor` e `--now`. Il database dedicato è `$CODEX_HOME/orchestrator/analytics/ux-v1/ux-analytics.db`, separato da `analytics.db`. Le rotte locali sono `GET /api/ux/status`, `GET /api/ux/assistance`, `GET /api/ux/assistance/summary`, `GET /api/ux/assistance/requests`, `GET /api/ux/demo`, `GET /api/ux/export/json`, `GET /api/ux/export/portable.json`, `GET /api/ux/export/requests.csv`, `GET /api/ux/export/summary.csv`, `POST /api/ux/sync`, `POST /api/ux/delete`, `POST /api/ux/exclude` e `POST /api/ux/settings`. Richiedono il cookie di sessione locale `cxo_session` e, per le mutazioni, `X-CSRF-Token`. I dettagli sono in [Dashboard e analytics](dashboard-analytics.md#assistenza-e-continuità).
 
 I comandi `event` supportano inoltre i flag facoltativi `--worker-thread=<id>` e `--turn=<id>` per collegare esplicitamente un tentativo al thread del worker e al turno.
 

@@ -51,6 +51,28 @@ const state = {
     detailTrigger: null,
     focusAfterRender: null,
   },
+  assistance: {
+    filters: {
+      from: '',
+      to: '',
+      projectKey: '',
+      model: '',
+      role: '',
+      setup: '',
+      help: '',
+      reason: '',
+      supervisorRef: '',
+    },
+    view: null,
+    availableFilters: null,
+    demoAnchor: null,
+    loading: false,
+    error: null,
+    loadSeq: 0,
+    page: 1,
+    pageSize: 25,
+    detailTrigger: null,
+  },
 }
 
 const el = id => document.getElementById(id)
@@ -448,7 +470,13 @@ function queryParams() {
 
 async function apiGet(path) {
   const resp = await fetch(path, { credentials: 'same-origin' })
-  if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
+  if (!resp.ok) {
+    const payload = await resp.json().catch(() => null)
+    const error = new Error(payload?.error || `HTTP ${resp.status}`)
+    error.status = resp.status
+    error.code = payload?.code || null
+    throw error
+  }
   return await resp.json()
 }
 
@@ -935,6 +963,1031 @@ function renderCosts(data, smart = null) {
   }
 }
 
+const ASSISTANCE_REASON_LABELS = Object.freeze({
+  permissions: 'Permessi',
+  environment: 'Ambiente',
+  ambiguous_requirement: 'Requisito ambiguo',
+  technical_error: 'Errore tecnico',
+  insufficient_proof: 'Prova insufficiente',
+  other: 'Altro',
+  unknown: 'Sconosciuto',
+})
+const ASSISTANCE_DELIVERY_LABELS = Object.freeze({
+  confirmed: 'Confermata',
+  unknown: 'Ignota',
+  accepted: 'Accettata',
+  attempted: 'Tentata',
+  error: 'Errore',
+  missing: 'Non tentata',
+})
+const ASSISTANCE_OUTCOME_LABELS = Object.freeze({
+  verified: 'Verificato',
+  failed: 'Fallito',
+  blocked: 'Bloccato',
+  takeover: 'Subentro',
+  cancelled: 'Annullato',
+  unavailable: 'Non disponibile',
+  incomplete: 'Incompleto',
+  review_rejected: 'Respinto in review',
+})
+const ASSISTANCE_APPLICATION_LABELS = Object.freeze({
+  verified: 'Applicazione verificata',
+  not_verified: 'Applicazione non verificata',
+  unknown: 'Applicazione ignota',
+  abandoned: 'Applicazione abbandonata',
+})
+const ASSISTANCE_ACTION_LABELS = Object.freeze({
+  resume: 'Ripresa',
+  replace: 'Sostituzione',
+  takeover: 'Subentro',
+  blocked: 'Bloccata',
+  guide: 'Guida',
+})
+const ASSISTANCE_CHANNEL_LABELS = Object.freeze({
+  send_message: 'Messaggio al worker',
+  followup_task: 'Follow-up del task',
+  final_response: 'Risposta finale',
+})
+const ASSISTANCE_REASON_ORDER = [
+  'permissions', 'environment', 'ambiguous_requirement', 'technical_error',
+  'insufficient_proof', 'other', 'unknown',
+]
+
+function fmtUxInstant(value) {
+  const ms = Date.parse(value)
+  if (!Number.isFinite(ms)) return 'N/D'
+  return `${new Intl.DateTimeFormat('it-IT', {
+    dateStyle: 'short',
+    timeStyle: 'medium',
+    timeZone: 'UTC',
+  }).format(new Date(ms))} UTC`
+}
+
+function fmtUxShortDate(value) {
+  const ms = Date.parse(value)
+  if (!Number.isFinite(ms)) return 'N/D'
+  return `${new Intl.DateTimeFormat('it-IT', {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  }).format(new Date(ms))} UTC`
+}
+
+function fmtUxDuration(ms) {
+  if (ms === null || ms === undefined || !Number.isFinite(Number(ms))) return 'N/D'
+  const value = Math.max(0, Number(ms))
+  if (value < 1000) return `${Math.round(value)} ms`
+  if (value < 60000) return `${(value / 1000).toFixed(1).replace('.', ',')} s`
+  const minutes = Math.floor(value / 60000)
+  const seconds = Math.round((value % 60000) / 1000)
+  return `${minutes} min ${seconds} s`
+}
+
+function formatUxMoneyMinor(amountMinor, currency) {
+  if (amountMinor === null || amountMinor === undefined
+      || !Number.isFinite(Number(amountMinor)) || !currency) return 'N/D'
+  return formatMoney(Number(amountMinor) / 100, currency)
+}
+
+function formatUxMoneyList(costsByCurrency) {
+  const entries = Object.entries(costsByCurrency || {})
+    .filter(([currency, amount]) => currency && Number.isFinite(Number(amount)))
+    .sort(([left], [right]) => left.localeCompare(right))
+  if (!entries.length) return 'N/D'
+  return entries.map(([currency, amount]) => formatUxMoneyMinor(amount, currency)).join(' + ')
+}
+
+function assistanceTokenSummary(costs = {}) {
+  const tokens = costs.tokens || {}
+  const total = tokens.total === null || tokens.total === undefined
+    ? 'token N/D'
+    : `${fmtNum(tokens.total)} token`
+  return `${total} · copertura ${fmtNum(tokens.knownRequests)}/${fmtNum(tokens.knownRequests + tokens.missingRequests)}`
+}
+
+function assistanceReasonLabel(code) {
+  return ASSISTANCE_REASON_LABELS[code] || code || 'Sconosciuto'
+}
+
+function assistanceDeliveryLabel(state) {
+  return ASSISTANCE_DELIVERY_LABELS[state] || state || 'Non tentata'
+}
+
+function assistanceOutcomeLabel(outcome) {
+  return ASSISTANCE_OUTCOME_LABELS[outcome] || outcome || 'Non concluso'
+}
+
+function assistanceDeliveryTone(state) {
+  if (state === 'confirmed') return 'badge-ok'
+  if (state === 'unknown') return 'badge-warn'
+  if (state === 'error') return 'badge-err'
+  if (state === 'accepted' || state === 'attempted') return 'badge-info'
+  return 'badge-neutral'
+}
+
+function assistanceOutcomeTone(outcome) {
+  if (outcome === 'verified') return 'badge-ok'
+  if (outcome === 'failed') return 'badge-err'
+  if (['blocked', 'takeover', 'cancelled', 'unavailable', 'incomplete', 'review_rejected'].includes(outcome)) {
+    return 'badge-warn'
+  }
+  return 'badge-neutral'
+}
+
+function assistanceStatusBadge(request) {
+  if (request.success) return { label: 'Successo stesso worker', tone: 'badge-ok' }
+  if (request.substitutionSuccess) {
+    return {
+      label: request.substitutionClass === 'after_takeover'
+        ? 'Successo dopo subentro'
+        : 'Successo dopo sostituzione',
+      tone: 'badge-info',
+    }
+  }
+  if (request.pending) return { label: 'Pendente', tone: 'badge-warn' }
+  if (!request.replied && request.runTerminal) return { label: 'Chiusa senza risposta', tone: 'badge-warn' }
+  if (request.runOutcome === 'verified' && request.deliveryState !== 'confirmed') {
+    return { label: 'Verificato con consegna non confermata', tone: 'badge-warn' }
+  }
+  if (request.runOutcome === 'verified') {
+    return { label: 'Verificato, successo non attribuito', tone: 'badge-warn' }
+  }
+  return {
+    label: request.runOutcome ? assistanceOutcomeLabel(request.runOutcome) : 'Non valutabile',
+    tone: assistanceOutcomeTone(request.runOutcome),
+  }
+}
+
+function assistanceDateBound(value, endExclusive) {
+  if (!value) return ''
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const start = Date.parse(`${value}T00:00:00.000Z`)
+    if (Number.isFinite(start)) {
+      return new Date(start + (endExclusive ? 86400000 : 0)).toISOString()
+    }
+  }
+  return value
+}
+
+function assistanceQueryParams() {
+  const p = new URLSearchParams()
+  if (state.demo) p.set('demo', 'true')
+  const f = state.assistance.filters
+  let from = assistanceDateBound(f.from, false)
+  let to = assistanceDateBound(f.to, true)
+  if (!f.from && !f.to && state.days) {
+    const days = Number(state.days)
+    if (Number.isFinite(days) && days > 0) {
+      if (state.demo) {
+        const anchor = Date.parse(state.assistance.demoAnchor || state.assistance.view?.generatedAt || '')
+        if (Number.isFinite(anchor)) {
+          from = new Date(anchor - days * 86400000).toISOString()
+          to = new Date(anchor).toISOString()
+        }
+      } else {
+        const now = Date.now()
+        from = new Date(now - days * 86400000).toISOString()
+        to = new Date(now).toISOString()
+      }
+    }
+  }
+  if (from) p.set('from', from)
+  if (to) p.set('to', to)
+  for (const key of [
+    'projectKey', 'model', 'role', 'setup', 'help', 'reason', 'supervisorRef',
+  ]) {
+    if (f[key]) p.set(key, f[key])
+  }
+  return p
+}
+
+function assistanceApiUrl() {
+  const query = assistanceQueryParams().toString()
+  return `${state.demo ? '/api/ux/demo' : '/api/ux/assistance'}${query ? `?${query}` : ''}`
+}
+
+function assistanceExportUrl(format) {
+  const query = assistanceQueryParams().toString()
+  return `/api/ux/export/${encodeURIComponent(format)}${query ? `?${query}` : ''}`
+}
+
+function assistanceHasActiveFilters() {
+  return Object.values(state.assistance.filters).some(value => Boolean(value))
+}
+
+function assistancePeriodText(view) {
+  const filters = view?.filters || state.assistance.view?.filters || {}
+  if (filters.from || filters.to) {
+    const from = filters.from ? fmtUxShortDate(filters.from) : 'inizio'
+    const to = filters.to ? fmtUxShortDate(filters.to) : 'senza limite'
+    return `dal ${from} al ${to} (fine esclusa)`
+  }
+  if (state.days) return `ultimi ${esc(state.days)} giorni`
+  return view?.demo || state.demo ? 'tutto il campione demo' : 'tutto lo storico'
+}
+
+function assistanceSelectOptions(values, selected, labeler = value => value) {
+  const unique = [...new Set(
+    (Array.isArray(values) ? values : [])
+      .filter(value => value !== null && value !== undefined && value !== '')
+      .map(value => String(value))
+  )]
+  if (selected && !unique.includes(String(selected))) unique.push(String(selected))
+  unique.sort((left, right) => left.localeCompare(right, 'it'))
+  return unique.map(value =>
+    `<option value="${esc(value)}"${String(selected) === value ? ' selected' : ''}>${esc(labeler(value))}</option>`
+  ).join('')
+}
+
+function assistanceFiltersHtml(view) {
+  const f = state.assistance.filters
+  const available = state.assistance.availableFilters || view?.availableFilters || {}
+  const projectOptions = assistanceSelectOptions(available.projects, f.projectKey,
+    value => `Progetto ${value}`)
+  const modelOptions = assistanceSelectOptions(available.models, f.model)
+  const roleOptions = assistanceSelectOptions(
+    [...new Set([...(available.roles || []), 'worker', 'reviewer', 'supervisor'])],
+    f.role,
+  )
+  const setupValues = [...(available.setups || []).filter(Boolean), '__unknown__']
+  const setupOptions = assistanceSelectOptions(setupValues, f.setup,
+    value => value === '__unknown__' ? 'Setup sconosciuto' : value)
+  const helpValues = [...new Set(['H1', 'H2', ...(available.helpIds || [])])]
+    .filter(Boolean)
+    .sort((left, right) => {
+      const norm = value => /^H\d+$/.test(value) ? Number(value.slice(1)) : Number.MAX_SAFE_INTEGER
+      return norm(left) - norm(right) || left.localeCompare(right)
+    })
+  const helpOptions = [
+    ...helpValues.map(value => `<option value="${esc(value)}"${f.help === value ? ' selected' : ''}>${esc(value)}</option>`),
+    `<option value="other"${f.help === 'other' ? ' selected' : ''}>Altri (H3+ e non H1/H2)</option>`,
+  ].join('')
+  const reasonOptions = assistanceSelectOptions(
+    [...new Set([...ASSISTANCE_REASON_ORDER, ...(available.reasons || [])])],
+    f.reason,
+    value => `${assistanceReasonLabel(value)} (${value})`,
+  )
+  const supervisorOptions = assistanceSelectOptions(available.supervisors, f.supervisorRef)
+  return `
+    <form id="assistanceFilterForm" class="assistance-filter-form" aria-label="Filtri Assistenza">
+      <div class="assistance-filter-grid">
+        <label for="assistanceFrom">Dal
+          <input id="assistanceFrom" name="from" type="date" value="${esc(f.from)}" aria-describedby="assistancePeriodHint" />
+        </label>
+        <label for="assistanceTo">Al
+          <input id="assistanceTo" name="to" type="date" value="${esc(f.to)}" aria-describedby="assistancePeriodHint" />
+        </label>
+        <label for="assistanceProject">Progetto
+          <select id="assistanceProject" name="projectKey">
+            <option value="">Tutti i progetti</option>
+            ${projectOptions}
+          </select>
+        </label>
+        <label for="assistanceModel">Modello
+          <select id="assistanceModel" name="model">
+            <option value="">Tutti i modelli</option>
+            ${modelOptions}
+          </select>
+        </label>
+        <label for="assistanceRole">Ruolo
+          <select id="assistanceRole" name="role">
+            <option value="">Tutti i ruoli</option>
+            ${roleOptions}
+          </select>
+        </label>
+        <label for="assistanceSetup">Setup
+          <select id="assistanceSetup" name="setup">
+            <option value="">Tutti i setup</option>
+            ${setupOptions}
+          </select>
+        </label>
+        <label for="assistanceHelp">Richiesta H
+          <select id="assistanceHelp" name="help">
+            <option value="">Tutte le richieste</option>
+            ${helpOptions}
+          </select>
+        </label>
+        <label for="assistanceReason">Motivo
+          <select id="assistanceReason" name="reason">
+            <option value="">Tutti i motivi</option>
+            ${reasonOptions}
+          </select>
+        </label>
+        <label for="assistanceSupervisor">Supervisore
+          <select id="assistanceSupervisor" name="supervisorRef">
+            <option value="">Tutti i supervisori</option>
+            ${supervisorOptions}
+          </select>
+        </label>
+      </div>
+      <div class="assistance-filter-actions">
+        <button id="assistanceApply" class="btn btn-primary" type="submit">Applica filtri</button>
+        <button id="assistanceReset" class="btn" type="button">Azzera filtri</button>
+        <span class="muted" id="assistancePeriodHint">Intervallo in UTC: inizio incluso, fine esclusa. Se Dal e Al sono vuoti vale il filtro globale (${assistancePeriodText(view)}).</span>
+      </div>
+    </form>
+  `
+}
+
+function assistanceSourceBannersHtml(view) {
+  if (!view) return ''
+  const source = view.sourceState || {}
+  const banners = []
+  if (view.demo || state.demo) {
+    banners.push(`<div class="assistance-source-banner assistance-demo-note" role="status">
+      <span class="badge badge-warn">Demo sintetica</span>
+      <span>Questo blocco usa il campione UX A–E con dati dimostrativi riconoscibili.</span>
+    </div>`)
+  }
+  if (source.telemetryEnabled === false) {
+    banners.push(`<div class="assistance-source-banner assistance-source-off" role="status">
+      <span class="badge badge-warn">Raccolta disattivata</span>
+      <span>La telemetria analytics è disattivata. I conteggi restano fermi finché non viene riattivata.</span>
+    </div>`)
+  } else if (source.sources && source.sources.assistance === false) {
+    banners.push(`<div class="assistance-source-banner assistance-source-off" role="status">
+      <span class="badge badge-warn">Fonte assistenza non attiva</span>
+      <span>La fonte Orchestrator è sospesa o esclusa: i dati mostrati potrebbero essere incompleti.</span>
+    </div>`)
+  }
+  if (source.partial) {
+    const anomalies = source.anomalies || {}
+    const errorCodes = Object.entries(source.sourceErrors || {})
+      .map(([name, code]) => `${name}: ${code}`)
+      .join(' · ')
+    banners.push(`<div class="assistance-source-banner assistance-partial" role="status" data-assistance-partial="true">
+      <span class="badge badge-warn">Import parziale</span>
+      <span>Anomalie fonte ${fmtNum(anomalies.source)} · eventi rifiutati ${fmtNum(anomalies.rejectedEvents)} · definizioni non valide ${fmtNum(anomalies.invalidDefinitions)} · tempi negativi ${fmtNum(anomalies.negativeTiming)}${errorCodes ? ` · errori fonte: ${esc(errorCodes)}` : ''}. I dati validi restano visibili.</span>
+    </div>`)
+  }
+  return banners.length ? `<div class="assistance-source-banners">${banners.join('')}</div>` : ''
+}
+
+function assistanceSummaryHtml(view) {
+  const s = view.summary || {}
+  const requests = s.requests || {}
+  const replies = s.replies || {}
+  const deliveries = s.deliveries || {}
+  const legacy = s.legacy || {}
+  const h1 = s.successAfter?.H1 || {}
+  const h2 = s.successAfter?.H2 || {}
+  const latency = s.latency?.all || {}
+  const excluded = latency.excluded || {}
+  const costs = s.costs || {}
+  const supervisorSummary = s.supervisors || {}
+  const tokens = costs.tokens || {}
+  const totalRequests = costs.coverage?.denominator ?? requests.total ?? 0
+  return `
+    <div class="assistance-kpi-grid" id="assistanceSummary" role="group" aria-label="Indicatori Assistenza">
+      <article class="card kpi-card" data-assistance-kpi="requests">
+        <div class="kpi-label">Richieste identificate</div>
+        <div class="kpi-value">${fmtNum(requests.total)}</div>
+        <div class="kpi-sub">H1 ${fmtNum(requests.H1)} · H2 ${fmtNum(requests.H2)} · altri ${fmtNum(requests.other)} · ignoti ${fmtNum(legacy.aggregates)} aggregati (${fmtNum(legacy.helpCount)} segnalazioni storiche)</div>
+      </article>
+      <article class="card kpi-card" data-assistance-kpi="replies">
+        <div class="kpi-label">Risposte registrate</div>
+        <div class="kpi-value">${fmtNum(replies.total)}</div>
+        <div class="kpi-sub">H1 ${fmtNum(replies.H1)} · H2 ${fmtNum(replies.H2)} · altri ${fmtNum(replies.other)} · una risposta non dimostra la consegna</div>
+      </article>
+      <article class="card kpi-card" data-assistance-kpi="deliveries">
+        <div class="kpi-label">Consegne confermate</div>
+        <div class="kpi-value">${fmtNum(deliveries.confirmed)}</div>
+        <div class="kpi-sub">ignote ${fmtNum(deliveries.unknown)} · accettate ${fmtNum(deliveries.accepted)} · errori ${fmtNum(deliveries.error)} · non tentate ${fmtNum(deliveries.missing)} · pendenti ${fmtNum(s.pending)}</div>
+      </article>
+      <article class="card kpi-card" data-assistance-kpi="success-h1">
+        <div class="kpi-label">Successo dopo H1</div>
+        <div class="kpi-value">${esc(h1.display || 'N/D')}</div>
+        <div class="kpi-sub">stesso worker ${fmtNum(h1.sameWorker)} · dopo sostituzione ${fmtNum(h1.afterReplacement)} · dopo subentro ${fmtNum(h1.afterTakeover)} · ${fmtNum(h1.denominator)} run conclusi valutabili</div>
+      </article>
+      <article class="card kpi-card" data-assistance-kpi="success-h2">
+        <div class="kpi-label">Successo dopo H2</div>
+        <div class="kpi-value">${esc(h2.display || 'N/D')}</div>
+        <div class="kpi-sub">stesso worker ${fmtNum(h2.sameWorker)} · dopo sostituzione ${fmtNum(h2.afterReplacement)} · dopo subentro ${fmtNum(h2.afterTakeover)} · ${fmtNum(h2.denominator)} run conclusi valutabili</div>
+      </article>
+      <article class="card kpi-card" data-assistance-kpi="latency">
+        <div class="kpi-label">Latenza richiesta → risposta</div>
+        <div class="kpi-value">${fmtUxDuration(latency.medianMs)}</div>
+        <div class="kpi-sub">mediana · p95 ${fmtUxDuration(latency.p95Ms)} · ${fmtNum(latency.count)} coppie valide · esclusi ${fmtNum(excluded.missing)} senza tempo e ${fmtNum(excluded.negative)} negativi</div>
+      </article>
+      <article class="card kpi-card" data-assistance-kpi="permission">
+        <div class="kpi-label">Ostacoli di permesso</div>
+        <div class="kpi-value">${fmtNum(s.permissionIncidents)}</div>
+        <div class="kpi-sub">richieste con motivo permissions · applicazioni verificate ${fmtNum(s.appliedVerified)} · separati dagli errori tecnici</div>
+      </article>
+      <article class="card kpi-card" data-assistance-kpi="replacements">
+        <div class="kpi-label">Sostituzioni</div>
+        <div class="kpi-value">${fmtNum(s.replacements)}</div>
+        <div class="kpi-sub">successi dopo sostituzione: H1 ${fmtNum(h1.afterReplacement)} · H2 ${fmtNum(h2.afterReplacement)}</div>
+      </article>
+      <article class="card kpi-card" data-assistance-kpi="takeovers">
+        <div class="kpi-label">Subentri</div>
+        <div class="kpi-value">${fmtNum(s.takeovers)}</div>
+        <div class="kpi-sub">successi dopo subentro: H1 ${fmtNum(h1.afterTakeover)} · H2 ${fmtNum(h2.afterTakeover)}</div>
+      </article>
+      <article class="card kpi-card" data-assistance-kpi="costs">
+        <div class="kpi-label">Costi del solo scambio</div>
+        <div class="kpi-value assistance-kpi-multiline">${esc(formatUxMoneyList(costs.byCurrency))}</div>
+        <div class="kpi-sub">${esc(assistanceTokenSummary(costs))} · stato ${esc(costs.status || 'N/D')} · consumi mancanti ${fmtNum(costs.missingCostRequests)}/${fmtNum(totalRequests)} · nessuna conversione valuta</div>
+      </article>
+      <article class="card kpi-card" data-assistance-kpi="supervisors">
+        <div class="kpi-label">Supervisori con risposta</div>
+        <div class="kpi-value">${fmtNum(supervisorSummary.distinctReplyRefs)}</div>
+        <div class="kpi-sub">passaggi tra supervisori ${fmtNum(supervisorSummary.replyHandoffs)} · cambi rotta ${fmtNum(supervisorSummary.routeChanges)} · segmenti condivisi ${fmtNum(supervisorSummary.sharedSegments)}</div>
+      </article>
+    </div>
+  `
+}
+
+function assistanceBreakdownHtml(view) {
+  const s = view.summary || {}
+  const requests = Array.isArray(view.requests) ? view.requests : []
+  const legacy = s.legacy || {}
+  const reasonCounts = Object.fromEntries(ASSISTANCE_REASON_ORDER.map(code => [code, 0]))
+  for (const request of requests) {
+    const code = Object.hasOwn(reasonCounts, request.reason) ? request.reason : 'unknown'
+    reasonCounts[code] += 1
+  }
+  const runVerified = new Set(requests
+    .filter(request => request.runOutcome === 'verified')
+    .map(request => `${request.projectKey}|${request.runId}`)).size
+  const legacyItems = Array.isArray(view.legacyAggregates) ? view.legacyAggregates : []
+  return `
+    <section class="card assistance-breakdown" aria-labelledby="assistanceBreakdownTitle">
+      <div class="section-head">
+        <div>
+          <p class="assistance-eyebrow">Protocollo operativo</p>
+          <h3 id="assistanceBreakdownTitle">Ripartizione, motivi e percorso</h3>
+        </div>
+        <span class="badge badge-neutral">${esc(assistancePeriodText(view))}</span>
+      </div>
+      <div class="assistance-breakdown-grid">
+        <div class="assistance-breakdown-panel" data-assistance-panel="help">
+          <h4>H1 / H2 / altri / ignoti</h4>
+          <dl class="assistance-mini-stats">
+            <div><dt>H1</dt><dd>${fmtNum(s.requests?.H1)} richieste · ${fmtNum(s.replies?.H1)} risposte</dd></div>
+            <div><dt>H2</dt><dd>${fmtNum(s.requests?.H2)} richieste · ${fmtNum(s.replies?.H2)} risposte</dd></div>
+            <div><dt>Altri H3+</dt><dd>${fmtNum(s.requests?.other)} richieste · ${fmtNum(s.replies?.other)} risposte</dd></div>
+            <div><dt>Ignoti storici</dt><dd>${fmtNum(legacy.aggregates)} aggregati · ${fmtNum(legacy.helpCount)} segnalazioni senza H ricostruibile</dd></div>
+          </dl>
+          <p class="muted">Gli aggregati ignoti restano separati: non vengono trasformati in H1, risposte o consegne.</p>
+          ${legacyItems.length ? `<details class="assistance-legacy-details">
+            <summary>Dettaglio aggregati storici (${fmtNum(legacyItems.length)})</summary>
+            <ul>
+              ${legacyItems.slice(0, 20).map(item => `<li><span class="mono">${esc(item.projectKey)} / ${esc(item.runId)} / ${esc(item.aggregateId)}</span> · valore ${fmtNum(item.count)} · ${item.at ? esc(fmtUxInstant(item.at)) : 'senza istante'}${item.timeBasis ? ` · base ${esc(item.timeBasis)}` : ''}</li>`).join('')}
+            </ul>
+            ${legacyItems.length > 20 ? `<p class="muted">Mostrati i primi 20 su ${fmtNum(legacyItems.length)}.</p>` : ''}
+          </details>` : ''}
+        </div>
+        <div class="assistance-breakdown-panel" data-assistance-panel="reasons">
+          <h4>Motivi delle richieste</h4>
+          <ul class="assistance-reason-list">
+            ${ASSISTANCE_REASON_ORDER.map(code => `<li data-reason="${esc(code)}">
+              <span>${esc(assistanceReasonLabel(code))} <span class="mono assistance-reason-code">${esc(code)}</span></span>
+              <strong>${fmtNum(reasonCounts[code])}</strong>
+            </li>`).join('')}
+          </ul>
+          <p class="muted">Permessi è un ostacolo autorizzativo distinto da ambiente, prova insufficiente ed errore tecnico.</p>
+        </div>
+        <div class="assistance-breakdown-panel" data-assistance-panel="flow">
+          <h4>Percorso richiesta → verifica</h4>
+          <ol class="assistance-funnel">
+            <li><span>1. Richiesta</span><strong>${fmtNum(s.coverage?.requestsTotal)}</strong></li>
+            <li><span>2. Risposta</span><strong>${fmtNum(s.coverage?.requestsWithReply)}</strong></li>
+            <li><span>3. Consegna confermata</span><strong>${fmtNum(s.coverage?.confirmedDeliveries)}</strong></li>
+            <li><span>4. Run verificato</span><strong>${fmtNum(runVerified)}</strong></li>
+          </ol>
+          <p class="muted">Passaggi richiesta → risposta → consegna → verifica. La sequenza non dimostra causalità tra risposta e successo. Attività aperte: ${fmtNum(s.coverage?.activeRequests)} · chiuse senza risposta: ${fmtNum(s.unansweredClosed)} · orfani: ${fmtNum(s.orphans?.total)}.</p>
+        </div>
+      </div>
+    </section>
+  `
+}
+
+function assistanceCoverageHtml(view) {
+  const source = view.sourceState || {}
+  const s = view.summary || {}
+  const supervisors = view.supervisors || {}
+  const segmentTotals = supervisors.segmentSummary?.totals || {}
+  const identity = view.identity || {}
+  const observations = identity.observations || {}
+  const policy = view.policy || {}
+  const replyRefs = Array.isArray(supervisors.replyRefs) ? supervisors.replyRefs : []
+  const successH1 = s.successAfter?.H1 || {}
+  const successH2 = s.successAfter?.H2 || {}
+  const sourceNames = source.sources || {}
+  const activeSources = Object.entries(sourceNames)
+    .map(([name, active]) => `${name} ${active ? 'sì' : 'no'}`)
+    .join(' · ') || 'N/D'
+  const policyText = policy.available
+    ? `Disponibile · allow ${fmtNum(policy.decisions?.allow)} · deny ${fmtNum(policy.decisions?.deny)} · revoche ${fmtNum(policy.revocations)} · revisione globale ${policy.revisions?.global ?? 'N/D'} · progetto ${policy.revisions?.project ?? 'N/D'}`
+    : `Non disponibile${policy.errorCode ? ` (${policy.errorCode})` : ''}`
+  const identityText = identity.total
+    ? `osservati ${fmtNum(observations.observed)} · divergenti ${fmtNum(observations.divergent)} · ignoti ${fmtNum(observations.unknown)}`
+    : 'nessuna osservazione'
+  const sourceErrors = Object.entries(source.sourceErrors || {})
+    .map(([name, code]) => `${name}: ${code}`)
+    .join(' · ')
+  return `
+    <section class="card assistance-coverage" aria-labelledby="assistanceCoverageTitle">
+      <div class="section-head">
+        <div>
+          <p class="assistance-eyebrow">Copertura e responsabilità</p>
+          <h3 id="assistanceCoverageTitle">Stato fonti, supervisori e policy</h3>
+        </div>
+        <span class="badge ${source.partial ? 'badge-warn' : source.telemetryEnabled === false ? 'badge-neutral' : 'badge-ok'}">${source.partial ? 'Dati parziali' : source.telemetryEnabled === false ? 'Raccolta disattivata' : 'Dati disponibili'}</span>
+      </div>
+      <div class="assistance-coverage-grid">
+        <div class="assistance-coverage-panel">
+          <h4>Copertura</h4>
+          <dl class="assistance-meta-list">
+            <div><dt>Ultimo aggiornamento</dt><dd>${source.lastSyncAt ? esc(fmtUxInstant(source.lastSyncAt)) : 'N/D'}</dd></div>
+            <div><dt>Fonti</dt><dd>${esc(activeSources)}</dd></div>
+            <div><dt>Richieste con risposta</dt><dd>${fmtNum(s.coverage?.requestsWithReply)}/${fmtNum(s.coverage?.requestsTotal)}</dd></div>
+            <div><dt>Successo H1</dt><dd>${esc(successH1.display || 'N/D')} · esclusi: ${fmtNum(successH1.exclusions?.withoutReply)} senza risposta, ${fmtNum(successH1.exclusions?.notConcluded)} non conclusi, ${fmtNum(successH1.exclusions?.deliveryNotConfirmed)} senza consegna confermata</dd></div>
+            <div><dt>Successo H2</dt><dd>${esc(successH2.display || 'N/D')} · esclusi: ${fmtNum(successH2.exclusions?.withoutReply)} senza risposta, ${fmtNum(successH2.exclusions?.notConcluded)} non conclusi, ${fmtNum(successH2.exclusions?.deliveryNotConfirmed)} senza consegna confermata</dd></div>
+            <div><dt>Costi con copertura</dt><dd>${fmtNum(s.costs?.knownCostRequests)}/${fmtNum(s.coverage?.requestsTotal)} · ${esc(s.costs?.status || 'N/D')}</dd></div>
+            <div><dt>Attività ancora aperte</dt><dd>${fmtNum(s.coverage?.activeRequests)} · chiuse senza risposta ${fmtNum(s.unansweredClosed)}</dd></div>
+            <div><dt>Anomalie e orfani</dt><dd>${fmtNum(source.anomalies?.rejectedEvents)} rifiutati · ${fmtNum(source.anomalies?.invalidDefinitions)} definizioni non valide · ${fmtNum(s.orphans?.total)} orfani${sourceErrors ? ` · ${esc(sourceErrors)}` : ''}</dd></div>
+            <div><dt>Policy</dt><dd>${esc(policyText)}</dd></div>
+            <div><dt>Identità supervisore</dt><dd>${esc(identityText)}${identity.warningText ? ` · ${esc(identity.warningText)}` : ''}</dd></div>
+          </dl>
+        </div>
+        <div class="assistance-coverage-panel">
+          <h4>Supervisori con risposta</h4>
+          ${replyRefs.length ? `<div class="assistance-supervisor-list">
+            ${replyRefs.slice(0, 20).map(item => `<article class="assistance-supervisor-card">
+              <strong class="mono">${esc(item.supervisorRef)}</strong>
+              <span>${fmtNum(item.replies)} risposte · ${fmtNum(item.confirmedDeliveries)} consegne confermate</span>
+              <span>${fmtNum(item.replacements)} sostituzioni · ${fmtNum(item.takeovers)} subentri</span>
+            </article>`).join('')}
+          </div>
+          ${replyRefs.length > 20 ? `<p class="muted">Mostrati i primi 20 supervisori su ${fmtNum(replyRefs.length)}.</p>` : ''}`
+            : '<p class="muted">Nessun supervisore con risposta nel perimetro.</p>'}
+          <p class="muted">Passaggi tra supervisori: ${fmtNum(supervisors.replyHandoffs)} · cambi di rotta: ${fmtNum(supervisors.routeChanges)} · segmenti condivisi: ${fmtNum(supervisors.sharedSegments)}.</p>
+        </div>
+        <div class="assistance-coverage-panel">
+          <h4>Segmenti di supervisione</h4>
+          <dl class="assistance-meta-list">
+            <div><dt>Segmenti</dt><dd>${fmtNum(segmentTotals.segments)}</dd></div>
+            <div><dt>Token</dt><dd>${segmentTotals.tokens === null || segmentTotals.tokens === undefined ? 'N/D' : `${fmtNum(segmentTotals.tokens)} token`} · mancanti ${fmtNum(segmentTotals.tokensMissing)}</dd></div>
+            <div><dt>Costi dei segmenti</dt><dd>${esc(formatUxMoneyList(segmentTotals.costs))}</dd></div>
+            <div><dt>Attribuiti alle richieste</dt><dd>${fmtNum(supervisors.attributedToRequests)} · nessuna ripartizione dei segmenti condivisi</dd></div>
+          </dl>
+          <p class="muted">I costi dei segmenti restano nella sezione supervisione e non vengono attribuiti alle singole richieste senza evidenza.</p>
+        </div>
+      </div>
+    </section>
+  `
+}
+
+function assistancePathHtml(request) {
+  const status = assistanceStatusBadge(request)
+  const steps = [
+    { label: 'Richiesta', value: request.requestAt ? 'registrata' : 'N/D', tone: 'badge-neutral' },
+    {
+      label: 'Risposta',
+      value: request.replied ? 'registrata' : request.pending ? 'pendente' : 'non registrata',
+      tone: request.replied ? 'badge-ok' : 'badge-neutral',
+    },
+    {
+      label: 'Consegna',
+      value: assistanceDeliveryLabel(request.deliveryState),
+      tone: assistanceDeliveryTone(request.deliveryState),
+    },
+    {
+      label: 'Verifica',
+      value: request.runOutcome ? assistanceOutcomeLabel(request.runOutcome) : 'non concluso',
+      tone: assistanceOutcomeTone(request.runOutcome),
+    },
+  ]
+  return `<ol class="assistance-path" aria-label="Percorso ${esc(request.helpId)}: richiesta, risposta, consegna, verifica">
+    ${steps.map(step => `<li data-assistance-stage="${esc(step.label.toLowerCase())}">
+      <span class="assistance-stage-name">${esc(step.label)}</span>
+      <span class="badge ${step.tone}">${esc(step.value)}</span>
+    </li>`).join('')}
+  </ol>
+  <p class="assistance-request-status"><span class="badge ${status.tone}">${esc(status.label)}</span></p>`
+}
+
+function assistanceRequestCardHtml(request, index) {
+  const model = request.modelId || request.model || 'N/D'
+  const setup = request.setupVersion || 'N/D'
+  const costs = formatUxMoneyList(request.costs)
+  const tokens = request.tokens === null || request.tokens === undefined
+    ? 'token N/D'
+    : `${fmtNum(request.tokens)} token`
+  return `
+    <article class="assistance-request-card" data-assistance-request="${index}" data-help-id="${esc(request.helpId)}">
+      <div class="assistance-request-head">
+        <div>
+          <span class="badge badge-info">${esc(request.helpId)}</span>
+          <strong class="mono">${esc(request.runId)}</strong>
+        </div>
+        <span class="muted mono">${esc(request.projectKey)}</span>
+      </div>
+      <p class="assistance-request-reason"><strong>${esc(assistanceReasonLabel(request.reason))}</strong> <span class="mono">${esc(request.reason)}</span> · ${esc(request.role || 'ruolo N/D')} · <span class="mono">${esc(model)}</span>${request.effort ? ` · ${esc(request.effort)}` : ''}</p>
+      <p class="muted">Setup ${esc(setup)} · richiesta ${esc(fmtUxInstant(request.requestAt))} · latenza ${esc(fmtUxDuration(request.latencyMs))}${request.latencyExcluded ? ` (esclusa: ${esc(request.latencyExcluded)})` : ''}</p>
+      ${assistancePathHtml(request)}
+      <dl class="assistance-request-meta">
+        <div><dt>Supervisore</dt><dd>${esc(request.supervisorRef || 'N/D')}</dd></div>
+        <div><dt>Azione risposta</dt><dd>${esc(ASSISTANCE_ACTION_LABELS[request.replyAction] || request.replyAction || 'N/D')}</dd></div>
+        <div><dt>Consumo</dt><dd>${esc(tokens)} · ${esc(costs)}</dd></div>
+        <div><dt>Applicazione</dt><dd>${esc(ASSISTANCE_APPLICATION_LABELS[request.applicationState] || request.applicationState || 'N/D')}</dd></div>
+      </dl>
+      <div class="assistance-request-actions">
+        <button class="btn btn-small" type="button"
+          data-assistance-detail="${esc(request.projectKey)}|${esc(request.runId)}|${esc(request.helpId)}"
+          aria-label="Apri dettaglio tecnico di ${esc(request.helpId)} per il run ${esc(request.runId)}">Dettaglio tecnico</button>
+      </div>
+    </article>
+  `
+}
+
+function assistanceRequestsHtml(view) {
+  const requests = Array.isArray(view.requests) ? view.requests : []
+  if (!requests.length) {
+    return (view.summary?.legacy?.aggregates || 0) > 0
+      ? `<section class="card assistance-requests-empty"><p class="muted">Nessuna richiesta individuale nel perimetro: restano soltanto aggregati storici senza H ricostruibile.</p></section>`
+      : ''
+  }
+  const totalPages = Math.max(1, Math.ceil(requests.length / state.assistance.pageSize))
+  const page = Math.max(1, Math.min(totalPages, state.assistance.page || 1))
+  state.assistance.page = page
+  const start = (page - 1) * state.assistance.pageSize
+  const visible = requests.slice(start, start + state.assistance.pageSize)
+  return `
+    <section class="card assistance-requests" aria-labelledby="assistanceRequestsTitle">
+      <div class="section-head">
+        <div>
+          <p class="assistance-eyebrow">Dettaglio sanificato</p>
+          <h3 id="assistanceRequestsTitle">Richieste nel perimetro</h3>
+        </div>
+        <span class="muted">${fmtNum(requests.length)} richieste · pagina ${fmtNum(page)} di ${fmtNum(totalPages)}</span>
+      </div>
+      <p class="muted">Sono esposti solo identificativi pseudonimi e metadati chiusi del protocollo. Nessun prompt, log, testo libero o percorso personale viene mostrato.</p>
+      <div class="assistance-request-list">
+        ${visible.map((request, offset) => assistanceRequestCardHtml(request, start + offset)).join('')}
+      </div>
+      <nav class="assistance-pagination" aria-label="Paginazione richieste Assistenza">
+        <button class="btn btn-small" id="assistancePrev" type="button"${page <= 1 ? ' disabled' : ''}>Precedente</button>
+        <span id="assistancePageInfo" class="muted">Pagina ${fmtNum(page)} di ${fmtNum(totalPages)} · ${fmtNum(state.assistance.pageSize)} richieste per pagina</span>
+        <button class="btn btn-small" id="assistanceNext" type="button"${page >= totalPages ? ' disabled' : ''}>Successiva</button>
+      </nav>
+    </section>
+  `
+}
+
+function assistanceEmptyHtml(view) {
+  const source = view?.sourceState || {}
+  const disabled = source.telemetryEnabled === false || source.sources?.assistance === false
+  const filtered = assistanceHasActiveFilters()
+    || (view?.availableFilters
+      && Object.values(view.availableFilters).some(list => Array.isArray(list) && list.length > 0))
+  if (disabled && !view?.demo && !state.demo) {
+    return `
+      <div class="assistance-empty" id="assistanceEmptyState" role="status">
+        <h3>Raccolta assistenza non attiva</h3>
+        <p class="muted">La telemetria è disattivata oppure la fonte Orchestrator è sospesa. I valori assenti restano N/D e non vengono trasformati in zero.</p>
+        <div class="row-actions">
+          <button class="btn btn-primary" type="button" data-open-view="settings">Apri Impostazioni</button>
+          <button class="btn" id="assistanceRetry" type="button">Riprova</button>
+        </div>
+      </div>
+    `
+  }
+  if (filtered) {
+    return `
+      <div class="assistance-empty" id="assistanceEmptyState" role="status">
+        <h3>Nessuna richiesta corrisponde ai filtri selezionati</h3>
+        <p class="muted">Il periodo o i filtri non contengono richieste di assistenza. Non viene mostrato uno zero al posto di un dato non disponibile.</p>
+        <div class="row-actions">
+          <button class="btn btn-primary" data-assistance-reset="true" type="button">Azzera filtri</button>
+          <button class="btn" id="assistanceRetry" type="button">Riprova</button>
+        </div>
+      </div>
+    `
+  }
+  return `
+    <div class="assistance-empty" id="assistanceEmptyState" role="status">
+      <h3>Nessun evento di assistenza disponibile</h3>
+      <p class="muted">La sezione usa gli eventi del protocollo H1/H2 già sincronizzati nel profilo locale. La fonte può essere vuota oppure non ancora importata.</p>
+      <div class="row-actions">
+        <button class="btn btn-primary" id="assistanceRetry" type="button">Riprova</button>
+        ${!state.demo ? '<button class="btn" id="assistanceOpenDemo" type="button">Apri Demo sintetica</button>' : ''}
+      </div>
+    </div>
+  `
+}
+
+function assistanceErrorHtml(error) {
+  return `
+    <div class="assistance-empty assistance-error" id="assistanceErrorState" role="alert">
+      <h3>Impossibile caricare i dati di assistenza</h3>
+      <p class="muted">${esc(error?.message || 'Errore sconosciuto')}</p>
+      <p class="muted">I dati precedenti non vengono sostituiti da valori inventati. Controlla i filtri o riprova la lettura locale.</p>
+      <div class="row-actions">
+        <button class="btn btn-primary" id="assistanceRetry" type="button">Riprova</button>
+        <button class="btn" data-assistance-reset="true" type="button">Azzera filtri</button>
+      </div>
+    </div>
+  `
+}
+
+function assistanceSectionHtml() {
+  const view = state.assistance.view
+  const loading = state.assistance.loading
+  const error = state.assistance.error
+  const hasView = Boolean(view)
+  const hasRequests = (view?.summary?.requests?.total || 0) + (view?.summary?.legacy?.aggregates || 0) > 0
+  const dataState = error ? 'error'
+    : !hasView && loading ? 'loading'
+      : !hasView ? 'empty'
+        : loading ? 'refreshing'
+          : hasRequests ? 'ready' : 'empty'
+  const exportsDisabled = !hasView ? ' disabled' : ''
+  let body = ''
+  if (error) {
+    body = assistanceErrorHtml(error)
+  } else if (!hasView) {
+    body = loading
+      ? `<div class="assistance-loading" role="status" aria-live="polite">
+          <span class="smart-spinner" aria-hidden="true"></span>
+          <div><strong>Caricamento Assistenza…</strong><p class="muted">Lettura della vista canonica UX-10, dei filtri e della copertura fonti.</p></div>
+        </div>`
+      : assistanceEmptyHtml(view)
+  } else if (!hasRequests) {
+    body = assistanceEmptyHtml(view)
+  } else {
+    body = `
+      ${assistanceSummaryHtml(view)}
+      ${assistanceBreakdownHtml(view)}
+      ${assistanceCoverageHtml(view)}
+      ${assistanceRequestsHtml(view)}
+    `
+  }
+  return `
+    <section class="card assistance-section" id="assistanceSection" aria-labelledby="assistanceHeading" data-ux-state="${esc(dataState)}"${loading ? ' aria-busy="true"' : ' aria-busy="false"'}>
+      <div class="section-head">
+        <div>
+          <p class="assistance-eyebrow">Protocollo H1/H2 · vista canonica UX-10</p>
+          <h2 id="assistanceHeading" tabindex="-1">Assistenza</h2>
+        </div>
+        <div class="assistance-export-actions" role="group" aria-label="Esportazioni e collegamenti Assistenza">
+          <button class="btn btn-small" type="button" data-assistance-export="requests.csv"${exportsDisabled}>CSV richieste</button>
+          <button class="btn btn-small" type="button" data-assistance-export="summary.csv"${exportsDisabled}>CSV indicatori</button>
+          <button class="btn btn-small" type="button" data-assistance-export="json"${exportsDisabled}>JSON</button>
+          <button class="btn btn-small" type="button" data-assistance-export="portable.json"${exportsDisabled}>JSON portabile</button>
+          <button class="btn btn-small" type="button" data-open-smart-view="true">Apri Smart Delegation (opzionale)</button>
+        </div>
+      </div>
+      <p class="muted assistance-intro">Percorso richiesta → risposta → consegna → verifica, suddiviso per H1/H2/altri/ignoti, motivi, costi e supervisori. Smart Delegation resta un collegamento facoltativo. Periodo: ${esc(assistancePeriodText(view))}.</p>
+      ${assistanceSourceBannersHtml(view)}
+      ${assistanceFiltersHtml(view)}
+      ${loading && hasView ? '<p class="assistance-refreshing" role="status" aria-live="polite"><span class="smart-spinner" aria-hidden="true"></span> Aggiornamento dei dati di assistenza…</p>' : ''}
+      ${body}
+      <p class="sr-only" id="assistanceAnnouncement" role="status" aria-live="polite"></p>
+    </section>
+  `
+}
+
+function renderAssistanceRegion({ focusId = null } = {}) {
+  const host = el('assistanceHost')
+  if (!host) return
+  host.innerHTML = assistanceSectionHtml()
+  bindAssistanceEvents()
+  if (focusId) {
+    const target = el(focusId)
+    if (target && !target.disabled && typeof target.focus === 'function') target.focus()
+    else el('assistanceHeading')?.focus()
+  }
+}
+
+function readAssistanceFilters() {
+  const read = id => (el(id)?.value || '').trim()
+  state.assistance.filters = {
+    from: read('assistanceFrom'),
+    to: read('assistanceTo'),
+    projectKey: read('assistanceProject'),
+    model: read('assistanceModel'),
+    role: read('assistanceRole'),
+    setup: read('assistanceSetup'),
+    help: read('assistanceHelp'),
+    reason: read('assistanceReason'),
+    supervisorRef: read('assistanceSupervisor'),
+  }
+  state.assistance.page = 1
+}
+
+function resetAssistanceFilters() {
+  state.assistance.filters = {
+    from: '',
+    to: '',
+    projectKey: '',
+    model: '',
+    role: '',
+    setup: '',
+    help: '',
+    reason: '',
+    supervisorRef: '',
+  }
+  state.assistance.page = 1
+}
+
+function closeAssistanceDetail() {
+  const dialog = el('assistanceDetailDialog')
+  if (dialog?.open) dialog.close()
+}
+
+async function loadAssistanceView({ resetView = false, focusId = null } = {}) {
+  const seq = ++state.assistance.loadSeq
+  state.assistance.loading = true
+  state.assistance.error = null
+  if (resetView) state.assistance.view = null
+  if (state.view === 'orchestration' && el('assistanceHost')) {
+    renderAssistanceRegion()
+  }
+  try {
+    const view = await apiGet(assistanceApiUrl())
+    if (seq !== state.assistance.loadSeq || state.view !== 'orchestration') return
+    state.assistance.view = view
+    state.assistance.availableFilters = view.availableFilters || state.assistance.availableFilters || {}
+    if (view.demo) state.assistance.demoAnchor = view.generatedAt || state.assistance.demoAnchor
+    const totalRequests = Array.isArray(view.requests) ? view.requests.length : 0
+    const totalPages = Math.max(1, Math.ceil(totalRequests / state.assistance.pageSize))
+    if (state.assistance.page > totalPages) state.assistance.page = totalPages
+  } catch (error) {
+    if (seq !== state.assistance.loadSeq || state.view !== 'orchestration') return
+    state.assistance.view = null
+    state.assistance.error = error
+  } finally {
+    if (seq === state.assistance.loadSeq && state.view === 'orchestration') {
+      state.assistance.loading = false
+      renderAssistanceRegion({ focusId })
+      const announcement = el('assistanceAnnouncement')
+      if (announcement) {
+        const view = state.assistance.view
+        announcement.textContent = state.assistance.error
+          ? `Errore nel caricamento Assistenza: ${state.assistance.error.message}`
+          : view
+            ? `Assistenza aggiornata: ${fmtNum(view.summary?.requests?.total)} richieste identificate.`
+            : 'Assistenza non disponibile.'
+      }
+    }
+  }
+}
+
+function assistanceDetailTimelineHtml(request) {
+  const delivery = request.delivery
+  const deliveryText = delivery
+    ? `${assistanceDeliveryLabel(delivery.state)} · ${ASSISTANCE_CHANNEL_LABELS[delivery.channel] || delivery.channel || 'canale N/D'} · tentativo ${fmtNum(delivery.attempt)} · ${fmtUxInstant(delivery.at)}${delivery.resultAt ? ` · esito ${fmtUxInstant(delivery.resultAt)}` : ''}${delivery.reconciled ? ' · riconciliata' : ''}`
+    : 'Nessun tentativo di consegna registrato.'
+  const checks = request.checks || {}
+  const yesNo = value => value ? 'Sì' : 'No'
+  return `
+    <ol class="assistance-timeline">
+      <li data-assistance-detail-stage="richiesta">
+        <div class="assistance-timeline-head"><span class="badge badge-info">1 · Richiesta</span><strong>${esc(fmtUxInstant(request.requestAt))}</strong></div>
+        <p>${esc(request.helpId)} · richiedente <span class="mono">${esc(request.requesterRef || 'N/D')}</span> · destinatario <span class="mono">${esc(request.recipientRef || 'N/D')}</span> · provenienza ${esc(request.provenance || 'N/D')}</p>
+        <p class="muted">Bloccante: ${request.blocking === null || request.blocking === undefined ? 'N/D' : yesNo(request.blocking)} · motivo ${esc(assistanceReasonLabel(request.reason))}.</p>
+      </li>
+      <li data-assistance-detail-stage="risposta">
+        <div class="assistance-timeline-head"><span class="badge ${request.replied ? 'badge-ok' : 'badge-neutral'}">2 · Risposta</span><strong>${request.replied ? esc(fmtUxInstant(request.replyAt)) : 'Non registrata'}</strong></div>
+        ${request.replied ? `<p>Supervisore <span class="mono">${esc(request.supervisorRef || 'N/D')}</span> · azione ${esc(ASSISTANCE_ACTION_LABELS[request.replyAction] || request.replyAction || 'N/D')}${request.replyReason ? ` · motivo ${esc(assistanceReasonLabel(request.replyReason))}` : ''} · latenza ${esc(fmtUxDuration(request.latencyMs))}${request.latencyExcluded ? ` (esclusa: ${esc(request.latencyExcluded)})` : ''}.</p>` : '<p class="muted">Nessuna risposta registrata. Una richiesta può essere pendente oppure chiusa senza risposta.</p>'}
+      </li>
+      <li data-assistance-detail-stage="consegna">
+        <div class="assistance-timeline-head"><span class="badge ${assistanceDeliveryTone(request.deliveryState)}">3 · Consegna</span><strong>${esc(assistanceDeliveryLabel(request.deliveryState))}</strong></div>
+        <p>${esc(deliveryText)}</p>
+        <p class="muted">Tentativi registrati: ${fmtNum(request.deliveryAttempts)}.</p>
+      </li>
+      <li data-assistance-detail-stage="verifica">
+        <div class="assistance-timeline-head"><span class="badge ${assistanceOutcomeTone(request.runOutcome)}">4 · Verifica</span><strong>${esc(request.runOutcome ? assistanceOutcomeLabel(request.runOutcome) : 'Run non concluso')}</strong></div>
+        <p>Applicazione: ${esc(ASSISTANCE_APPLICATION_LABELS[request.applicationState] || request.applicationState || 'N/D')} · esito run ${esc(fmtUxInstant(request.runOutcomeAt))}${request.runOutcomeSource ? ` · fonte ${esc(request.runOutcomeSource)}` : ''}.</p>
+        <p class="muted">Controlli: risposta ${yesNo(checks.replied)} · consegna confermata ${yesNo(checks.deliveryConfirmed)} · applicazione verificata ${yesNo(checks.appliedVerified)} · run verificato ${yesNo(checks.runVerified)} · nessun H successivo ${yesNo(checks.noLaterHelp)} · nessuna sostituzione successiva ${yesNo(checks.noLaterReplacement)} · nessun subentro successivo ${yesNo(checks.noLaterTakeover)}.</p>
+      </li>
+    </ol>
+  `
+}
+
+function openAssistanceDetail(encoded, trigger) {
+  const dialog = el('assistanceDetailDialog')
+  const body = el('assistanceDetailBody')
+  if (!dialog || !body || !encoded) return
+  const separators = encoded.indexOf('|')
+  const second = encoded.indexOf('|', separators + 1)
+  if (separators < 0 || second < 0) return
+  const projectKey = encoded.slice(0, separators)
+  const runId = encoded.slice(separators + 1, second)
+  const helpId = encoded.slice(second + 1)
+  const request = (state.assistance.view?.requests || []).find(item =>
+    item.projectKey === projectKey && item.runId === runId && item.helpId === helpId)
+  if (!request) return
+  state.assistance.detailTrigger = trigger || document.activeElement
+  const title = el('assistanceDetailTitle')
+  if (title) title.textContent = `Dettaglio assistenza · ${request.helpId} · ${request.runId}`
+  const status = assistanceStatusBadge(request)
+  const links = request.linked || {}
+  body.innerHTML = `
+    <div class="assistance-detail-badges">
+      <span class="badge badge-info">${esc(request.helpId)}</span>
+      <span class="badge badge-neutral">${esc(assistanceReasonLabel(request.reason))}</span>
+      <span class="badge ${assistanceDeliveryTone(request.deliveryState)}">Consegna: ${esc(assistanceDeliveryLabel(request.deliveryState))}</span>
+      <span class="badge ${status.tone}">${esc(status.label)}</span>
+      ${request.replacement ? '<span class="badge badge-warn">Sostituzione</span>' : ''}
+      ${request.takeover ? '<span class="badge badge-warn">Subentro</span>' : ''}
+    </div>
+    <div class="assistance-detail-outcome" role="status">
+      <strong>${esc(status.label)}</strong>
+      <p>${request.success
+        ? 'Successo stesso worker: risposta registrata, consegna confermata, run verificato e nessuna richiesta o sostituzione successiva.'
+        : request.substitutionSuccess
+          ? `Successo registrato ${request.substitutionClass === 'after_takeover' ? 'dopo subentro' : 'dopo sostituzione'}, con consegna confermata e nessun H successivo.`
+          : request.pending
+            ? 'Richiesta ancora pendente nel perimetro osservato: il successo resta non valutabile.'
+            : 'Successo non attribuito: controllare consegna, esito run e richieste o sostituzioni successive.'}</p>
+      <p class="muted">La sequenza richiesta → risposta → consegna → verifica non dimostra causalità tra risposta e successo.</p>
+    </div>
+    <section class="card review-detail-section">
+      <h3>Dati tecnici sanificati</h3>
+      <dl class="smart-detail-grid">
+        <div><dt>Progetto pseudonimo</dt><dd class="mono">${esc(request.projectKey)}</dd></div>
+        <div><dt>Run</dt><dd class="mono">${esc(request.runId)}</dd></div>
+        <div><dt>Richiesta</dt><dd>${esc(request.helpId)} · ${esc(fmtUxInstant(request.requestAt))}</dd></div>
+        <div><dt>Ruolo e modello</dt><dd>${esc(request.role || 'N/D')} · <span class="mono">${esc(request.modelId || request.model || 'N/D')}</span> · ${esc(request.provider || 'provider N/D')} · effort ${esc(request.effort || 'N/D')}</dd></div>
+        <div><dt>Setup</dt><dd class="mono">${esc(request.setupVersion || 'N/D')}</dd></div>
+        <div><dt>Richiedente / destinatario</dt><dd class="mono">${esc(request.requesterRef || 'N/D')} → ${esc(request.recipientRef || 'N/D')}</dd></div>
+        <div><dt>Supervisore</dt><dd class="mono">${esc(request.supervisorRef || 'N/D')}</dd></div>
+        <div><dt>Token</dt><dd>${request.tokens === null || request.tokens === undefined ? 'N/D' : `${fmtNum(request.tokens)} token`}</dd></div>
+        <div><dt>Costi per valuta</dt><dd>${esc(formatUxMoneyList(request.costs))}</dd></div>
+        <div><dt>Collegamenti</dt><dd>campagna ${esc(links.campaignId || request.linked?.campaignId || 'N/D')} · review ${esc(request.reviewId || links.reviewId || 'N/D')} · segmento ${esc(links.segmentId || 'N/D')} · worker ${esc(links.workerRef || request.requesterRef || 'N/D')} · Smart ${esc(request.smartDecisionId || 'N/D')}</dd></div>
+      </dl>
+    </section>
+    <section class="card review-detail-section">
+      <h3>Percorso richiesta → risposta → consegna → verifica</h3>
+      ${assistanceDetailTimelineHtml(request)}
+    </section>
+    <p class="muted review-detail-foot">Dettaglio tecnico sanificato: solo campi chiusi e identificativi pseudonimi. Nessun testo libero, prompt, credenziale o percorso personale è incluso nella vista.</p>
+  `
+  if (!dialog.open) {
+    if (typeof dialog.showModal === 'function') dialog.showModal()
+    else dialog.setAttribute('open', '')
+  }
+  el('btnCloseAssistanceDetail')?.focus()
+}
+
+function bindAssistanceEvents() {
+  const form = el('assistanceFilterForm')
+  if (form) {
+    form.addEventListener('submit', event => {
+      event.preventDefault()
+      readAssistanceFilters()
+      closeAssistanceDetail()
+      loadAssistanceView({ resetView: true, focusId: 'assistanceHeading' })
+    })
+  }
+  const resetButtons = new Set([
+    el('assistanceReset'),
+    ...(el('assistanceHost')?.querySelectorAll('[data-assistance-reset]') || []),
+  ].filter(Boolean))
+  for (const button of resetButtons) {
+    button.addEventListener('click', () => {
+      resetAssistanceFilters()
+      closeAssistanceDetail()
+      loadAssistanceView({ resetView: true, focusId: 'assistanceHeading' })
+    })
+  }
+  el('assistanceRetry')?.addEventListener('click', () => {
+    loadAssistanceView({ resetView: true, focusId: 'assistanceHeading' })
+  })
+  el('assistanceOpenDemo')?.addEventListener('click', () => {
+    state.demo = true
+    const toggle = el('demoModeToggle')
+    if (toggle) toggle.checked = true
+    resetAssistanceFilters()
+    state.assistance.view = null
+    state.assistance.availableFilters = null
+    loadCurrentView()
+  })
+  for (const button of document.querySelectorAll('[data-assistance-export]')) {
+    if (!el('assistanceHost')?.contains(button)) continue
+    button.addEventListener('click', () => {
+      window.location.href = assistanceExportUrl(button.getAttribute('data-assistance-export'))
+    })
+  }
+  for (const button of el('assistanceHost')?.querySelectorAll('[data-assistance-detail]') || []) {
+    button.addEventListener('click', () => openAssistanceDetail(
+      button.getAttribute('data-assistance-detail'),
+      button,
+    ))
+  }
+  el('assistancePrev')?.addEventListener('click', () => {
+    state.assistance.page = Math.max(1, state.assistance.page - 1)
+    renderAssistanceRegion({ focusId: 'assistancePrev' })
+  })
+  el('assistanceNext')?.addEventListener('click', () => {
+    state.assistance.page += 1
+    renderAssistanceRegion({ focusId: 'assistanceNext' })
+  })
+}
+
 function renderOrchestration(data, smart = null) {
   const sv = data.supervisorVsWorker || {}
   el('content').innerHTML = `
@@ -951,8 +2004,10 @@ function renderOrchestration(data, smart = null) {
       <p>Attività elementari (L0–L1) con più tentativi o richieste di aiuto: <strong>${fmtNum(data.trivialHighOverhead)}</strong>.</p>
       <p class="muted">${esc(sv.note || 'Ripartizione calcolata sulle sole associazioni esplicite di thread.')}</p>
     </section>
+    <div id="assistanceHost"><section class="card assistance-section" aria-busy="true"><div class="assistance-loading" role="status"><span class="smart-spinner" aria-hidden="true"></span><div><strong>Caricamento Assistenza…</strong><p class="muted">Lettura della vista canonica e dei filtri.</p></div></div></section></div>
     ${smartEmbeddedHtml(smart, 'orchestration')}
   `
+  loadAssistanceView()
 }
 
 function smartActionCounts(rows) {
@@ -3401,9 +4456,13 @@ function setupEvents() {
     if (reviewDialog && reviewDialog.open) reviewDialog.close()
     const smartDialog = el('smartDetailDialog')
     if (smartDialog && smartDialog.open) smartDialog.close()
+    closeAssistanceDetail()
     state.smart.catalog.projects = null
     state.smart.catalog.setups = []
     state.smart.catalog.categories = []
+    resetAssistanceFilters()
+    state.assistance.view = null
+    state.assistance.availableFilters = null
     loadCurrentView()
   })
   el('filterDays').addEventListener('change', e => {
@@ -3417,6 +4476,10 @@ function setupEvents() {
       state.smart.page = 1
       state.smart.filters.conversation = ''
     }
+    state.assistance.filters.from = ''
+    state.assistance.filters.to = ''
+    state.assistance.page = 1
+    state.assistance.view = null
     loadCurrentView()
   })
   el('filterBaseline').addEventListener('change', e => {
@@ -3450,6 +4513,16 @@ function setupEvents() {
   })
   el('content').addEventListener('click', event => {
     if (!(event.target instanceof Element)) return
+    const openView = event.target.closest('[data-open-view]')
+    if (openView) {
+      const view = openView.getAttribute('data-open-view')
+      if (view && VIEW_LABELS[view]) {
+        event.preventDefault()
+        const navButton = el('navList').querySelector(`[data-view="${view}"]`)
+        if (navButton) navButton.click()
+        return
+      }
+    }
     const openSmart = event.target.closest('[data-open-smart-view]')
     if (openSmart) {
       event.preventDefault()
@@ -3544,6 +4617,45 @@ function setupEvents() {
       const last = focusables[focusables.length - 1]
       const active = document.activeElement
       if (!smartDialog.contains(active)) {
+        event.preventDefault()
+        first.focus()
+        return
+      }
+      if (event.shiftKey && active === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    })
+  }
+  const assistanceDialog = el('assistanceDetailDialog')
+  if (assistanceDialog) {
+    const closeBtn = el('btnCloseAssistanceDetail')
+    if (closeBtn) closeBtn.addEventListener('click', () => assistanceDialog.close())
+    assistanceDialog.addEventListener('close', () => {
+      const trigger = state.assistance.detailTrigger
+      state.assistance.detailTrigger = null
+      if (trigger && typeof trigger.focus === 'function' && document.contains(trigger)) trigger.focus()
+    })
+    assistanceDialog.addEventListener('click', event => {
+      if (event.target === assistanceDialog) assistanceDialog.close()
+    })
+    assistanceDialog.addEventListener('keydown', event => {
+      if (event.key !== 'Tab' || !assistanceDialog.open) return
+      const focusables = [...assistanceDialog.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )].filter(node => node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden')
+      if (!focusables.length) {
+        event.preventDefault()
+        if (closeBtn) closeBtn.focus()
+        return
+      }
+      const first = focusables[0]
+      const last = focusables[focusables.length - 1]
+      const active = document.activeElement
+      if (!assistanceDialog.contains(active)) {
         event.preventDefault()
         first.focus()
         return

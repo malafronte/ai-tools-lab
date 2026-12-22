@@ -167,6 +167,76 @@ cxo set global learning.maxSuccessGapPct 0    # costo solo a parità di successo
 
 [Significato degli altri parametri numerici](../PIANO.md#altri-numeri-della-cli)
 
+## 12. Passare da Astra First a Flash First con il setup guidato
+
+Obiettivo: usare Flash per i worker solo in questo progetto, conservando Astra medium come supervisore e senza cambiare fiducia o consensi. Prima verifica che `deepseek/deepseek-v4.1-flash` sia disponibile in Codex Router con effort low, high e max.
+
+```powershell
+cxo setup verify
+cxo setup prepare --scope project --preset flash-first
+# leggi il campo fingerprint dell'anteprima
+cxo setup apply --scope project --preset flash-first --fingerprint HASH --confirm
+cxo setup verify
+```
+
+Se vuoi modificare una sola voce, usa un patch parziale. Per cambiare solo l’effort del livello 2:
+
+```powershell
+cxo setup prepare --scope project --patch '{"profiles":{"Adaptive":{"levels":{"2":{"effort":"high"}}}}}'
+cxo setup apply --scope project --patch '{"profiles":{"Adaptive":{"levels":{"2":{"effort":"high"}}}}}' --fingerprint HASH --confirm
+```
+
+Se l’anteprima risulta obsoleta il comando risponde `STALE_PREVIEW`. In chat puoi ottenere lo stesso percorso con `$orchestrator-setup`, che mostra una scelta per volta, il diff e le simulazioni. Per tornare indietro usa `cxo setup restore --scope project --target latest` in anteprima, poi con `--confirm --fingerprint HASH`. Il ripristino non cancella una revoca successiva.
+
+## 13. Salvare backup e preset portabile
+
+Obiettivo: riutilizzare una configurazione in un altro progetto senza esportare dati personali.
+
+```powershell
+cxo setup export --scope project
+cxo setup backups --scope project
+```
+
+L’output di `export` contiene un preset portabile nel campo `preset`, senza fiducia, revoche, consensi, catalogo locale, percorsi, chat o segreti. Salva quel solo oggetto in un file, per esempio `preset.json`. Nell’altro progetto esegui:
+
+```powershell
+cxo setup import --scope project --file .\preset.json
+cxo setup apply --scope project --file .\preset.json --fingerprint HASH --confirm
+```
+
+L’import non amplia le autorizzazioni: il risolutore filtra i modelli esterni con le autorizzazioni correnti. Se una scrittura del servizio viene interrotta, usa `cxo setup recover --scope project` nello stesso ambito.
+
+## 14. Riprendere il lavoro in una nuova chat
+
+Obiettivo: cambiare chat mantenendo visibili obiettivo, prove, worker, richieste H pendenti e limiti, senza inviare messaggi o riavviare worker.
+
+```powershell
+cxo continuity status
+cxo continuity prepare SNAPSHOT_ID
+cxo continuity preview CODE --chat-ref=chat_nuova --chat-provider=openai --chat-model=gpt-6.3-astra --chat-effort=medium
+```
+
+`prepare` restituisce una sola volta il codice monouso `cxo_resume_…`. `preview` non scrive e non consuma il codice. Nella chat destinataria puoi usare il launcher:
+
+```powershell
+node .\start.mjs "Riprendi il lavoro sospeso" --resume CODE --chat-provider openai --chat-model gpt-6.3-astra --chat-effort medium --chat-ref chat_nuova --preview
+```
+
+Togli `--preview` per acquisire la ripresa e avviare Codex. Dopo la presa in carico esegui `cxo continuity reconcile SNAPSHOT_ID --input=riconciliazione.json`. La riconciliazione rilegge worker, richieste H pendenti, consegne incerte e policy. Non riapre run fermi e non assegna automaticamente un worker non raggiungibile senza prova di rilascio. Se manca l’identità completa il launcher risponde `IDENTITY_REQUIRED`. Se policy, assistenza, risorse o configurazione sono cambiate ottieni `STALE_SNAPSHOT` e prepari un nuovo snapshot.
+
+## 15. Capire dove si blocca l’assistenza
+
+Obiettivo: distinguere richiesta, risposta, consegna e applicazione di una risposta H1/H2.
+
+```powershell
+cxo assistance status RUN
+cxo analytics assistance summary --project KEY
+cxo analytics assistance requests --h H2
+cxo analytics assistance export portable.json --out .\assistenza.json
+```
+
+Una risposta registrata non dimostra la consegna. Per il successo servono consegna confermata ed esito del run verificato. Se un tentativo resta `unknown` dopo un’interruzione, esegui `cxo assistance status RUN --recover` e riconcilia lo stesso tentativo senza un nuovo invio. Un motivo `permissions` non consuma correzioni. La raccolta analytics segue opt-in, esclusioni e retention: con la raccolta disabilitata `sync` restituisce `telemetry_disabled`.
+
 ## Anti-pattern
 
 | Da evitare | Perché | Cosa fare invece |

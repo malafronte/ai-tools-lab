@@ -28,6 +28,9 @@ HERE = Path(__file__).resolve().parent
 PLUGIN_SERVER = HERE / "plugins" / "codex-orchestrator" / "analytics" / "server" / "http.mjs"
 PLUGIN_CLI = HERE / "plugins" / "codex-orchestrator" / "cli.mjs"
 REVIEW_FIXTURE = HERE / "fixtures" / "review-loop" / "dashboard-fixture.mjs"
+UX_DASHBOARD_FIXTURE = HERE / "fixtures" / "ux" / "dashboard-fixture.mjs"
+UX_DASHBOARD_BENCHMARK = HERE / "fixtures" / "ux" / "dashboard-benchmark.mjs"
+UX_BASELINE_BENCHMARK = HERE / "fixtures" / "ux" / "benchmark.mjs"
 ALL_VIEWS = [
     "overview", "chats", "projects", "models", "tasks",
     "costs", "orchestration", "reviews", "recommendations", "settings",
@@ -1968,6 +1971,413 @@ def verify_smart_composite(tmp_root: Path, result: dict) -> None:
     finally:
         _stop_review_fixture(proc)
 
+def _start_ux_fixture(tmp_root: Path, name: str, scenario: str):
+    root = tmp_root / name
+    root.mkdir(parents=True, exist_ok=True)
+    home = root / ".codex"
+    home.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env["TEST_CODEX_HOME"] = str(home)
+    env["CODEX_HOME"] = str(home)
+    env["TEST_UX_SCENARIO"] = scenario
+    proc = subprocess.Popen(
+        ["node", str(UX_DASHBOARD_FIXTURE)],
+        cwd=str(root),
+        env=env,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    line = proc.stdout.readline().strip()
+    if not line:
+        err = proc.stderr.read()
+        proc.kill()
+        raise RuntimeError(f"Fixture UX {scenario} non avviata: {err}")
+    return proc, json.loads(line), home, root
+
+
+def _ux_click_orchestration(page) -> None:
+    mobile = page.viewport_size["width"] <= 900
+    if mobile:
+        hidden = page.evaluate(
+            "getComputedStyle(document.getElementById('navList')).display === 'none'"
+        )
+        if hidden:
+            page.locator("#btnMenuToggle").click()
+            page.wait_for_timeout(60)
+    page.locator('button[data-view="orchestration"]').click()
+    page.wait_for_selector("#assistanceSection", timeout=10000)
+
+
+def _ux_ready(page, requests_count: int | None = None, timeout: int = 12000) -> None:
+    page.wait_for_selector(
+        '#assistanceSection[data-ux-state="ready"]',
+        timeout=timeout,
+    )
+    if requests_count is not None:
+        page.wait_for_function(
+            """(expected) => {
+              const node = document.querySelector('[data-assistance-kpi="requests"] .kpi-value')
+              return node && node.textContent.trim() === String(expected)
+            }""",
+            arg=requests_count,
+            timeout=timeout,
+        )
+
+
+def verify_ux_assistance(tmp_root: Path, result: dict) -> None:
+    """UX-11/A27-A30: Assistenza reale sintetica, filtri, export, dettaglio, Demo e responsive."""
+    proc, info, _home, _root = _start_ux_fixture(tmp_root, "ux-assistance-main", "oracle")
+    url = info["url"]
+    console_errors: list[str] = []
+    page_errors: list[str] = []
+    bad_responses: list[str] = []
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page(
+                viewport={"width": 1440, "height": 850},
+                accept_downloads=True,
+            )
+            external = _guard_local_requests(page)
+            page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+            page.on("pageerror", lambda exc: page_errors.append(str(exc)))
+            page.on("response", lambda resp: bad_responses.append(f"{resp.status} {resp.url}") if resp.status >= 400 else None)
+
+            page.goto(url, wait_until="domcontentloaded")
+            page.wait_for_selector("text=Conversazioni principali")
+            _ux_click_orchestration(page)
+            _ux_ready(page, 5)
+
+            def kpi(name: str) -> str:
+                return _norm_text(page.locator(f'[data-assistance-kpi="{name}"]').inner_text())
+
+            assert "Richieste identificate 5" in kpi("requests"), kpi("requests")
+            assert "H1 4" in kpi("requests") and "H2 1" in kpi("requests")
+            assert "ignoti 1" in kpi("requests")
+            replies_text = kpi("replies")
+            assert "Risposte registrate 4" in replies_text, replies_text
+            assert "H1 3" in replies_text and "H2 1" in replies_text
+            deliveries_text = kpi("deliveries")
+            assert "Consegne confermate 3" in deliveries_text, deliveries_text
+            assert "ignote 1" in deliveries_text and "pendenti 1" in deliveries_text
+            assert "1/3" in kpi("success-h1"), kpi("success-h1")
+            assert "1/1" in kpi("success-h2"), kpi("success-h2")
+            assert "Ostacoli di permesso 1" in kpi("permission"), kpi("permission")
+            assert "Sostituzioni 1" in kpi("replacements"), kpi("replacements")
+            assert "Subentri 0" in kpi("takeovers"), kpi("takeovers")
+            assert "1 min" in kpi("latency"), kpi("latency")
+            assert "N/D" in kpi("costs"), kpi("costs")
+            assert "Supervisori con risposta 1" in kpi("supervisors"), kpi("supervisors")
+
+            reasons = _norm_text(page.locator('[data-assistance-panel="reasons"]').inner_text())
+            assert "Permessi permissions 1" in reasons, reasons
+            assert "Errore tecnico technical_error 1" in reasons, reasons
+            assert "Prova insufficiente insufficient_proof 1" in reasons, reasons
+            flow = _norm_text(page.locator('[data-assistance-panel="flow"]').inner_text())
+            assert "1. Richiesta 5" in flow and "2. Risposta 4" in flow, flow
+            assert "3. Consegna confermata 3" in flow and "4. Run verificato 3" in flow, flow
+            assert page.locator('[data-assistance-panel="help"] summary').count() == 1
+            assert "Dettaglio aggregati storici (1)" in _norm_text(
+                page.locator('[data-assistance-panel="help"] summary').inner_text()
+            )
+            coverage_text = _norm_text(page.locator(".assistance-coverage").inner_text())
+            assert "Policy" in coverage_text and "Segmenti di supervisione" in coverage_text
+
+            detail_buttons = page.locator("[data-assistance-detail]")
+            assert detail_buttons.count() == 5, detail_buttons.count()
+            first_detail = detail_buttons.first
+            first_detail.focus()
+            page.keyboard.press("Enter")
+            page.wait_for_selector("#assistanceDetailDialog[open]")
+            assert "Dettaglio assistenza" in page.locator("#assistanceDetailTitle").inner_text()
+            assert page.locator("#assistanceDetailBody [data-assistance-detail-stage]").count() == 4
+            detail_text = _norm_text(page.locator("#assistanceDetailBody").inner_text())
+            assert "Richiesta" in detail_text and "Risposta" in detail_text
+            assert "Consegna" in detail_text and "Verifica" in detail_text
+            assert "non dimostra causalità" in detail_text
+            assert "Nessun testo libero, prompt" in detail_text
+            for _ in range(4):
+                page.keyboard.press("Tab")
+                assert page.evaluate(
+                    "document.getElementById('assistanceDetailDialog').contains(document.activeElement)"
+                ), "Il focus è uscito dal dialogo Assistenza"
+            page.keyboard.press("Escape")
+            page.wait_for_function("!document.getElementById('assistanceDetailDialog').open")
+            assert page.evaluate(
+                "document.activeElement?.hasAttribute('data-assistance-detail') || false"
+            ), "Il focus non è tornato al pulsante che ha aperto il dettaglio"
+
+            # Filtro H2: la risposta della UI deriva dalla stessa API canonica.
+            page.locator("#assistanceHelp").select_option("H2")
+            with page.expect_response(
+                lambda resp: "/api/ux/assistance?" in resp.url and resp.ok
+            ) as filtered_info:
+                page.locator("#assistanceApply").click()
+            assert "help=H2" in filtered_info.value.url, filtered_info.value.url
+            _ux_ready(page, 1)
+            assert page.locator("[data-assistance-detail]").count() == 1
+            assert "H2" in _norm_text(page.locator("[data-assistance-request]").inner_text())
+            assert "N/D" in kpi("success-h1"), kpi("success-h1")
+            assert "1/1" in kpi("success-h2"), kpi("success-h2")
+
+            with page.expect_response(
+                lambda resp: "/api/ux/assistance?" in resp.url and resp.ok
+            ):
+                page.locator("#assistanceReset").click()
+            _ux_ready(page, 5)
+
+            page.locator("#assistanceReason").select_option("permissions")
+            with page.expect_response(
+                lambda resp: "/api/ux/assistance?" in resp.url and resp.ok
+            ) as reason_info:
+                page.locator("#assistanceApply").click()
+            assert "reason=permissions" in reason_info.value.url, reason_info.value.url
+            _ux_ready(page, 1)
+            assert "Permessi" in _norm_text(page.locator("[data-assistance-request]").inner_text())
+
+            with page.expect_response(
+                lambda resp: "/api/ux/assistance?" in resp.url and resp.ok
+            ):
+                page.locator("#assistanceReset").click()
+            _ux_ready(page, 5)
+
+            with page.expect_download() as download_info:
+                page.locator('[data-assistance-export="summary.csv"]').click()
+            download = download_info.value
+            assert download.suggested_filename == "codex-ux-summary-csv.csv", download.suggested_filename
+
+            # Collegamento facoltativo a Smart Delegation e ritorno.
+            page.locator('[data-open-smart-view="true"]').first.click()
+            _smart_wait_ready(page)
+            _ux_click_orchestration(page)
+            _ux_ready(page, 5)
+
+            # Demo riconoscibile, senza mescolare dati reali e sintetici.
+            with page.expect_response(
+                lambda resp: "/api/ux/demo" in resp.url and resp.ok
+            ):
+                page.locator("#demoModeToggle").check()
+            _ux_ready(page, 5)
+            demo_banner = _norm_text(page.locator(".assistance-demo-note").inner_text())
+            assert "Demo sintetica" in demo_banner and "campione UX A–E" in demo_banner
+            assert "Richieste identificate 5" in kpi("requests")
+            with page.expect_response(
+                lambda resp: "/api/ux/assistance?" in resp.url and resp.ok
+            ):
+                page.locator("#demoModeToggle").uncheck()
+            page.wait_for_selector(".assistance-demo-note", state="detached")
+            _ux_ready(page, 5)
+
+            # Tre viewport di accettazione, senza overflow orizzontale.
+            for width, height in VIEWPORTS:
+                page.set_viewport_size({"width": width, "height": height})
+                page.wait_for_timeout(150)
+                overflow = page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
+                assert not overflow, f"Overflow Assistenza a {width}x{height}"
+                if width <= 900:
+                    hidden = page.evaluate(
+                        "getComputedStyle(document.getElementById('navList')).display === 'none'"
+                    )
+                    assert hidden, "Navigazione mobile non collassata"
+                    page.locator("#btnMenuToggle").click()
+                    page.wait_for_timeout(80)
+                    assert page.evaluate(
+                        "getComputedStyle(document.getElementById('navList')).display !== 'none'"
+                    )
+                    page.locator("#btnMenuToggle").click()
+            page.locator("[data-assistance-detail]").first.click()
+            page.wait_for_selector("#assistanceDetailDialog[open]")
+            box = page.locator("#assistanceDetailDialog").bounding_box()
+            assert box is not None and box["x"] >= 0 and box["x"] + box["width"] <= 391, box
+            assert not page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
+            page.keyboard.press("Escape")
+            page.wait_for_function("!document.getElementById('assistanceDetailDialog').open")
+
+            assert not external, f"Richieste esterne Assistenza: {external}"
+            assert not console_errors, f"Errori console Assistenza: {console_errors}"
+            assert not page_errors, f"Eccezioni pagina Assistenza: {page_errors}"
+            assert not bad_responses, f"Risposte HTTP >= 400 Assistenza: {bad_responses}"
+
+            # Errore applicativo recuperabile: intervallo invertito, poi reset riuscito.
+            page.set_viewport_size({"width": 1440, "height": 850})
+            page.locator("#assistanceFrom").fill("2026-12-31")
+            page.locator("#assistanceTo").fill("2026-12-01")
+            with page.expect_response(
+                lambda resp: "/api/ux/assistance?" in resp.url
+            ) as invalid_info:
+                page.locator("#assistanceApply").click()
+            assert invalid_info.value.status == 400, invalid_info.value.status
+            page.wait_for_selector("#assistanceErrorState")
+            error_text = _norm_text(page.locator("#assistanceErrorState").inner_text())
+            assert "Impossibile caricare i dati di assistenza" in error_text
+            assert "Intervallo filtri non valido" in error_text, error_text
+            with page.expect_response(
+                lambda resp: "/api/ux/assistance?" in resp.url and resp.ok
+            ):
+                page.locator("#assistanceErrorState [data-assistance-reset]").click()
+            _ux_ready(page, 5)
+            browser.close()
+        result["uxAssistanceChecked"] = True
+        result["uxAssistanceViewports"] = ["1440x850", "1024x850", "390x850"]
+    finally:
+        _stop_review_fixture(proc)
+
+
+def verify_ux_assistance_states(tmp_root: Path, result: dict) -> None:
+    """Stati vuoto, demo esplicita, import parziale e fonte disattivata."""
+    for name, scenario in [
+        ("ux-assistance-empty", "empty"),
+        ("ux-assistance-partial", "partial"),
+        ("ux-assistance-extended", "extended"),
+        ("ux-assistance-disabled", "disabled"),
+    ]:
+        proc, info, _home, _root = _start_ux_fixture(tmp_root, name, scenario)
+        console_errors: list[str] = []
+        page_errors: list[str] = []
+        bad_responses: list[str] = []
+        try:
+            with sync_playwright() as p:
+                browser = p.chromium.launch(headless=True)
+                page = browser.new_page(viewport={"width": 1024, "height": 850})
+                external = _guard_local_requests(page)
+                page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+                page.on("pageerror", lambda exc: page_errors.append(str(exc)))
+                page.on("response", lambda resp: bad_responses.append(f"{resp.status} {resp.url}") if resp.status >= 400 else None)
+                page.goto(info["url"], wait_until="domcontentloaded")
+                page.wait_for_selector("text=Conversazioni principali")
+                _ux_click_orchestration(page)
+                if scenario == "empty":
+                    page.wait_for_selector('#assistanceSection[data-ux-state="empty"]')
+                    empty_text = _norm_text(page.locator("#assistanceEmptyState").inner_text())
+                    assert "Nessun evento di assistenza disponibile" in empty_text, empty_text
+                    assert page.locator("#assistanceOpenDemo").count() == 1
+                    with page.expect_response(
+                        lambda resp: "/api/ux/demo" in resp.url and resp.ok
+                    ):
+                        page.locator("#assistanceOpenDemo").click()
+                    _ux_ready(page, 5)
+                    assert "Demo sintetica" in _norm_text(
+                        page.locator(".assistance-demo-note").inner_text()
+                    )
+                elif scenario == "partial":
+                    _ux_ready(page, 5)
+                    partial_text = _norm_text(
+                        page.locator('[data-assistance-partial="true"]').inner_text()
+                    )
+                    assert "Import parziale" in partial_text, partial_text
+                    assert "Anomalie fonte 1" in partial_text, partial_text
+                    assert "Richieste identificate 5" in _norm_text(
+                        page.locator('[data-assistance-kpi="requests"]').inner_text()
+                    )
+                elif scenario == "extended":
+                    _ux_ready(page, 9)
+                    extended_text = _norm_text(
+                        page.locator('[data-assistance-partial="true"]').inner_text()
+                    )
+                    assert "Import parziale" in extended_text, extended_text
+                    assert "eventi rifiutati 2" in extended_text, extended_text
+                    assert "tempi negativi 1" in extended_text, extended_text
+                    requests_text = _norm_text(
+                        page.locator('[data-assistance-kpi="requests"]').inner_text()
+                    )
+                    assert "H1 6" in requests_text and "H2 2" in requests_text
+                    assert "altri 1" in requests_text, requests_text
+                    latency_text = _norm_text(
+                        page.locator('[data-assistance-kpi="latency"]').inner_text()
+                    )
+                    assert "1 negativi" in latency_text, latency_text
+                    assert page.locator('#assistanceHelp option[value="H3"]').count() == 1
+                    page.locator("#assistanceHelp").select_option("H3")
+                    with page.expect_response(
+                        lambda resp: "/api/ux/assistance?" in resp.url and resp.ok
+                    ) as h3_info:
+                        page.locator("#assistanceApply").click()
+                    assert "help=H3" in h3_info.value.url, h3_info.value.url
+                    _ux_ready(page, 1)
+                    h3_card = _norm_text(page.locator("[data-assistance-request]").inner_text())
+                    h3_card_folded = h3_card.casefold()
+                    assert "h3" in h3_card_folded and "risposta registrata" in h3_card_folded, h3_card
+                    assert "non tentata" in h3_card_folded, h3_card
+                    with page.expect_response(
+                        lambda resp: "/api/ux/assistance?" in resp.url and resp.ok
+                    ):
+                        page.locator("#assistanceReset").click()
+                    _ux_ready(page, 9)
+                else:
+                    page.wait_for_selector('#assistanceSection[data-ux-state="empty"]')
+                    disabled_text = _norm_text(page.locator("#assistanceEmptyState").inner_text())
+                    assert "Raccolta assistenza non attiva" in disabled_text, disabled_text
+                    assert page.locator('[data-open-view="settings"]').count() == 1
+                    assert page.locator('[data-assistance-kpi="requests"]').count() == 0
+                assert not external, f"Richieste esterne {scenario}: {external}"
+                assert not console_errors, f"Errori console {scenario}: {console_errors}"
+                assert not page_errors, f"Eccezioni pagina {scenario}: {page_errors}"
+                assert not bad_responses, f"Risposte HTTP {scenario}: {bad_responses}"
+                browser.close()
+        finally:
+            _stop_review_fixture(proc)
+    result["uxAssistanceStatesChecked"] = ["empty", "demo", "partial", "extended-h3", "disabled"]
+
+
+def _run_ux_benchmark(script: Path, workdir: Path) -> dict:
+    workdir.mkdir(parents=True, exist_ok=True)
+    codex_home = workdir / ".codex-benchmark"
+    codex_home.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env["CODEX_HOME"] = str(codex_home)
+    completed = subprocess.run(
+        ["node", str(script)],
+        cwd=str(workdir),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=240,
+        check=False,
+    )
+    assert completed.returncode == 0, f"Benchmark fallito {script.name}: {completed.stderr}"
+    lines = [line for line in completed.stdout.splitlines() if line.strip()]
+    assert lines, f"Benchmark senza output JSON: {script.name}"
+    return json.loads(lines[-1])
+
+
+def verify_ux_assistance_performance(tmp_root: Path, result: dict) -> None:
+    """A31: 1000 run sintetici, tre misure e confronto mediano con la baseline."""
+    baseline = _run_ux_benchmark(
+        UX_BASELINE_BENCHMARK,
+        tmp_root / "ux-benchmark-baseline",
+    )
+    current = _run_ux_benchmark(
+        UX_DASHBOARD_BENCHMARK,
+        tmp_root / "ux-benchmark-current",
+    )
+    assert current.get("kind") == "cxo-ux-a31-benchmark", current
+    assert current.get("runs") == 1000, current
+    assert current.get("samples") == 3 and len(current.get("results", [])) == 3, current
+    assert len(baseline.get("median", [])) == 3, baseline
+    assert len(current.get("median", [])) == 3, current
+    metrics = current.get("ms") or ["import", "view", "filter"]
+    comparison = {}
+    for index, metric in enumerate(metrics):
+        base_value = float(baseline["median"][index])
+        current_value = float(current["median"][index])
+        assert base_value > 0 and current_value >= 0, (metric, base_value, current_value)
+        ratio = round(current_value / base_value, 3) if base_value > 0 else None
+        comparison[metric] = {
+            "baselineMs": base_value,
+            "currentMs": current_value,
+            "ratio": ratio,
+            "regression": bool(ratio is not None and ratio > 1.0),
+        }
+    result["uxAssistancePerformance"] = {
+        "runs": 1000,
+        "samples": 3,
+        "baseline": baseline,
+        "current": current,
+        "comparison": comparison,
+    }
+
 
 def main() -> int:
     def parse_it_money(text: str) -> float:
@@ -2402,6 +2812,9 @@ def main() -> int:
         verify_smart_composite(Path(tmp), result)
         verify_smart_empty(Path(tmp), result)
         verify_smart_load(Path(tmp), result)
+        verify_ux_assistance(Path(tmp), result)
+        verify_ux_assistance_states(Path(tmp), result)
+        verify_ux_assistance_performance(Path(tmp), result)
 
         print(json.dumps(result))
         return 0

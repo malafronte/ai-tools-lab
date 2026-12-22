@@ -78,9 +78,49 @@ Apri il terminale nella radice del progetto. Scegli una delle righe di applicazi
 
 **Prima di cambiare setup** chiudi le attività aperte. L’applicazione locale sostituisce `.orchestrator/config.json` e conserva una copia `config.json.bak`. Il reset rimuove un setup riconosciuto, conserva le preferenze indipendenti e la fiducia per i dati sensibili, revoca l’autorizzazione del supervisore esterno e si ferma se la configurazione dei modelli è personalizzata. L’applicazione globale aggiorna profilo, modelli, provider e tentativi in `$CODEX_HOME/orchestrator/config.json` conservando catalogo e preferenze. Per i dettagli consulta gli [esempi](examples/README.md#uso-in-un-progetto).
 
+### Configurazione guidata e passaggio Astra → Flash
+
+Se preferisci non scrivere chiavi JSON, invoca `$orchestrator-setup`. Mostra una scelta per volta e accetta il numero o il testo dell’opzione. Puoi annullare e riprendere senza perdere le risposte già date, chiedere «spiega» o tornare indietro. Il percorso breve con conferma usa al massimo cinque schermate decisive. Le cinque strade sono verifica, configurazione, modifica di una sola scelta, preset portabile e ripristino.
+
+Per passare da Astra First a Flash First solo in questo progetto, per esempio, puoi incollare:
+
+> @Codex Orchestrator usa `$orchestrator-setup` e passa da Astra First a Flash First solo in questo progetto. Conserva Astra medium come supervisore, mostra diff e simulazioni, chiedimi di confermare l’impronta e non cambiare fiducia, revoche o consensi.
+
+Da terminale lo stesso passaggio usa anteprima, impronta e conferma:
+
+```powershell
+cxo setup verify
+cxo setup prepare --scope project --preset flash-first
+# copia il valore esatto di fingerprint restituito dal comando
+cxo setup apply --scope project --preset flash-first --fingerprint HASH --confirm
+cxo setup verify
+```
+
+Per modificare una sola voce usa `--patch` con il solo campo interessato, per esempio `--patch '{"profiles":{"Adaptive":{"levels":{"2":{"effort":"high"}}}}}'`. Diff e simulazioni mostrano anche le modifiche inefficaci con il motivo. Se tra anteprima e applicazione cambia configurazione, policy, autorizzazioni, catalogo o disponibilità, il comando risponde `STALE_PREVIEW` e occorre ripetere `prepare`.
+
+La sintassi storica `cxo setup apply project daily` e `cxo setup reset project` resta disponibile. Per backup, ripristino e recupero usa `cxo setup backups --scope project`, `cxo setup restore --scope project --target latest` (anteprima) e poi con `--confirm --fingerprint HASH`, oppure `cxo setup recover --scope project` dopo un’interruzione. Backup, journal e lock stanno in `$CODEX_HOME/orchestrator/ux-setup/v1/`. Un ripristino non cancella revoche, fiducia o consensi successivi.
+
 ### Segui il lavoro
 
 Se il subagente si blocca, può usare il [protocollo H1/H2](docs/protocollo-h1-h2.md) per chiedere aiuto. Per vedere attività, modelli ed esiti esegui `cxo dashboard` nella radice del progetto. [Come leggere la dashboard e le stime di risparmio](README.md#dashboard-e-statistiche).
+
+La dashboard ha anche la vista **Assistenza e continuità**. Distingue richiesta, risposta registrata, consegna confermata e successo verificato. Da terminale usa `cxo analytics assistance summary` e `cxo analytics assistance requests`. Una risposta registrata non dimostra che il worker l’abbia ricevuta o applicata. Se manca una prova, controlla `cxo assistance status RUN` e `cxo analytics assistance status`.
+
+### Continuare in una nuova chat
+
+Il supervisore effettivo è il modello della chat. Per far osservare l’identità puoi passare `--chat-provider`, `--chat-model`, `--chat-effort` e `--chat-ref` a `cxo status`, `doctor`, `check`, `plan` e `start`. Un nome senza provider richiede `--chat-provider` esplicito. Una divergenza rispetto al setup produce un solo avviso per chat e configurazione e non modifica il setup salvato. Senza dati completi lo stato è `unknown` e gli accessi che richiedono fiducia verificata restano bloccati.
+
+Per preparare il passaggio del lavoro a un’altra chat usa `cxo continuity`:
+
+```powershell
+cxo continuity status
+cxo continuity prepare SNAPSHOT_ID
+cxo continuity preview CODE --chat-ref=chat_... --chat-provider=openai --chat-model=gpt-6.3-astra --chat-effort=medium
+```
+
+`prepare` restituisce una sola volta il codice monouso `cxo_resume_…`. `preview` non scrive e non consuma il codice. Nella chat destinataria acquisisci la ripresa con `cxo continuity claim CODE ...` oppure avvia il launcher con `node .\start.mjs "Riprendi il lavoro" --resume CODE --chat-provider ... --chat-model ... --chat-effort ... --chat-ref chat_... --preview`. Senza `--preview` il launcher acquisisce la ripresa e apre Codex. Un secondo destinatario o una seconda presa in carico concorrente ottiene `OWNER_CONFLICT`. Se configurazione, policy, assistenza o risorse sono cambiate ottieni `STALE_SNAPSHOT` e serve un nuovo snapshot.
+
+Dopo la presa in carico usa `cxo continuity reconcile SNAPSHOT_ID --input=riconciliazione.json` per rileggere worker, richieste H pendenti, consegne incerte e policy. La riconciliazione non invia messaggi, non riavvia worker e non riapre run fermi. Uno stop resta chiuso. L’unica estensione ammessa è il tempo con `timeResume` autorizzato. Il plugin non cambia il selettore dell’app. Se l’host non espone il modello effettivo, fornisci i flag osservati oppure resta in una chat compatibile. Il dettaglio completo è in [continuità e ripresa](UX-CONTINUITY.md) e [identità](UX-IDENTITY.md).
 
 ### Smart Delegation e Daily
 
@@ -101,6 +141,8 @@ Esempi di richieste quotidiane:
 > Rispondimi in due righe senza delegare. Cosa significa il valore di copertura che abbiamo appena visto?
 
 Con Smart Delegation attiva, il supervisore usa il brief breve e `HELP H1`/`H2` in modo distinto dalla review automatica. Prima di ripetere una strategia fallita il worker indica passo, domanda, tentativo, prova e stato del blocco. Il supervisore risponde con azione diversa e verifica, applicando `REPLY H1` una sola volta. Se la campagna è in pausa o fermata, `HELP` non autorizza la ripresa. Il limite del rapporto produce `report_too_long` senza avviare un riassuntore remoto; se manca una sola prova si chiede quella con il prossimo `HELP Hn` entro i limiti. Il dettaglio è in [H1/H2](docs/protocollo-h1-h2.md), [supervisione](docs/supervisione.md) e [riferimento CLI](docs/riferimento-cli.md).
+
+Il protocollo assistenza registra anche i motivi (`permissions`, `environment`, `ambiguous_requirement`, `technical_error`, `insufficient_proof`, `other`, `unknown`), la consegna e l’applicazione. Un incidente di permessi non consuma correzioni. Se una consegna resta incerta dopo un’interruzione, `RECONCILE_DELIVERY` richiede di riconciliare lo stesso tentativo senza un nuovo invio. La CLI può pianificare e registrare il canale con `cxo assistance delivery`, `delivery-attempt`, `delivery-result`, `application` e `control`, senza inviare messaggi. Vedi [protocollo H1/H2](docs/protocollo-h1-h2.md) e [policy e assistenza](UX-POLICY.md).
 
 ## Permessi e blocchi
 
@@ -123,10 +165,11 @@ Puoi chiedere all’agente di controllare la situazione senza concedere nuovi pe
 1. **Modello assente o non disponibile.** Configura l’accesso al provider in Codex Router e apri una nuova chat. Per Daily e i due setup Flash serve `deepseek/deepseek-v4.1-flash` con gli effort low, high e max. Per Tutto DeepSeek deve essere selezionabile anche nella chat principale. Un modello elencato nel catalogo o in un piano simulato potrebbe essere assente dalla sessione. Inserisci le credenziali nella configurazione del provider, mai nel prompt o nel repository. Con Daily o Flash First, se manca Flash la delega o la review si ferma e non ripiega su Astra.
 2. **Blocco Solo OpenAI.** Controlla `cxo setup current` e `cxo status`. Se `globalOpenaiOnly` è vero, nessun progetto può aggirare il vincolo. Se lo hai attivato tu con `providerPolicy.openaiOnly`, rimuovilo con `cxo unset global providerPolicy.openaiOnly` solo se vuoi riattivare le autorizzazioni globali precedenti. Se deriva dal setup globale `openai-only`, devi cambiare quel setup. Se il blocco dipende solo dal setup locale, `cxo setup reset project` ripristina quello ereditato. [Come distinguere le regole globali e locali](PROVIDER.md).
 3. **Worker non autorizzato** (`providerApprovalRequired: true`). Un JSON copiato da un altro computer non trasferisce il consenso. Controlla il provider e il rischio. Se accetti, applica il setup desiderato con i comandi del punto 2. Nei setup Daily e Flash il provider può ricevere il contenuto dei ticket pubblici (rischio 0) e il codice privato ordinario delegato (rischio 1). Le chiamate possono essere a pagamento.
-4. **Supervisore non autorizzato** (`supervisorApprovalRequired: true`). Segui il secondo messaggio di **Tutto DeepSeek** solo se accetti di condividere il contesto completo. L’approvazione vale per quel progetto e quel supervisore. Per revocarla usa `cxo supervisor revoke` e passa a una chat OpenAI prima di inviare altri contenuti.
-5. **Attività sensibile bloccata.** Controlla `cxo status -s` e `cxo trust status`. Il rischio 2, `--sensitive` e la modalità persistente `cxo sensitive on` richiedono provider attendibili. Di fabbrica è attendibile solo OpenAI. In Daily e Flash First, Astra può coordinare ma non sostituisce un worker Flash escluso. Per mantenere i dati su OpenAI scegli Solo OpenAI e apri una chat OpenAI **prima di condividere il materiale**. Non abbassare il rischio per sbloccare una delega.
+4. **Supervisore non autorizzato** (`supervisorApprovalRequired: true`). Segui il secondo messaggio di **Tutto DeepSeek** solo se accetti di condividere il contesto completo. L’approvazione vale per quel progetto e quel supervisore e registra una decisione policy esatta. Per revocarla usa `cxo supervisor revoke` e passa a una chat OpenAI prima di inviare altri contenuti. `cxo policy status` mostra lo stato delle decisioni e delle revoche.
+5. **Attività sensibile bloccata.** Controlla `cxo status -s` e `cxo trust status`. Il rischio 2, `--sensitive` e la modalità persistente `cxo sensitive on` richiedono provider attendibili. Di fabbrica è attendibile solo OpenAI. In Daily e Flash First, Astra può coordinare ma non sostituisce un worker Flash escluso. Per mantenere i dati su OpenAI scegli Solo OpenAI e apri una chat OpenAI **prima di condividere il materiale**. Non abbassare il rischio per sbloccare una delega. Una revoca (`cxo policy revoke`) prevale su fiducia legacy, consenso esatto, preset e override locali, anche dopo il ripristino di una configurazione.
 6. **Feedback implicito inattivo.** Puoi comunque delegare. Se vuoi attivare il feedback, apri **Settings → Hooks** o `/hooks`, seleziona **codex-orchestrator → UserPromptSubmit**, verifica `node "${PLUGIN_ROOT}/cli.mjs" hook` e scegli **Trust**. Questo consenso riguarda l’hook, non i provider.
 7. **Smart Delegation bloccata o inattiva.** Esegui `cxo smart status` e controlla `origin`, `activation`, `availability`, `blockedReason` e `manualFallback`. Un piano senza worker può dipendere da identità della chat ignota, disponibilità non osservata, consenso di sessione assente o policy. `cxo smart plan` non deduce il modello effettivo dal setup e non prende il posto di un consenso. Se Daily è attivo ma Smart Delegation non è invocata, chiedi esplicitamente di usare Daily o valuta `cxo smart activate session`; non attivare `auto` né hook senza richiesta.
+8. **Anteprima di setup obsoleta o recupero interrotto.** Con `STALE_PREVIEW` riesegui `cxo setup prepare` e conferma la nuova impronta. Con `SETUP_BUSY` attesa un processo concorrente nello stesso ambito. Con `SETUP_RECOVERY_REQUIRED` esegui `cxo setup recover --scope global|project` nello stesso ambito. Non copiare manualmente configurazione, backup o journal. Ricorda che `apply` e `restore` non modificano fiducia, revoche o consensi.
 
 ### Autorizzare DeepSeek per dati sensibili solo se necessario
 

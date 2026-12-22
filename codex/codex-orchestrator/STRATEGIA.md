@@ -43,6 +43,24 @@ Esegui queste operazioni **nella cartella di install.mjs**. Conserva quella cart
 
 Prima di spostare il pacchetto rimuovi i comandi dalla vecchia copia e poi rilancia l’installazione dalla nuova posizione.
 
+## Setup guidato, identità e continuità
+
+La skill `$orchestrator-setup` e il servizio `cxo setup` aggiungono un percorso guidato e un flusso a due fasi. Le operazioni di verifica e anteprima sono in sola lettura. Solo `setup apply` con l’impronta corrente e `--confirm`, oppure `setup restore` con `--confirm --fingerprint HASH`, scrivono la configurazione.
+
+~~~sh
+cxo setup verify
+cxo setup presets
+cxo setup prepare --scope project --preset flash-first
+cxo setup apply --scope project --preset flash-first --fingerprint HASH --confirm
+cxo setup verify
+~~~
+
+Per il passaggio da Astra First a Flash First solo in questo progetto si usa `prepare --scope project --preset flash-first` e si applica con l’impronta mostrata. Flash First conserva Astra medium come supervisore e riserva DeepSeek Flash ai worker. Se `deepseek/deepseek-v4.1-flash` manca, la delega si ferma senza ripiegare su Astra. Per modificare una sola voce si passa un patch parziale con `--patch`. Se configurazione, policy, autorizzazioni, catalogo o disponibilità cambiano tra anteprima e applicazione, il servizio risponde `STALE_PREVIEW` e richiede una nuova anteprima. `apply` e `restore` non modificano fiducia, revoche, decisioni policy, approvazioni o consenso al supervisore. Backup, journal e lock stanno in `$CODEX_HOME/orchestrator/ux-setup/v1/`. La sintassi storica `cxo setup apply project NOME [--dry-run]`, `cxo setup reset project` e `cxo setup list|show|current` resta disponibile.
+
+L’identità del supervisore si osserva con `--chat-provider`, `--chat-model`, `--chat-effort` e `--chat-ref` su `status`, `doctor`, `check`, `plan` e `start`. Un modello `provider/modello` non richiede il provider separato. Una divergenza stabile produce un solo avviso per chat, configurazione e stato di sicurezza e non riscrive il setup. Senza osservazione completa lo stato è `unknown` e gli accessi che richiedono identità verificata restano bloccati.
+
+Per preparare il passaggio del lavoro a un’altra chat usa `cxo continuity prepare SNAPSHOT_ID`, verifica con `cxo continuity preview CODE ...` e acquisisci con `cxo continuity claim CODE ...` oppure con `node ./start.mjs "Testo del task" --resume CODE --chat-provider ... --chat-model ... --chat-effort ... --chat-ref ... --preview`. Senza `--preview` il launcher acquisisce la ripresa e avvia Codex. Il codice `cxo_resume_…` è monouso e restituito una sola volta. Un secondo destinatario ottiene `OWNER_CONFLICT`, una revisione cambiata `STALE_SNAPSHOT`. `continuity reconcile` rilegge worker, richieste H pendenti e policy senza inviare messaggi o riavviare worker. Lo stato vive in `$CODEX_HOME/orchestrator/ux-continuity/v1/state.json`. Vedi [UX-CONTINUITY.md](UX-CONTINUITY.md) e [UX-IDENTITY.md](UX-IDENTITY.md).
+
 ## Risolvere la CLI senza un percorso personale
 
 Se hai scelto `--skip-shell` o preferisci gestire manualmente i percorsi, segui questa procedura. Apri una volta la cartella del pacchetto che contiene install.mjs. Dopo l’installazione, salva il percorso ottenuto da [resolve-cli.mjs](resolve-cli.mjs) nella variabile di shell `$cli`. Potrai cambiare directory e lavorare dalla radice di qualsiasi progetto. Ripeti la risoluzione dopo un aggiornamento o se cambi profilo Codex.

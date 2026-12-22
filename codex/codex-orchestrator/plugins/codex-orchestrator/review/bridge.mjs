@@ -10,6 +10,7 @@ import {
   validateReviewLink,
   validateRoute,
 } from '../smart/contracts.mjs'
+import { reviewPolicyAllows } from '../ux/policy-review.mjs'
 
 const roles = { development: 'develop', fix: 'develop', review: 'review', test: 'test' }
 const providerOf = id => id.includes('/') ? id.split('/')[0] : 'openai'
@@ -296,6 +297,7 @@ export function routing(c, available = models(c), task = { complexity:1, risk:0,
     for (let n = level; n <= levels; n++) {
       const first = selectedRoutes(c, p, n)[0]
       if (!first) continue
+      if (!reviewPolicyAllows(c, first.model, role, task.risk)) continue
       const route = describe(first, n)
       if (!Array.isArray(available?.[first.model]) || !available[first.model].includes(first.effort)) continue
       routes[role].push(route)

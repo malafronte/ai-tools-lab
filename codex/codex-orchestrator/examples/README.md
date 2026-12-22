@@ -248,3 +248,32 @@ cxo set project openaiOnly true
 ~~~
 
 Per rimuovere un setup incluso usa `cxo setup reset project --dry-run`, poi `cxo setup reset project`. Per ripristinare personalizzazioni precedenti importa una copia verificata del file precedente. Se partivi senza override, importa un JSON contenente solo {}. Questo rimuove anche i permessi specifici del progetto e ripristina le impostazioni ereditate.
+
+## Setup guidato, passaggio Astra → Flash e ripristino
+
+La versione 2.14.0 aggiunge un servizio di setup a due fasi. La sintassi storica `cxo setup apply project NOME` e `cxo setup reset project` resta disponibile. Il nuovo flusso separa anteprima e applicazione, mostra diff e simulazioni e richiede la conferma esplicita dell’impronta:
+
+```powershell
+cxo setup verify
+cxo setup presets
+cxo setup prepare --scope project --preset flash-first
+# copia il valore esatto di fingerprint restituito da prepare
+cxo setup apply --scope project --preset flash-first --fingerprint HASH --confirm
+cxo setup verify
+```
+
+Per passare da Astra First a Flash First solo in questo progetto si usa `prepare --scope project --preset flash-first` e si applica con l’impronta mostrata. Flash First conserva Astra medium come supervisore e riserva DeepSeek Flash ai worker. Se `deepseek/deepseek-v4.1-flash` manca o è vietato, la delega si ferma senza ripiegare su Astra. Per modificare una sola voce si passa un patch parziale, per esempio `--patch '{"profiles":{"Adaptive":{"levels":{"2":{"effort":"high"}}}}}'`.
+
+Se configurazione, policy, autorizzazioni, catalogo o disponibilità cambiano tra `prepare` e `apply`, il servizio risponde `STALE_PREVIEW` e richiede una nuova anteprima. `apply` non modifica fiducia, revoche, decisioni policy, approvazioni o consenso al supervisore. Un cambio di routing revoca le attivazioni Smart di sessione dell’ambito.
+
+```powershell
+cxo setup export --scope project
+cxo setup import --scope project --file .\preset.json
+cxo setup apply --scope project --file .\preset.json --fingerprint HASH --confirm
+cxo setup backups --scope project
+cxo setup restore --scope project --target latest
+cxo setup restore --scope project --target latest --confirm --fingerprint HASH
+cxo setup recover --scope project
+```
+
+L’output di `export` contiene il preset portabile nel campo `preset`: non include fiducia, revoche, consensi, catalogo locale, percorsi, chat o segreti. Backup, journal e lock stanno in `$CODEX_HOME/orchestrator/ux-setup/v1/`, fuori dal progetto. Un ripristino non cancella una revoca successiva. Se una scrittura viene interrotta, esegui `cxo setup recover --scope project` nello stesso ambito.
