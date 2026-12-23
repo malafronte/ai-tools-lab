@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "planId": "sample-v3-6-tickets",
+  "autonomyMode": "full-until-blocked",
+  "useWorktrees": "auto",
+  "phases": [
+    {
+      "id": "F1",
+      "title": "Ondata parallela iniziale",
+      "coordinator": "auto",
+      "tickets": [
+        { "id": "T-01", "title": "Modulo alias", "dependsOn": [], "parallelGroup": "wave-1", "files": ["src/a.mjs"], "risk": "private", "complexity": "simple", "uncertainty": "low", "acceptanceCriteria": ["Test alias passati"] },
+        { "id": "T-02", "title": "Modulo batch", "dependsOn": [], "parallelGroup": "wave-1", "files": ["src/b.mjs"], "risk": "private", "complexity": "moderate", "uncertainty": "low", "acceptanceCriteria": ["Test batch passati"] },
+        { "id": "T-03", "title": "Modulo worktree", "dependsOn": [], "parallelGroup": "wave-1", "files": ["src/c.mjs"], "risk": "private", "complexity": "moderate", "uncertainty": "medium", "acceptanceCriteria": ["Test worktree passati"] }
+      ]
+    },
+    {
+      "id": "F2",
+      "title": "Integrazione e documentazione",
+      "coordinator": "auto",
+      "tickets": [
+        { "id": "T-04", "title": "Integrazione CLI", "dependsOn": ["T-01", "T-02", "T-03"], "parallelGroup": null, "files": ["src/cli.mjs"], "risk": "private", "complexity": "moderate", "uncertainty": "low", "acceptanceCriteria": ["CLI integrata"] },
+        { "id": "T-05", "title": "Skill", "dependsOn": ["T-04"], "parallelGroup": "wave-2", "files": ["skills/SKILL.md"], "risk": "public", "complexity": "simple", "uncertainty": "low", "acceptanceCriteria": ["Routing OK"] },
+        { "id": "T-06", "title": "Docs", "dependsOn": ["T-04"], "parallelGroup": "wave-2", "files": ["README.md"], "risk": "public", "complexity": "simple", "uncertainty": "low", "acceptanceCriteria": ["README conciso"] }
+      ]
+    }
+  ]
+}

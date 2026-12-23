@@ -8,6 +8,7 @@
 import fs from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 
+import { compactOutput } from '../compact.mjs'
 import { dedupeIdentityWarning, identityWarning, observeIdentity } from './identity.mjs'
 import { readPolicyAdapter } from './policy-cli.mjs'
 import { assistanceRunState } from './assistance.mjs'
@@ -56,6 +57,14 @@ function isPlainObject(value) {
 
 function has(object, key) {
   return Object.prototype.hasOwnProperty.call(object, key)
+}
+
+// Output compatto su richiesta esplicita del chiamante (`ctx.compact === true`):
+// la CLI centrale attiva la richiesta con --compact / CXO_COMPACT=1 e il
+// cablaggio la propaga nel contesto. Senza richiesta l'output resta identico
+// a quello storico e i consumatori programmatici (start.mjs) non cambiano.
+function compactView(ctx, payload, kind = 'continuity') {
+  return ctx?.compact === true ? compactOutput(payload, kind) : payload
 }
 
 function checkInput(value, allowed, label) {
@@ -318,7 +327,7 @@ export function observeContinuityAdapter(ctx, input = {}) {
     now: timeOf(input, c),
     persist: input.persist !== false,
   })
-  return publicIdentityCheck(result)
+  return compactView(ctx, publicIdentityCheck(result))
 }
 
 const ROUTE_POLICY_FIELDS = new Set([
@@ -343,7 +352,7 @@ export function evaluateSupervisorRouteAdapter(ctx, input) {
     now,
     requireIdentity: true,
   })
-  return {
+  return compactView(ctx, {
     ok: result.allowed,
     allowed: result.allowed,
     reason: result.reason,
@@ -351,7 +360,7 @@ export function evaluateSupervisorRouteAdapter(ctx, input) {
     message: result.allowed ? null : policyMessage(result),
     action: result.allowed ? null : policyAction(result),
     securityState: securityStateOf(policyView),
-  }
+  })
 }
 
 function claimantFromObservation(observation) {
@@ -557,7 +566,7 @@ export function createContinuityAdapter(ctx, input) {
     expiresAt: input.expiresAt,
     now,
   })
-  return {
+  return compactView(ctx, {
     snapshotId: result.snapshotId,
     resumeCode: result.resumeCode,
     expiresAt: result.expiresAt,
@@ -567,7 +576,7 @@ export function createContinuityAdapter(ctx, input) {
     configVersion,
     policyRevision: source.policyRevision,
     constraintsUsed: constraints,
-  }
+  })
 }
 
 const SUSPEND_FIELDS = new Set([
@@ -597,12 +606,12 @@ export function suspendContinuityAdapter(ctx, input) {
     draft: { ...input.draft, projectKey, source },
     now,
   })
-  return {
+  return compactView(ctx, {
     snapshotId: result.snapshotId,
     envelope: result.envelope,
     document: renderContinuityDocument(result.envelope),
     source,
-  }
+  })
 }
 
 const PREPARE_FIELDS = new Set([
@@ -629,14 +638,14 @@ export function prepareContinuityAdapter(ctx, input) {
     resumeCode: input.resumeCode ?? null,
     now,
   })
-  return {
+  return compactView(ctx, {
     snapshotId: result.snapshotId,
     resumeCode: result.resumeCode,
     expiresAt: result.expiresAt,
     snapshot: result.envelope.snapshot,
     document: renderContinuityDocument(result.envelope),
     snapshotDigest: result.snapshotDigest,
-  }
+  })
 }
 
 const RESUME_FIELDS = new Set([
@@ -695,7 +704,7 @@ export function previewContinuityResumeAdapter(ctx, input) {
       now,
     })
     const snapshot = envelope.snapshot
-    return {
+    return compactView(ctx, {
       ok: true,
       canClaim: inspected.canClaim,
       recoverable: inspected.recoverable,
@@ -711,7 +720,7 @@ export function previewContinuityResumeAdapter(ctx, input) {
       policy: { allowed: true, detail: authorization.policy.detail },
       pendingHelp: snapshot.pendingHelp,
       workers: snapshot.workers,
-    }
+    })
   } catch (error) {
     return resumeDenied(error)
   }
@@ -770,7 +779,7 @@ export function claimContinuityResumeAdapter(ctx, input) {
       }
     }
     const snapshot = result.envelope.snapshot
-    return {
+    return compactView(ctx, {
       ok: true,
       claimed: true,
       recovered: result.recovered,
@@ -791,7 +800,7 @@ export function claimContinuityResumeAdapter(ctx, input) {
         }
         : null,
       policy: { allowed: true, detail: authorization?.policy?.detail ?? null },
-    }
+    })
   } catch (error) {
     raiseAdapted(error)
   }
@@ -933,7 +942,7 @@ export function reconcileContinuityResumeAdapter(ctx, input) {
         latestPolicy = checkPolicy(currentEnvelope, freshView)
       },
     })
-    return {
+    return compactView(ctx, {
       ok: true,
       idempotent: result.idempotent,
       snapshotId: input.snapshotId,
@@ -942,7 +951,7 @@ export function reconcileContinuityResumeAdapter(ctx, input) {
       document: renderContinuityDocument(result.envelope),
       identity: publicIdentityCheck(identityCheck),
       policy: { allowed: true, detail: latestPolicy.detail },
-    }
+    })
   } catch (error) {
     raiseAdapted(error)
   }
@@ -966,7 +975,7 @@ export function setContinuityPreferenceAdapter(ctx, input) {
         route: routeInput(input.route),
         now,
       })
-      return {
+      return compactView(ctx, {
         ok: true,
         mode: 'permanent',
         route: input.route,
@@ -974,7 +983,7 @@ export function setContinuityPreferenceAdapter(ctx, input) {
         changed: true,
         appliedToApp: false,
         requiresIdentityRecheck: false,
-      }
+      })
     }
     if (!['activity', 'session'].includes(input.mode)) {
       fail('CONTINUITY_INVALID_FIELD', 'Modalità preferenza non valida')
@@ -992,7 +1001,7 @@ export function setContinuityPreferenceAdapter(ctx, input) {
       expiresAt: input.expiresAt ?? null,
       now,
     })
-    return {
+    return compactView(ctx, {
       ok: true,
       mode: input.mode,
       preferenceId,
@@ -1003,7 +1012,7 @@ export function setContinuityPreferenceAdapter(ctx, input) {
       changed: true,
       appliedToApp: false,
       requiresIdentityRecheck: false,
-    }
+    })
   } catch (error) {
     raiseAdapted(error)
   }
@@ -1029,12 +1038,12 @@ export function resolveContinuityPreferenceAdapter(ctx, input = {}) {
       persist: input.persist !== false,
       now,
     })
-    return {
+    return compactView(ctx, {
       ok: true,
       changed: result.changed,
       resolution: result.resolution,
       preferences: result.preferences,
-    }
+    })
   } catch (error) {
     raiseAdapted(error)
   }
@@ -1053,13 +1062,13 @@ export function revokeContinuityPreferenceAdapter(ctx, input = {}) {
       preferenceId: input.preferenceId ?? null,
       now,
     })
-    return {
+    return compactView(ctx, {
       ok: true,
       changed: result.changed,
       revoked: result.revoked,
       requiresIdentityRecheck: result.requiresIdentityRecheck,
       preferences: result.preferences,
-    }
+    })
   } catch (error) {
     raiseAdapted(error)
   }
@@ -1085,11 +1094,11 @@ export function openContinuitySegmentAdapter(ctx, input) {
       startedAt,
       now: timeOf(input, c),
     })
-    return {
+    return compactView(ctx, {
       ok: true,
       segment: result.segment,
       summary: summarizeSupervisionSegments(result.state.segments),
-    }
+    })
   } catch (error) {
     raiseAdapted(error)
   }
@@ -1114,11 +1123,11 @@ export function closeContinuitySegmentAdapter(ctx, input) {
       outcome: input.outcome ?? 'completed',
       now: timeOf(input, c),
     })
-    return {
+    return compactView(ctx, {
       ok: true,
       segment: result.segment,
       summary: summarizeSupervisionSegments(result.state.segments),
-    }
+    })
   } catch (error) {
     raiseAdapted(error)
   }
@@ -1130,13 +1139,13 @@ export function readContinuitySnapshotAdapter(ctx, input) {
   const state = loadContinuityStore({ codexHome: c.codexHome, projectRoot: c.projectRoot })
   const envelope = state.snapshots[input.snapshotId]
   if (!envelope) fail('CONTINUITY_NOT_FOUND', 'Snapshot di continuità inesistente')
-  return {
+  return compactView(ctx, {
     ok: true,
     snapshotId: envelope.snapshotId,
     status: envelope.status,
     envelope,
     document: renderContinuityDocument(envelope),
-  }
+  })
 }
 
 export function stopContinuityAdapter(ctx, input) {
@@ -1149,7 +1158,7 @@ export function stopContinuityAdapter(ctx, input) {
     reason: input.reason ?? 'terminal',
     now: timeOf(input, c),
   })
-  return { ok: true, changed: result.changed, envelope: result.envelope }
+  return compactView(ctx, { ok: true, changed: result.changed, envelope: result.envelope })
 }
 
 export function expireContinuityAdapter(ctx, input = {}) {
@@ -1160,7 +1169,7 @@ export function expireContinuityAdapter(ctx, input = {}) {
     projectRoot: c.projectRoot,
     now: timeOf(input, c),
   })
-  return { ok: true, changed: result.changed, expiredIds: result.expiredIds ?? [] }
+  return compactView(ctx, { ok: true, changed: result.changed, expiredIds: result.expiredIds ?? [] })
 }
 
 export function revokeContinuityCodeAdapter(ctx, input) {
@@ -1173,12 +1182,12 @@ export function revokeContinuityCodeAdapter(ctx, input) {
       code: input.code,
       now: timeOf(input, c),
     })
-    return {
+    return compactView(ctx, {
       ok: true,
       changed: result.changed,
       revoked: result.revoked,
       reason: result.reason ?? null,
-    }
+    })
   } catch (error) {
     raiseAdapted(error)
   }
@@ -1193,7 +1202,7 @@ export function continuityAdapterStatus(ctx) {
   for (const envelope of Object.values(state.snapshots)) statusCounts[envelope.status] += 1
   const codes = Object.values(state.codes)
   const preferences = state.preferences
-  return {
+  return compactView(ctx, {
     schemaVersion: state.schemaVersion,
     revision: state.revision,
     updatedAt: state.updatedAt,
@@ -1224,7 +1233,7 @@ export function continuityAdapterStatus(ctx) {
     },
     segments: summarizeSupervisionSegments(state.segments),
     identityWarnings: Object.keys(state.identityWarnings).length,
-  }
+  })
 }
 
 export {

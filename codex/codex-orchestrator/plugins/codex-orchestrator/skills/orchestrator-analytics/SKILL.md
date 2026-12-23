@@ -1,6 +1,6 @@
 ---
 name: orchestrator-analytics
-description: "Consulta statistiche aggregate, copertura, costi equivalenti API, review automatica e suggerimenti locali di Codex Orchestrator senza leggere log grezzi o prompt privati."
+description: "Risponde a «quanto ho risparmiato», «apri la dashboard», «analizza i consumi», «confronta modalità Solo OpenAI, Ibrida e Solo Esterni», «stato live», «a che ticket siamo arrivati», «quanti subagenti», «HELP H1/H2» con statistiche aggregate, copertura, costi equivalenti API e review automatica di Codex Orchestrator, senza leggere log grezzi o prompt privati."
 ---
 
 # Analytics di Codex Orchestrator
@@ -24,6 +24,11 @@ Usa questa skill quando l'utente chiede un'analisi dell'utilizzo, delle performa
 - Mantieni separati costo misurato, stimato e sconosciuto. Un costo mancante o una valuta non comparabile resta `N/D` e non diventa zero. Non convertire automaticamente EUR e USD e non usare un costo noto per riempire un dato ignoto. Con `analytics` disabilitata o un progetto escluso non riattivare la raccolta: i limiti locali di round, tempo e avvii del ciclo restano operativi.
 - La raccolta, la retention e la cancellazione degli eventi `review-loop` seguono le impostazioni e le esclusioni di `analytics`. Non forzare `sync` globale, `enable` o modifiche alle retention senza richiesta esplicita. Non aggirare un purge o un'esclusione leggendo direttamente file di sessione, database o log.
 - Gli [esempi review-loop](../../../../examples/review-loop/README.md) e la guida collegata descrivono schema JSON, CSV, API e demo senza aggiungere chiamate LLM.
+
+## Risparmio e stato live «Lavoro in corso»
+
+- Per il confronto economico tra modalità usa `cxo analytics savings [--mode openai-only|hybrid|external-only|all] [--baseline CHIAVE] [--days N] [--compact] [--json]`: risponde a «quanto ho risparmiato» e a «confronta modalità Solo OpenAI, Ibrida e Solo Esterni».
+- Per lo stato live del lavoro usa `cxo analytics live [--project-root DIR] [--compact] [--json]` e l'alias `cxo live`: mostra ticket e fasi del piano corrente, subagenti invocati per ruolo/modello/effort, worktree attivi e richieste `HELP H1` o `H2` aperte, senza dati sensibili. Gli stessi dati sono esposti da `GET /api/live` e dagli eventi incrementali `live_update` via SSE `GET /api/events`.
 
 ## Flusso consigliato
 

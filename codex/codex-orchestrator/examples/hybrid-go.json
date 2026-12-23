@@ -13,8 +13,8 @@
   "profiles": {
     "Adaptive": {
       "supervisor": {
-        "model": "opencode-go/deepseek-v4-pro",
-        "effort": "high"
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "effort": "max"
       },
       "levels": [
         {

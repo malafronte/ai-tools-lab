@@ -289,6 +289,178 @@ export function getBaselineCatalog(pricingConfig = null) {
   return buildDynamicBaselines(pricingConfig)
 }
 
+// ---------------------------------------------------------------------------
+// Ticket V3-07: indice prezzi per il riepilogo di risparmio a 3 modalità.
+//
+// `computeSavingsSummary` accetta un listino sintetico per modello ed effort:
+//   { currency: 'USD', models: { '<modello>': { '<effort>': 0.04 } } }
+// dove il numero è il prezzo (o l'equivalente API) per 1.000 token. Una voce
+// può anche essere { amount, currency } per listini in valute diverse.
+// Un prezzo mancante resta `null` (N/D): non viene mai sostituito da 0 e non
+// viene mai preso in prestito da un altro effort o da un'altra valuta.
+// ---------------------------------------------------------------------------
+
+export const DEFAULT_SAVINGS_BASELINE_KEY = 'astra-medium'
+export const DEFAULT_SAVINGS_MODE = 'all'
+export const DEFAULT_SAVINGS_PRICING_CURRENCY = 'USD'
+export const SAVINGS_MODES = Object.freeze(['openai-only', 'hybrid', 'external-only', 'all'])
+
+const SAVINGS_EFFORT_LEVELS = Object.freeze(['minimal', 'low', 'medium', 'high', 'max'])
+const CURRENCY_CODE_RE = /^[A-Z]{3}$/
+
+function normalizeSavingsCurrency(value, fallback = DEFAULT_SAVINGS_PRICING_CURRENCY) {
+  return typeof value === 'string' && CURRENCY_CODE_RE.test(value.trim().toUpperCase())
+    ? value.trim().toUpperCase()
+    : fallback
+}
+
+function normalizeSavingsPriceValue(value, defaultCurrency) {
+  if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
+    return { amount: value, currency: defaultCurrency }
+  }
+  if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+    const amount = typeof value.amount === 'number' && Number.isFinite(value.amount) && value.amount >= 0
+      ? value.amount
+      : (typeof value.usd === 'number' && Number.isFinite(value.usd) && value.usd >= 0 ? value.usd : null)
+    return {
+      amount,
+      currency: normalizeSavingsCurrency(value.currency, defaultCurrency),
+    }
+  }
+  // Valore assente o non numerico: prezzo non disponibile, mai 0.
+  return { amount: null, currency: defaultCurrency }
+}
+
+export function buildSavingsPricing(pricing = null) {
+  const defaultCurrency = normalizeSavingsCurrency(pricing?.currency)
+  const models = new Map()
+  const rawModels = pricing && typeof pricing.models === 'object' && pricing.models !== null && !Array.isArray(pricing.models)
+    ? pricing.models
+    : {}
+  for (const [model, efforts] of Object.entries(rawModels)) {
+    if (typeof model !== 'string' || model.length === 0) continue
+    if (efforts === null || typeof efforts !== 'object' || Array.isArray(efforts)) continue
+    const table = new Map()
+    for (const [effort, value] of Object.entries(efforts)) {
+      const key = String(effort).trim().toLowerCase()
+      if (!key) continue
+      table.set(key, normalizeSavingsPriceValue(value, defaultCurrency))
+    }
+    models.set(model, table)
+  }
+  return {
+    kind: 'cxo-savings-pricing-index',
+    currency: defaultCurrency,
+    models,
+    provided: models.size > 0,
+  }
+}
+
+function savingsShortName(value) {
+  const id = String(value ?? '').toLowerCase()
+  if (!id) return null
+  if (id.includes('astra')) return 'astra'
+  if (id.includes('sol')) return 'sol'
+  if (id.includes('luna')) return 'luna'
+  return null
+}
+
+function inferProviderFromModelId(model) {
+  const id = String(model ?? '')
+  if (!id) return null
+  return id.includes('/') ? id.split('/')[0] : 'openai'
+}
+
+function capitalize(value) {
+  return value.length > 0 ? value[0].toUpperCase() + value.slice(1) : value
+}
+
+function savingsBaselineLabel(name, effort, model) {
+  if (!model) return name
+  const short = savingsShortName(model) ?? model
+  return `Tutto ${capitalize(short)}${effort ? ` ${effort}` : ''}`
+}
+
+function uniqueSavingsModelKey(pricingIndex, model) {
+  if (!pricingIndex || typeof model !== 'string' || model.length === 0) return null
+  if (pricingIndex.models.has(model)) return model
+  const shortName = savingsShortName(model)
+  const candidates = []
+  for (const key of pricingIndex.models.keys()) {
+    if (key === model) return key
+    if (shortName !== null && savingsShortName(key) === shortName) { candidates.push(key); continue }
+    if (key.endsWith(`/${model}`) || model.endsWith(`/${key}`)) candidates.push(key)
+  }
+  return candidates.length === 1 ? candidates[0] : null
+}
+
+// Prezzo per (modello, effort) dal listino sintetico. Senza prezzo esatto
+// per l'effort richiesto la risposta è `null`: nessun prestito tra effort.
+export function lookupSavingsPrice(pricingIndex, { model, effort = null } = {}) {
+  if (!pricingIndex || typeof model !== 'string' || model.length === 0) return null
+  const key = uniqueSavingsModelKey(pricingIndex, model)
+  const table = key === null ? null : pricingIndex.models.get(key)
+  if (!table) return null
+  const wanted = typeof effort === 'string' && effort.trim().length > 0 ? effort.trim().toLowerCase() : null
+  if (wanted !== null) {
+    return table.has(wanted) ? table.get(wanted) : null
+  }
+  const values = [...table.values()].filter(value => value && value.amount !== null)
+  return values.length === 1 ? values[0] : null
+}
+
+/**
+ * Risolve una baseline (`astra-medium`, `sol-high`, `luna-low`, ...) sul
+ * listino sintetico. La chiave è `nome-effort`; il nome segue gli alias dei
+ * modelli del catalogo (astra, sol, luna) e accetta anche l'identificativo
+ * esatto del modello. Se il modello o il prezzo non esistono, `available`
+ * resta false e `price` vale `null` (mostrato come N/D, mai 0).
+ */
+export function resolveSavingsBaseline(pricingIndex, baselineKey = DEFAULT_SAVINGS_BASELINE_KEY) {
+  const index = pricingIndex ?? buildSavingsPricing(null)
+  const key = typeof baselineKey === 'string' && baselineKey.trim().length > 0
+    ? baselineKey.trim()
+    : DEFAULT_SAVINGS_BASELINE_KEY
+  const parts = key.split('-').filter(part => part.length > 0)
+  let effort = null
+  if (parts.length > 1 && SAVINGS_EFFORT_LEVELS.includes(parts[parts.length - 1].toLowerCase())) {
+    effort = parts.pop().toLowerCase()
+  }
+  const name = parts.join('-')
+  const candidates = []
+  if (index.models.has(name)) candidates.push(name)
+  const shortName = savingsShortName(name)
+  for (const model of index.models.keys()) {
+    if (candidates.includes(model)) continue
+    if (shortName !== null && savingsShortName(model) === shortName) candidates.push(model)
+    else if (shortName === null && model.toLowerCase().startsWith(name.toLowerCase())) candidates.push(model)
+  }
+  const hasEffortPrice = model => {
+    if (effort === null) return false
+    const table = index.models.get(model)
+    const value = table?.get(effort)
+    return Boolean(value && value.amount !== null)
+  }
+  candidates.sort((a, b) => {
+    const ea = hasEffortPrice(a) ? 0 : 1
+    const eb = hasEffortPrice(b) ? 0 : 1
+    if (ea !== eb) return ea - eb
+    if (a.length !== b.length) return a.length - b.length
+    return a.localeCompare(b)
+  })
+  const model = candidates[0] ?? null
+  const price = model ? lookupSavingsPrice(index, { model, effort }) : null
+  return {
+    key,
+    provider: model ? inferProviderFromModelId(model) : null,
+    model,
+    effort,
+    label: savingsBaselineLabel(name, effort, model),
+    price: price ?? null,
+    available: Boolean(model && price && price.amount !== null),
+  }
+}
+
 export function computeCostSummary(usageRows, costCtx, { includeGlobalReceipts = false } = {}) {
   let apiEquivNano = 0
   let pricedCount = 0

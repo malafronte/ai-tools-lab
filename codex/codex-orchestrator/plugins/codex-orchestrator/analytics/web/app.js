@@ -73,6 +73,17 @@ const state = {
     pageSize: 25,
     detailTrigger: null,
   },
+  live: {
+    snapshot: null,
+    summary: null,
+    loading: false,
+    error: null,
+    loadSeq: 0,
+    sseOpen: false,
+    sseError: false,
+    lastEventAt: null,
+    pollTimer: null,
+  },
 }
 
 const el = id => document.getElementById(id)
@@ -513,10 +524,376 @@ function updateCoverageBanner(ov) {
   b.textContent = `Copertura attribuzioni: ${attr} · ${fmtNum(c.attributedEvents)} richieste attribuite su ${fmtNum(c.totalEvents)} osservate · ${fmtNum(c.unattributedEvents)} non attribuite · prezzi disponibili per il ${priced} delle richieste.`
 }
 
-function renderOverview(data, smart = null) {
+// ---------------------------------------------------------------------------
+// V3-08 — Pannello "Risparmio 3 modalità" (GET /api/savings).
+// Quota OpenAI risparmiata, risparmio economico equivalente API, pricedPct e
+// metriche di efficienza. Valori mancanti N/D (mai 0), valute separate.
+// ---------------------------------------------------------------------------
+
+const SAVINGS_MODE_ORDER = Object.freeze([
+  ['openai-only', 'Solo OpenAI'],
+  ['hybrid', 'Ibrida'],
+  ['external-only', 'Solo Esterni'],
+])
+
+function savingsAmountText(mode) {
+  if (!mode) return 'N/D'
+  if (mode.currency === 'MIXED') {
+    const comparable = mode.byCurrency?.comparable
+    if (comparable && typeof comparable === 'object') {
+      const parts = Object.entries(comparable)
+        .filter(([, cell]) => Number.isFinite(Number(cell?.savings)))
+        .map(([cur, cell]) => formatMoney(cell.savings, cur))
+        .filter(text => text !== 'N/D')
+      if (parts.length > 0) return parts.join(' + ')
+    }
+    return 'N/D'
+  }
+  return formatMoney(mode.savingsAbsolute, mode.currency || 'USD')
+}
+
+function renderSavingsPanelHtml(savings) {
+  const modes = savings?.modes || null
+  const efficiency = savings?.efficiency || null
+  const baselineLabel = savings?.baseline?.label || savings?.baseline?.key || 'astra-medium'
+  const cards = SAVINGS_MODE_ORDER.map(([key, fallbackLabel]) => {
+    const mode = modes?.[key] || null
+    const label = mode?.modeLabel || fallbackLabel
+    const notes = []
+    if (mode && mode.modeConsistent === false) {
+      notes.push('Perimetro osservato non coerente con la modalità dichiarata: i conteggi restano quelli reali.')
+    }
+    if (mode?.reason) notes.push(mode.reason)
+    return `
+      <article class="savings-card" data-savings-mode="${esc(key)}">
+        <h3>${esc(label)}</h3>
+        <dl class="savings-kpis">
+          <div>
+            <dt>Quota OpenAI risparmiata</dt>
+            <dd id="savingsQuota-${esc(key)}">${fmtPct(mode?.quotaOpenAiSavedPct ?? null)}</dd>
+          </div>
+          <div>
+            <dt>Risparmio economico equivalente API</dt>
+            <dd id="savingsAmount-${esc(key)}">${savingsAmountText(mode)} <small>${fmtPct(mode?.savingsPct ?? null)}</small></dd>
+          </div>
+          <div>
+            <dt>Copertura prezzi (pricedPct)</dt>
+            <dd id="savingsPriced-${esc(key)}">${fmtPct(mode?.pricedPct ?? null)}</dd>
+          </div>
+        </dl>
+        ${notes.map(note => `<p class="muted savings-note">${esc(note)}</p>`).join('')}
+      </article>`
+  }).join('')
+  return `
+    <section class="card savings-panel" id="savingsModesPanel" aria-labelledby="savingsModesTitle">
+      <div class="section-head">
+        <div>
+          <h2 id="savingsModesTitle">Risparmio 3 modalità</h2>
+          <p class="muted">Quota OpenAI risparmiata, risparmio economico equivalente API e copertura prezzi per modalità. I valori mancanti restano N/D, mai 0; le valute diverse restano separate.</p>
+        </div>
+        <span class="badge badge-info">baseline ${esc(baselineLabel)}</span>
+      </div>
+      <div class="savings-modes-grid">${cards}</div>
+      <div class="savings-efficiency">
+        <div class="savings-efficiency-grid">
+          <div class="savings-eff"><span class="savings-eff-label">Turni Root</span><span class="savings-eff-value" id="savingsRootTurns">${efficiency ? fmtNum(efficiency.rootTurns) : 'N/D'}</span></div>
+          <div class="savings-eff"><span class="savings-eff-label">Turni coordinatore</span><span class="savings-eff-value" id="savingsCoordinatorTurns">${efficiency ? fmtNum(efficiency.coordinatorTurns) : 'N/D'}</span></div>
+          <div class="savings-eff"><span class="savings-eff-label">Turni worker</span><span class="savings-eff-value" id="savingsWorkerTurns">${efficiency ? fmtNum(efficiency.workerTurns) : 'N/D'}</span></div>
+          <div class="savings-eff"><span class="savings-eff-label">Turni in attesa</span><span class="savings-eff-value" id="savingsWaitTurns">${efficiency ? fmtNum(efficiency.waitTurns) : 'N/D'}</span></div>
+        </div>
+        <p class="muted">Efficienza orchestrazione: rapporto coordinamento/produttivi ${efficiency && efficiency.coordinationToProductiveRatio !== null ? fmtNum(efficiency.coordinationToProductiveRatio) : 'N/D'} · ${efficiency ? fmtNum(efficiency.turns?.total ?? 0) : 'N/D'} turni nel perimetro osservato.</p>
+      </div>
+    </section>`
+}
+
+async function fetchSavingsModes() {
+  if (state.demo) return null
+  const params = new URLSearchParams()
+  params.set('mode', 'all')
+  if (state.days) params.set('days', state.days)
+  try {
+    return await apiGet(`/api/savings?${params.toString()}`)
+  } catch {
+    return null
+  }
+}
+
+// ---------------------------------------------------------------------------
+// V3-08 — Vista live "Lavoro in corso" (GET /api/live, SSE live_update).
+// Sola proiezione in lettura: mai prompt, contenuti di file o credenziali.
+// ---------------------------------------------------------------------------
+
+const LIVE_TICKET_STATUS_META = Object.freeze({
+  completed: { label: 'completato', tone: 'badge-ok' },
+  verified: { label: 'verificato', tone: 'badge-ok' },
+  running: { label: 'in corso', tone: 'badge-info' },
+  blocked: { label: 'bloccato', tone: 'badge-err' },
+  pending: { label: 'in coda', tone: 'badge-neutral' },
+  failed: { label: 'fallito', tone: 'badge-err' },
+})
+
+function liveTicketStatusMeta(status) {
+  return LIVE_TICKET_STATUS_META[status] || { label: status ? String(status) : 'N/D', tone: 'badge-neutral' }
+}
+
+function liveConnectionInfo() {
+  const snap = state.live.snapshot
+  if (!snap) return { state: 'reconnecting', label: 'Riconnessione', tone: 'badge-warn' }
+  if (!snap.active) return { state: 'idle', label: 'Nessun lavoro attivo', tone: 'badge-neutral' }
+  if (snap.connection?.state === 'stale' || snap.connection?.stale === true) {
+    return { state: 'stale', label: 'Stale', tone: 'badge-warn' }
+  }
+  if (state.live.sseError || navigator.onLine === false) {
+    return { state: 'reconnecting', label: 'Riconnessione', tone: 'badge-warn' }
+  }
+  return { state: 'live', label: 'Live', tone: 'badge-ok' }
+}
+
+function liveWhenText(value) {
+  if (!value) return 'N/D'
+  const ms = Date.parse(value)
+  if (!Number.isFinite(ms)) return String(value)
+  const diff = Date.now() - ms
+  if (diff < 60 * 1000) return 'adesso'
+  if (diff < 60 * 60 * 1000) return `${Math.max(1, Math.round(diff / 60000))} min fa`
+  if (diff < 24 * 60 * 60 * 1000) return `${Math.max(1, Math.round(diff / 3600000))} h fa`
+  return new Date(ms).toLocaleString('it-IT')
+}
+
+function liveBadgeHtml() {
+  const info = liveConnectionInfo()
+  return `<span id="liveConnectionBadge" class="badge ${info.tone}">${esc(info.label)}</span>`
+}
+
+function refreshLiveBadge() {
+  const badge = el('liveConnectionBadge')
+  if (!badge) return
+  const info = liveConnectionInfo()
+  badge.textContent = info.label
+  badge.className = `badge ${info.tone}`
+}
+
+function liveProgressHtml(snapshot) {
+  const counts = snapshot.plan?.tickets ?? null
+  const completed = counts ? counts.completed : null
+  const total = counts ? counts.total : null
+  const progressPct = counts && total > 0 ? Math.round((completed / total) * 100) : 0
+  const countText = counts ? `${completed}/${total}` : 'N/D'
+  const chips = counts
+    ? `
+      <div class="live-progress-legend">
+        <span class="live-chip live-chip-completed">${fmtNum(counts.completed)} completati</span>
+        <span class="live-chip live-chip-running">${fmtNum(counts.running)} in corso</span>
+        <span class="live-chip live-chip-blocked">${fmtNum(counts.blocked)} bloccati</span>
+        <span class="live-chip live-chip-pending">${fmtNum(counts.pending)} in coda</span>
+        <span class="live-chip live-chip-failed">${fmtNum(counts.failed)} falliti</span>
+      </div>`
+    : '<p class="muted">Nessun piano attivo: attività rilevate da run, worktree o campagne di review.</p>'
+  const worktreeStatus = snapshot.worktrees?.byStatus
+  const worktreeBits = snapshot.worktrees?.available && worktreeStatus
+    ? `<p class="muted">Worktree: ${fmtNum(worktreeStatus.active)} attivi · ${fmtNum(worktreeStatus.ready)} pronti · ${fmtNum(worktreeStatus.merged)} merged · ${fmtNum(worktreeStatus.merge_conflict)} in conflitto</p>`
+    : ''
+  return `
+    <section class="card live-progress-card" id="liveProgressCard">
+      <div class="live-progress-head">
+        <strong>${esc(snapshot.plan?.title || snapshot.plan?.planId || 'Attività in corso')}</strong>
+        <span class="live-progress-count" id="liveProgressCount">${countText}</span>
+      </div>
+      <div class="live-progress-bar" role="progressbar" aria-label="Avanzamento piano"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progressPct}">
+        <div class="live-progress-fill" style="width: ${progressPct}%"></div>
+      </div>
+      ${chips}
+      <p class="muted">Fase corrente: <strong>${esc(snapshot.plan?.currentPhase || 'N/D')}</strong> · modalità ${esc(snapshot.plan?.autonomyMode || 'N/D')} · aggiornato ${esc(liveWhenText(snapshot.connection?.lastActivityAt))}</p>
+      ${worktreeBits}
+    </section>`
+}
+
+function liveTicketsHtml(snapshot) {
+  const tickets = snapshot.plan?.tickets?.items ?? []
+  const worktreesById = new Map((snapshot.worktrees?.items || []).map(w => [w.id, w]))
+  const rows = tickets.map(ticket => {
+    const meta = liveTicketStatusMeta(ticket.status)
+    const worktree = ticket.worktreeId ? worktreesById.get(ticket.worktreeId) : null
+    const worktreeCell = ticket.worktreeId
+      ? `${esc(ticket.worktreeId)}${ticket.worktreeStatus ? ` <span class="muted">(${esc(ticket.worktreeStatus)})</span>` : ''}${worktree?.branch ? `<br><span class="mono muted">${esc(worktree.branch)}</span>` : ''}`
+      : 'N/D'
+    const modelEffort = ticket.model || ticket.effort
+      ? `${esc(ticket.model || 'N/D')} · ${esc(ticket.effort || 'N/D')}`
+      : 'N/D'
+    const helpBadge = ticket.helpId ? ` <span class="badge badge-warn">HELP ${esc(ticket.helpId)}</span>` : ''
+    return `<tr data-ticket-id="${esc(ticket.id)}" data-status="${esc(ticket.status)}">
+      <td class="mono">${esc(ticket.id)}</td>
+      <td>${esc(ticket.title || 'N/D')}${helpBadge}</td>
+      <td>${esc(ticket.phase || 'N/D')}</td>
+      <td><span class="badge ${meta.tone}">${esc(meta.label)}</span></td>
+      <td class="mono">${esc(ticket.workerRef || 'N/D')}</td>
+      <td>${modelEffort}</td>
+      <td>${worktreeCell}</td>
+      <td class="mono">${esc(ticket.proofRef || 'N/D')}</td>
+    </tr>`
+  }).join('')
+  return `
+    <section class="card live-tickets-card">
+      <h3>Ticket del piano (${fmtNum(tickets.length)})</h3>
+      <div class="table-wrap">
+        <table id="liveTicketTable">
+          <thead><tr><th>ID</th><th>Titolo</th><th>Fase</th><th>Stato</th><th>Worker</th><th>Modello / Effort</th><th>Worktree / Branch</th><th>proofRef</th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="8" class="muted">Nessun ticket nel piano attivo.</td></tr>'}</tbody>
+        </table>
+      </div>
+    </section>`
+}
+
+function liveSubagentsHtml(snapshot) {
+  const subagents = snapshot.subagents || {}
+  const groups = subagents.byModelEffort || []
+  const rows = groups.map(group => {
+    const roles = Object.entries(group.roles || {}).map(([role, n]) => `${role} ${n}`).join(', ')
+    return `<tr>
+      <td class="mono">${esc(group.provider || 'unknown')}</td>
+      <td class="mono">${esc(group.model || 'unknown')}</td>
+      <td>${esc(group.effort || 'N/D')}</td>
+      <td class="num">${fmtNum(group.subagents)}</td>
+      <td class="muted">${esc(roles || 'N/D')}</td>
+    </tr>`
+  }).join('')
+  return `
+    <section class="card live-subagents-card">
+      <h3>Subagenti invocati</h3>
+      <div class="live-kpi-row">
+        <div class="live-kpi"><span class="live-kpi-label">Totale</span><span class="live-kpi-value" id="liveSubagentsTotal">${fmtNum(subagents.total ?? 0)}</span></div>
+        <div class="live-kpi"><span class="live-kpi-label">Coordinatori</span><span class="live-kpi-value">${fmtNum(subagents.coordinators ?? 0)}</span></div>
+        <div class="live-kpi"><span class="live-kpi-label">Worker</span><span class="live-kpi-value">${fmtNum(subagents.workers ?? 0)}</span></div>
+        <div class="live-kpi"><span class="live-kpi-label">Revisori</span><span class="live-kpi-value">${fmtNum(subagents.reviewers ?? 0)}</span></div>
+      </div>
+      <div class="table-wrap">
+        <table id="liveSubagentModelTable">
+          <thead><tr><th>Provider</th><th>Modello</th><th>Effort</th><th class="num">Subagenti</th><th>Ruoli</th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="5" class="muted">Nessun subagente registrato.</td></tr>'}</tbody>
+        </table>
+      </div>
+    </section>`
+}
+
+function liveHelpHtml(snapshot) {
+  const openHelp = snapshot.openHelp || []
+  const items = openHelp.map(help => `<li><span class="badge badge-warn mono">${esc(help.id)}</span> ticket <strong>${esc(help.ticketId || 'N/D')}</strong> · fase ${esc(help.phase || 'N/D')} · ${help.blocking ? 'bloccante' : 'non bloccante'}</li>`).join('')
+  return `
+    <section class="card live-help-card" id="liveHelpCard">
+      <h3>HELP aperti (${fmtNum(openHelp.length)})</h3>
+      ${items
+        ? `<ul class="live-help-list">${items}</ul>`
+        : '<p class="muted">Nessuna richiesta HELP aperta.</p>'}
+    </section>`
+}
+
+function renderLiveView(snapshot) {
+  const content = el('content')
+  if (!snapshot || snapshot.active !== true) {
+    const history = snapshot?.history || {}
+    const lastPlan = history.lastPlan
+      ? `<p class="muted">Ultimo piano concluso: <strong>${esc(history.lastPlan.title || history.lastPlan.planId)}</strong> · ${esc(liveWhenText(history.lastPlan.completedAt))}</p>`
+      : ''
+    const lastRun = history.lastRun
+      ? `<p class="muted">Ultima esecuzione registrata: <span class="mono">${esc(history.lastRun.runId)}</span> · ${esc(liveWhenText(history.lastRun.finishedAt))}</p>`
+      : ''
+    content.innerHTML = `
+      <section class="card live-view live-empty" id="liveView">
+        <div class="section-head">
+          <div>
+            <h2>Lavoro in corso</h2>
+            <p class="muted">Nessun piano attivo, run in corso, worktree aperto o campagna di review in corso.</p>
+          </div>
+          <div class="row-actions">
+            ${liveBadgeHtml()}
+            <button id="btnLiveRefresh" class="btn btn-small" type="button">Aggiorna ora</button>
+          </div>
+        </div>
+        ${lastPlan}
+        ${lastRun}
+      </section>`
+    return
+  }
+  content.innerHTML = `
+    <section class="card live-view" id="liveView">
+      <div class="section-head">
+        <div>
+          <h2>Lavoro in corso</h2>
+          <p class="muted">${esc(snapshot.connection?.hint || 'Aggiornamento in tempo reale')} · snapshot ${esc(liveWhenText(snapshot.generatedAt))} · piano <span class="mono">${esc(snapshot.plan?.planId || 'N/D')}</span></p>
+        </div>
+        <div class="row-actions">
+          ${liveBadgeHtml()}
+          <button id="btnLiveRefresh" class="btn btn-small" type="button">Aggiorna ora</button>
+        </div>
+      </div>
+    </section>
+    ${liveProgressHtml(snapshot)}
+    ${liveTicketsHtml(snapshot)}
+    ${liveSubagentsHtml(snapshot)}
+    ${liveHelpHtml(snapshot)}
+  `
+}
+
+async function loadLiveView({ background = false } = {}) {
+  if (state.demo) {
+    el('content').innerHTML = `
+      <section class="card live-view" id="liveView">
+        <h2>Lavoro in corso</h2>
+        <p class="muted">La vista live mostra il lavoro reale e non è disponibile in modalità Demo.</p>
+      </section>`
+    return
+  }
+  const seq = ++state.live.loadSeq
+  state.live.loading = !background
+  try {
+    const snapshot = await apiGet('/api/live')
+    if (seq !== state.live.loadSeq) return
+    state.live.snapshot = snapshot
+    state.live.error = null
+    updateLiveBanner()
+    if (state.view === 'live') renderLiveView(snapshot)
+  } catch (err) {
+    if (seq !== state.live.loadSeq) return
+    state.live.error = err.message
+    if (state.view === 'live' && !background) {
+      el('content').innerHTML = `
+        <section class="card live-view" id="liveView">
+          <h2>Lavoro in corso</h2>
+          <p class="muted">Errore caricamento vista live: ${esc(err.message)}</p>
+          <div class="row-actions"><button id="btnLiveRefresh" class="btn btn-small" type="button">Riprova</button></div>
+        </section>`
+    }
+  } finally {
+    if (seq === state.live.loadSeq) state.live.loading = false
+  }
+}
+
+function updateLiveBanner() {
+  const banner = el('liveBanner')
+  if (!banner) return
+  const snapshot = state.live.snapshot
+  const show = !state.demo && snapshot?.active === true
+  banner.classList.toggle('hidden', !show)
+  if (!show) {
+    banner.innerHTML = ''
+    return
+  }
+  const info = liveConnectionInfo()
+  const counts = snapshot.plan?.tickets
+  const ticketText = counts ? `${counts.completed}/${counts.total} ticket completati` : 'attività in corso'
+  banner.innerHTML = `
+    <strong>Lavoro in corso:</strong>
+    <span>${esc(ticketText)}${counts && counts.running ? ` · ${fmtNum(counts.running)} in corso` : ''}${counts && counts.blocked ? ` · ${fmtNum(counts.blocked)} bloccati` : ''}</span>
+    <span class="badge ${info.tone}">${esc(info.label)}</span>
+    <button class="btn btn-small" type="button" data-open-view="live">Apri la vista live</button>`
+}
+
+function renderOverview(data, smart = null, savings = null) {
   const k = data.kpis
   const content = el('content')
   content.innerHTML = `
+    ${renderSavingsPanelHtml(savings)}
     <div class="kpi-grid">
       <div class="card kpi-card"><div class="kpi-label">Conversazioni principali</div><div class="kpi-value">${fmtNum(k.chatsObserved)}</div><div class="kpi-sub">${fmtNum(k.subagentThreadsObserved ?? 0)} subagenti · ${fmtNum(k.totalThreadsObserved ?? k.chatsObserved)} thread totali</div></div>
       <div class="card kpi-card"><div class="kpi-label">Task Unit completate</div><div class="kpi-value">${fmtNum(k.taskUnitsCompleted)}</div><div class="kpi-sub">su ${fmtNum(k.taskUnitsTotal)} avviate</div></div>
@@ -4351,6 +4728,7 @@ function openReviewLoopWithScope(scope, dataset = {}) {
 }
 
 const VIEW_LABELS = {
+  live: 'Lavoro in corso',
   overview: 'Panoramica',
   chats: 'Conversazioni',
   projects: 'Progetti',
@@ -4379,6 +4757,7 @@ async function loadCurrentView() {
       updateCoverageBanner(state.demoData.overview)
       if (state.view === 'smart') return loadSmartView(smartSeq)
       if (state.view === 'reviews') return loadReviewsView(reviewSeq)
+      if (state.view === 'live') return loadLiveView()
       const embeddedSmart = smartDemoProjection(state.demoData)
       if (state.view === 'overview') return renderOverview(state.demoData.overview, embeddedSmart)
       if (state.view === 'chats') return renderChats(state.demoData.chats)
@@ -4395,13 +4774,15 @@ async function loadCurrentView() {
     const qs = queryParams()
     if (state.view === 'reviews') return loadReviewsView(reviewSeq)
     if (state.view === 'smart') return loadSmartView(smartSeq)
+    if (state.view === 'live') return loadLiveView()
     if (state.view === 'overview') {
-      const [ov, smart] = await Promise.all([
+      const [ov, smart, savings] = await Promise.all([
         apiGet(`/api/overview?${qs}`),
         fetchEmbeddedSmartProjection(),
+        fetchSavingsModes(),
       ])
       updateCoverageBanner(ov)
-      return renderOverview(ov, smart)
+      return renderOverview(ov, smart, savings)
     }
     if (state.view === 'chats') return renderChats(await apiGet(`/api/chats?${qs}`))
     if (state.view === 'projects') return renderProjects(await apiGet(`/api/projects?${qs}`))
@@ -4513,6 +4894,12 @@ function setupEvents() {
   })
   el('content').addEventListener('click', event => {
     if (!(event.target instanceof Element)) return
+    const liveRefresh = event.target.closest('#btnLiveRefresh')
+    if (liveRefresh) {
+      event.preventDefault()
+      loadLiveView({ background: false })
+      return
+    }
     const openView = event.target.closest('[data-open-view]')
     if (openView) {
       const view = openView.getAttribute('data-open-view')
@@ -4697,13 +5084,62 @@ function setupEvents() {
     es.addEventListener('synced', () => {
       if (!state.demo) loadCurrentView()
     })
+    es.addEventListener('live_update', event => {
+      state.live.sseOpen = true
+      state.live.sseError = false
+      state.live.lastEventAt = Date.now()
+      let payload = null
+      try { payload = JSON.parse(event.data) } catch { payload = null }
+      if (payload?.summary) state.live.summary = payload.summary
+      refreshLiveBadge()
+      if (!state.demo) loadLiveView({ background: true })
+    })
     es.onerror = () => {
+      state.live.sseOpen = false
+      state.live.sseError = true
       el('connectionStatus').textContent = '○ Disconnesso'
+      refreshLiveBadge()
     }
     es.onopen = () => {
+      state.live.sseOpen = true
+      state.live.sseError = false
       el('connectionStatus').textContent = '● Locale (live)'
+      refreshLiveBadge()
     }
   } catch {}
+
+  const liveBanner = el('liveBanner')
+  if (liveBanner) {
+    liveBanner.addEventListener('click', event => {
+      if (!(event.target instanceof Element)) return
+      const openView = event.target.closest('[data-open-view]')
+      const view = openView?.getAttribute('data-open-view')
+      const navButton = view ? el('navList').querySelector(`[data-view="${view}"]`) : null
+      if (navButton) navButton.click()
+    })
+  }
+
+  // Connettività della vista live: "Riconnessione" quando la rete è assente
+  // o il canale SSE è caduto, di nuovo "Live" alla ripresa.
+  window.addEventListener('offline', () => {
+    state.live.sseError = true
+    refreshLiveBadge()
+  })
+  window.addEventListener('online', () => {
+    state.live.sseError = false
+    refreshLiveBadge()
+    if (!state.demo) loadLiveView({ background: true })
+  })
+
+  // Fallback polling leggero: attivo solo quando l'SSE non è connesso.
+  if (!state.live.pollTimer) {
+    state.live.pollTimer = setInterval(() => {
+      if (state.demo || document.hidden) return
+      if (navigator.onLine === false) return
+      if (state.live.sseOpen && !state.live.sseError) return
+      loadLiveView({ background: true })
+    }, 15000)
+  }
 }
 
 async function init() {
@@ -4717,6 +5153,7 @@ async function init() {
   } catch {}
   setupEvents()
   await loadCurrentView()
+  if (!state.demo) loadLiveView({ background: true })
 }
 
 init()

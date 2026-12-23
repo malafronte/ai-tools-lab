@@ -46,7 +46,9 @@ test('Daily e esempio sono identici, con default di fabbrica invariati', () => {
     allowedModels: [FLASH],
     maxExternalRisk: 1
   })
-  assert.deepEqual(dailySetup.profiles.Adaptive.supervisor, { model: ASTRA, effort: 'medium' })
+  assert.equal(dailySetup.profiles.Adaptive.supervisor, 'follow-chat')
+  assert.deepEqual(dailySetup.profiles.Adaptive.recommendedSupervisor,
+    { model: ASTRA, effort: 'medium' })
   assert.equal(dailySetup.profiles.Adaptive.flashWorkersOnly, false)
   assert.equal(dailySetup.profiles.Adaptive.flashReviewLimit, 2)
   assert.equal(dailySetup.profiles.Adaptive.reviewAndEscalation, true)
@@ -341,8 +343,11 @@ test('configurazioni globali/locali, cambio setup e override indipendenti restan
 
 test('requirements e disponibilità normalizzata escludono i segnaposto e non promuovono', () => {
   const adaptive = requirements(dailyConfig).filter(row => row.profile === 'Adaptive')
-  assert.deepEqual(adaptive.find(row => row.where === 'supervisor'),
-    { profile: 'Adaptive', where: 'supervisor', model: ASTRA, effort: 'medium' })
+  // Il supervisore `follow-chat` non è un requisito: il consiglio facoltativo
+  // `recommendedSupervisor` non promuove una riga `supervisor`.
+  assert.equal(adaptive.some(row => row.where === 'supervisor'), false)
+  assert.deepEqual(dailyConfig.profiles.Adaptive.recommendedSupervisor,
+    { model: ASTRA, effort: 'medium' })
   for (let level = 0; level <= 4; level++) {
     const row = adaptive.find(item => item.where === `levels.${level}`)
     assert.equal(row.model, FLASH)

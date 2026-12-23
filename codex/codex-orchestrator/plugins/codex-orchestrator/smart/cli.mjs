@@ -8,6 +8,7 @@ import { dirname, join, resolve } from 'node:path'
 import {
   check,
   categories,
+  isFollowChatSupervisor,
   requirements,
   smartRoutesAt,
   trustedForSensitive,
@@ -49,12 +50,14 @@ import {
   clearActivation,
 } from './activation.mjs'
 import {
+  IDENTITY_FOLLOW_CHAT,
   UX_IDENTITY_STATUSES,
   identityFromRoute,
   observeIdentity,
 } from '../ux/identity.mjs'
 import { applyPolicyToSmartHost } from '../ux/policy-smart.mjs'
 import { recordSmartAssistance } from '../ux/assistance-smart.mjs'
+import { compactOutput, isCompactRequested, stripCompactFlag } from '../compact.mjs'
 
 const ALGORITHM_VERSION = 'smart-delegation-v1'
 const DEFAULT_TTL_MS = 12 * 60 * 60 * 1000
@@ -332,8 +335,16 @@ function loadBundle(values, ctx) {
 }
 
 function configuredChatRoute(c) {
-  const supervisor = c.profiles[c.profile].supervisor
-  return routeFromModelId(supervisor.model, supervisor.effort)
+  const profile = c.profiles[c.profile]
+  const supervisor = profile.supervisor
+  // `follow-chat` non cabla un modello: la rotta prevista è l'eventuale
+  // consiglio `recommendedSupervisor`, trattato come un oggetto storico.
+  const entry = isFollowChatSupervisor(supervisor) ? profile.recommendedSupervisor : supervisor
+  if (!entry || typeof entry.model !== 'string'
+      || typeof entry.effort !== 'string') {
+    return null
+  }
+  return routeFromModelId(entry.model, entry.effort)
 }
 
 function normalizeHostRoute(item) {
@@ -521,6 +532,8 @@ function buildHost(c, ctx, values, bundle, inputs, now) {
     validateHostInput(host)
     return { host, source: 'host', explicitDistributed: bundle.routes ?? bundle.availableRoutes }
   }
+  const profile = c.profiles[c.profile]
+  const followChat = isFollowChatSupervisor(profile.supervisor)
   const configuredRoute = configuredChatRoute(c)
   const chatRef = Object.hasOwn(values, 'chat-ref')
     ? values['chat-ref']
@@ -541,7 +554,7 @@ function buildHost(c, ctx, values, bundle, inputs, now) {
   }
   const observation = observeIdentity({
     schemaVersion: 1,
-    expected: identityFromRoute(configuredRoute),
+    expected: followChat ? IDENTITY_FOLLOW_CHAT : identityFromRoute(configuredRoute),
     observed: rawObservedRoute !== null && forcedIdentity !== 'unknown'
       ? identityFromRoute(rawObservedRoute, {
           source: 'smart-cli',
@@ -559,6 +572,12 @@ function buildHost(c, ctx, values, bundle, inputs, now) {
     check(identity === forcedIdentity, 'Identità chat non valida')
   }
   const observedRoute = identity === 'unknown' ? null : { ...rawObservedRoute }
+  // Con `follow-chat` la rotta osservata è anche quella prevista: il contratto
+  // host richiede route === configuredRoute quando l'identità è osservata.
+  const hostConfiguredRoute = followChat && observedRoute ? observedRoute : configuredRoute
+  check(hostConfiguredRoute !== null,
+    'follow-chat senza recommendedSupervisor: indicare --chat-provider, --chat-model e '
+    + '--chat-effort osservati oppure un recommendedSupervisor nel profilo')
 
   const distributed = Object.hasOwn(values, 'available') ? values.available
     : bundle.routes ?? bundle.availableRoutes
@@ -591,7 +610,7 @@ function buildHost(c, ctx, values, bundle, inputs, now) {
       idKnown: Boolean(chatRef),
       chatRef: chatRef ?? null,
       route: observedRoute,
-      configuredRoute,
+      configuredRoute: hostConfiguredRoute,
     },
     routes,
     capabilities: buildCapabilities(c, values, ctx),
@@ -825,9 +844,10 @@ function evaluatePlan({ c, ctx, values, positional, bundle, multi, now, configOv
       check(host.chat.route === null || routesEqual(host.chat.route, input.chat),
         'Identità chat incoerente con la rotta dell’input')
       const identityNow = nowIso(now)
+      const followChat = isFollowChatSupervisor(c.profiles[c.profile].supervisor)
       const observation = observeIdentity({
         schemaVersion: 1,
-        expected: identityFromRoute(host.chat.configuredRoute),
+        expected: followChat ? IDENTITY_FOLLOW_CHAT : identityFromRoute(host.chat.configuredRoute),
         observed: identityFromRoute(input.chat, {
           source: 'smart-input',
           at: identityNow,
@@ -840,6 +860,9 @@ function evaluatePlan({ c, ctx, values, positional, bundle, multi, now, configOv
       })
       host.chat.route = observation.status === 'unknown' ? null : { ...input.chat }
       host.chat.identity = observation.status
+      if (followChat && host.chat.route !== null) {
+        host.chat.configuredRoute = { ...input.chat }
+      }
       validateHostInput(host)
     }
     const level = splitLevelFor(input, history)
@@ -1771,6 +1794,23 @@ async function stateCommand(rest, ctx) {
 }
 
 export async function smartCli(args, ctx) {
+  const rawArgs = Array.isArray(args) ? args : []
+  const compact = isCompactRequested(rawArgs)
+  const payload = await smartCliInternal(stripCompactFlag(rawArgs), ctx)
+  return compact ? compactOutput(payload, smartKind(rawArgs)) : payload
+}
+
+function smartKind(args) {
+  const action = args.find(arg => !arg.startsWith('-')) ?? 'status'
+  if (action === 'decide') return 'smart.record'
+  if (['book'].includes(action)) return 'smart.reserve'
+  if (['finish', 'done'].includes(action)) return 'smart.complete'
+  if (['reconcile'].includes(action)) return 'smart.state'
+  if (['deactivate', 'clear-activation'].includes(action)) return 'smart.activation'
+  return 'smart.' + action
+}
+
+async function smartCliInternal(args, ctx) {
   const [action = 'status', ...rest] = args
   if (['help', '--help', '-h'].includes(action)) return help
   if (!ctx || typeof ctx !== 'object' || !ctx.c) {

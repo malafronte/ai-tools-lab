@@ -18,8 +18,10 @@ import {
 import {
   addPolicyDecisionAdapter,
   policySummaryFromView,
+  renderTrustStatus,
   revokePolicyAdapter,
   trustPolicyCommand,
+  trustStatusReport as policyTrustStatusReport,
 } from './policy-cli.mjs'
 
 function fail(code, message) {
@@ -153,19 +155,23 @@ export function readTrustStatus({ codexHome, projectKey, projectRoot }) {
 
 // Mantiene `trust status|global|project set|reset` compatibile con la forma
 // storica, ma scrive nell'archivio policy v1 controllato dall'utente.
+// V3-16: `trust status` usa il report badge v3 (`trustStatusReport`) e
+// preserva i campi storici `global`, `project`, `source` ed `effective`.
 export function trustCommandAdapter(args = [], {
   codexHome, projectKey, projectRoot, now,
 } = {}) {
   const inside = codexHomeInsideProject(codexHome, projectRoot)
-  const writing = args.length >= 2 && ['global', 'project'].includes(args[0])
-    && ['set', 'reset'].includes(args[1])
+  const reading = !args.length || (args.length === 1 && args[0] === 'status')
+  const writing = ['allow', 'deny'].includes(args[0])
+    || (args.length >= 2 && ['global', 'project'].includes(args[0])
+      && ['set', 'reset'].includes(args[1]))
   if (inside) {
     if (writing) {
       throw fail('POLICY_HOME_INSIDE_PROJECT',
         'Tenere CODEX_HOME fuori dal progetto per i consensi')
     }
-    const readOnly = !args.length
-      || (args.length === 1 && ['status', 'migrate'].includes(args[0]))
+    if (reading) return trustStatusReport({ codexHome, projectKey, projectRoot })
+    const readOnly = args.length === 1 && args[0] === 'migrate'
     if (!readOnly) {
       throw fail('POLICY_INVALID_ARGUMENTS',
         'Usare trust status|migrate, trust global|project set openai,azienda oppure trust global|project reset')
@@ -175,6 +181,17 @@ export function trustCommandAdapter(args = [], {
       projectKey,
       projectRoot: null,
     }))
+  }
+  if (reading) {
+    // La migrazione legacy in lettura resta identica al comando storico;
+    // il riepilogo restituito è quello badge v3, con i campi storici.
+    trustPolicyCommand(['status'], {
+      codexHome,
+      projectKey,
+      projectRoot,
+      ...(now ? { now } : {}),
+    })
+    return trustStatusReport({ codexHome, projectKey, projectRoot })
   }
   try {
     if (writing || args[0] === 'migrate') {
@@ -225,7 +242,7 @@ export const POLICY_HELP = [
   '     policy revoke global|project JSON',
   'Le decisioni allow/deny/revoke sono salvate in CODEX_HOME fuori dal progetto.',
   'Per allow indicare kind: sensitive-data, supervisor-context o model-role.',
-  'Esempio: policy allow project {"kind":"supervisor-context","model":"opencode-go/deepseek-v4-pro","role":"supervisor","contextApproved":true}',
+  'Esempio: policy allow project {"kind":"supervisor-context","model":"opencode-go/deepseek-v4.1-flash","role":"supervisor","contextApproved":true}',
   'Esempio: policy revoke global {"provider":"deepseek"}',
 ].join('\n')
 
@@ -393,5 +410,60 @@ export function supervisorPolicyMessage(policy) {
     return 'Supervisore esterno non autorizzato per questo progetto: serve un consenso esplicito al contesto.'
   }
   return 'Policy: supervisore non autorizzato per questo ruolo o rischio.'
+}
+
+// Preset in evidenza nel setup. La lista vive qui, non nei JSON: i preset
+// restano così compatibili con lo schema validato e non introducono chiavi
+// nuove. `external-only` è il nome logico del preset `external-only-go`.
+export const FEATURED_PRESETS = Object.freeze([
+  'openai-only',
+  'daily',
+  'flash-first',
+  'external-only',
+])
+
+const FEATURED_PRESET_META = Object.freeze({
+  'openai-only': Object.freeze({ preset: 'openai-only', mode: 'openai-only', label: 'Solo OpenAI' }),
+  daily: Object.freeze({ preset: 'daily', mode: 'hybrid', label: 'Daily' }),
+  'flash-first': Object.freeze({ preset: 'flash-first', mode: 'hybrid', label: 'Flash First' }),
+  'external-only': Object.freeze({ preset: 'external-only-go', mode: 'external-only', label: 'External Only' }),
+})
+
+export function featuredPresets() {
+  return FEATURED_PRESETS.map(name => ({ name, ...FEATURED_PRESET_META[name] }))
+}
+
+export function isFeaturedPreset(value) {
+  if (typeof value !== 'string' || !value) return false
+  const name = value.endsWith('.json') ? value.slice(0, -5) : value
+  return FEATURED_PRESETS.includes(name)
+    || FEATURED_PRESETS.some(featured => FEATURED_PRESET_META[featured].preset === name)
+}
+
+// Riepilogo leggibile di `trust status`, con i badge del contratto v3 e i
+// campi storici (`global`, `project`, `source`, `effective`) preservati per
+// retrocompatibilità. Legge solo l'archivio policy v1 fuori dal progetto:
+// nessuna fiducia dal repository.
+export function trustStatusReport({
+  codexHome, projectKey = null, projectRoot = null,
+} = {}) {
+  if (typeof codexHome !== 'string' || !codexHome) {
+    throw fail('POLICY_CONTEXT_REQUIRED', 'codexHome obbligatorio')
+  }
+  const view = loadPolicyStore({
+    codexHome,
+    projectKey,
+    projectRoot: codexHomeInsideProject(codexHome, projectRoot) ? null : projectRoot,
+  })
+  const report = policyTrustStatusReport(view)
+  const legacy = legacyTrustStatus(view)
+  return {
+    ...report,
+    text: renderTrustStatus(report),
+    global: legacy.global,
+    project: legacy.project,
+    source: legacy.source,
+    effective: legacy.effective,
+  }
 }
 

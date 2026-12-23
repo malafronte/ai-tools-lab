@@ -400,8 +400,10 @@ test('Il catalogo personale accetta anche ID OpenAI e i profili li usano',()=>{
 })
 
 test('check elenca i requisiti e segnala i modelli non disponibili per profilo',()=>{
-  // 4 supervisori, 8 livelli di Adaptive, 6 ruoli per ciascuno dei tre profili fissi.
-  assert.equal(requirements(c).length,30)
+  // 3 supervisori dei profili fissi, 8 livelli di Adaptive, 6 ruoli per ciascuno
+  // dei tre profili fissi: Adaptive usa `follow-chat` e il suo
+  // `recommendedSupervisor` non è un requisito attivo.
+  assert.equal(requirements(c).length,29)
   assert.deepEqual(missing(c,catalog),[])
   const absent=missing(c,{...catalog,'gpt-6-luna':['low','medium']})
   assert.deepEqual([...new Set(absent.map(r=>r.profile))],['Economy','Balanced'])
@@ -455,8 +457,8 @@ test('CLI registra modelli OpenAI nuovi, segnala i mancanti e li sostituisce',t=
   const all=Object.entries(catalog).map(([id,e])=>id+'='+e.join(','))
   const listed=run('check',...all)
   assert.equal(listed.ok,true)
-  assert.equal(run('check').required.length,30)
-  assert.equal(run('doctor').required.length,30)
+  assert.equal(run('check').required.length,29)
+  assert.equal(run('doctor').required.length,29)
   const without=all.filter(a=>!a.startsWith('gpt-6-luna='))
   assert.equal(run('check',...without).ok,false)
   run('model','add','gpt-6.4-luna','low,high','1.5')
@@ -673,14 +675,20 @@ test('report espone intervallo di confidenza e copertura costi',t=>{
 
 
 test('esempio provider eseguito dal README in ambiente isolato',t=>{
-  const run=fixture(t)
-  const doc=readFileSync(new URL('./README.md',import.meta.url),'utf8')
-  const example=doc.split('<!-- esempio-provider -->')[1].split('<!-- fine-esempio -->')[0]
-  const commands=example.split(/\r?\n/).filter(line=>line.startsWith('cxo '))
-  assert.equal(commands.length,5)
+  const run=fixture(t,temp(t))
+  const doc=readFileSync(new URL('./examples/README.md',import.meta.url),'utf8')
+  const section=doc.split('## Esempio con un provider aziendale')[1]?.split(/\r?\n## /)[0]
+  assert.ok(section,'sezione «Esempio con un provider aziendale» mancante')
+  const blocks=[...section.matchAll(/```sh\r?\n([\s\S]*?)```/g)].map(match=>match[1])
+  assert.equal(blocks.length,2)
+  const commands=block=>block.split(/\r?\n/).filter(line=>line.startsWith('cxo '))
   let result
-  for(const line of commands) result=run(...line.split(' ').slice(1))
-  assert.deepEqual(result.routes[0],{model:'provider/modello-42',effort:'fast'})
+  for(const line of commands(blocks[0])) result=run(...line.split(' ').slice(1))
+  // Con la fiducia di fabbrica il primo piano resta solo OpenAI.
+  assert.ok(result.routes.every(route=>!route.model.includes('/')))
+  for(const line of commands(blocks[1])) result=run(...line.split(' ').slice(1))
+  // Dopo l'autorizzazione al progetto guida il piano il provider aziendale.
+  assert.deepEqual(result.routes[0],{model:'azienda/worker',effort:'high'})
 })
 
 import {resolveCli} from './resolve-cli.mjs'
@@ -738,7 +746,11 @@ test('il supervisore Adaptive parte su Astra medium con entrambi i provider',()=
     const example=JSON.parse(readFileSync(new URL('./examples/'+file+'.json',import.meta.url)))
     const [id]=example.providerPolicy.allowedModels
     const cfg=resolveConfig({},example)
-    assert.deepEqual(cfg.profiles.Adaptive.supervisor,{model:'gpt-6.3-astra',effort:'medium'})
+    // v3: `follow-chat` con consiglio Astra medium; i file storici restano a oggetto.
+    const adaptive=cfg.profiles.Adaptive
+    const supervisorTarget=adaptive.supervisor==='follow-chat'
+      ? adaptive.recommendedSupervisor : adaptive.supervisor
+    assert.deepEqual(supervisorTarget,{model:'gpt-6.3-astra',effort:'medium'})
     assert.equal(plan(cfg,'develop',1,0,0).routes[0].model,id)
     if(file==='flash-first') assert.throws(()=>plan(cfg,'review',3,2,2),/Review sospesa/)
     else assert.equal(plan(cfg,'review',3,2,2).routes[0].effort,'medium')
@@ -884,14 +896,14 @@ test('un import, un clone e la lista dei worker non autorizzano la chat',t=>{
   for(const run of [a,b]) run('import','project',setupPath('external-only-go'))
   assert.equal(a('status').supervisorApprovalRequired,true)
   assert.throws(()=>a('supervisor','approve',goPro),/allow-context/)
-  assert.throws(()=>approve(a,goFlash),/ID diverso/)
+  assert.throws(()=>approve(a,goPro),/ID diverso/)
   assert.throws(()=>a('start','develop',0,0,0),/Consenso/)
   assert.throws(()=>launcher(t,home,a,'prova'),/Consenso/)
-  approve(a)
+  approve(a,goFlash)
   assert.equal(a('status').blockedReason,null)
   assert.throws(()=>b('plan','develop',0,0,0),/Consenso/)
   const preview=launcher(t,home,a,'prova')
-  assert.equal(preview.options[1],goPro)
+  assert.equal(preview.options[1],goFlash)
   assert.doesNotMatch(preview.toml,/model_provider = "openai"/)
   const s=a('start','develop',0,0,0)
   a('supervisor','revoke')
@@ -901,7 +913,7 @@ test('un import, un clone e la lista dei worker non autorizzano la chat',t=>{
 test('External Only esclude OpenAI da requisiti attivi, apprendimento e recuperi',t=>{
   const run=fixture(t,temp(t))
   run('import','project',setupPath('external-only-go'))
-  approve(run)
+  approve(run,goFlash)
   const check=run('check',goPro+'=high,max',goFlash+'=low,high,max')
   assert.equal(check.ok,true)
   const cfg=run('show')
@@ -917,7 +929,8 @@ test('External Only esclude OpenAI da requisiti attivi, apprendimento e recuperi
   assert.equal(next.current.model,goFlash)
   assert.throws(()=>run('start','develop',0,1,0),/Rischio/)
   assert.throws(()=>run('plan','develop',0,2,0),/sensibile/)
-  run('set','project','providerPolicy.allowedModels',goFlash)
+  // v3: i livelli usano Flash: per riprodurre il blocco si autorizza solo Pro.
+  run('set','project','providerPolicy.allowedModels',goPro)
   assert.throws(()=>run('plan','develop',0,0,0),/worker autorizzato/)
   run('set','global','openaiOnly',true)
   assert.throws(()=>run('start','develop',0,0,0),/blocco/)
@@ -925,7 +938,7 @@ test('External Only esclude OpenAI da requisiti attivi, apprendimento e recuperi
 test('Hybrid distingue il consenso del supervisore dal permesso dei worker',t=>{
   const home=temp(t),run=fixture(t,home)
   run('import','project',setupPath('hybrid-go'))
-  approve(run)
+  approve(run,goFlash)
   const s=run('plan','develop',0,0,0)
   assert.equal(s.routes[0].model,goFlash)
   assert.equal(s.routes[1].model,'gpt-6.3-astra')
@@ -933,9 +946,9 @@ test('Hybrid distingue il consenso del supervisore dal permesso dei worker',t=>{
   assert.throws(()=>launcher(t,home,run,'--sensitive','prova'),/sensibile/)
   run('set','project','providerPolicy.maxExternalRisk',1)
   assert.throws(()=>run('plan','develop',0,1,0),/Consenso/)
-  approve(run)
+  approve(run,goFlash)
   assert.equal(run('plan','develop',0,1,0).routes[0].model,goFlash)
-  run('assign','project','profiles.Adaptive.supervisor',goFlash,'high')
+  run('assign','project','profiles.Adaptive.supervisor',goPro,'high')
   assert.equal(run('status').supervisorApprovalRequired,true)
   assert.throws(()=>run('start','develop',0,0,0),/Consenso/)
 })
@@ -985,7 +998,7 @@ test('un progetto non può falsificare il consenso e la revoca funziona con JSON
   assert.throws(()=>run('plan','develop',0,0,0),/sconosciuta/)
   delete cfg.providerPolicy.supervisorApproved
   writeFileSync(status.paths.project,JSON.stringify(cfg))
-  approve(run)
+  approve(run,goFlash)
   writeFileSync(status.paths.project,'{')
   assert.equal(run('supervisor','revoke').revoked,true)
   writeFileSync(status.paths.project,JSON.stringify(cfg))
@@ -1012,7 +1025,12 @@ test('fiducia globale, sostituzione locale, ripristino e isolamento tra progetti
   assert.throws(()=>inside('trust','project','set','azienda'),/fuori dal progetto/)
   assert.deepEqual(inside('status').sensitiveProviders,['openai'])
   const home=temp(t),a=fixture(t,home),b=fixture(t,home)
-  assert.deepEqual(a('trust','status'),{global:null,project:null,source:'default',effective:['openai']})
+  const trust0=a('trust','status')
+  assert.deepEqual({global:trust0.global,project:trust0.project,source:trust0.source,effective:trust0.effective},
+    {global:null,project:null,source:'default',effective:['openai']})
+  assert.equal(trust0.schemaVersion,1)
+  assert.ok(trust0.rows.some(row=>row.target==='openai'),'badge openai legacy')
+  assert.match(trust0.text,/Fiducia/)
   a('trust','global','set','openai,azienda,azienda')
   assert.deepEqual(b('status').sensitiveProviders,['openai','azienda'])
   a('trust','project','set','ollama')
@@ -1034,13 +1052,13 @@ test('un provider fidato non sostituisce il consenso al supervisore o ai worker'
   run('import','project',setupPath('external-only-go'))
   assert.throws(()=>run('plan','develop',0,0,0,'-s'),/Consenso/)
   run('sensitive','on')
-  approve(run)
+  approve(run,goFlash)
   assert.equal(run('status').sensitive,true)
   run('sensitive','off')
   const task=run('start','develop',0,1,0,'-s')
   assert.equal(task.risk,2)
-  assert.equal(task.current.model,goPro)
-  assert.equal(run('event',task.run,0,'failed').current.model,goPro)
+  assert.equal(task.current.model,goFlash)
+  assert.equal(run('event',task.run,0,'failed').current.model,goFlash)
   assert.throws(()=>run('plan','develop',0,1,0),/Rischio/)
   assert.deepEqual(run('plan','develop',0,2,0).routes,run('plan','develop',0,0,0,'--sensitive').routes)
   assert.doesNotMatch(launcher(t,home,run,'-s','prova').toml,/model_provider = "openai"/)
@@ -1048,7 +1066,8 @@ test('un provider fidato non sostituisce il consenso al supervisore o ai worker'
   assert.throws(()=>launcher(t,home,run,'-s','prova'),/non attendibile/)
   assert.throws(()=>run('state',task.run),/Configurazione cambiata/)
   run('trust','project','set','opencode-go')
-  run('set','project','providerPolicy.allowedModels',goFlash)
+  // v3: i livelli usano Flash: per riprodurre il blocco si autorizza solo Pro.
+  run('set','project','providerPolicy.allowedModels',goPro)
   assert.throws(()=>run('plan','develop',0,2,0),/worker autorizzato/)
 })
 test('rischio 2 in Hybrid filtra per provider esatto anche durante i recuperi',t=>{
@@ -1287,7 +1306,11 @@ test('Solo OpenAI di fabbrica equivale ad Astra First bloccato e mantiene gli ov
     assert.equal(cfg.mode,'openai-only')
     assert.deepEqual(cfg.loop,blocked.loop)
     assert.equal(cfg.profiles.Adaptive.reviewAndEscalation,true)
-    assert.deepEqual(cfg.profiles.Adaptive.supervisor,blocked.profiles.Adaptive.supervisor)
+    // v3: `follow-chat` con consiglio Astra medium equivale al supervisore
+    // oggetto di Astra First bloccato.
+    const supervisorTarget=config=>config.profiles.Adaptive.supervisor==='follow-chat'
+      ? config.profiles.Adaptive.recommendedSupervisor : config.profiles.Adaptive.supervisor
+    assert.deepEqual(supervisorTarget(cfg),supervisorTarget(blocked))
     for(const role of ['develop','review','docs','debug','explore','test'])
       for(let a=0;a<4;a++) for(let b=0;b<3;b++) for(let d=0;d<3;d++){
         const run=x=>plan(x,role,a,b,d)

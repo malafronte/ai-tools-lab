@@ -52,7 +52,7 @@ const MAX_PRIVATE_BYTES = 2 * 1024 * 1024
 const PROFILE_NAMES = Object.freeze(['Adaptive', 'Economy', 'Balanced', 'Performance'])
 const ROLE_NAMES = Object.freeze(Object.keys(defaults.profiles.Economy.roles))
 const PROFILE_FIELDS = new Set([
-  'supervisor', 'parallel', 'levels', 'roles', 'pairExternalFallback',
+  'supervisor', 'recommendedSupervisor', 'parallel', 'levels', 'roles', 'pairExternalFallback',
   'reviewAndEscalation', 'flashWorkersOnly', 'flashReviewLimit',
 ])
 const ROW_FIELDS = new Set(['model', 'effort', 'cost', 'external', 'externalEffort'])
@@ -661,10 +661,12 @@ function publicSummary(resolved, policyView) {
     mode: resolved.mode,
     providerMode: resolved.providerMode,
     openaiOnly: resolved.openaiOnly,
-    supervisor: {
-      model: profile.supervisor.model,
-      effort: profile.supervisor.effort,
-    },
+    supervisor: typeof profile.supervisor === 'string'
+      ? profile.supervisor
+      : {
+          model: profile.supervisor.model,
+          effort: profile.supervisor.effort,
+        },
     parallel: profile.parallel,
     externalModels: [...resolved.externalModels],
     maxExternalRisk: resolved.maxExternalRisk,
@@ -685,7 +687,8 @@ function publicSummary(resolved, policyView) {
 
 function usedModels(resolved) {
   const profile = resolved.profiles[resolved.profile]
-  const values = new Set([profile.supervisor.model, ...resolved.externalModels])
+  const supModel = typeof profile.supervisor === 'string' ? null : profile.supervisor?.model
+  const values = new Set([...(supModel ? [supModel] : []), ...resolved.externalModels])
   for (const row of profile.levels ?? Object.values(profile.roles ?? {})) {
     values.add(row.model)
     if (row.external) values.add(row.external)
@@ -795,8 +798,10 @@ function policySnapshot(resolved) {
     if (typeof model !== 'string' || !model) return
     checks.push({ model, role, risk })
   }
-  add(profile.supervisor.model, 'supervisor', 0)
-  add(profile.supervisor.model, 'supervisor', 2)
+  if (typeof profile.supervisor !== 'string' && profile.supervisor?.model) {
+    add(profile.supervisor.model, 'supervisor', 0)
+    add(profile.supervisor.model, 'supervisor', 2)
+  }
   const rows = profile.levels ?? Object.values(profile.roles ?? {})
   for (const row of rows) {
     add(row.model, 'worker', 0)
@@ -1105,9 +1110,11 @@ function portablePresetFrom(value) {
       }
       const copy = structuredClone(profile)
       if (hasOwn(copy, 'supervisor')) {
-        if (!isPlainObject(copy.supervisor)) fail('SETUP_INVALID_FIELD', 'supervisor non valido')
-        for (const key of Object.keys(copy.supervisor)) {
-          if (!['model', 'effort'].includes(key)) fail('SETUP_UNKNOWN_FIELD', `Campo supervisore sconosciuto: ${key}`)
+        if (copy.supervisor !== 'follow-chat') {
+          if (!isPlainObject(copy.supervisor)) fail('SETUP_INVALID_FIELD', 'supervisor non valido')
+          for (const key of Object.keys(copy.supervisor)) {
+            if (!['model', 'effort'].includes(key)) fail('SETUP_UNKNOWN_FIELD', `Campo supervisore sconosciuto: ${key}`)
+          }
         }
       }
       if (hasOwn(copy, 'levels')) {
@@ -1619,7 +1626,9 @@ function simulateAll(resolved, availability) {
 function presetDescription(entry) {
   const profile = entry.profile
   const supervisor = entry.supervisor ?? defaults.profiles[profile]?.supervisor
-  const supervisorText = supervisor ? `${supervisor.model} ${supervisor.effort}` : 'non definito'
+  const supervisorText = typeof supervisor === 'string'
+    ? supervisor
+    : (supervisor ? `${supervisor.model} ${supervisor.effort}` : 'non definito')
   const levels = entry.upgraded.profiles?.Adaptive?.levels
   const external = levels?.find(row => row.external)?.external
     ?? entry.upgraded.externalModels?.[0] ?? null
@@ -1671,9 +1680,11 @@ function presetSummaries(state, catalog, availability, routingFilter = null) {
       name: entry.name,
       mode: entry.mode,
       profile: entry.profile,
-      supervisor: supervisor ? { model: supervisor.model, effort: supervisor.effort } : null,
+      supervisor: typeof supervisor === 'string'
+        ? supervisor
+        : (supervisor ? { model: supervisor.model, effort: supervisor.effort } : null),
       externalModels,
-      supervisorExternal: typeof supervisor?.model === 'string' && supervisor.model.includes('/'),
+      supervisorExternal: typeof supervisor !== 'string' && typeof supervisor?.model === 'string' && supervisor.model.includes('/'),
       description: presetDescription(entry),
       compatible: reasons.length === 0,
       reasons,
@@ -1785,10 +1796,12 @@ export function detectSetup(input = {}) {
     projectSetup: active.projectSetup,
     profile: state.resolved.profile,
     mode: state.resolved.mode,
-    supervisor: {
-      model: profile.supervisor.model,
-      effort: profile.supervisor.effort,
-    },
+    supervisor: typeof profile.supervisor === 'string'
+      ? profile.supervisor
+      : {
+          model: profile.supervisor.model,
+          effort: profile.supervisor.effort,
+        },
     summary: publicSummary(state.resolved, state.policyView),
     globalLimits: publicSummary(state.globalResolved, state.policyView),
     origins: {
@@ -1914,7 +1927,8 @@ function authorizationRequirements(state, scope, selected, requestedModels, reso
     }
   }
   if (resolved.supervisorApprovalRequired) {
-    const model = resolved.profiles[resolved.profile].supervisor.model
+    const sup = resolved.profiles[resolved.profile].supervisor
+    const model = typeof sup === 'string' ? sup : sup?.model
     requirementsList.push({
       code: 'SUPERVISOR_CONTEXT_CONSENT_REQUIRED',
       scope,
@@ -2827,10 +2841,16 @@ export function exportPreset(input = {}) {
   for (const key of PROFILE_FIELDS) {
     if (!hasOwn(profile, key)) continue
     if (key === 'supervisor') {
-      activeProfile.supervisor = {
-        model: profile.supervisor.model,
-        effort: profile.supervisor.effort,
-      }
+      activeProfile.supervisor = typeof profile.supervisor === 'string'
+        ? profile.supervisor
+        : {
+            model: profile.supervisor.model,
+            effort: profile.supervisor.effort,
+          }
+    } else if (key === 'recommendedSupervisor') {
+      activeProfile.recommendedSupervisor = profile.recommendedSupervisor
+        ? { model: profile.recommendedSupervisor.model, effort: profile.recommendedSupervisor.effort }
+        : null
     } else if (key === 'levels') {
       activeProfile.levels = profile.levels.map(row => {
         const copy = {}

@@ -570,7 +570,7 @@ test('A07/A08 · motore adopta lo stato policy, distingue ruoli e non consuma nu
     id: 'sup-go',
     effect: 'allow',
     kind: 'supervisor-context',
-    model: GO_PRO,
+    model: GO_FLASH,
     role: 'supervisor',
     projectKey: PROJECT,
     contextApproved: true,
@@ -590,9 +590,9 @@ test('A07/A08 · motore adopta lo stato policy, distingue ruoli e non consuma nu
   assert.equal(cfg.supervisorApprovalRequired, false)
   assert.equal(cfg.blockedReason, null)
   assert.equal(plan(cfg, 'develop', 0, 0, 0).routes[0].model, GO_FLASH)
-  assert.equal(trustedForSensitive(cfg, GO_PRO, 'supervisor'), false)
+  assert.equal(trustedForSensitive(cfg, GO_FLASH, 'supervisor'), false)
   assert.equal(evaluatePolicy(enginePolicyInput(cfg, {
-    model: GO_PRO, role: 'supervisor', risk: 0,
+    model: GO_FLASH, role: 'supervisor', risk: 0,
   })).allowed, true)
 
   const wrongProject = resolveConfig({}, ext, undefined, {
@@ -631,8 +631,8 @@ test('A07/A08 · motore adopta lo stato policy, distingue ruoli e non consuma nu
     { provider: 'opencode-go', model: 'deepseek-v4.1-flash', effort: 'low', level: 0 },
     'worker', 0), false)
   assert.equal(reviewRoutePolicyAllows(restricted,
-    { provider: 'opencode-go', model: 'deepseek-v4-pro', effort: 'high', level: 2 },
-    'worker', 0), true)
+    { provider: 'opencode-go', model: 'deepseek-v4.1-flash', effort: 'high', level: 2 },
+    'reviewer', 0), true)
   assert.throws(() => plan(restricted, 'develop', 0, 0, 0), /Delega sospesa|worker autorizzato|sensibile/)
 
   const revoked = resolveConfig({}, ext, undefined, {
@@ -644,7 +644,7 @@ test('A07/A08 · motore adopta lo stato policy, distingue ruoli e non consuma nu
         id: 'revoke-supervisor',
         effect: 'deny',
         kind: 'revocation',
-        model: GO_PRO,
+        model: GO_FLASH,
         role: 'supervisor',
         projectKey: PROJECT,
         createdAt: LATER,

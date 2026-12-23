@@ -5,6 +5,7 @@
 import fs from 'node:fs'
 import { resolve } from 'node:path'
 
+import { compactOutput, isCompactRequested, stripCompactFlag } from '../compact.mjs'
 import {
   applySetup,
   detectSetup,
@@ -193,7 +194,23 @@ const HELP_TEXT = [
   '     setup recover --scope global|project',
 ].join('\n')
 
-export function runSetupCli(args = [], ctx = {}) {
+export function runSetupCli(rawArgs = [], ctx = {}) {
+  const args = stripCompactFlag(rawArgs)
+  const compact = isCompactRequested(rawArgs, ctx?.env ?? process.env)
+  const payload = setupCliInternal(args, ctx)
+  return compact ? compactOutput(payload, setupKind(args)) : payload
+}
+
+function setupKind(args) {
+  const tokens = Array.isArray(args) ? [...args] : []
+  if (tokens[0] === 'setup') tokens.shift()
+  const command = tokens[0] && !tokens[0].startsWith('-') ? tokens[0] : 'verify'
+  if (['detect', 'verify', 'status'].includes(command)) return 'setup.verify'
+  if (['presets', 'list'].includes(command)) return 'setup.presets'
+  return 'setup'
+}
+
+function setupCliInternal(args = [], ctx = {}) {
   const { command, options } = parseCli(args)
   if (command === 'help' || options.help) {
     return { schemaVersion: 1, usage: HELP_TEXT }

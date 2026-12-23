@@ -1,7 +1,7 @@
 // The log contains only supervisor commands and references to private evidence.
 // No clock, host, filesystem, native-run mutation or configuration read on replay.
 import { isDeepStrictEqual as equal } from 'node:util'
-import { nextState, TERMINAL_STATES, toEvent } from './contracts.mjs'
+import { isId, nextState, TERMINAL_STATES, toEvent } from './contracts.mjs'
 import { checkBudget } from './budget.mjs'
 import { applyResumeBudgetRestrictions } from './config.mjs'
 import { assessCoverage, validateCoverage } from './coverage.mjs'
@@ -608,6 +608,68 @@ function action(s) {
 
 export function nextActions(snapshot) {
   return TERMINAL_STATES.includes(snapshot.state) ? [] : [structuredClone(action(snapshot))]
+}
+
+// Lotto di comandi con semantica tutto-o-niente, idempotenza per
+// `batchCommandId` e rifiuto esplicito (REV_MISMATCH) su revisione obsoleta.
+// La funzione è pura: applica l'intera sequenza in memoria a partire da
+// `previous` e non scrive nulla. Il chiamante persiste solo in caso di `ok`.
+// Riutilizzabile (P/cli.mjs in V3-09) anche per altre macchine a stati
+// tramite `apply`, `revisionOf`, `stateOf`, `nextActionOf` e `commandDefaults`.
+export function runEventBatch({
+  previous = null,
+  expectedRev,
+  batchCommandId,
+  commands,
+  at = new Date().toISOString(),
+  apply = reduceCampaign,
+  commandDefaults = {},
+  replayed = false,
+  revisionOf = snapshot => snapshot?.campaignRev ?? snapshot?.rev ?? 0,
+  stateOf = snapshot => snapshot?.state ?? snapshot?.action ?? null,
+  nextActionOf = snapshot => (snapshot?.state ? nextActions(snapshot)[0] ?? null : null),
+} = {}) {
+  const currentRev = revisionOf(previous)
+  if (replayed) {
+    return { ok: true, replayed: true, applied: 0, campaignRev: currentRev,
+      state: stateOf(previous), nextAction: nextActionOf(previous) }
+  }
+  const failure = (code, error, failedIndex = null) => ({ ok: false, error, code, failedIndex })
+  if (!isId(batchCommandId)) return failure('INVALID_BATCH', 'batchCommandId non valido')
+  if (!Array.isArray(commands) || commands.length === 0) {
+    return failure('INVALID_BATCH', 'commands vuoto o non valido')
+  }
+  if (!Number.isSafeInteger(expectedRev) || expectedRev !== currentRev) {
+    return { ok: false, error: 'REV_MISMATCH', code: 'REV_MISMATCH', failedIndex: null,
+      expectedRev, campaignRev: currentRev }
+  }
+  let s = previous
+  const events = []
+  const snapshots = []
+  for (const [index, command] of commands.entries()) {
+    if (!(command !== null && typeof command === 'object' && !Array.isArray(command)
+        && isId(command.commandId))) {
+      return failure('INVALID_BATCH', 'Comando non valido', index)
+    }
+    if (commands.slice(0, index).some(row => row?.commandId === command.commandId)) {
+      return failure('INVALID_BATCH', 'commandId duplicato nel lotto', index)
+    }
+    if (command.expectedRev !== undefined && command.expectedRev !== currentRev + index) {
+      return failure('INVALID_BATCH', 'expectedRev non coerente', index)
+    }
+    try {
+      const result = apply(s, { ...commandDefaults, ...command, expectedRev: currentRev + index }, at, index)
+      check(result && Array.isArray(result.events) && result.events.length > 0 && result.snapshot,
+        'INVALID_BATCH')
+      events.push(...result.events.map(event => structuredClone(event)))
+      snapshots.push(result.snapshot)
+      s = result.snapshot
+    } catch (error) {
+      return failure(error?.code ?? 'INVALID_COMMAND', error?.message ?? String(error), index)
+    }
+  }
+  return { ok: true, replayed: false, applied: events.length, campaignRev: revisionOf(s),
+    state: stateOf(s), nextAction: nextActionOf(s), snapshot: s, events, snapshots }
 }
 
 export function reduceCampaign(previous, command, at) {

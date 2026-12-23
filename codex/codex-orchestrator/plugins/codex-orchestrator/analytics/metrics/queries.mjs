@@ -1,6 +1,6 @@
 import { categories as ENGINE_CATEGORIES } from '../../engine.mjs'
 import { computeCoverage } from '../correlation/reconcile.mjs'
-import { computeCostSummary, simulateSavings, getBaselineCatalog, nanoToUnits, findPricingRule } from './costs.mjs'
+import { computeCostSummary, simulateSavings, getBaselineCatalog, nanoToUnits, findPricingRule, SAVINGS_MODES } from './costs.mjs'
 import {
   DEFAULT_STALE_RUN_TIMEOUT_MS,
   resolveRunEndMs,
@@ -13,9 +13,17 @@ import {
   modelIdentityKey,
   isUnavailableAttempt,
   isExecutedAttempt,
+  computeSavingsSummary,
+  computeOrchestrationEfficiency,
+  formatSavingsValue,
 } from './economics.mjs'
 
 export { DEFAULT_STALE_RUN_TIMEOUT_MS }
+export {
+  computeSavingsSummary,
+  computeOrchestrationEfficiency,
+  formatSavingsValue,
+}
 
 export function wilson95(successes, total) {
   if (!Number.isFinite(total) || total <= 0) return null
@@ -176,6 +184,13 @@ export function parseFilters(raw = {}) {
     outcome: ['autonomous', 'assisted', 'failed'].includes(raw.outcome) ? raw.outcome : null,
     baseline: raw.baseline || 'astra-medium',
     mode: ['constant_tokens', 'historical_effort', 'per_verified_task'].includes(raw.mode) ? raw.mode : 'constant_tokens',
+    // V3-07: modalità del risparmio a 3 viste. Accetta `savingsMode` oppure
+    // `mode` quando questo porta un valore delle viste (`openai-only`, ...).
+    // Resta null se nessuna vista è richiesta: i chiamanti non pagano il
+    // calcolo finché non chiedono esplicitamente il riepilogo.
+    savingsMode: SAVINGS_MODES.includes(raw.savingsMode)
+      ? raw.savingsMode
+      : (SAVINGS_MODES.includes(raw.mode) ? raw.mode : null),
     recMode: ['project', 'global', 'adaptive'].includes(raw.recMode) ? raw.recMode : null,
     metric: raw.metric || 'success',
     minSamples: Number.isInteger(Number(raw.minSamples)) && Number(raw.minSamples) >= 1 ? Number(raw.minSamples) : 10,
@@ -1953,6 +1968,49 @@ export function getOrchestration(db, filters, costCtx) {
   const supCost = computeCostSummary(supUsage, costCtx)
   const workerCost = computeCostSummary(workerUsage, costCtx)
 
+  // V3-07: metriche di efficienza dell'orchestrazione coerenti con la
+  // proiezione a 3 viste. I turni Root arrivano dalla supervisione
+  // attribuita, quelli worker dai tentativi realmente eseguiti; i turni di
+  // attesa esistono solo se registrati come eventi espliciti.
+  const efficiencyRecords = []
+  for (const row of supUsage) {
+    efficiencyRecords.push({
+      id: row.id ?? null,
+      role: 'supervisor',
+      provider: row.provider ?? null,
+      model: row.model ?? null,
+      effort: row.effort ?? null,
+      tokens: row.total_tokens ?? null,
+      at: row.at ?? null,
+    })
+  }
+  for (const attempt of attempts) {
+    if (!isExecutedAttempt(attempt)) continue
+    efficiencyRecords.push({
+      id: `attempt:${attempt.run_id}#${attempt.attempt}`,
+      role: attempt.role ?? null,
+      status: attempt.outcome ?? null,
+      provider: attempt.provider ?? null,
+      model: attempt.observed_model ?? attempt.planned_model ?? null,
+      effort: attempt.observed_effort ?? attempt.planned_effort ?? null,
+      tokens: null,
+      complexity: attempt.complexity ?? null,
+      at: attempt.started_at ?? attempt.finished_at ?? null,
+    })
+  }
+  for (const event of allEvents) {
+    if (['wait', 'waiting', 'poll'].includes(event.event_type)) {
+      efficiencyRecords.push({
+        id: `event:${event.run_id}#${event.rev}`,
+        role: 'wait',
+        status: 'running',
+        tokens: null,
+        at: event.at ?? null,
+      })
+    }
+  }
+  const efficiency = computeOrchestrationEfficiency(efficiencyRecords)
+
   return {
     taskUnits: runs.length,
     totalAttempts: attempts.length,
@@ -1973,6 +2031,7 @@ export function getOrchestration(db, filters, costCtx) {
     retryHttpCount,
     trivialHighOverhead,
     economics: econ.breakdown,
+    efficiency,
     supervisorVsWorker: {
       supervisorTokens: supTokens,
       workerTokens,
@@ -1986,6 +2045,93 @@ export function getOrchestration(db, filters, costCtx) {
         : null,
     },
   }
+}
+
+/**
+ * V3-07: turni economici canonici per il riepilogo di risparmio. Ogni riga
+ * usage attribuita diventa un turno con ruolo dichiarato (worker, recupero,
+ * supervisore, estraneo); la complessità arriva dal run quando disponibile.
+ * Le righe originali restano intatte per il prezzo esatto via `costCtx`.
+ */
+function buildSavingsTurnRecords({ econ, attempts }) {
+  const runMeta = new Map()
+  for (const attempt of attempts) {
+    if (!attempt?.run_id || runMeta.has(attempt.run_id)) continue
+    runMeta.set(attempt.run_id, {
+      role: attempt.role ?? null,
+      complexity: attempt.complexity ?? null,
+    })
+  }
+  const make = (row, { role, recovery = false }) => {
+    const meta = row.run_id ? runMeta.get(row.run_id) ?? null : null
+    return {
+      ...row,
+      id: row.id ?? null,
+      role,
+      recovery,
+      complexity: meta?.complexity ?? null,
+      tokens: row.total_tokens ?? null,
+      at: row.at ?? null,
+    }
+  }
+  return [
+    ...econ.workerInitialRows.map(row => make(row, { role: 'worker' })),
+    ...econ.workerRecoveryRows.map(row => make(row, { role: 'worker', recovery: true })),
+    ...econ.supervisorRows.map(row => make(row, { role: 'supervisor' })),
+    ...econ.sharedSupervisorRows.map(row => make(row, { role: 'supervisor' })),
+    ...econ.unrelatedRows.map(row => make(row, { role: 'unrelated' })),
+  ]
+}
+
+/**
+ * V3-07: riepilogo del risparmio a 3 modalità dal database analitico
+ * (`all`, `openai-only`, `hybrid`, `external-only`). Il perimetro è già
+ * filtrato dalle query: `days` non viene riapplicato sui turni. Il baseline
+ * è risolto dal catalogo del contesto costi; una baseline sconosciuta
+ * fallisce esplicitamente come nelle altre viste.
+ */
+export function getSavingsModes(db, filters, costCtx, context = {}) {
+  const mode = context.mode ?? filters?.savingsMode ?? 'all'
+  const usageRows = context.usageRows ?? queryUsageRows(db, filters)
+  const attempts = context.attempts ?? queryAttemptRows(db, filters)
+  let econ = context.econ ?? null
+  if (!econ) {
+    const runs = context.runs ?? (() => {
+      const runWhere = buildRunWhere(filters, 'r')
+      return db.prepare(`SELECT * FROM runs r ${runWhere.where}`).all(...runWhere.params)
+    })()
+    const lastEventByRun = getLastEventAtByRun(db, runs.map(r => r.run_id))
+    const staleTimeoutMs = filters.staleTimeoutMs || DEFAULT_STALE_RUN_TIMEOUT_MS
+    const { allContextRuns, allContextLastEventByRun } = getContextRunsForThreads(db, runs)
+    econ = computeRunEconomics({
+      runs,
+      attempts,
+      usageRows,
+      lastEventByRun,
+      allContextRuns,
+      allContextLastEventByRun,
+      staleTimeoutMs,
+      costCtx,
+    })
+  }
+  const baselineKey = filters?.baseline ?? 'astra-medium'
+  let baselineOverride = context.baseline ?? null
+  if (!baselineOverride && costCtx && !context.pricing) {
+    const catalogBaseline = getBaselineCatalog(costCtx.pricing)[baselineKey]
+    if (!catalogBaseline) throw new Error(`Baseline sconosciuta: ${baselineKey}`)
+    baselineOverride = { key: baselineKey, ...catalogBaseline }
+  }
+  const records = buildSavingsTurnRecords({ econ, attempts })
+  return computeSavingsSummary(records, {
+    mode,
+    baselineKey,
+    baseline: baselineOverride,
+    pricing: context.pricing ?? null,
+    costCtx,
+    days: null,
+    now: context.now ?? null,
+    generatedAt: context.generatedAt ?? null,
+  })
 }
 
 export function getCostsView(db, filters, costCtx) {
@@ -2164,5 +2310,16 @@ export function getCostsView(db, filters, costCtx) {
     selectedBaseline: filters.baseline,
     comparisons,
     subscriptions: costCtx.subscriptions,
+    // V3-07: riepilogo a 3 viste solo quando esplicitamente richiesto
+    // (`savingsMode`), riusando il motore economico già calcolato.
+    ...(filters.savingsMode
+      ? {
+          savingsModes: getSavingsModes(db, filters, costCtx, {
+            usageRows,
+            attempts: allAttempts,
+            econ,
+          }),
+        }
+      : {}),
   }
 }

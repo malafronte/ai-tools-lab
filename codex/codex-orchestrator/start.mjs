@@ -205,7 +205,10 @@ const policyConstraints = policyConstraintsFromStatus(config)
 const configVersion = continuityConfigVersion(config)
 const context = { codexHome, projectRoot, projectKey, now }
 
-const configuredRoute = routeFromSupervisorConfig(config.supervisor)
+const effectiveSupervisor = config.supervisor === 'follow-chat'
+  ? (config.recommendedSupervisor ?? null)
+  : config.supervisor
+const configuredRoute = routeFromSupervisorConfig(effectiveSupervisor)
 let selectedRoute = configuredRoute
 let preferenceResolution = null
 if (options.usePreference) {

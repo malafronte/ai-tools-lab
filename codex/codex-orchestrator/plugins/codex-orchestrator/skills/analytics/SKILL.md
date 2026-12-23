@@ -1,9 +1,11 @@
 ---
 name: analytics
-description: "Consulta statistiche aggregate e Smart Delegation tramite CLI, API locale ed esportazioni coerenti, senza leggere dati grezzi o attivare fonti non autorizzate."
+description: "Alias legacy di compatibilità: rimanda a orchestrator-analytics per statistiche aggregate, risparmio e Smart Delegation; non compete nei trigger semantici."
 ---
 
 # Analytics e Smart Delegation
+
+> **Alias legacy di compatibilità.** Questa skill esiste solo per retrocompatibilità e rimanda a **`orchestrator-analytics`**, la skill canonica per statistiche, risparmio, stato live e Smart Delegation. Non compete nei trigger semantici: quando la richiesta riguarda analisi, risparmio, dashboard o stato live, instrada a `orchestrator-analytics`. Il contenuto Smart Delegation qui sotto resta valido.
 
 Usa questa skill quando l'utente chiede metriche aggregate, copertura, costi equivalenti o una lettura delle decisioni Smart Delegation.
 

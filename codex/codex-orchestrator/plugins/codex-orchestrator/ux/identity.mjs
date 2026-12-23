@@ -5,6 +5,10 @@ import { createHash } from 'node:crypto'
 
 export const UX_IDENTITY_SCHEMA_VERSION = 1
 export const UX_IDENTITY_STATUSES = Object.freeze(['observed', 'divergent', 'unknown'])
+// Sentinella: il supervisore segue il modello della chat. In questa modalità
+// l'identità è osservata finché l'osservazione è completa; la compatibilità
+// con la policy resta compito della policy, non di questo contratto puro.
+export const IDENTITY_FOLLOW_CHAT = 'follow-chat'
 export const UX_IDENTITY_FIELDS = Object.freeze([
   'model', 'provider', 'effort', 'source', 'at', 'scope',
 ])
@@ -38,6 +42,15 @@ function isPlainObject(value) {
 
 function has(object, key) {
   return Object.prototype.hasOwnProperty.call(object, key)
+}
+
+// L'attesa «follow-chat» può essere la sentinella stringa oppure un oggetto
+// con `mode` (o `model`) pari alla sentinella.
+const FOLLOW_CHAT_FIELDS = new Set(['mode', 'model'])
+function isFollowChatExpected(value) {
+  if (value === IDENTITY_FOLLOW_CHAT) return true
+  if (!isPlainObject(value)) return false
+  return value.mode === IDENTITY_FOLLOW_CHAT || value.model === IDENTITY_FOLLOW_CHAT
 }
 
 function checkFields(value, allowed, label) {
@@ -148,8 +161,14 @@ function validateInput(input) {
     fail('IDENTITY_INVALID_FIELD', 'now deve essere un istante UTC valido')
   }
 
+  const followChat = isFollowChatExpected(input.expected)
+  if (followChat && isPlainObject(input.expected)) {
+    checkFields(input.expected, FOLLOW_CHAT_FIELDS, 'attesa identità')
+  }
+
   return {
-    expected: normalizeIdentity(input.expected),
+    expected: followChat ? normalizeIdentity(null) : normalizeIdentity(input.expected),
+    followChat,
     observed: normalizeIdentity(input.observed),
     chatRef: input.chatRef,
     configVersion: input.configVersion,
@@ -160,11 +179,11 @@ function validateInput(input) {
 
 function evaluate(input) {
   const normalized = validateInput(input)
-  const expectedMissing = missingRoute(normalized.expected)
+  const expectedMissing = normalized.followChat ? [] : missingRoute(normalized.expected)
   const observedMissing = missingObservation(normalized.observed)
   let status = 'unknown'
   if (expectedMissing.length === 0 && observedMissing.length === 0) {
-    status = normalized.expected.provider === normalized.observed.provider
+    status = normalized.followChat || normalized.expected.provider === normalized.observed.provider
       && normalized.expected.model === normalized.observed.model
       && normalized.expected.effort === normalized.observed.effort
       ? 'observed'

@@ -1,15 +1,15 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "codex-orchestrator",
-  "version": "2.14.0",
-  "description": "Delega con effort adattivo, profili per progetto, supervisione verificabile e catalogo aggiornabile.",
+  "version": "3.0.0",
+  "description": "Delega con effort adattivo, supervisore follow-chat, risparmio misurato nelle 3 modalità, vista live e worktree paralleli.",
   "skills": "./skills/",
   "extensions": {
     "com.openai": {
       "hooks": "./hooks/hooks.json",
       "interface": {
         "displayName": "Codex Orchestrator",
-        "shortDescription": "Delega con effort adattivo"
+        "shortDescription": "Delega adattiva con risparmio, vista live e worktree"
       }
     }
   }

@@ -13,7 +13,7 @@ const CLI = fileURLToPath(new URL('./plugins/codex-orchestrator/cli.mjs', import
 const FLASH = 'deepseek/deepseek-v4.1-flash'
 const ASTRA = { provider: 'openai', model: 'gpt-6.3-astra', effort: 'medium' }
 const SOL = { provider: 'openai', model: 'gpt-6.4-sol', effort: 'high' }
-const EXTERNAL_SUPERVISOR = 'opencode-go/deepseek-v4-pro'
+const EXTERNAL_SUPERVISOR = 'opencode-go/deepseek-v4.1-flash'
 
 function cleanEnv(profile) {
   const env = {}
@@ -89,9 +89,18 @@ function policyDecisionJson(value) {
 test('UX-12 · trust e policy effettiva su plan, review e revoca prevalente', t => {
   const box = sandbox(t)
   box.ok(['setup', 'apply', 'project', 'daily'])
-  assert.deepEqual(box.ok(['trust', 'status']), {
+  const trust0 = box.ok(['trust', 'status'])
+  // Campi storici invariati per retrocompatibilità; il riepilogo badge v3
+  // aggiunge righe, badge e testo leggibile.
+  assert.deepEqual({
+    global: trust0.global, project: trust0.project,
+    source: trust0.source, effective: trust0.effective,
+  }, {
     global: null, project: null, source: 'default', effective: ['openai'],
   })
+  assert.equal(trust0.schemaVersion, 1)
+  assert.ok(trust0.rows.some(row => row.target === 'openai'))
+  assert.match(trust0.text, /Fiducia/)
   assert.ok(box.ok(['trust', 'project', 'set', 'opencode-go']).effective.includes('opencode-go'))
   assert.ok(box.ok(['trust', 'project', 'reset']).effective.includes('openai'))
 
@@ -156,6 +165,9 @@ test('UX-02/UX-12 · avvisi identità deduplicati fra hook e CLI, blocco dei cas
   const box = sandbox(t)
   box.ok(['setup', 'apply', 'project', 'daily'])
   const configFile = join(box.project, '.orchestrator', 'config.json')
+  const cfgObj = JSON.parse(fs.readFileSync(configFile, 'utf8'))
+  cfgObj.profiles = { ...cfgObj.profiles, Adaptive: { ...cfgObj.profiles?.Adaptive, supervisor: { model: 'gpt-6.3-astra', effort: 'medium' } } }
+  fs.writeFileSync(configFile, JSON.stringify(cfgObj, null, 2) + '\n')
   const configBefore = fs.readFileSync(configFile, 'utf8')
 
   const initial = box.ok(['status'])
@@ -619,6 +631,10 @@ test('A32 · percorso CLI Flash First con livello personalizzato, risorsa, H1, c
 
   // Personalizzazione esplicita di un livello del preset Flash First.
   box.ok(['set', 'project', 'profiles.Adaptive.levels.2.externalEffort', 'max'])
+  const supCfgFile = join(box.project, '.orchestrator', 'config.json')
+  const supCfg = JSON.parse(fs.readFileSync(supCfgFile, 'utf8'))
+  supCfg.profiles = { ...supCfg.profiles, Adaptive: { ...supCfg.profiles?.Adaptive, supervisor: { model: 'gpt-6.3-astra', effort: 'medium' } } }
+  fs.writeFileSync(supCfgFile, JSON.stringify(supCfg, null, 2) + '\n')
   const customized = box.ok(['show'])
   assert.equal(customized.profiles.Adaptive.levels[2].externalEffort, 'max')
   const planned = box.ok(['plan', 'develop', 'simple', 'public', 'low', 'coding'])

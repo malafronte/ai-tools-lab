@@ -37,6 +37,7 @@ import {
 } from './server/http.mjs'
 import { buildSmartDemo } from './demo.mjs'
 import { resolveSmartPaths } from '../smart/contracts.mjs'
+import { isCompactRequested, compactOutput } from '../compact.mjs'
 
 function openBrowser(url) {
   try {
@@ -117,6 +118,10 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
   }
   const codexHome = resolveCodexHome()
   const paths = resolveAnalyticsPaths(codexHome)
+  // V3-16: `cxo analytics savings|live` propagano `--compact` /
+  // `CXO_COMPACT=1` con il tipo di payload corretto. `ctx.compact` copre
+  // anche i comandi inoltrati dalla CLI centrale con il flag già rimosso.
+  const compact = ctx?.compact === true || isCompactRequested(args, process.env)
 
   if (args.includes('--help') || args.includes('-h')) {
     return {
@@ -132,7 +137,8 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
         'cxo analytics reviews [--project] [--days N] [--campaign ID] [--state STATE] [--severity P1] [--page N] [--page-size N] [--json]',
         'cxo analytics export reviews.csv|review-findings.csv|reviews.json [--project] [--days N] [--out FILE]',
         'cxo analytics export smart.csv|smart.json [--project [ID]] [--days N] [--setup VERSION] [--category CAT] [--out FILE]',
-        'cxo analytics savings [--baseline astra-medium] [--days N] [--json]',
+        'cxo analytics savings [--mode openai-only|hybrid|external-only|all] [--baseline astra-medium] [--days N] [--compact] [--json]',
+        'cxo analytics live [--project-root DIR] [--compact] [--json]',
         'cxo analytics recommendations [--days N] [--json]',
         'cxo analytics doctor [--json]',
         'cxo analytics export csv|strategies.csv|models.csv|json [--project] [--days N] [--out FILE]',
@@ -224,6 +230,19 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
       )
     }
     return projection
+  }
+
+  // V3-16: vista live "Lavoro in corso" — stessa proiezione di `GET /api/live`
+  // e dell'adapter UX (`analytics/ux-cli.mjs` → `buildLiveSnapshot`), con
+  // supporto `--compact`/`CXO_COMPACT=1` e `--json`. Nessun accesso SQLite.
+  if (sub === 'live') {
+    const { runUxAnalyticsCli } = await import('./ux-cli.mjs')
+    const liveArgs = ['live', ...rest]
+    if (compact && !liveArgs.includes('--compact')) liveArgs.push('--compact')
+    return await runUxAnalyticsCli(liveArgs, {
+      codexHome,
+      root: ctx?.root ?? null,
+    })
   }
 
   const sqlite = await checkSqliteSupport()
@@ -367,7 +386,14 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
     }
     if (sub === 'summary') return getOverview(db, filters, costCtx)
     if (sub === 'models') return getModels(db, filters, costCtx)
-    if (sub === 'savings') return getCostsView(db, filters, costCtx)
+    if (sub === 'savings') {
+      // V3-16: senza `--mode` il default è `all`, così il riepilogo emette
+      // `savingsModes` in parità con `GET /api/savings`; `--compact` usa il
+      // tipo `analytics.savings` che rimuove confronti e listini.
+      const savingsFilters = modeVal === null ? { ...filters, savingsMode: 'all' } : filters
+      const payload = getCostsView(db, savingsFilters, costCtx)
+      return compact ? compactOutput(payload, 'analytics.savings') : payload
+    }
     if (sub === 'recommendations') {
       const recMode = ['project', 'global', 'adaptive'].includes(modeVal)
         ? modeVal

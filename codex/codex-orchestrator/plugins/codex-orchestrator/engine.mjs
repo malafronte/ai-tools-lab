@@ -7,6 +7,8 @@ import {
   evaluatePolicy, explainPolicy, hasSensitiveTrust, normalizePolicyTrust,
   normalizeProjectKey,
 } from './ux/policy.mjs'
+import {normalizeLabelValue} from './labels.mjs'
+import {IDENTITY_FOLLOW_CHAT} from './ux/identity.mjs'
 
 export const levelCount = defaults.profiles.Adaptive.levels.length
 const defaultConfig = {
@@ -61,11 +63,54 @@ export function check(ok, message) {
   if (!ok) throw Error(message)
 }
 export const isProvider = id => id.includes('/')
+// Un profilo può delegare la scelta del supervisore alla chat corrente con
+// «follow-chat». In quel caso `recommendedSupervisor` resta un consiglio
+// facoltativo: se presente viene trattato come rotta supervisore, altrimenti
+// il profilo non richiede un modello supervisore specifico.
+export function isFollowChatSupervisor(value) {
+  return value === IDENTITY_FOLLOW_CHAT
+    || (value !== null && typeof value === 'object' && !Array.isArray(value)
+      && value.model === IDENTITY_FOLLOW_CHAT)
+}
+function supervisorEntry(profile) {
+  const supervisor = profile?.supervisor
+  if (isFollowChatSupervisor(supervisor)) {
+    const recommended = profile?.recommendedSupervisor
+    return recommended && typeof recommended.model === 'string'
+      ? {model: recommended.model, effort: recommended.effort, recommended: true}
+      : null
+  }
+  return supervisor ?? null
+}
+const SUPERVISOR_FIELDS = ['model', 'effort']
 export function models(c) {
   return {...catalog,...Object.fromEntries(c.externalCatalog.map(m=>[m.id,m.efforts]))}
 }
 function integer(n, min, max) {
   check(Number.isInteger(n) && n >= min && n <= max, 'Intero richiesto tra ' + min + ' e ' + max)
+}
+// Il campo `supervisor` accetta sia l'oggetto storico {model, effort} sia la
+// sentinella stringa «follow-chat». Il passaggio da una forma all'altra non
+// riusa le chiavi della forma precedente.
+function mergeSupervisor(base, patch, path) {
+  if (patch === IDENTITY_FOLLOW_CHAT) return IDENTITY_FOLLOW_CHAT
+  check(patch && typeof patch === 'object' && !Array.isArray(patch), 'Supervisore non valido in ' + path)
+  if (base && typeof base === 'object' && !Array.isArray(base) && !isFollowChatSupervisor(base)) {
+    return merge(base, patch, path)
+  }
+  const unknown = Object.keys(patch).find(field => !SUPERVISOR_FIELDS.includes(field))
+  check(unknown === undefined, 'Chiave sconosciuta ' + path + '.' + unknown)
+  return {...patch}
+}
+// `recommendedSupervisor` è un consiglio facoltativo e può nascere insieme a
+// «follow-chat»: la fusione con i valori preesistenti resta per campo.
+function mergeRecommendedSupervisor(base, patch, path) {
+  if (patch === null) return null
+  check(patch && typeof patch === 'object' && !Array.isArray(patch), 'Supervisore consigliato non valido in ' + path)
+  const unknown = Object.keys(patch).find(field => !SUPERVISOR_FIELDS.includes(field))
+  check(unknown === undefined, 'Chiave sconosciuta ' + path + '.' + unknown)
+  const current = base && typeof base === 'object' && !Array.isArray(base) ? base : {}
+  return {...current, ...patch}
 }
 function merge(base, patch, path = '') {
   if (Array.isArray(base)) {
@@ -78,7 +123,13 @@ function merge(base, patch, path = '') {
     check(patch && typeof patch === 'object' && !Array.isArray(patch), 'Oggetto richiesto in ' + path)
     const result = {...base}
     for (const [k,v] of Object.entries(patch)) {
-      if (['external','externalEffort'].includes(k) && Object.hasOwn(base, 'model') && !path.endsWith('.supervisor')) {
+      if (k === 'supervisor') {
+        result[k] = mergeSupervisor(base[k], v, path + '.supervisor')
+      } else if (k === 'recommendedSupervisor') {
+        result[k] = mergeRecommendedSupervisor(base[k], v, path + '.recommendedSupervisor')
+      } else if (LABEL_KEYS[k] !== undefined && Object.hasOwn(base, k)) {
+        result[k] = normalizeLabelValue(LABEL_KEYS[k], v)
+      } else if (['external','externalEffort'].includes(k) && Object.hasOwn(base, 'model') && !path.endsWith('.supervisor')) {
         check(v === null || typeof v === 'string', 'Modello esterno non valido')
         result[k] = v
       } else {
@@ -93,6 +144,7 @@ function merge(base, patch, path = '') {
 }
 function validate(c) {
   check(['auto','openai-only','hybrid','external-only'].includes(c.providerMode),'Modalità provider non valida')
+  c.maxExternalRisk=normalizeLabelValue('risk',c.maxExternalRisk)
   integer(c.maxExternalRisk,0,1)
   validateSmartConfig(c.smartDelegation)
   integer(c.feedback.halfLifeDays,1,3650)
@@ -125,14 +177,21 @@ function validate(c) {
     check(typeof m === 'string' && m.includes('/') && Object.hasOwn(available,m), 'Provider esterno sconosciuto')
   for (const p of Object.values(c.profiles)) {
     integer(p.parallel,1,12)
-    for (const r of [p.supervisor,...(p.levels ?? Object.values(p.roles))]) {
+    const supervisor=supervisorEntry(p)
+    const rows=[...(supervisor ? [supervisor] : []),...(p.levels ?? Object.values(p.roles))]
+    for (const r of rows) {
       if (p.levels && r.model === 'gpt-6.3-astra')
         check(['low','medium','high','xhigh'].includes(r.effort),'Adaptive limita GPT-6.3 Astra a xhigh')
-      check(typeof r.model==='string' && (r===p.supervisor || !isProvider(r.model)) && Object.hasOwn(available,r.model) && available[r.model].includes(r.effort),
+      check(typeof r.model==='string' && (r===supervisor || !isProvider(r.model)) && Object.hasOwn(available,r.model) && available[r.model].includes(r.effort),
         'Modello o effort non valido ' + r.model + '/' + r.effort)
       if (r.external != null)
         check(isProvider(r.external) && available[r.external]?.includes(r.externalEffort ?? r.effort),
           'Modello o effort esterno non valido ' + r.external + '/' + r.effort)
+    }
+    if (p.recommendedSupervisor != null) {
+      const r=p.recommendedSupervisor
+      check(typeof r.model==='string' && Object.hasOwn(available,r.model) && available[r.model].includes(r.effort),
+        'Supervisore consigliato non valido ' + r.model + '/' + r.effort)
     }
   }
   return c
@@ -179,8 +238,8 @@ export function resolveConfig(global = {}, project = {}, approval, consent = {},
     if(!riskAllowed) c.maxExternalRisk=0
   }
   if(c.openaiOnly) c.externalModels=[]
-  const supervisor=c.profiles[c.profile].supervisor.model
-  const external=isProvider(supervisor)
+  const supervisor=supervisorEntry(c.profiles[c.profile])?.model ?? null
+  const external=supervisor!==null && isProvider(supervisor)
   c.mode=c.openaiOnly ? 'openai-only' : c.providerMode==='auto'
     ? (c.externalModels.length ? 'hybrid' : 'openai-only') : c.providerMode
   // Solo OpenAI adotta la strategia di Astra First senza abilitare Flash.
@@ -320,7 +379,8 @@ function externalAllowed(c,id,risk,role='worker') {
 // Una configurazione incompleta resta ispezionabile e correggibile.
 export function policyBlock(c, risk=0) {
   const profile=c.profiles[c.profile]
-  const external=isProvider(profile.supervisor.model)
+  const supervisor=supervisorEntry(profile)?.model ?? null
+  const external=supervisor!==null && isProvider(supervisor)
   const onlyExternal=c.mode==='external-only'
   if(c.openaiOnly && c.providerMode==='external-only')
     return 'External Only incompatibile con il blocco OpenAI Only'
@@ -328,7 +388,7 @@ export function policyBlock(c, risk=0) {
     return 'Supervisore esterno non consentito: scegliere esplicitamente hybrid o external-only senza blocco OpenAI'
   if(onlyExternal && !external) return 'External Only richiede un supervisore esterno'
   const sensitive=c.sensitive || risk===2
-  if(sensitive && !trustedForSensitive(c,profile.supervisor.model))
+  if(sensitive && !trustedForSensitive(c,supervisor))
     return 'Task sensibile: supervisore non attendibile. Verificare trust status prima di aprire la chat'
   if(external && c.supervisorApprovalRequired)
     return 'Consenso del supervisore esterno mancante o revocato (Policy): verificare status e autorizzare il modello nel progetto'
@@ -344,12 +404,14 @@ export function policyBlock(c, risk=0) {
     const rows=profile.levels ?? Object.values(profile.roles)
     if(!rows.some(r=>externalAllowed(c,r.external,2,'worker'))) return 'Task sensibile: nessun worker attendibile nel profilo'
   }
-  const supervisorPolicy=explainEnginePolicy(c,profile.supervisor.model,'supervisor',risk)
-  if(!supervisorPolicy.allowed){
-    if(supervisorPolicy.reason==='IDENTITY_REQUIRED')
-      return 'Identità del supervisore non verificata: impossibile condividere il contesto'
-    if(!['external_supervisor_blocked','supervisor_consent_missing','supervisor_mode_explicit_required'].includes(supervisorPolicy.detail))
-      return 'Policy: supervisore non autorizzato per questo ruolo o rischio'
+  if(supervisor!==null){
+    const supervisorPolicy=explainEnginePolicy(c,supervisor,'supervisor',risk)
+    if(!supervisorPolicy.allowed){
+      if(supervisorPolicy.reason==='IDENTITY_REQUIRED')
+        return 'Identità del supervisore non verificata: impossibile condividere il contesto'
+      if(!['external_supervisor_blocked','supervisor_consent_missing','supervisor_mode_explicit_required'].includes(supervisorPolicy.detail))
+        return 'Policy: supervisore non autorizzato per questo ruolo o rischio'
+    }
   }
   return null
 }
@@ -359,8 +421,12 @@ export function policyBlock(c, risk=0) {
 export function requirements(c) {
   const rows = []
   for (const [name, p] of Object.entries(c.profiles)) {
-    if(name!==c.profile && (flashWorkers(c) || c.mode==='external-only' || c.sensitive || (c.mode==='openai-only' && isProvider(p.supervisor.model)))) continue
-    rows.push({profile:name, where:'supervisor', model:p.supervisor.model, effort:p.supervisor.effort})
+    const supervisor=supervisorEntry(p)
+    const supervisorModel=supervisor?.model ?? null
+    if(name!==c.profile && (flashWorkers(c) || c.mode==='external-only' || c.sensitive
+      || (c.mode==='openai-only' && supervisorModel!==null && isProvider(supervisorModel)))) continue
+    if(supervisor && !supervisor.recommended)
+      rows.push({profile:name, where:'supervisor', model:supervisor.model, effort:supervisor.effort})
     const entries = p.levels ? p.levels.map((r,i)=>['levels.'+i,r]) : Object.entries(p.roles)
     for (const [where, r] of entries) {
       const level = where.startsWith('levels.') ? Number(where.slice('levels.'.length)) : null
@@ -379,6 +445,13 @@ export function missing(c, available) {
 
 // Fondi un patch di override sopra un oggetto esistente. Le liste di oggetti
 // (i livelli) si fondono per posizione; le altre liste vengono sostituite.
+// Sui campi etichettabili accetta sia il numero legacy sia l'etichetta.
+const LABEL_KEYS = {maxExternalRisk:'risk', risk:'risk', complexity:'complexity', uncertainty:'uncertainty'}
+function labelValue(key, v) {
+  const domain = LABEL_KEYS[key]
+  if (domain === undefined) return v
+  return typeof v === 'string' || typeof v === 'number' ? normalizeLabelValue(domain, v) : v
+}
 export function applyPatch(target, patch) {
   for (const [k, v] of Object.entries(patch)) {
     if (Array.isArray(v)) {
@@ -389,7 +462,7 @@ export function applyPatch(target, patch) {
           ? applyPatch(target[k][i] ?? {}, item) : item)
       } else target[k] = v
     } else if (v && typeof v === 'object') target[k] = applyPatch(target[k] ?? {}, v)
-    else target[k] = v
+    else target[k] = labelValue(k, v)
   }
   return target
 }
@@ -429,7 +502,12 @@ export function swapModel(c, oldId, newId, mapping = {}) {
   const profiles = {}
   for (const [name, p] of Object.entries(c.profiles)) {
     const changed = {}
-    if (p.supervisor.model === oldId) changed.supervisor = {model:newId, effort:toNew(p.supervisor.effort)}
+    if (isFollowChatSupervisor(p.supervisor)) {
+      if (p.recommendedSupervisor?.model === oldId)
+        changed.recommendedSupervisor = {model:newId, effort:toNew(p.recommendedSupervisor.effort)}
+    } else if (p.supervisor?.model === oldId) {
+      changed.supervisor = {model:newId, effort:toNew(p.supervisor.effort)}
+    }
     if (p.levels) {
       const levels = p.levels.map(entry)
       if (levels.some(r => Object.keys(r).length)) changed.levels = levels
@@ -469,12 +547,12 @@ export function plan(c, role, complexity, risk, uncertainty, category='general',
   check(c.enabled, 'Orchestrazione disattivata')
   check(Object.hasOwn(defaults.profiles.Economy.roles,role), 'Ruolo non valido')
   check(categories.includes(category),'Categoria non valida. Usare ' + categories.join(', '))
-  integer(complexity,0,3)
-  integer(risk,0,2)
+  complexity=normalizeLabelValue('complexity',complexity)
+  risk=normalizeLabelValue('risk',risk)
   if(c.sensitive) risk=2
   const blocked=policyBlock(c,risk)
   check(!blocked,blocked)
-  integer(uncertainty,0,2)
+  uncertainty=normalizeLabelValue('uncertainty',uncertainty)
   const score = Math.max(complexity + risk + uncertainty, risk === 2 ? 4 : 0)
   const adaptive=c.profile==='Adaptive'
   check(requestedLevel===undefined || adaptive && [6,7].includes(requestedLevel),

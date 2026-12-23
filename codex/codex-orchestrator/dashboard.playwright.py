@@ -213,6 +213,135 @@ process.stdin.resume()
 process.on('SIGTERM', async () => { await srv.close(); process.exit(0) })
 """
 
+# V3-08: scenario vista live "Lavoro in corso". Scrive un piano sintetico con
+# 8 ticket (2 completati, 2 in corso, 1 bloccato con HELP H1, 3 in coda),
+# run e worktree in una directory di progetto isolata, quindi avvia il server
+# dashboard con quella radice. Il percorso del file di stato viene stampato
+# per consentire al test di aggiornare un ticket da `running` a `verified`.
+LIVE_BOOTSTRAP_JS = r"""
+import fs from 'node:fs'
+import { dirname, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+const codexHome = process.env.TEST_CODEX_HOME
+const projectRoot = process.env.TEST_PROJECT_ROOT
+const serverPath = process.env.TEST_SERVER_PATH
+const mod = await import(pathToFileURL(serverPath).href)
+const settingsMod = await import(pathToFileURL(join(serverPath, '..', '..', 'settings.mjs')).href)
+
+settingsMod.saveSettings({ enabled: true, sources: { orchestrator: true, codexNative: true, codexRouter: false } }, codexHome)
+
+const minutesAgo = m => new Date(Date.now() - m * 60000).toISOString()
+const writeJson = (file, value) => {
+  fs.mkdirSync(dirname(file), { recursive: true })
+  fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n', 'utf8')
+}
+
+const planId = 'pw-live'
+const tickets = [
+  ['T-01', 'Contratti iniziali', 'F0', 'completed'],
+  ['T-02', 'Alias etichettati', 'F1', 'completed'],
+  ['T-03', 'Aggiornamento SSE', 'F1', 'running'],
+  ['T-04', 'Pannello risparmio', 'F1', 'running'],
+  ['T-05', 'HELP e blocchi', 'F1', 'blocked'],
+  ['T-06', 'Vista vuota', 'F2', 'pending'],
+  ['T-07', 'Responsive', 'F2', 'pending'],
+  ['T-08', 'Documentazione', 'F3', 'pending'],
+]
+const phases = [...new Set(tickets.map(t => t[2]))]
+const plansDir = join(projectRoot, '.orchestrator', 'plans')
+const runsDir = join(projectRoot, '.orchestrator', 'runs')
+const statePath = join(plansDir, `${planId}.state.json`)
+
+writeJson(join(plansDir, `${planId}.json`), {
+  schemaVersion: 1,
+  planId,
+  title: 'Piano live Playwright',
+  autonomyMode: 'full-until-blocked',
+  useWorktrees: 'always',
+  phases: phases.map(phaseId => ({
+    phaseId,
+    tickets: tickets.filter(t => t[2] === phaseId).map(t => ({
+      ticketId: t[0], title: t[1], dependsOn: [], parallelGroup: null,
+      files: [`src/${t[0].toLowerCase()}.mjs`],
+    })),
+  })),
+})
+writeJson(statePath, {
+  schemaVersion: 1,
+  planId,
+  tickets: Object.fromEntries(tickets.map(t => [t[0], t[3]])),
+  blocks: [{ code: 'permission_denied', ticketId: 'T-05' }],
+})
+
+const runFixture = (runId, ticketId, phase, action, workerThread, updatedAt) => ({
+  run: runId,
+  profile: 'Adaptive',
+  role: 'develop',
+  category: 'coding',
+  complexity: 2,
+  risk: 1,
+  uncertainty: 1,
+  score: 3,
+  rev: 2,
+  attempt: 1,
+  action,
+  workerThread,
+  ticketId,
+  phase,
+  routes: [{ model: 'deepseek/deepseek-v4.1-flash', effort: 'max' }],
+  supervisor: { model: 'gpt-6.3-astra', effort: 'medium' },
+  mode: 'hybrid',
+  startedAt: Date.now() - 30 * 60000,
+  updatedAt: Date.parse(updatedAt),
+})
+writeJson(join(runsDir, 'run-t03.json'), runFixture('run-t03', 'T-03', 'F1', 'spawn', 'pw-worker-t03', minutesAgo(2)))
+writeJson(join(runsDir, 'run-t04.json'), runFixture('run-t04', 'T-04', 'F1', 'spawn', 'pw-worker-t04', minutesAgo(3)))
+writeJson(join(runsDir, 'run-t05.json'), runFixture('run-t05', 'T-05', 'F1', 'blocked', 'pw-worker-t05', minutesAgo(1)))
+fs.writeFileSync(join(runsDir, 'run-t05.events.jsonl'), [
+  JSON.stringify({ v: 2, run: 'run-t05', rev: 0, type: 'start', attempt: 1, action: 'spawn', at: Date.parse(minutesAgo(4)) }),
+  JSON.stringify({
+    v: 2, run: 'run-t05', rev: 1, type: 'help', helpId: 'H1', action: 'guide', attempt: 1,
+    workerThreadHash: 'c'.repeat(64), turnId: null, cost: null, blocking: true, at: Date.parse(minutesAgo(1)),
+  }),
+].join('\n') + '\n', 'utf8')
+writeJson(join(projectRoot, '.orchestrator', 'worktrees-state.json'), {
+  schemaVersion: 1,
+  worktrees: [
+    {
+      id: 'wt-t03', ticketId: 'T-03', branch: 'cxo/pw-live/T-03', plan: planId,
+      baseCommit: null, status: 'active', createdAt: minutesAgo(10), updatedAt: minutesAgo(2),
+    },
+    {
+      id: 'wt-t05', ticketId: 'T-05', branch: 'cxo/pw-live/T-05', plan: planId,
+      baseCommit: null, status: 'active', createdAt: minutesAgo(9), updatedAt: minutesAgo(1),
+    },
+  ],
+})
+
+const srv = await mod.createDashboardServer({ codexHome, port: 0, extraProjectRoots: [projectRoot] })
+console.log(JSON.stringify({ url: srv.url, statePath, projectRoot }))
+process.stdin.resume()
+process.on('SIGTERM', async () => { await srv.close(); process.exit(0) })
+"""
+
+# V3-08: scenario isolato senza alcun lavoro attivo (stato vuoto pulito).
+LIVE_EMPTY_BOOTSTRAP_JS = r"""
+import fs from 'node:fs'
+import { pathToFileURL } from 'node:url'
+
+const codexHome = process.env.TEST_CODEX_HOME
+const projectRoot = process.env.TEST_PROJECT_ROOT
+const serverPath = process.env.TEST_SERVER_PATH
+const mod = await import(pathToFileURL(serverPath).href)
+fs.mkdirSync(projectRoot, { recursive: true })
+fs.mkdirSync(codexHome, { recursive: true })
+const srv = await mod.createDashboardServer({ codexHome, port: 0, extraProjectRoots: [projectRoot] })
+console.log(JSON.stringify({ url: srv.url }))
+process.stdin.resume()
+process.on('SIGTERM', async () => { await srv.close(); process.exit(0) })
+"""
+
 import csv
 import io
 
@@ -2379,6 +2508,254 @@ def verify_ux_assistance_performance(tmp_root: Path, result: dict) -> None:
     }
 
 
+def _start_live_fixture(root: Path, name: str, bootstrap: str):
+    """Avvia un server effimero per la vista live con fixture sintetiche isolate."""
+    home = root / ".codex"
+    project_root = root / "project-live"
+    home.mkdir(parents=True, exist_ok=True)
+    project_root.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env["TEST_CODEX_HOME"] = str(home)
+    env["TEST_PROJECT_ROOT"] = str(project_root)
+    env["TEST_SERVER_PATH"] = str(PLUGIN_SERVER)
+    proc = subprocess.Popen(
+        ["node", "--input-type=module", "-e", bootstrap],
+        env=env,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    line = proc.stdout.readline().strip()
+    if not line:
+        err = proc.stderr.read()
+        proc.kill()
+        raise RuntimeError(f"Server vista live {name} non avviato: {err}")
+    return proc, json.loads(line), project_root
+
+
+def _age_live_fixture(project_root: Path, minutes: int = 12) -> None:
+    """Invecchia i file di stato del progetto live per il badge "Stale"."""
+    old_dt = datetime.now(timezone.utc) - timedelta(minutes=minutes)
+    old_iso = old_dt.isoformat().replace("+00:00", "Z")
+    old_ms = int(old_dt.timestamp() * 1000)
+    old_epoch = old_dt.timestamp()
+    plans_dir = project_root / ".orchestrator" / "plans"
+    runs_dir = project_root / ".orchestrator" / "runs"
+    worktrees_path = project_root / ".orchestrator" / "worktrees-state.json"
+    for path in sorted(runs_dir.glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["startedAt"] = old_ms - 60000
+        data["updatedAt"] = old_ms
+        path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    for path in sorted(runs_dir.glob("*.events.jsonl")):
+        lines = []
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            event = json.loads(line)
+            event["at"] = old_ms
+            lines.append(json.dumps(event))
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if worktrees_path.exists():
+        data = json.loads(worktrees_path.read_text(encoding="utf-8"))
+        for worktree in data.get("worktrees", []):
+            worktree["createdAt"] = old_iso
+            worktree["updatedAt"] = old_iso
+        worktrees_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    for path in sorted(plans_dir.glob("*.json")):
+        os.utime(path, (old_epoch, old_epoch))
+
+
+def verify_live_view(tmp_root: Path, result: dict) -> None:
+    """V3-08: vista live, SSE live_update, risparmio 3 modalità, badge e responsive."""
+    root = tmp_root / "live-view"
+    root.mkdir()
+    proc, info, _project_root = _start_live_fixture(root, "live", LIVE_BOOTSTRAP_JS)
+    try:
+        url = info["url"]
+        state_path = Path(info["statePath"])
+        assert state_path.exists(), f"File di stato live mancante: {state_path}"
+
+        console_errors: list[str] = []
+        page_errors: list[str] = []
+        bad_responses: list[str] = []
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1440, "height": 850})
+            page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+            page.on("pageerror", lambda exc: page_errors.append(str(exc)))
+            page.on("response", lambda resp: bad_responses.append(f"{resp.status} {resp.url}") if resp.status >= 400 else None)
+
+            page.goto(url, wait_until="networkidle")
+            page.wait_for_selector("text=Conversazioni principali")
+
+            # 1. Pannello "Risparmio 3 modalità" in cima alla Panoramica.
+            panel = page.locator("#savingsModesPanel")
+            panel.wait_for(state="visible")
+            assert page.evaluate("document.querySelector('#content').firstElementChild?.id") == "savingsModesPanel", (
+                "Il pannello del risparmio deve stare in cima alla dashboard"
+            )
+            panel_text = _norm_text(panel.inner_text())
+            for fragment in [
+                "Risparmio 3 modalità", "Solo OpenAI", "Ibrida", "Solo Esterni",
+                "Quota OpenAI risparmiata", "Risparmio economico equivalente API",
+                "pricedPct", "Turni Root", "Turni coordinatore", "Turni worker", "Turni in attesa",
+            ]:
+                assert fragment in panel_text, f"Frammento mancante nel pannello risparmio: {fragment}\n{panel_text}"
+            # Perimetro vuoto: N/D esplicito, mai 0.
+            assert "N/D" in panel_text, panel_text
+            for mode_key in ("openai-only", "hybrid", "external-only"):
+                quota = _norm_text(page.locator(f"#savingsQuota-{mode_key}").inner_text())
+                assert quota == "N/D", f"Quota attesa N/D su perimetro vuoto ({mode_key}): {quota!r}"
+
+            api_savings = page.request.get(f"{url}/api/savings?mode=all")
+            assert api_savings.status == 200, api_savings.status
+            savings_json = api_savings.json()
+            assert set(savings_json["modes"].keys()) == {"openai-only", "hybrid", "external-only"}, savings_json["modes"].keys()
+            assert savings_json["modes"]["hybrid"]["savingsAbsolute"] is None, savings_json["modes"]["hybrid"]
+            assert savings_json["modes"]["hybrid"]["quotaOpenAiSavedPct"] is None
+            assert savings_json["modes"]["hybrid"]["pricedPct"] is None
+            assert savings_json["mode"] == "all"
+
+            # 2. Vista live: badge "Live", avanzamento 2/8, tabella e riepiloghi.
+            _open_view(page, "live")
+            page.locator("#liveConnectionBadge").wait_for(state="visible")
+            page.wait_for_function(
+                "(label) => document.querySelector('#liveConnectionBadge')?.textContent === label",
+                arg="Live",
+                timeout=8000,
+            )
+            page.wait_for_function(
+                "(fragment) => (document.querySelector('#liveProgressCount')?.textContent || '').includes(fragment)",
+                arg="2/8",
+                timeout=8000,
+            )
+            rows = page.locator("#liveTicketTable tbody tr")
+            assert rows.count() == 8, f"Righe ticket attese 8, trovate {rows.count()}"
+            t03 = page.locator('#liveTicketTable tbody tr[data-ticket-id="T-03"]')
+            assert t03.get_attribute("data-status") == "running"
+            assert "in corso" in _norm_text(t03.inner_text())
+            t05_row = page.locator('#liveTicketTable tbody tr[data-ticket-id="T-05"]')
+            assert "HELP H1" in _norm_text(t05_row.inner_text()), _norm_text(t05_row.inner_text())
+            live_text = page.locator("#content").inner_text()
+            for fragment in [
+                "Subagenti invocati", "HELP aperti (1)", "H1",
+                "Ticket del piano (8)", "proofRef", "Worktree / Branch", "2 completati", "2 in corso", "1 bloccati", "3 in coda",
+            ]:
+                assert fragment in live_text, f"Frammento mancante nella vista live: {fragment}\n{live_text}"
+            subagents_total = _norm_text(page.locator("#liveSubagentsTotal").inner_text())
+            assert subagents_total == "3", f"Subagenti attesi 3, trovati {subagents_total}"
+
+            # 3. SSE live_update: T-03 da running a verified, 2/8 → 3/8 senza ricaricare.
+            page.evaluate("window.__cxoLiveMarker = 'no-reload'")
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+            assert state["tickets"]["T-03"] == "running", state["tickets"]
+            state["tickets"]["T-03"] = "verified"
+            state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+            page.wait_for_function(
+                "(fragment) => (document.querySelector('#liveProgressCount')?.textContent || '').includes(fragment)",
+                arg="3/8",
+                timeout=12000,
+            )
+            assert page.locator('#liveTicketTable tbody tr[data-ticket-id="T-03"]').get_attribute("data-status") == "verified"
+            assert "verificato" in _norm_text(page.locator('#liveTicketTable tbody tr[data-ticket-id="T-03"]').inner_text())
+            assert page.evaluate("window.__cxoLiveMarker === 'no-reload'"), (
+                "L'aggiornamento live non deve ricaricare la pagina"
+            )
+            assert page.locator("#liveConnectionBadge").inner_text() == "Live"
+
+            # 4. Badge "Riconnessione" quando il canale SSE cade, poi "Live" alla ripresa.
+            page.context.set_offline(True)
+            page.wait_for_function(
+                "(label) => document.querySelector('#liveConnectionBadge')?.textContent === label",
+                arg="Riconnessione",
+                timeout=8000,
+            )
+            page.context.set_offline(False)
+            page.wait_for_function(
+                "(label) => document.querySelector('#liveConnectionBadge')?.textContent === label",
+                arg="Live",
+                timeout=20000,
+            )
+
+            # 5. Badge "Stale" quando l'ultima attività supera la soglia.
+            _age_live_fixture(_project_root)
+            page.wait_for_function(
+                "(label) => document.querySelector('#liveConnectionBadge')?.textContent === label",
+                arg="Stale",
+                timeout=12000,
+            )
+
+            # 6. Responsive 1440×850, 1024×850, 390×850 (senza overflow orizzontale).
+            for width, height in VIEWPORTS:
+                page.set_viewport_size({"width": width, "height": height})
+                page.wait_for_timeout(150)
+                _assert_no_overflow(page, f"vista live {width}x{height}")
+                if width <= 900:
+                    nav_hidden = page.evaluate(
+                        "getComputedStyle(document.getElementById('navList')).display === 'none'"
+                    )
+                    assert nav_hidden, "Su smartphone la nav deve essere collassata di default"
+                    _open_view(page, "live")
+                    page.wait_for_timeout(150)
+                    assert page.locator("#liveProgressCount").count() == 1
+                    _assert_no_overflow(page, f"vista live {width}x{height} dopo riapertura")
+
+            browser.close()
+
+        offline_noise = [msg for msg in console_errors if "ERR_INTERNET_DISCONNECTED" not in msg]
+        assert not offline_noise, f"Errori console vista live: {offline_noise}"
+        assert not page_errors, f"Eccezioni pagina vista live: {page_errors}"
+        assert not bad_responses, f"Risposte HTTP >= 400 vista live: {bad_responses}"
+        result["liveViewChecked"] = True
+    finally:
+        _stop_review_fixture(proc)
+
+
+def verify_live_empty(tmp_root: Path, result: dict) -> None:
+    """V3-08: stato vuoto pulito senza alcun lavoro attivo."""
+    root = tmp_root / "live-empty"
+    root.mkdir()
+    proc, info, _project_root = _start_live_fixture(root, "empty", LIVE_EMPTY_BOOTSTRAP_JS)
+    try:
+        url = info["url"]
+        console_errors: list[str] = []
+        page_errors: list[str] = []
+        bad_responses: list[str] = []
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1440, "height": 850})
+            page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+            page.on("pageerror", lambda exc: page_errors.append(str(exc)))
+            page.on("response", lambda resp: bad_responses.append(f"{resp.status} {resp.url}") if resp.status >= 400 else None)
+
+            page.goto(url, wait_until="networkidle")
+            page.wait_for_selector("text=Conversazioni principali")
+            assert page.evaluate("document.getElementById('liveBanner').classList.contains('hidden')"), (
+                "Il banner live deve restare nascosto senza lavoro attivo"
+            )
+            _open_view(page, "live")
+            page.locator("#liveConnectionBadge").wait_for(state="visible")
+            page.wait_for_function(
+                "(label) => document.querySelector('#liveConnectionBadge')?.textContent === label",
+                arg="Nessun lavoro attivo",
+                timeout=8000,
+            )
+            empty_text = _norm_text(page.locator("#content").inner_text())
+            assert "Nessun piano attivo" in empty_text, empty_text
+            assert page.locator("#liveTicketTable").count() == 0, "Nessuna tabella ticket nello stato vuoto"
+            assert page.locator("#liveProgressCount").count() == 0, "Nessun contatore di avanzamento nello stato vuoto"
+            browser.close()
+
+        assert not console_errors, f"Errori console stato vuoto: {console_errors}"
+        assert not page_errors, f"Eccezioni pagina stato vuoto: {page_errors}"
+        assert not bad_responses, f"Risposte HTTP >= 400 stato vuoto: {bad_responses}"
+        result["liveViewEmptyChecked"] = True
+    finally:
+        _stop_review_fixture(proc)
+
+
 def main() -> int:
     def parse_it_money(text: str) -> float:
         cleaned = text.replace("−", "-").replace("\xa0", "").replace("\u202f", "").replace(" ", "")
@@ -2815,6 +3192,8 @@ def main() -> int:
         verify_ux_assistance(Path(tmp), result)
         verify_ux_assistance_states(Path(tmp), result)
         verify_ux_assistance_performance(Path(tmp), result)
+        verify_live_view(Path(tmp), result)
+        verify_live_empty(Path(tmp), result)
 
         print(json.dumps(result))
         return 0

@@ -5,7 +5,7 @@ description: "Configura o diagnostica Codex Orchestrator, i profili, l'effort, i
 
 ## Confine condiviso con la guida
 
-Per un percorso guidato usa `$orchestrator-setup`. Questa skill resta il percorso esperto per chiavi, diagnosi e modifiche mirate. Entrambe usano lo stesso validatore, lo stesso motore di applicazione e il servizio `ux/setup.mjs`.
+Per un percorso guidato usa `$orchestrator-setup`: conduce poche domande con etichette umane e senza chiavi JSON tecniche subito. Questa skill è **riservata al percorso esperto**: chiavi avanzate (`set`/`unset` per foglia), `swap`, registrazione di modelli custom (`model add`/`model remove`), diagnostica `check`/`doctor`, stato e revoca `trust`/`policy` tecnica e policy granulari. Entrambe usano lo stesso validatore, lo stesso motore di applicazione e il servizio `ux/setup.mjs`.
 
 - Le operazioni `setup verify`, `setup presets`, `setup prepare`, `setup apply`, `setup restore` e `setup export` seguono il contratto UX-04. `prepare` è in sola lettura e restituisce diff per campo, simulazioni, revoche previste, richieste di autorizzazione e `fingerprint`. `apply` richiede `--fingerprint` corrente e `--confirm`. Se lo stato cambia, `STALE_PREVIEW` impone una nuova anteprima.
 - Un preset, un import, un file del repository o AGENTS.md non concedono fiducia, consenso al supervisore, approvazioni provider o attivazione automatica. Il servizio di setup non scrive gli archivi di policy, fiducia o consenso. Una richiesta di autorizzazione resta separata e deve essere confermata dall’utente per l’ambito e l’ID esatto.
@@ -15,6 +15,83 @@ Per un percorso guidato usa `$orchestrator-setup`. Questa skill resta il percors
 
 Risolvi CLI come percorso assoluto di ../../cli.mjs rispetto a questa skill. Esegui `node "<CLI>" status` dalla radice del progetto. Usa lo stesso prefisso per i comandi sotto. I valori mancanti sono automatici.
 Per plan e start puoi alternare numeri ed etichette. In ordine crescente da zero usa trivial/simple/moderate/complex, public/private/sensitive, low/medium/high. Esempio: plan develop simple private low coding. Consulta plan --help per la corrispondenza.
+
+## Etichette umane e retrocompatibilità numerica
+
+Usa le etichette canoniche e accetta in ingresso anche gli alias italiani e i
+numeri storici. `formatLabelPair` mostra «private (1)» in forma estesa e «private»
+in forma compatta.
+
+| Dominio | Etichette canoniche | Numeri legacy |
+|---|---|---|
+| Rischio dati | `public` / `private` / `sensitive` | `0` / `1` / `2` |
+| Complessità | `trivial` / `simple` / `moderate` / `complex` | `0` / `1` / `2` / `3` |
+| Incertezza | `low` / `medium` / `high` | `0` / `1` / `2` |
+
+Alias accettati, case-insensitive: `pubblico`→`public`,
+`privato`/`interno`/`internal`→`private`, `sensibile`/`riservato`→`sensitive`,
+`banale`→`trivial`, `semplice`→`simple`, `moderata`/`media`→`moderate`,
+`complessa`→`complex`, `bassa`→`low`, `alta`→`high`. Un valore fuori intervallo o
+sconosciuto viene rifiutato con `POLICY_INVALID_FIELD`.
+
+## Comandi rapidi trust
+
+```text
+cxo trust status
+cxo trust allow <provider-o-id> --up-to private|sensitive [--role worker|reviewer|supervisor] [--scope project|global]
+cxo trust deny <provider-o-id> [--scope project|global]
+```
+
+- `trust status` mostra lista globale, override del progetto ed elenco effettivo con
+  i badge `public`, `private`, `sensitive`, `negato` e `supervisore approvato`.
+- `trust allow` registra la regola esatta per rischio, ruolo e ambito; `--up-to`
+  accetta etichette o numeri. `trust deny` aggiunge un diniego esplicito che prevale
+  sempre su preset, import, fiducia legacy e consenso esatto.
+- I comandi non scrivono mai dentro il progetto: con `CODEX_HOME` nella radice
+  ottieni `POLICY_HOME_INSIDE_PROJECT`. Un file del repository, un preset o un
+  import non concedono fiducia.
+- Per decisioni tecniche più fini usa `cxo policy status` e
+  `cxo policy allow|deny|revoke global|project JSON` (`sensitive-data`,
+  `supervisor-context`, `model-role`).
+
+## Hand-off di chiusura e output compatto
+
+```text
+cxo continuity handoff --phase closure [--model <id>]
+```
+
+- L'ambito di fase è `closure-only`: blocca modifiche al codice sorgente, nuove
+  campagne di review e aumenti di budget; consente solo rapporto di chiusura e
+  verifica in sola lettura; registra un segmento di supervisione separato.
+- Se il modello di chiusura è esterno serve un consenso esplicito, altrimenti il
+  comando restituisce `closure_consent_required`.
+- `--compact` (o `CXO_COMPACT=1`) riduce l'output di almeno il 50% e conserva i
+  campi essenziali (`ok`, `mode`, `profile`, `supervisor`, `blockedReason`,
+  `campaignRev`, `state`, `nextAction`, `errors`, `fingerprint`). Vale per `status`,
+  `doctor`, `plan`, `review-loop`, `event-batch`, worktree, plan-run, `live` e
+  analytics.
+
+## Supervisore follow-chat e recommendedSupervisor
+
+- Nei profili, nei preset e in `defaults.json` il supervisore usa la sentinella
+  `supervisor: "follow-chat"`: il supervisore effettivo è il modello della chat e
+  qualsiasi modello osservato compatibile con la policy attiva risulta `observed`
+  senza falsi `divergent`.
+- `recommendedSupervisor: { model, effort }` è un campo informativo facoltativo: è
+  un consiglio, non un consenso. In Solo OpenAI un modello esterno resta bloccato
+  anche se compare come consiglio.
+- Resta piena la retrocompatibilità con l'oggetto storico `{ model, effort }`.
+
+## In chat ↔ Da terminale
+
+| In chat | Da terminale |
+|---|---|
+| «mostra permessi e modelli» | `cxo trust status`, `cxo status` |
+| «consenti a un provider i dati privati» | `cxo trust allow <id> --up-to private --role worker` |
+| «blocca un provider» | `cxo trust deny <id>` |
+| «chiudi il lavoro e passa le consegne» | `cxo continuity handoff --phase closure` |
+| «fai un riepilogo breve» | qualsiasi comando con `--compact` |
+| «sostituisci un modello non disponibile» | `cxo check ID=EFFORT`, `cxo model add …`, `cxo swap …` |
 
 ## Smart Delegation
 

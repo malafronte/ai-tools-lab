@@ -606,7 +606,8 @@ test('SD-07 – disponibilità esplicita e confronto fra setup senza fallback oc
   assert.equal(daily.maxExternalRisk, 1)
   assert.equal(daily.profiles.Adaptive.flashWorkersOnly, false)
   assert.equal(daily.profiles.Adaptive.flashReviewLimit, 2)
-  assert.deepEqual(daily.profiles.Adaptive.supervisor, { model: ASTRA, effort: 'medium' })
+  assert.equal(daily.profiles.Adaptive.supervisor, 'follow-chat')
+  assert.deepEqual(daily.profiles.Adaptive.recommendedSupervisor, { model: ASTRA, effort: 'medium' })
 
   const dailyPrimary = [
     [0, { model: FLASH, effort: 'low' }],

@@ -27,6 +27,7 @@ import {
 import { runContinuityCli, CONTINUITY_HELP } from './ux/integration-continuity.mjs'
 import { assistanceAdapterStatus } from './ux/assistance-cli.mjs'
 import { addPolicyDecisionAdapter, revokePolicyAdapter } from './ux/policy-cli.mjs'
+import { isCompactRequested, stripCompactFlag, formatOutput } from './compact.mjs'
 
 const cwd = process.cwd()
 let root = cwd, standalone
@@ -473,10 +474,12 @@ function isSetupServiceCommand(args) {
   if(action==='list') return rest.length>0
   return false
 }
-async function setupDispatch(args) {
+async function setupDispatch(args, compact = false) {
   if(!isSetupServiceCommand(args)) return setup(args)
   const {runSetupCli}=await import('./ux/setup-cli.mjs')
-  return runSetupCli(args,{codexHome,projectRoot:root,projectKey:smartProjectKey})
+  // Come worktree/plan-run: il servizio riceve sempre `--compact` quando è
+  // richiesto, così flag e ambiente producono lo stesso output.
+  return runSetupCli(compact ? [...args,'--compact'] : args,{codexHome,projectRoot:root,projectKey:smartProjectKey})
 }
 
 const axes=[
@@ -794,21 +797,36 @@ async function runEventCommand(args, {c,global,cmd}) {
     return withAssistance(output(s))
   } finally { fs.closeSync(fd); fs.unlinkSync(lock) }
 }
-async function main([cmd='status', ...args]) {
-  if(['help','--help','-h'].includes(cmd)) return ['status [--chat-provider=... --chat-model=... --chat-effort=...]','doctor','setup list','setup show NOME','setup current','setup apply global|project NOME [--dry-run]','setup reset project [--dry-run]','setup verify|presets|prepare|apply|restore|export|import|backups|recover --help','plan develop simple private low coding','plan --help','start --help','smart status|plan|record|start|reserve|link|complete|activate|off|reconcile','smart --help','review-loop --help','policy status|allow|deny|revoke','assistance status|delivery|delivery-attempt|delivery-result|application|control|--help','continuity status|create|suspend|prepare|preview|claim|reconcile|preference|segment|read|stop|expire|revoke-code|--help','trust status|migrate','dashboard [--no-open]','dashboard stop','analytics --help','analytics status|sync|summary|models|smart|assistance|reviews|savings|recommendations|doctor|export|disable|enable']
+async function main(rawArgs) {
+  const compactRequested = isCompactRequested(rawArgs)
+  const stripped = stripCompactFlag(rawArgs)
+  let [cmd='status', ...args] = stripped
+  if(['help','--help','-h'].includes(cmd)) return ['status [--chat-provider=... --chat-model=... --chat-effort=...] [--compact]','doctor [--compact]','setup list','setup show NOME','setup current','setup apply global|project NOME [--dry-run]','setup reset project [--dry-run]','setup verify|presets|prepare|apply|restore|export|import|backups|recover --help','plan develop simple private low coding [--compact]','plan --help','start --help','smart status|plan|record|start|reserve|link|complete|activate|off|reconcile','smart --help','review-loop submit-batch ID --available=<JSON> [--file=<path>] [--compact]','review-loop --help','event-batch [--file=<path>] [--compact]','worktree preflight|create|list|inspect|merge-check|merge|cleanup|recover [--compact]','plan-run validate|import|next|advance [--compact]','policy status|allow|deny|revoke','assistance status|delivery|delivery-attempt|delivery-result|application|control|--help','continuity status|create|suspend|prepare|preview|claim|reconcile|preference|segment|read|stop|expire|revoke-code|handoff --phase closure|--help','trust status|migrate|allow|deny','live [--compact]','dashboard [--no-open]','dashboard stop','analytics --help','analytics status|sync|summary|models|smart|assistance|reviews|savings|live|recommendations|doctor|export|disable|enable']
+  if(cmd==='worktree') {
+    const {runWorktreeCli}=await import('./worktree-cli.mjs')
+    return runWorktreeCli(compactRequested ? [...args,'--compact'] : args,{cwd,env:process.env})
+  }
+  if(cmd==='plan-run') {
+    const {runPlanRunCli}=await import('./plan-run.mjs')
+    return runPlanRunCli(compactRequested ? [...args,'--compact'] : args,{cwd,env:process.env})
+  }
+  if(cmd==='live') {
+    const mod=await import('./analytics/index.mjs')
+    return await mod.runAnalyticsCli('analytics',['live',...(compactRequested ? ['--compact'] : []),...args],{root,paths,dir,shared,resolveConfig,optional,models,categories,compact:compactRequested})
+  }
   if(cmd==='smart' && args.length && ['help','--help','-h'].includes(args[0])) {
     const {smartCli}=await import('./smart/cli.mjs')
     return smartCli(args,{})
   }
   if(cmd==='dashboard' || cmd==='analytics') {
     const mod=await import('./analytics/index.mjs')
-    return await mod.runAnalyticsCli(cmd,args,{root,paths,dir,shared,resolveConfig,optional,models,categories})
+    return await mod.runAnalyticsCli(cmd,args,{root,paths,dir,shared,resolveConfig,optional,models,categories,compact:compactRequested})
   }
   if(['plan','start'].includes(cmd) && args.length===1 && ['--help','-h'].includes(args[0]))
     return [cmd+' RUOLO COMPLESSITÀ RISCHIO INCERTEZZA [CATEGORIA] [--sensitive] [--level=6|7]',
       ...axes.map(axisHelp),cmd+' develop simple private low coding',
       cmd==='plan'?'Simula senza aprire un ciclo':'Registra un nuovo ciclo']
-  if(cmd==='setup') return await setupDispatch(args)
+  if(cmd==='setup') return await setupDispatch(args, compactRequested)
   if(cmd==='trust') return trustCommand(args)
   if(cmd==='policy') return policyCli(args)
   if(cmd==='assistance') return runAssistanceCli(args,{codexHome,projectRoot:root,projectKey:smartProjectKey})
@@ -862,7 +880,7 @@ async function main([cmd='status', ...args]) {
   }
   if(cmd==='review-loop') {
     const {reviewCli}=await import('./review/cli.mjs')
-    return reviewCli(args,{c,global,project:optional(paths.project),cwd,home:dirname(dirname(paths.global)),
+    return reviewCli(compactRequested ? [...args,'--compact'] : args,{c,global,project:optional(paths.project),cwd,home:dirname(dirname(paths.global)),
       projectKey:smartProjectKey,
       dir,prepareDir,save,read,rejectLink,appendRunEvent,registerProjectFast,hashRawId,policyHash,
       isAnalyticsCollectionEnabled,publish,recordExcludedGlobalSampleIfNeeded,ensureSessionMarker})
@@ -956,12 +974,35 @@ async function main([cmd='status', ...args]) {
   const stats=global=>summarize(history(global),c.learning.lookbackDays,Date.now(),catalog)
   const p = c.profiles[c.profile]
   const flashReviewLimit=c.profile==='Adaptive' ? p.flashReviewLimit : 0
-  const summary = {paths,flashReviewLimit,flashWorkersOnly:p.flashWorkersOnly===true,mode:c.mode,sensitiveProviders:c.sensitiveProviders,trustSource:trust.source,sensitiveExternalModels:c.sensitiveExternalModels,sensitive:c.sensitive,blockedReason:c.blockedReason ?? identityBlock,supervisorApprovalRequired:c.supervisorApprovalRequired,automaticCeiling:c.profile==='Adaptive'?automaticCeiling:undefined,enabled:c.enabled,profile:c.profile,supervisor:p.supervisor,parallel:p.parallel,
+  const summary = {paths,flashReviewLimit,flashWorkersOnly:p.flashWorkersOnly===true,mode:c.mode,sensitiveProviders:c.sensitiveProviders,trustSource:trust.source,sensitiveExternalModels:c.sensitiveExternalModels,sensitive:c.sensitive,blockedReason:c.blockedReason ?? identityBlock,supervisorApprovalRequired:c.supervisorApprovalRequired,automaticCeiling:c.profile==='Adaptive'?automaticCeiling:undefined,enabled:c.enabled,profile:c.profile,supervisor:p.supervisor,recommendedSupervisor:p.recommendedSupervisor ?? null,parallel:p.parallel,
     globalOpenaiOnly:resolveConfig(global).openaiOnly,providerApprovalRequired:!!c.providerApprovalRequired,
     providerPolicy:{mode:c.mode,openaiOnly:c.openaiOnly,allowedModels:c.externalModels,maxExternalRisk:c.maxExternalRisk},
     openaiOnly:c.openaiOnly,externalModels:c.externalModels,maxExternalRisk:c.maxExternalRisk,loop:c.loop,reviewLoop:c.reviewLoop,learning:c.learning,feedback:c.feedback,
     smartDelegation:c.smartDelegation}
-  if(cmd==='continuity') return runContinuityCli(args,{codexHome,projectRoot:root,projectKey:smartProjectKey,status:summary})
+  if(cmd==='continuity') {
+    if(args[0]==='handoff') {
+      const {prepareClosureHandoff}=await import('./ux/continuity.mjs')
+      const flag=name=>{
+        const idx=args.indexOf('--'+name)
+        return idx>=0 && idx+1<args.length && !args[idx+1].startsWith('--') ? args[idx+1] : null
+      }
+      const phase=flag('phase')
+      check(!phase || phase==='closure','continuity handoff supporta solo --phase closure')
+      const model=flag('model')
+      check(model,'Indicare --model MODELLO per il hand-off di chiusura')
+      const slash=model.indexOf('/')
+      const provider=flag('provider') ?? (slash>0 ? model.slice(0,slash) : 'openai')
+      const modelName=slash>0 ? model.slice(slash+1) : model
+      const effort=flag('effort') ?? 'medium'
+      return prepareClosureHandoff({
+        projectKey:smartProjectKey,
+        phaseScope:'closure-only',
+        closureRoute:{provider,model:modelName,effort},
+        startedAt:new Date().toISOString(),
+      })
+    }
+    return runContinuityCli(args,{codexHome,projectRoot:root,projectKey:smartProjectKey,status:summary,compact:compactRequested})
+  }
   if(cmd==='smart') {
     const {smartCli}=await import('./smart/cli.mjs')
     const localRows=stats(false)
@@ -970,7 +1011,8 @@ async function main([cmd='status', ...args]) {
       try {globalRows=stats(true)} catch {globalRows=[]}
     }
     const setupInfo=setup(['current'])
-    return await smartCli(args.length?args:['status'],{
+    const smartArgs=args.length?args:['status']
+    return await smartCli(compactRequested?[...smartArgs,'--compact']:smartArgs,{
       c,global,project:optional(paths.project),cwd:root,root,codexHome,
       threadId:process.env.CODEX_THREAD_ID,paths,dir,setupInfo,projectKey:smartProjectKey,
       history:{local:localRows,global:globalRows,minSamples:c.learning.minSamples},
@@ -1058,6 +1100,40 @@ async function main([cmd='status', ...args]) {
   if(cmd==='plan' || cmd==='start') {
     return await planOrStart(cmd,args,{c,global,stats,identity:identityPayload})
   }
+  if(cmd==='event-batch') {
+    const {runEventBatch}=await import('./review/engine.mjs')
+    const fileFlag=args.find(a=>a.startsWith('--file='))
+    const raw=fileFlag ? fs.readFileSync(fileFlag.slice('--file='.length),'utf8') : fs.readFileSync(0,'utf8')
+    const payload=JSON.parse(raw.replace(/^\uFEFF/,''))
+    const batchFile=join(dir,'event-batch-state.json')
+    rejectLink(batchFile)
+    const state=optional(batchFile)
+    const previous=state && typeof state==='object' && !Array.isArray(state) ? state : null
+    const batchCommandId=payload?.batchCommandId
+    const replayed=Boolean(batchCommandId && previous?.appliedBatches?.[batchCommandId])
+    const outcome=runEventBatch({
+      previous,
+      expectedRev:payload?.expectedRev,
+      batchCommandId,
+      commands:payload?.commands,
+      replayed,
+      stateOf:snapshot=>snapshot,
+      apply:(cur,command)=>{
+        const base=cur && typeof cur==='object' ? cur : {}
+        const nextRev=(base.rev ?? 0)+1
+        return {events:[command],snapshot:{...base,rev:nextRev,
+          events:[...(base.events ?? []),{...command,rev:nextRev}]}}
+      },
+    })
+    if(outcome.ok && outcome.replayed!==true) {
+      save(batchFile,{...outcome.state,
+        appliedBatches:{...(previous?.appliedBatches ?? {}),
+          [batchCommandId]:{rev:outcome.campaignRev,applied:outcome.applied}}})
+    }
+    return outcome.ok
+      ? {ok:true,replayed:outcome.replayed===true,applied:outcome.applied ?? 0,rev:outcome.campaignRev}
+      : outcome
+  }
   check(['event','state'].includes(cmd),'Comando sconosciuto')
   return await runEventCommand(args,{c,global,cmd})
 }
@@ -1103,9 +1179,24 @@ function output(s) {
   const {routes,policy,observations,attemptExecutions,assisted,...state} = s
   return {...state,current:routes[s.attempt-1]}
 }
-Promise.resolve(main(process.argv.slice(2)))
-  .then(result => { process.stdout.write(json(result)) })
+const cliRawArgs = process.argv.slice(2)
+const cliCompact = isCompactRequested(cliRawArgs)
+const cliCmd = stripCompactFlag(cliRawArgs)[0] ?? 'status'
+Promise.resolve(main(cliRawArgs))
+  .then(result => {
+    if (cliCompact) {
+      if (typeof result === 'string') {
+        process.stdout.write(result.endsWith('\n') ? result : result + '\n')
+      } else {
+        const kind = ['status','plan','analytics','live','worktree','plan-run','event-batch'].includes(cliCmd) ? cliCmd : 'generic'
+        const out = formatOutput(result, { compact: true, kind })
+        process.stdout.write(out.endsWith('\n') ? out : out + '\n')
+      }
+    } else {
+      process.stdout.write(json(result))
+    }
+  })
   .catch(e => {
-    if(process.argv[2]==='hook') process.stdout.write('{}')
+    if(cliCmd==='hook') process.stdout.write('{}')
     else {console.error(process.env.CODEX_ORCHESTRATOR_DEBUG==='1' ? e.stack : e.message);process.exitCode=1}
   })

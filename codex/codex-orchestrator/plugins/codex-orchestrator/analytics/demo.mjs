@@ -226,7 +226,7 @@ export function getDemoPayload() {
     projects: {
       items: [
         { id: 'p-demo-1', pseudonym: 'proj_a1b2c3d4', rootHashShort: 'a1b2c3d4', displayName: 'webapp-demo', kind: 'git', included: true, taskCount: 780, attemptCount: 860, verifiedSuccess: { rate: 88.2, low: 85.9, high: 90.2 }, tokens: 9800000, apiEquivalent: 19.32, savingsPct: 51.0, setups: ['flash-first'], modelsUsed: ['deepseek/deepseek-v4.1-flash', 'gpt-6.3-sol', 'gpt-6.3-astra'] },
-        { id: 'p-demo-2', pseudonym: 'proj_e5f6a7b8', rootHashShort: 'e5f6a7b8', displayName: 'computer-check-demo', kind: 'git', included: true, taskCount: 320, attemptCount: 342, verifiedSuccess: { rate: 94.1, low: 91.0, high: 96.2 }, tokens: 5600000, apiEquivalent: 12.40, savingsPct: 62.0, setups: ['astra-first'], modelsUsed: ['gpt-6.3-luna', 'gpt-6.3-sol', 'gpt-6.3-astra'] },
+        { id: 'p-demo-2', pseudonym: 'proj_e5f6a7b8', rootHashShort: 'e5f6a7b8', displayName: 'app-demo-beta', kind: 'git', included: true, taskCount: 320, attemptCount: 342, verifiedSuccess: { rate: 94.1, low: 91.0, high: 96.2 }, tokens: 5600000, apiEquivalent: 12.40, savingsPct: 62.0, setups: ['astra-first'], modelsUsed: ['gpt-6.3-luna', 'gpt-6.3-sol', 'gpt-6.3-astra'] },
         { id: 'p-demo-3', pseudonym: 'proj_99887766', rootHashShort: '99887766', displayName: 'ai-tools-lab-demo', kind: 'git', included: true, taskCount: 184, attemptCount: 191, verifiedSuccess: { rate: 96.3, low: 92.6, high: 98.2 }, tokens: 3300000, apiEquivalent: 6.70, savingsPct: 74.0, setups: ['openai-only'], modelsUsed: ['gpt-6.3-luna', 'gpt-6.3-sol', 'gpt-6.3-astra'] },
       ],
     },

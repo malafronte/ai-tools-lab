@@ -2,7 +2,7 @@
 // permissions. Host-provided denials remain authoritative; this adapter only
 // intersects them with the deterministic UX policy evaluation.
 
-import { enginePolicyInput } from '../engine.mjs'
+import { enginePolicyInput, isFollowChatSupervisor } from '../engine.mjs'
 import { explainPolicy, hasSensitiveTrust } from './policy.mjs'
 
 function routeId(route) {
@@ -58,7 +58,16 @@ function anyExternalWorkerAllowed(c, host) {
 export function smartPolicyPermissions(c, host = {}) {
   const permissions = host.permissions ?? {}
   const profile = configuredProfile(c)
-  const configuredSupervisor = profile?.supervisor?.model
+  // Con `follow-chat` il profilo non cabla un modello supervisore: come nel
+  // motore, `recommendedSupervisor` è la rotta di riferimento quando presente.
+  const configuredSupervisor = (() => {
+    const supervisor = profile?.supervisor
+    if (isFollowChatSupervisor(supervisor)) {
+      return typeof profile?.recommendedSupervisor?.model === 'string'
+        ? profile.recommendedSupervisor.model : undefined
+    }
+    return supervisor?.model
+  })()
   const observedSupervisor = routeId(host.chat?.route)
   const supervisor = observedSupervisor ?? configuredSupervisor
   const identity = identityProof(host)

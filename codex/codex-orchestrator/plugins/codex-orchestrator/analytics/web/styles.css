@@ -1347,3 +1347,127 @@ tr:hover td { background: var(--surface-alt); }
 @media (prefers-reduced-motion: reduce) {
   .assistance-section .smart-spinner { animation: none; }
 }
+
+/* V3-08 — Pannello "Risparmio 3 modalità" e vista live "Lavoro in corso" */
+.banner-live {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.banner-live strong { color: var(--accent); }
+.banner-live .btn { margin-left: auto; }
+
+.savings-panel { min-width: 0; }
+.savings-panel .section-head { margin-bottom: 12px; }
+.savings-panel .section-head p { margin: 4px 0 0; max-width: 90ch; line-height: 1.5; }
+.savings-modes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.savings-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--surface-alt);
+  min-width: 0;
+}
+.savings-card h3 { margin: 0 0 8px; font-size: 13px; }
+.savings-kpis { margin: 0; display: flex; flex-direction: column; gap: 7px; }
+.savings-kpis > div { min-width: 0; }
+.savings-kpis dt { color: var(--text-muted); font-size: 11px; }
+.savings-kpis dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.savings-kpis dd small { font-size: 11px; font-weight: 500; color: var(--text-muted); }
+.savings-note { margin: 6px 0 0; line-height: 1.45; }
+.savings-efficiency { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+.savings-efficiency-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.savings-eff {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-alt);
+}
+.savings-eff-label { display: block; color: var(--text-muted); font-size: 11px; }
+.savings-eff-value { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.savings-efficiency > p { margin: 8px 0 0; }
+
+.live-view { min-width: 0; }
+.live-progress-card { min-width: 0; }
+.live-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.live-progress-count { font-weight: 700; font-variant-numeric: tabular-nums; }
+.live-progress-bar {
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  overflow: hidden;
+}
+.live-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width .25s ease;
+}
+.live-progress-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.live-chip {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+.live-chip-completed { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+.live-chip-running { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.live-chip-blocked { background: var(--err-soft); color: var(--err); border-color: transparent; }
+.live-chip-pending { background: var(--surface-alt); color: var(--text-muted); }
+.live-chip-failed { background: var(--err-soft); color: var(--err); border-color: transparent; }
+.live-progress-card > p { margin: 8px 0 0; }
+.live-kpi-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.live-kpi {
+  flex: 1 1 120px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-alt);
+}
+.live-kpi-label { display: block; color: var(--text-muted); font-size: 11px; }
+.live-kpi-value { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.live-help-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.live-help-list li { line-height: 1.5; }
+
+@media (max-width: 1120px) {
+  .savings-modes-grid { grid-template-columns: 1fr; }
+  .savings-efficiency-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 639px) {
+  .savings-efficiency-grid { grid-template-columns: 1fr; }
+  .banner-live .btn { margin-left: 0; }
+  .live-kpi { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-progress-fill { transition: none; }
+}

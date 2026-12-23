@@ -3,6 +3,7 @@
 
 import { createHash } from 'node:crypto'
 
+import { compactOutput } from '../compact.mjs'
 import {
   ASSISTANCE_ENGINE_ACTIONS,
   ASSISTANCE_REASONS,
@@ -87,12 +88,21 @@ function eventIdFor(prefix, payload) {
   return `${prefix}_${digest(payload, 28)}`
 }
 
+// Output compatto su richiesta esplicita del chiamante (`compact === true`):
+// la CLI centrale attiva la richiesta con --compact / CXO_COMPACT=1 e il
+// cablaggio la propaga nell'input dell'adattatore. Senza richiesta l'output
+// resta identico a quello storico.
+function compactView(compact, payload, kind = 'assistance') {
+  return compact === true ? compactOutput(payload, kind) : payload
+}
+
 export function readAssistanceRun({
   codexHome,
   projectRoot = null,
   projectKey,
   runId,
   recover = false,
+  compact = false,
 } = {}) {
   const context = normalizeContext({ codexHome, projectRoot, projectKey, runId })
   if (!context.projectKey || !context.runId) {
@@ -104,10 +114,10 @@ export function readAssistanceRun({
     projectKey: context.projectKey,
     runId: context.runId,
   })
-  return {
+  return compactView(compact, {
     events,
     state: assistanceRunState(events, context.projectKey, context.runId, { recover }),
-  }
+  })
 }
 
 export function syncRunEventAssistance({
@@ -265,6 +275,7 @@ export function planAssistanceDelivery({
   hasIntermediateChannel = true,
   recover = true,
   eventId,
+  compact = false,
 } = {}) {
   const current = readAssistanceRun({
     codexHome, projectRoot, projectKey, runId, recover,
@@ -280,19 +291,19 @@ export function planAssistanceDelivery({
   }
   if (request.delivery) {
     if (request.delivery.state === 'confirmed') {
-      return {
+      return compactView(compact, {
         dispatch: false, code: 'ALREADY_DELIVERED', spawn: false,
         deliveryAttempt: request.delivery.deliveryAttempt,
-      }
+      })
     }
     if (['attempted', 'accepted', 'unknown'].includes(request.delivery.state)) {
-      return {
+      return compactView(compact, {
         dispatch: false, code: 'RECONCILE_DELIVERY', spawn: false,
         deliveryAttempt: request.delivery.deliveryAttempt,
         uncertain: true,
         channel: request.delivery.channel,
         recipientRef: request.delivery.recipientRef,
-      }
+      })
     }
   }
   const recipient = recipientRef ?? request.reply.recipientRef ?? request.request.requesterRef
@@ -305,7 +316,7 @@ export function planAssistanceDelivery({
   const eventIdValue = eventId ?? eventIdFor('delivery', {
     projectKey, runId, helpId, deliveryAttempt, channel: plan.channel, recipient,
   })
-  return {
+  return compactView(compact, {
     dispatch: true,
     code: null,
     spawn: false,
@@ -313,7 +324,7 @@ export function planAssistanceDelivery({
     deliveryAttempt,
     recipientRef: recipient,
     eventId: eventIdValue,
-  }
+  })
 }
 
 export function recordAssistanceDeliveryAttempt({
@@ -329,13 +340,14 @@ export function recordAssistanceDeliveryAttempt({
   requesterRef = null,
   provenance = 'host',
   recover = false,
+  compact = false,
 } = {}) {
   const current = readAssistanceRun({
     codexHome, projectRoot, projectKey, runId, recover: true,
   })
   const previous = current.state.requests[helpId]?.delivery
   const deliveryAttempt = previous ? previous.deliveryAttempt + 1 : 1
-  return appendAssistanceEvent({
+  return compactView(compact, appendAssistanceEvent({
     codexHome,
     projectRoot,
     event: {
@@ -356,7 +368,7 @@ export function recordAssistanceDeliveryAttempt({
       provenance,
     },
     recover,
-  })
+  }))
 }
 
 export function recordAssistanceDeliveryResult({
@@ -372,9 +384,10 @@ export function recordAssistanceDeliveryResult({
   provenance = 'host',
   reconciled = false,
   recover = false,
+  compact = false,
 } = {}) {
   void reconciled
-  return appendAssistanceEvent({
+  return compactView(compact, appendAssistanceEvent({
     codexHome,
     projectRoot,
     event: {
@@ -393,7 +406,7 @@ export function recordAssistanceDeliveryResult({
       provenance,
     },
     recover,
-  })
+  }))
 }
 
 export function recordAssistanceApplication({
@@ -406,8 +419,9 @@ export function recordAssistanceApplication({
   at,
   applicationState,
   provenance = 'supervisor',
+  compact = false,
 } = {}) {
-  return appendAssistanceEvent({
+  return compactView(compact, appendAssistanceEvent({
     codexHome,
     projectRoot,
     event: {
@@ -424,7 +438,7 @@ export function recordAssistanceApplication({
       applicationState,
       provenance,
     },
-  })
+  }))
 }
 
 export function recordAssistanceRunControl({
@@ -436,8 +450,9 @@ export function recordAssistanceRunControl({
   at,
   control,
   provenance = 'engine',
+  compact = false,
 } = {}) {
-  return appendAssistanceEvent({
+  return compactView(compact, appendAssistanceEvent({
     codexHome,
     projectRoot,
     event: {
@@ -454,7 +469,7 @@ export function recordAssistanceRunControl({
       control,
       provenance,
     },
-  })
+  }))
 }
 
 export function assistanceAdapterStatus({
@@ -462,26 +477,27 @@ export function assistanceAdapterStatus({
   projectRoot = null,
   projectKey = null,
   runId = null,
+  compact = false,
 } = {}) {
   const events = loadAssistanceEvents({ codexHome, projectRoot, projectKey, runId })
   const projection = projectAssistance(events)
-  return {
+  return compactView(compact, {
     schemaVersion: 1,
     events: events.length,
     runs: projection.runs.length,
     rejections: projection.rejections.length,
     counts: assistanceCounts(projection),
-  }
+  })
 }
 
-export function migrateAssistanceAdapter({ codexHome, projectRoot = null, projectKey = null, records } = {}) {
-  return migrateLegacyAssistanceStore({ codexHome, projectRoot, projectKey, records })
+export function migrateAssistanceAdapter({ codexHome, projectRoot = null, projectKey = null, records, compact = false } = {}) {
+  return compactView(compact, migrateLegacyAssistanceStore({ codexHome, projectRoot, projectKey, records }))
 }
 
-export function deleteAssistanceAdapter({ codexHome, projectRoot = null, projectKey, runId } = {}) {
-  return deleteAssistanceRun({ codexHome, projectRoot, projectKey, runId })
+export function deleteAssistanceAdapter({ codexHome, projectRoot = null, projectKey, runId, compact = false } = {}) {
+  return compactView(compact, deleteAssistanceRun({ codexHome, projectRoot, projectKey, runId }))
 }
 
-export function purgeAssistanceAdapter({ codexHome, projectRoot = null, before } = {}) {
-  return purgeAssistanceBefore({ codexHome, projectRoot, before })
+export function purgeAssistanceAdapter({ codexHome, projectRoot = null, before, compact = false } = {}) {
+  return compactView(compact, purgeAssistanceBefore({ codexHome, projectRoot, before }))
 }

@@ -27,6 +27,7 @@ import {
   savePricingConfig,
   loadSubscriptions,
   saveSubscriptions,
+  SAVINGS_MODES,
 } from '../metrics/costs.mjs'
 import {
   parseFilters,
@@ -38,7 +39,9 @@ import {
   getTaskAnalytics,
   getOrchestration,
   getCostsView,
+  getSavingsModes,
 } from '../metrics/queries.mjs'
+import { buildLiveSnapshot, summarizeLiveSnapshot } from '../metrics/live.mjs'
 import { exportModelsCsv, exportStrategiesCsv, exportModelMetricsCsv } from '../metrics/export.mjs'
 export { sanitizeCsvCell, toCsv } from '../metrics/export.mjs'
 export { exportModelsCsv, exportStrategiesCsv, exportModelMetricsCsv }
@@ -63,6 +66,62 @@ const MIME_TYPES = {
 
 function sha256(str) {
   return createHash('sha256').update(str).digest('hex')
+}
+
+// ---------------------------------------------------------------------------
+// V3-08 — Firma dei file di stato della vista live.
+//
+// Il canale SSE `/api/events` emette eventi incrementali `live_update` quando
+// questa firma cambia: piani e run di `.orchestrator`, `worktrees-state.json`,
+// campagne `review-loops` e segmenti `ux-continuity`. La firma riassume solo
+// mtime e dimensione dei file: nessun contenuto viene letto o esposto.
+// ---------------------------------------------------------------------------
+
+const LIVE_WATCH_POLL_MS = 600
+const LIVE_UPDATE_DEBOUNCE_MS = 300
+const LIVE_WATCH_MAX_ENTRIES = 800
+
+function collectLiveStateSignature(projectRoot, codexHome) {
+  const parts = []
+  const visit = (dir, depth) => {
+    let entries
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true })
+    } catch {
+      return
+    }
+    entries.sort((a, b) => a.name.localeCompare(b.name))
+    for (const entry of entries.slice(0, LIVE_WATCH_MAX_ENTRIES)) {
+      if (entry.name.startsWith('.') || entry.isSymbolicLink()) continue
+      const full = join(dir, entry.name)
+      if (entry.isFile()) {
+        try {
+          const stat = fs.statSync(full)
+          parts.push(`${full}|${stat.mtimeMs}|${stat.size}`)
+        } catch {}
+      } else if (entry.isDirectory() && depth > 0) {
+        parts.push(`${full}|dir`)
+        visit(full, depth - 1)
+      }
+    }
+  }
+  const addFile = file => {
+    try {
+      const stat = fs.lstatSync(file, { throwIfNoEntry: false })
+      if (stat && stat.isFile() && !stat.isSymbolicLink()) {
+        parts.push(`${file}|${stat.mtimeMs}|${stat.size}`)
+      }
+    } catch {}
+  }
+  const root = typeof projectRoot === 'string' && projectRoot.length > 0 ? projectRoot : process.cwd()
+  visit(join(root, '.orchestrator', 'plans'), 1)
+  visit(join(root, '.orchestrator', 'runs'), 1)
+  addFile(join(root, '.orchestrator', 'worktrees-state.json'))
+  if (typeof codexHome === 'string' && codexHome.length > 0) {
+    visit(join(codexHome, 'orchestrator', 'review-loops'), 2)
+    addFile(join(codexHome, 'orchestrator', 'ux-continuity', 'v1', 'state.json'))
+  }
+  return sha256(parts.join('\n'))
 }
 
 function parseCookies(header = '') {
@@ -288,6 +347,9 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
   const paths = resolveAnalyticsPaths(codexHome)
   const sessionToken = randomBytes(32).toString('hex')
   const sseClients = new Set()
+  // V3-08: la vista live proietta il lavoro in corso del progetto registrato
+  // (fallback: directory corrente) senza mai leggere contenuti.
+  const liveProjectRoot = extraProjectRoots.find(Boolean) ?? null
 
   function broadcastEvent(eventName, payload) {
     const msg = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`
@@ -295,6 +357,51 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
       try { res.write(msg) } catch { sseClients.delete(res) }
     }
   }
+
+  // V3-08: sorveglianza dei file di stato per gli eventi incrementali
+  // `live_update` (debounce 300 ms). La firma di base è rilevata all'avvio;
+  // il polling lavora solo con client SSE connessi e non modifica alcun file.
+  let liveSignature = collectLiveStateSignature(liveProjectRoot, codexHome)
+  let liveDebounce = null
+  let liveWatchClosed = false
+
+  function emitLiveUpdate() {
+    liveDebounce = null
+    if (liveWatchClosed || sseClients.size === 0) return
+    try {
+      const snapshot = buildLiveSnapshot({ projectRoot: liveProjectRoot, codexHome })
+      broadcastEvent('live_update', {
+        ok: true,
+        kind: snapshot.kind,
+        schemaVersion: snapshot.schemaVersion,
+        generatedAt: snapshot.generatedAt,
+        revision: liveSignature,
+        active: snapshot.active,
+        connection: {
+          state: snapshot.connection.state,
+          label: snapshot.connection.label,
+        },
+        summary: summarizeLiveSnapshot(snapshot),
+      })
+    } catch {
+      // Una lettura fallita non interrompe il canale SSE esistente.
+    }
+  }
+
+  function scheduleLiveUpdate(signature) {
+    liveSignature = signature
+    if (liveDebounce) clearTimeout(liveDebounce)
+    liveDebounce = setTimeout(emitLiveUpdate, LIVE_UPDATE_DEBOUNCE_MS)
+  }
+
+  const liveWatchTimer = setInterval(() => {
+    if (liveWatchClosed || sseClients.size === 0) return
+    const signature = collectLiveStateSignature(liveProjectRoot, codexHome)
+    if (signature === liveSignature) return
+    liveSignature = signature
+    scheduleLiveUpdate(signature)
+  }, LIVE_WATCH_POLL_MS)
+  liveWatchTimer.unref?.()
 
   let actualPort = port
 
@@ -348,6 +455,18 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
           sseClients.add(res)
           req.on('close', () => sseClients.delete(res))
           return
+        }
+
+        // V3-08: snapshot JSON della vista live "Lavoro in corso". Sola
+        // proiezione in lettura: conteggi, identificativi, ruoli, modelli,
+        // effort, stati e date. Mai prompt, contenuti di file, credenziali o
+        // trascrizioni.
+        if (pathname === '/api/live' && req.method === 'GET') {
+          try {
+            return sendJson(res, 200, buildLiveSnapshot({ projectRoot: liveProjectRoot, codexHome }))
+          } catch {
+            return sendJson(res, 500, { error: 'Errore vista live' })
+          }
         }
 
         const params = Object.fromEntries(url.searchParams.entries())
@@ -419,6 +538,26 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
         const db = await openAnalyticsDb(paths.analyticsDir)
         try {
           const costCtx = buildCostContext(db, codexHome)
+          // V3-08: riepilogo del risparmio a 3 modalità, identico al calcolo
+          // di `computeSavingsSummary` / `cxo analytics savings`. `mode`
+          // seleziona la vista, `baseline` il listino di confronto e `days`
+          // la finestra temporale.
+          if (pathname === '/api/savings' && req.method === 'GET') {
+            const rawMode = typeof params.mode === 'string' && params.mode.length > 0
+              ? params.mode
+              : (typeof params.savingsMode === 'string' && params.savingsMode.length > 0
+                  ? params.savingsMode
+                  : 'all')
+            if (!SAVINGS_MODES.includes(rawMode)) {
+              return sendJson(res, 400, { error: `Modalità risparmio sconosciuta: ${rawMode}` })
+            }
+            const savingsFilters = parseFilters({ ...params, savingsMode: rawMode, staleTimeoutMs })
+            try {
+              return sendJson(res, 200, getSavingsModes(db, savingsFilters, costCtx, { mode: rawMode }))
+            } catch (err) {
+              return sendJson(res, 400, { error: err?.message || 'Parametri risparmio non validi' })
+            }
+          }
           const smartExport = pathname === '/api/export/smart.csv'
             || pathname === '/api/export/smart.json'
           if ((pathname === '/api/analytics/smart' || smartExport) && req.method === 'GET') {
@@ -655,6 +794,9 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
       } catch {}
     },
     close() {
+      liveWatchClosed = true
+      if (liveDebounce) clearTimeout(liveDebounce)
+      clearInterval(liveWatchTimer)
       for (const res of sseClients) {
         try { res.end() } catch {}
       }

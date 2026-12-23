@@ -51,6 +51,7 @@ export function chatRefForSession(sessionId) {
 }
 
 function expectedSupervisorRoute(c) {
+  if (c?.profiles?.[c?.profile]?.supervisor === 'follow-chat') return 'follow-chat'
   const route = supervisorRoute(c)
   if (!route) return null
   try {

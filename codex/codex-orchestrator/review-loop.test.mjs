@@ -459,7 +459,7 @@ test('T20 · Hybrid, External Only, OpenAI Only, profili fissi e Router assente'
   const modes = [
     { setup: 'flash-first', allowed: ['openai', 'deepseek'], args: [] },
     { setup: 'external-only-go', allowed: ['opencode-go'], args: ['--risk=0'],
-      approve: 'opencode-go/deepseek-v4-pro' },
+      approve: 'opencode-go/deepseek-v4.1-flash' },
     { setup: 'openai-only', allowed: ['openai'], args: [] }
   ]
   for (const mode of modes) {

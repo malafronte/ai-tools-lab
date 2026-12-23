@@ -23,6 +23,7 @@
       </div>
 
       <nav class="nav-list" id="navList">
+        <button class="nav-item" data-view="live" type="button"><span class="nav-icon" aria-hidden="true">◷</span> Lavoro in corso</button>
         <button class="nav-item active" data-view="overview" type="button" aria-current="page"><span class="nav-icon" aria-hidden="true">◫</span> Panoramica</button>
         <button class="nav-item" data-view="chats" type="button"><span class="nav-icon" aria-hidden="true">◎</span> Conversazioni</button>
         <button class="nav-item" data-view="projects" type="button"><span class="nav-icon" aria-hidden="true">▤</span> Progetti</button>
@@ -81,6 +82,8 @@
       <div id="coverageBanner" class="banner banner-info" role="status">
         Caricamento stato delle fonti…
       </div>
+
+      <div id="liveBanner" class="banner banner-live hidden" role="status" aria-live="polite"></div>
 
       <main id="content" class="content" tabindex="-1">
         <section class="card empty-state">Inizializzazione dashboard locale…</section>

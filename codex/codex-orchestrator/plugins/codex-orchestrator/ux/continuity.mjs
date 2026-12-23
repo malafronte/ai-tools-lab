@@ -1978,3 +1978,92 @@ export function summarizeSupervisionSegments(segments = []) {
     },
   }
 }
+
+// ---------------------------------------------------------------------------
+// Hand-off di chiusura opzionale (ticket V3-06): phaseScope "closure-only".
+//
+// Il contratto puro non contatta alcun modello e non scrive registri:
+// descrive il passaggio di consegne di chiusura, blocca modifiche al codice,
+// nuove campagne di review e ampliamenti di budget, e prepara un segmento di
+// supervisione separato per il modello di chiusura. Il consenso esplicito è
+// obbligatorio quando il modello destinatario è esterno. La persistenza del
+// segmento resta agli adapter esistenti (continuity-cli/-store).
+// ---------------------------------------------------------------------------
+
+export const CLOSURE_HANDOFF_SCHEMA_VERSION = 1
+export const CLOSURE_PHASE_SCOPE = 'closure-only'
+export const CLOSURE_BLOCKED_ACTIONS = Object.freeze([
+  'source_code_change', 'review_campaign', 'budget_increase',
+])
+export const CLOSURE_ALLOWED_ACTIONS = Object.freeze([
+  'closure_report', 'read_only_verification',
+])
+
+const CLOSURE_HANDOFF_FIELDS = new Set([
+  'phaseScope', 'projectKey', 'closureRoute', 'supervisorRoute', 'segmentId',
+  'snapshotId', 'chatRef', 'startedAt', 'now', 'externalConsent', 'consent',
+])
+
+export function prepareClosureHandoff(input) {
+  checkFields(input, CLOSURE_HANDOFF_FIELDS, 'hand-off di chiusura')
+  const phaseScope = input.phaseScope ?? CLOSURE_PHASE_SCOPE
+  if (phaseScope !== CLOSURE_PHASE_SCOPE) {
+    fail('CONTINUITY_INVALID_FIELD',
+      `Ambito di fase non supportato: usare ${CLOSURE_PHASE_SCOPE}`)
+  }
+  const projectKey = normalizeString(input.projectKey, 'projectKey', PROJECT_KEY_RE,
+    'hand-off di chiusura')
+  const route = normalizeContinuityRoute(input.closureRoute, 'rotta di chiusura')
+  const supervisorRoute = input.supervisorRoute === undefined || input.supervisorRoute === null
+    ? null : normalizeContinuityRoute(input.supervisorRoute, 'rotta supervisore')
+  const external = route.provider !== 'openai'
+  const consent = input.externalConsent === true || input.consent === true
+  const startedAt = normalizeTimestamp(input.startedAt ?? input.now, 'startedAt',
+    'hand-off di chiusura')
+  const segmentId = normalizeString(
+    input.segmentId ?? `closure_${sha256({ projectKey, route, startedAt }).slice(0, 16)}`,
+    'segmentId', ID_RE, 'segmento di chiusura')
+  const segment = openSupervisionSegment({
+    segmentId,
+    projectKey,
+    snapshotId: input.snapshotId ?? null,
+    chatRef: input.chatRef ?? null,
+    route,
+    startedAt,
+  })
+  const requiresConsent = external && !consent
+  const handoff = {
+    schemaVersion: CLOSURE_HANDOFF_SCHEMA_VERSION,
+    phaseScope: CLOSURE_PHASE_SCOPE,
+    projectKey,
+    external,
+    requiresConsent,
+    consent: external ? (consent ? 'granted' : 'missing') : 'not_required',
+    limits: {
+      sourceCodeChanges: false,
+      newReviewCampaigns: false,
+      budgetIncreases: false,
+    },
+    blockedActions: [...CLOSURE_BLOCKED_ACTIONS],
+    allowedActions: [...CLOSURE_ALLOWED_ACTIONS],
+    segment,
+    supervision: {
+      segmentKind: 'closure',
+      separateSegment: true,
+      closureRoute: structuredClone(route),
+      supervisorRoute: supervisorRoute ? structuredClone(supervisorRoute) : null,
+      ...(supervisorRoute ? { sameRouteAsSupervisor: sameRoute(route, supervisorRoute) } : {}),
+    },
+    startedAt,
+  }
+  if (requiresConsent) {
+    return {
+      ok: false,
+      code: 'closure_consent_required',
+      message: 'Il modello di chiusura è esterno: serve un consenso esplicito.',
+      action: 'Chiedere un consenso esplicito prima di inviare la chiusura al provider esterno.',
+      ...handoff,
+    }
+  }
+  return { ok: true, ...handoff }
+}

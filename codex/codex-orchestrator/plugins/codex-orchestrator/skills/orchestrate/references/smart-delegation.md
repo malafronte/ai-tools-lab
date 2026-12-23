@@ -160,3 +160,26 @@ checkReport(tokenEstimate=720, tokenLimit=600, evidenceCount=5, missingProofs=[p
 ```
 
 Il rapporto resta ricevuto con le sue cinque evidenze e i rischi. Il supervisore chiede una sola volta la terza prova e non avvia un riassuntore.
+
+## 8. Anti-polling, batch atomici e output compatto
+
+### 8.1 Quattro regole anti-polling obbligatorie
+
+1. **Attesa per ondata, mai polling a vuoto.** Dopo lo spawn di N worker indipendenti il supervisore o il Coordinatore di fase non interroga lo stato in ciclo stretto: attende la notifica di completamento oppure usa una sola attesa batch con timeout congruo al compito. Il silenzio da solo non è uno stallo.
+2. **Nessun turno di solo «controllo progressi».** Un'interrogazione senza un nuovo evento utile (file pronto, notifica, errore) è vietata.
+3. **Aggregazione dei risultati.** Le verifiche e le registrazioni di più ticket completati nella stessa ondata si raggruppano in un solo turno e in una sola chiamata CLI batch.
+4. **Telemetria dedicata.** Il sistema registra `waitTurns` (turni di attesa/polling), `coordinatorTurns`, `rootTurns` e `workerTurns`, così la dashboard mostra l'effettiva riduzione dell'overhead di coordinamento e il rapporto tra turni di coordinamento e turni produttivi.
+
+### 8.2 Batch atomici e idempotenti
+
+`cxo review-loop submit-batch <ID> --available=<JSON>` accetta su stdin (o `--file=<path>`) un payload `{ "batchCommandId", "expectedRev", "commands": [...] }`:
+
+- **Atomicità tutto-o-niente:** se un comando fallisce validazione o transizione, non viene scritto nulla e la risposta indica indice e codice del comando fallito.
+- **Idempotenza su replay:** lo stesso `batchCommandId` nello stesso stato restituisce `{ ok: true, replayed: true }` senza duplicare eventi o consumare contatori.
+- **Conflitto di revisione:** `expectedRev` obsoleto produce `REV_MISMATCH`.
+
+`cxo event-batch [--file=<path>]` registra in una sola invocazione gli eventi conclusivi o di avanzamento di più run (`RUN`, `REV`, `EVENTO`, con `Hn`, `--worker-thread`, `--turn`), applicando le stesse regole di revisione, idempotenza e atomicità. Il Root aggiorna il registro globale solo con questi batch.
+
+### 8.3 Output compatto
+
+`--compact` (o `CXO_COMPACT=1`) è supportato da `status`, `plan`, `review-loop next`/`submit-batch`, `analytics savings`, `analytics live`, `smart`, `setup` e dai comandi `ux`. Senza flag l'output JSON resta identico alla versione precedente; con il flag restano i soli campi operativi, con riduzione mediana dei byte ≥ 50%.

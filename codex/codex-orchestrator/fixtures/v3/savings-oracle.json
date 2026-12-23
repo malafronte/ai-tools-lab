@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "baselineKey": "astra-medium",
+  "pricing": {
+    "currency": "USD",
+    "models": {
+      "gpt-6-luna": { "low": 0.002, "medium": 0.004 },
+      "gpt-6.3-astra": { "medium": 0.04, "high": 0.08 },
+      "deepseek/deepseek-v4.1-flash": { "low": 0.001, "high": 0.003, "max": 0.006 }
+    }
+  },
+  "scenarios": {
+    "openai-only": {
+      "mode": "openai-only",
+      "description": "4 task semplici su luna/low + 2 task complessi su astra/high, baseline astra/medium",
+      "records": [
+        { "id": "o1", "role": "worker", "complexity": "simple", "model": "gpt-6-luna", "effort": "low", "tokens": 10000, "provider": "openai" },
+        { "id": "o2", "role": "worker", "complexity": "simple", "model": "gpt-6-luna", "effort": "low", "tokens": 10000, "provider": "openai" },
+        { "id": "o3", "role": "worker", "complexity": "simple", "model": "gpt-6-luna", "effort": "low", "tokens": 10000, "provider": "openai" },
+        { "id": "o4", "role": "worker", "complexity": "simple", "model": "gpt-6-luna", "effort": "low", "tokens": 10000, "provider": "openai" },
+        { "id": "o5", "role": "worker", "complexity": "complex", "model": "gpt-6.3-astra", "effort": "high", "tokens": 10000, "provider": "openai" },
+        { "id": "o6", "role": "worker", "complexity": "complex", "model": "gpt-6.3-astra", "effort": "high", "tokens": 10000, "provider": "openai" }
+      ],
+      "expected": {
+        "actualCostUsd": 1.68,
+        "baselineCostUsd": 2.40,
+        "savingsUsd": 0.72,
+        "savingsPct": 30,
+        "quotaOpenAiSavedPct": 0,
+        "pricedPct": 100
+      }
+    },
+    "hybrid": {
+      "mode": "hybrid",
+      "description": "6 task su deepseek/deepseek-v4.1-flash + 2 task su astra/medium + supervisore",
+      "records": [
+        { "id": "h1", "role": "worker", "complexity": "simple", "model": "deepseek/deepseek-v4.1-flash", "effort": "low", "tokens": 10000, "provider": "external" },
+        { "id": "h2", "role": "worker", "complexity": "simple", "model": "deepseek/deepseek-v4.1-flash", "effort": "low", "tokens": 10000, "provider": "external" },
+        { "id": "h3", "role": "worker", "complexity": "simple", "model": "deepseek/deepseek-v4.1-flash", "effort": "high", "tokens": 10000, "provider": "external" },
+        { "id": "h4", "role": "worker", "complexity": "moderate", "model": "deepseek/deepseek-v4.1-flash", "effort": "high", "tokens": 10000, "provider": "external" },
+        { "id": "h5", "role": "worker", "complexity": "moderate", "model": "deepseek/deepseek-v4.1-flash", "effort": "max", "tokens": 10000, "provider": "external" },
+        { "id": "h6", "role": "worker", "complexity": "moderate", "model": "deepseek/deepseek-v4.1-flash", "effort": "max", "tokens": 10000, "provider": "external" },
+        { "id": "h7", "role": "worker", "complexity": "complex", "model": "gpt-6.3-astra", "effort": "medium", "tokens": 10000, "provider": "openai" },
+        { "id": "h8", "role": "worker", "complexity": "complex", "model": "gpt-6.3-astra", "effort": "medium", "tokens": 10000, "provider": "openai" },
+        { "id": "hs1", "role": "supervisor", "complexity": "moderate", "model": "gpt-6.3-astra", "effort": "medium", "tokens": 5000, "provider": "openai" }
+      ],
+      "expected": {
+        "quotaOpenAiSavedTokensPct": 70.59,
+        "quotaOpenAiSavedTurnsPct": 66.67,
+        "pricedPct": 100
+      }
+    },
+    "external-only": {
+      "mode": "external-only",
+      "description": "100% turni su deepseek/deepseek-v4.1-flash (low, high, max)",
+      "records": [
+        { "id": "e1", "role": "worker", "complexity": "simple", "model": "deepseek/deepseek-v4.1-flash", "effort": "low", "tokens": 10000, "provider": "external" },
+        { "id": "e2", "role": "worker", "complexity": "moderate", "model": "deepseek/deepseek-v4.1-flash", "effort": "high", "tokens": 10000, "provider": "external" },
+        { "id": "e3", "role": "coordinator", "complexity": "complex", "model": "deepseek/deepseek-v4.1-flash", "effort": "max", "tokens": 10000, "provider": "external" }
+      ],
+      "expected": {
+        "quotaOpenAiSavedPct": 100,
+        "pricedPct": 100,
+        "tierBreakdown": {
+          "economy": { "efforts": ["low", "high"], "turns": 2, "tokens": 20000 },
+          "max": { "efforts": ["max"], "turns": 1, "tokens": 10000 }
+        }
+      }
+    }
+  }
+}

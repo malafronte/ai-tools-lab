@@ -1,12 +1,22 @@
 // CLI adapter for UX assistance analytics. P/cli.mjs stays owned by UX-12;
 // this module can be called by analytics/index.mjs or executed directly.
+//
+// V3-08: oltre all'assistenza UX, questo adapter espone i comandi
+// `savings` (riepilogo del risparmio a 3 modalità) e `live` (vista
+// "Lavoro in corso"), con gli stessi calcoli di HTTP/UI e il supporto
+// `--compact` / `CXO_COMPACT=1` fornito da P/compact.mjs.
 
 import fs from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { resolveCodexHome, rejectLink } from './paths.mjs'
-import { setCollectionEnabled } from './settings.mjs'
+import { resolveCodexHome, resolveAnalyticsPaths, rejectLink } from './paths.mjs'
+import { loadSettings, setCollectionEnabled } from './settings.mjs'
+import { openAnalyticsDb } from './storage/db.mjs'
+import { buildCostContext, SAVINGS_MODES } from './metrics/costs.mjs'
+import { parseFilters, getSavingsModes } from './metrics/queries.mjs'
+import { buildLiveSnapshot } from './metrics/live.mjs'
+import { isCompactRequested, compactOutput } from '../compact.mjs'
 import {
   deleteUxAnalyticsAndView,
   getUxAnalyticsStatus,
@@ -22,11 +32,12 @@ import { syncUxAnalytics } from './storage/ux-db.mjs'
 
 const BOOLEAN_FLAGS = new Set([
   'demo', 'portable', 'all', 'exclude', 'json', 'csv', 'summary-only',
+  'compact',
 ])
 const VALUE_FLAGS = new Set([
   'from', 'to', 'project', 'project-key', 'model', 'role', 'setup',
   'h', 'help-id', 'reason', 'supervisor', 'format', 'out', 'project-root',
-  'run', 'before', 'reason', 'now',
+  'run', 'before', 'reason', 'now', 'mode', 'baseline', 'days',
 ])
 
 function fail(code, message) {
@@ -107,6 +118,8 @@ function uxHelp() {
       'cxo analytics assistance delete --project KEY | --run ID --project KEY | --before ISO | --all',
       'cxo analytics assistance exclude --project KEY',
       'cxo analytics assistance enable|disable',
+      'cxo analytics savings [--mode openai-only|hybrid|external-only|all] [--baseline CHIAVE] [--days N] [--compact] [--json]',
+      'cxo analytics live [--project-root DIR] [--compact] [--json]',
     ],
     filters: [
       '--from ISO', '--to ISO (escluso)', '--project KEY', '--model ID',
@@ -149,6 +162,7 @@ export async function runUxAnalyticsCli(args = [], ctx = {}, { rawOutput = false
   const command = positionals[0] ?? 'summary'
   if (command === 'help') return uxHelp()
   if (command === 'demo') flags.demo = true
+  const compact = isCompactRequested(args, process.env)
   const codexHome = ctx?.codexHome
     ?? (typeof process.env.CODEX_HOME === 'string' && process.env.CODEX_HOME.length > 0
       ? process.env.CODEX_HOME : resolveCodexHome())
@@ -201,6 +215,46 @@ export async function runUxAnalyticsCli(args = [], ctx = {}, { rawOutput = false
       reason: flags.reason ?? 'deleted',
       nowIso: now ?? new Date().toISOString(),
     })
+  }
+
+  // V3-08: riepilogo del risparmio a 3 modalità. Stessi filtri, stesso
+  // motore (`getSavingsModes`/`computeSavingsSummary`) e stessa forma della
+  // risposta di `GET /api/savings`, così HTTP, CLI e UI restano in parità.
+  if (command === 'savings') {
+    const mode = typeof flags.mode === 'string' && flags.mode.trim().length > 0
+      ? flags.mode.trim()
+      : 'all'
+    if (!SAVINGS_MODES.includes(mode)) {
+      fail('UX_CLI_INVALID_FLAG', `Modalità risparmio sconosciuta: ${mode}`)
+    }
+    const settings = loadSettings(codexHome)
+    const paths = resolveAnalyticsPaths(codexHome)
+    const db = await openAnalyticsDb(paths.analyticsDir)
+    try {
+      const costCtx = buildCostContext(db, codexHome)
+      const filters = parseFilters({
+        savingsMode: mode,
+        baseline: flags.baseline,
+        days: flags.days,
+        staleTimeoutMs: (settings.staleRunTimeoutMinutes || 30) * 60000,
+      })
+      const payload = getSavingsModes(db, filters, costCtx, { mode })
+      return compact ? compactOutput(payload, 'analytics.savings') : payload
+    } finally {
+      db.close()
+    }
+  }
+
+  // V3-08: snapshot della vista live "Lavoro in corso", identico a
+  // `GET /api/live`. Sola proiezione in lettura: mai prompt, contenuti,
+  // credenziali o trascrizioni.
+  if (command === 'live') {
+    const payload = buildLiveSnapshot({
+      projectRoot,
+      codexHome,
+      now: now ?? null,
+    })
+    return compact ? compactOutput(payload, 'analytics.live') : payload
   }
 
   const demo = flags.demo === true

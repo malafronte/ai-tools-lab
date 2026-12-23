@@ -12,7 +12,8 @@
   },
   "profiles": {
     "Adaptive": {
-      "supervisor": {
+      "supervisor": "follow-chat",
+      "recommendedSupervisor": {
         "model": "gpt-6.3-astra",
         "effort": "medium"
       },

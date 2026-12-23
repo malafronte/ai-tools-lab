@@ -570,3 +570,47 @@ export function summarizePolicyInput(input) {
     sensitive: normalized.sensitive || normalized.risk === 2,
   }
 }
+
+// --- Etichette di rischio per i comandi `trust` (contratto v3) ---
+//
+// Mappatura bidirezionale etichetta <-> numero, con alias italiani e numeri
+// legacy. Resta pura e non legge file: nessun consenso è dedotto da qui.
+export const TRUST_LEVELS = Object.freeze(['public', 'private', 'sensitive'])
+
+const RISK_LEVEL_BY_NAME = Object.freeze({
+  public: 0,
+  pubblico: 0,
+  private: 1,
+  privato: 1,
+  interno: 1,
+  internal: 1,
+  sensitive: 2,
+  sensibile: 2,
+  riservato: 2,
+})
+
+// Badge leggibili usati da `trust status`. Restano etichette di
+// presentazione: non modificano alcuna decisione di sicurezza.
+export const TRUST_BADGES = Object.freeze({
+  public: 'public',
+  private: 'private',
+  sensitive: 'sensitive',
+  denied: 'negato',
+  supervisor: 'supervisore approvato',
+})
+
+export function parseTrustLevel(value) {
+  if (Number.isInteger(value) && value >= 0 && value <= 2) return value
+  if (typeof value === 'string') {
+    if (/^[012]$/.test(value)) return Number(value)
+    const key = value.trim().toLowerCase()
+    if (Object.prototype.hasOwnProperty.call(RISK_LEVEL_BY_NAME, key)) {
+      return RISK_LEVEL_BY_NAME[key]
+    }
+  }
+  fail('POLICY_INVALID_FIELD', `Livello di fiducia non riconosciuto: ${String(value)}`)
+}
+
+export function formatTrustLevel(value) {
+  return TRUST_LEVELS[parseTrustLevel(value)]
+}
