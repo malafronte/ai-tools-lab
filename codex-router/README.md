@@ -6,7 +6,10 @@ Per esempio, puoi usare DeepSeek tramite OpenRouter in una chat e l’API dirett
 
 Questa cartella di **AI Tools Lab** raccoglie una configurazione facoltativa per Windows. Aggiunge regole di routing per quattro modelli DeepSeek su OpenRouter, caricamento differito degli strumenti compatibili e un pannello locale per cache e costi.
 
-[Installazione dettagliata](INSTALLAZIONE.md) · [Provider e credenziali](GUIDA.md#provider-e-credenziali) · [Aggiornamenti](#come-aggiornare-codex-router) · [Guida operativa](GUIDA.md) · [Continuità senza credito OpenAI](CONTINUITA-SENZA-CREDITO-OPENAI.md)
+[Installazione dettagliata](INSTALLAZIONE.md) · [Provider e credenziali](GUIDA.md#provider-e-credenziali) · [Continuità senza credito OpenAI](#continuità-senza-credito-openai) · [Aggiornamenti](#come-aggiornare-codex-router) · [Guida operativa](GUIDA.md)
+
+> [!IMPORTANT]
+> **Quota o credito OpenAI esaurito?** Quando il limite settimanale di ChatGPT/OpenAI raggiunge il 100%, **Codex Desktop** può bloccare l'invio dei prompt anche sui modelli esterni (incluso *Approve for me* tramite `codex-auto-review`). Codex Router offre controlli reversibili — **senza modificare `auth.json`** — per continuare a lavorare subito: vedi il riepilogo qui sotto in [Continuità senza credito OpenAI](#continuità-senza-credito-openai) o la guida completa in [CONTINUITA-SENZA-CREDITO-OPENAI.md](CONTINUITA-SENZA-CREDITO-OPENAI.md).
 
 ## Come installare Codex Router
 
@@ -71,6 +74,48 @@ node .\setup.mjs install deepseek zai-coding
 
 Vedi [come il router risolve le credenziali](GUIDA.md#provider-e-credenziali) e [come valutare OpenCode Go e i modelli gratuiti](GUIDA.md#opencode-go-e-modelli-gratuiti). Questi ultimi restano fuori dal profilo di esempio perché la disponibilità cambia spesso.
 
+## Continuità senza credito OpenAI
+
+Quando la quota settimanale o il credito OpenAI raggiungono il 100%, Codex Desktop può bloccarsi anche sui modelli esterni per tre cause distinte:
+
+1. **Modalità collegata al login OpenAI:** l'app controlla la quota ChatGPT e può disabilitare l'invio dei prompt anche con un modello esterno selezionato.
+2. **Revisore automatico `codex-auto-review` (*Approve for me*):** anche nelle chat gestite da modelli esterni, le approvazioni automatiche chiamano un modello nativo separato che si ferma a quota esaurita.
+3. **Richieste residue verso slug GPT nativi:** sessioni aperte in precedenza o chiamate dirette continuano a puntare al percorso OpenAI finché non vengono deviate.
+
+Tutte le funzionalità di Codex Router elencate sotto sono **completamente reversibili** e non modificano né cancellano `auth.json`:
+
+| Controllo | Scopo | Note operative |
+| --- | --- | --- |
+| **`auth-mode`** (*Use without OpenAI login*) | Passa temporaneamente Codex al provider locale `codex-router` salvando uno snapshot della configurazione precedente. | Disattiva temporaneamente modelli GPT nativi, barra quota ChatGPT e task Cloud. |
+| **`auto-review-fallback`** | Imposta un modello esterno per *Approve for me* quando `codex-auto-review` rifiuta per quota esaurita. | Può restare **sempre attivo**: torna automaticamente al revisore nativo appena torna disponibile. |
+| **`native-redirect`** | Devia verso un modello esterno ogni turno GPT nativo che raggiunge il router. | Utile per le chat già aperte su modelli GPT nativi. |
+| **`subagents`** (`v2`) | Abilita `multi_agent_version: "v2"` sulle rotte esterne scelte nel catalogo locale. | Permette `spawn_agent`, `wait_agent` e `interrupt_agent` senza consumare quota OpenAI. |
+| **`failover`** | Passa automaticamente a un altro modello esterno abilitato in caso di `402` o `429` lungo prima della risposta. | Attivo di default tra modelli esterni instradati. |
+
+### Comandi rapidi (Windows PowerShell)
+
+Sostituisci `deepseek/deepseek-v4.1-flash` con uno slug abilitato nel tuo catalogo. Dopo `auth-mode on` / `off`, **chiudi completamente e riapri Codex Desktop**.
+
+```powershell
+$Control = Join-Path $env:LOCALAPPDATA 'codex-router\src\control.mjs'
+
+# Quando la quota OpenAI è esaurita
+node $Control auto-review-fallback set deepseek/deepseek-v4.1-flash
+node $Control auth-mode on
+
+# Quando la quota OpenAI si resetta
+node $Control auth-mode off
+```
+
+### Pannello amministrativo, CLI completa e livello `Max`
+
+Per tutte le opzioni e le istruzioni dettagliate, consulta [CONTINUITA-SENZA-CREDITO-OPENAI.md](CONTINUITA-SENZA-CREDITO-OPENAI.md):
+
+- **Pannello amministrativo (Control Center desktop Electron + tray in lettura/scrittura vs pannello browser `.\codex-router.ps1 panel` in sola lettura):** [Come attivare e aprire il pannello amministrativo](CONTINUITA-SENZA-CREDITO-OPENAI.md#3-come-attivare-e-aprire-il-pannello-amministrativo-di-codex-router)
+- **Tutti i comandi CLI per Windows, macOS e Linux:** [Istruzioni da command line](CONTINUITA-SENZA-CREDITO-OPENAI.md#4-istruzioni-da-command-line)
+- **Checklist passo-passo per esaurimento e ripristino:** [Procedura rapida: esaurimento crediti e ripristino](CONTINUITA-SENZA-CREDITO-OPENAI.md#5-procedura-rapida-esaurimento-crediti-e-ripristino)
+- **Livello `Max` nascosto nella GUI di Codex Desktop:** abilita **`Max`** in **Settings → General → Available reasoning levels** — vedi [Livello `Max` nascosto in Codex Desktop](CONTINUITA-SENZA-CREDITO-OPENAI.md#6-livello-max-nascosto-in-codex-desktop-solo-light-e-high)
+
 ## Come aggiornare Codex Router
 
 Prima di intervenire, identifica la cartella del router attivo. I comandi di gestione vanno eseguiti lì. La cartella di questa raccolta contiene invece gli script per preparare la copia personalizzata.
@@ -134,7 +179,8 @@ Apri il checkout del router come area di lavoro. Se l’agente non trova le skil
 
 ## Approfondimenti
 
-- [Guida operativa](GUIDA.md) · [Continuità senza credito OpenAI](CONTINUITA-SENZA-CREDITO-OPENAI.md) per routing, strumenti MCP, costi, diagnosi e rimozione.
-- **Livello `Max` mancante nella GUI di Codex Desktop:** se sui modelli esterni (es. DeepSeek o GLM) vedi solo **Light** e **High**, abilita **`Max`** in **Settings → General → Available reasoning levels** (vedi [livelli di ragionamento in Codex Desktop](GUIDA.md#livelli-di-ragionamento-in-codex-desktop)).
+- [Continuità senza credito OpenAI](CONTINUITA-SENZA-CREDITO-OPENAI.md) — blocco da quota esaurita, `auth-mode`, `auto-review-fallback`, `native-redirect`, Control Center desktop vs pannello browser e livello `Max`.
+- [Guida operativa](GUIDA.md) — routing, provider, strumenti MCP, costi, diagnosi e rimozione.
+- [Installazione dettagliata](INSTALLAZIONE.md) — prerequisiti, verifica del servizio e limiti del profilo di AI Tools Lab.
 - [Configurazione facoltativa di OpenCode](GUIDA.md#opencode-facoltativo) e [DeepSeek Harness Desktop](GUIDA.md#deepseek-harness-desktop-facoltativo).
 - [Licenza del progetto originale](LICENSE-upstream.txt).

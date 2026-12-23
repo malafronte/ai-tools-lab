@@ -214,6 +214,7 @@ Per esporre tutti i livelli pubblicati dal router senza modificare alcun file: a
 | --- | --- |
 | Directory estranea | Scegli un percorso inesistente con ROUTER_LAB_DIR. Conserva le copie preesistenti |
 | Stato già configurato | Non installare sopra un router operativo. Per una prova completa usa un account Windows separato |
+| Quota o credito OpenAI esaurito (Codex Desktop blocca anche i modelli esterni) | Segui [Continuità senza credito OpenAI](CONTINUITA-SENZA-CREDITO-OPENAI.md): usa `auth-mode on`, `auto-review-fallback` e opzionalmente `native-redirect` senza modificare `auth.json` |
 | 401 o 403 | Controlla autorizzazioni e piano tramite `node src/provider-key.mjs openrouter status`, sostituendo il provider se necessario |
 | Modello invisibile | Controlla account, discovery, selezione, refresh e riapertura di Codex |
 | Solo `Light` e `High` sui modelli esterni (manca `Max`) | Codex Desktop nasconde `Max` per impostazione predefinita: apri **Settings → General → Available reasoning levels** e spunta **Max** |
