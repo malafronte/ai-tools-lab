@@ -202,6 +202,12 @@ Per ruotare una credenziale usa, ad esempio, `node src/provider-key.mjs openrout
 
 Segui la [procedura di aggiornamento](README.md#come-aggiornare-codex-router). Per aggiornare il programma personalizzato usa una nuova directory, valuta le differenze nella revisione e adatta i punti di modifica in `customize.mjs`. Un nuovo commit richiede una nuova validazione. Non forzare l’aggiornamento del checkout personalizzato. Il normale refresh dei modelli non riscrive il codice della ricetta.
 
+### Livelli di ragionamento in Codex Desktop
+
+Per modelli come DeepSeek e Z.ai GLM-5.3 / GLM-5.4 i rispettivi provider espongono una scala a tre livelli (`low`, `high`, `max`). Nella CLI di Codex compaiono tutti e tre, mentre nella GUI di Codex Desktop il livello **`Max`** è nascosto per impostazione predefinita: nel selettore si vedono quindi soltanto **Light** (`low`) e **High** (`high`), e anche sui modelli a cinque livelli come Copilot MAI Code 2 manca il gradino superiore.
+
+Per esporre tutti i livelli pubblicati dal router senza modificare alcun file: apri **Settings → General → Available reasoning levels** in Codex Desktop e spunta **`Max`**.
+
 ### Diagnosi e rimozione
 
 | Sintomo | Intervento |
@@ -210,6 +216,7 @@ Segui la [procedura di aggiornamento](README.md#come-aggiornare-codex-router). P
 | Stato già configurato | Non installare sopra un router operativo. Per una prova completa usa un account Windows separato |
 | 401 o 403 | Controlla autorizzazioni e piano tramite `node src/provider-key.mjs openrouter status`, sostituendo il provider se necessario |
 | Modello invisibile | Controlla account, discovery, selezione, refresh e riapertura di Codex |
+| Solo `Light` e `High` sui modelli esterni (manca `Max`) | Codex Desktop nasconde `Max` per impostazione predefinita: apri **Settings → General → Available reasoning levels** e spunta **Max** |
 | 429 o 503 | Verifica credito, quote e disponibilità di entrambi gli endpoint prima di cambiare regole |
 | Diagnostica fallita | Conserva il messaggio locale, controlla il servizio e la configurazione prima di tentare un ripristino |
 

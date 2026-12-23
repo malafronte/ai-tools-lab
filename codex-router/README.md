@@ -6,7 +6,7 @@ Per esempio, puoi usare DeepSeek tramite OpenRouter in una chat e l’API dirett
 
 Questa cartella di **AI Tools Lab** raccoglie una configurazione facoltativa per Windows. Aggiunge regole di routing per quattro modelli DeepSeek su OpenRouter, caricamento differito degli strumenti compatibili e un pannello locale per cache e costi.
 
-[Installazione dettagliata](INSTALLAZIONE.md) · [Provider e credenziali](GUIDA.md#provider-e-credenziali) · [Aggiornamenti](#come-aggiornare-codex-router) · [Guida operativa](GUIDA.md)
+[Installazione dettagliata](INSTALLAZIONE.md) · [Provider e credenziali](GUIDA.md#provider-e-credenziali) · [Aggiornamenti](#come-aggiornare-codex-router) · [Guida operativa](GUIDA.md) · [Continuità senza credito OpenAI](CONTINUITA-SENZA-CREDITO-OPENAI.md)
 
 ## Come installare Codex Router
 
@@ -134,6 +134,7 @@ Apri il checkout del router come area di lavoro. Se l’agente non trova le skil
 
 ## Approfondimenti
 
-- [Guida operativa](GUIDA.md) per routing, strumenti MCP, costi, diagnosi e rimozione.
+- [Guida operativa](GUIDA.md) · [Continuità senza credito OpenAI](CONTINUITA-SENZA-CREDITO-OPENAI.md) per routing, strumenti MCP, costi, diagnosi e rimozione.
+- **Livello `Max` mancante nella GUI di Codex Desktop:** se sui modelli esterni (es. DeepSeek o GLM) vedi solo **Light** e **High**, abilita **`Max`** in **Settings → General → Available reasoning levels** (vedi [livelli di ragionamento in Codex Desktop](GUIDA.md#livelli-di-ragionamento-in-codex-desktop)).
 - [Configurazione facoltativa di OpenCode](GUIDA.md#opencode-facoltativo) e [DeepSeek Harness Desktop](GUIDA.md#deepseek-harness-desktop-facoltativo).
 - [Licenza del progetto originale](LICENSE-upstream.txt).

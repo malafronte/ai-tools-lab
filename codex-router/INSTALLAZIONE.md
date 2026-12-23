@@ -82,6 +82,8 @@ Start-Process (Join-Path $HOME '.codex\codex-router\cache-monitor.html')
 
 Con `CODEX_HOME` personalizzata cerca il pannello nella sottocartella `codex-router` di quella home. Chiudi e riapri Codex. Seleziona un modello esterno. Per OpenRouter cerca **DeepSeek Flash Latest (OpenRouter)**. Il modello nativo predefinito resta una scelta del client.
 
+> **Nota sui livelli di ragionamento in Codex Desktop:** per impostazione predefinita l’interfaccia di Codex Desktop nasconde il livello **`Max`**, quindi sui modelli DeepSeek e Z.ai GLM (scala `low` / `high` / `max`) compaiono solo **Light** e **High**. Per abilitarlo, apri **Settings → General → Available reasoning levels** e spunta **Max** (dettagli in [GUIDA.md](GUIDA.md#livelli-di-ragionamento-in-codex-desktop)).
+
 Un primo messaggio al modello è una prova reale e può essere fatturato. Per verificare la cache invia un seguito nella stessa chat, aggiorna il pannello e confronta le righe con [OpenRouter Activity](https://openrouter.ai/activity). Se il saldo non è disponibile il pannello mostra un trattino.
 
 ## File e limiti
