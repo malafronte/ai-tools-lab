@@ -104,6 +104,8 @@ Dopo un aggiornamento che modifica lo script dell'hook la fiducia può essere ri
 
 L’installer crea `codex-orchestrator` e `cxo` in `~/.local/bin`. [Gestisci il PATH, cambia cartella con --bin-dir o escludi i comandi con --skip-shell](../STRATEGIA.md). Apri il terminale nella radice del progetto e controlla `paths.project` con `cxo status`. Per vedere gli esempi disponibili esegui `cxo setup list`. Per uno stato completo in sola lettura del setup attivo, dei limiti, delle revoche e delle simulazioni usa `cxo setup verify`.
 
+Dopo la verifica scegli come lavorare. In chat la skill `$orchestrator-setup` propone un percorso guidato a tre scelte — **ambito**, **modalità** e **preset** — mentre da terminale usi `cxo setup presets` e `cxo setup apply project <preset>`. I quattro preset principali sono `openai-only`, `daily`, `flash-first` ed `external-only`. Le etichette umane con cui descrivi un’attività sono `public`/`private`/`sensitive`, `trivial`…`complex` e `low`…`high`. Per autorizzare un provider esterno usa i comandi rapidi `cxo trust status`, `cxo trust allow <provider-o-id> --up-to private` e `cxo trust deny <provider-o-id>`. Trovi le ricette complete per OpenAI, DeepSeek API, OpenCode Go e OpenRouter in [scenari di configurazione](scenari-di-configurazione.md).
+
 Per macOS e Linux vedi [CLI portabile e avvio](../STRATEGIA.md).
 
 ```powershell
@@ -152,7 +154,7 @@ Il primo comando disinstalla il plugin e la sua cache, il secondo deregistra il 
 | `$CODEX_HOME/codex-orchestrator.config.toml` | Profilo scritto dal launcher |
 | `<progetto>/.orchestrator/` | Override, registri dei cicli, preferenze di progetto |
 
-Restano inoltre sotto `$CODEX_HOME/orchestrator/` gli archivi della versione 2.14.0. Non servono al funzionamento del plugin e si possono eliminare se non interessano più:
+Restano inoltre sotto `$CODEX_HOME/orchestrator/` gli archivi della versione 3.0.0. Non servono al funzionamento del plugin e si possono eliminare se non interessano più:
 
 | Percorso | Contenuto |
 | --- | --- |

@@ -7,10 +7,14 @@ La modalità stabilisce quali provider possono partecipare. Il profilo, ad esemp
 | Modalità e valore di `providerPolicy.mode` | Supervisore della chat | Subagenti e recuperi | File di esempio |
 |---|---|---|---|
 | **OpenAI Only** · `openai-only` | OpenAI | Solo OpenAI | [Solo OpenAI](examples/openai-only.json) |
-| **Hybrid** · `hybrid` | OpenAI oppure esterno con consenso | Provider autorizzati entro il rischio ammesso e modelli OpenAI | [Astra con Flash](examples/go-deepseek.json) oppure [DeepSeek Pro con Flash e Astra](examples/hybrid-go.json) |
-| **External Only** · `external-only` | Esterno con consenso | Esclusivamente modelli esterni autorizzati, anche dopo errori o indisponibilità | [DeepSeek Pro e Flash](examples/external-only-go.json) |
+| **Hybrid** · `hybrid` | Modello della chat (`supervisor: "follow-chat"`) oppure esterno con consenso | Provider autorizzati entro il rischio ammesso e modelli OpenAI | [Astra con Flash](examples/go-deepseek.json) oppure [DeepSeek Flash con Astra](examples/hybrid-go.json) |
+| **External Only** · `external-only` | Esterno con consenso | Esclusivamente modelli esterni autorizzati, anche dopo errori o indisponibilità | [DeepSeek Flash](examples/external-only-go.json) |
 
-[Daily](examples/daily.json) è un setup Hybrid con supervisore OpenAI Astra medium. Autorizza DeepSeek Flash via API diretta fino al rischio 1, usa Flash per i livelli L0–L4 e Astra per L5–L7, e abilita Smart Delegation senza cambiare la policy dei provider. Un modello Flash assente o non autorizzato blocca i livelli esterni invece di promuovere automaticamente un fallback.
+[Daily](examples/daily.json) è un setup Hybrid con `supervisor: "follow-chat"`: a coordinare è il modello della chat in uso e il campo facoltativo `recommendedSupervisor` suggerisce GPT-6.3 Astra medium senza cablarlo nel profilo. Autorizza DeepSeek V4.1 Flash via API diretta fino al rischio 1, usa Flash per i livelli L0–L4 e Astra per L5–L7, e abilita Smart Delegation senza cambiare la policy dei provider. Un modello Flash assente o non autorizzato blocca i livelli esterni invece di promuovere automaticamente un fallback.
+
+**Modello di riferimento qualità/prezzo.** Il riferimento per i worker esterni è `deepseek/deepseek-v4.1-flash` (oppure `opencode-go/deepseek-v4.1-flash`). È il modello consigliato per il lavoro ordinario e gli esempi lo usano anche come supervisore esterno o come revisore. Non presentare un altro modello come più capace di Flash: il confronto si fa su etichette umane e disponibilità osservata, non su presunti modelli superiori. L'unica menzione ammessa di `deepseek-v4-pro` è come nota legacy: *non aggiornato da oltre un anno, superato da V4.1 Flash*.
+
+**Supervisore della chat.** Nei preset principali il profilo usa `supervisor: "follow-chat"`: a coordinare è il modello della chat in uso, senza cablare un ID e senza dover riconfigurare quando si cambia sessione. Il campo facoltativo `recommendedSupervisor: { model, effort }` è soltanto un consiglio informativo: non è un consenso e non autorizza alcun modello. In OpenAI Only un modello esterno resta bloccato anche se compare come consiglio; per un supervisore esterno serve il consenso esplicito al contesto. La forma storica dell'oggetto `{ model, effort }` resta pienamente valida per retrocompatibilità.
 
 Con i valori di fabbrica e senza autorizzazioni parti in OpenAI Only. Per compatibilità, se ometti la modalità o usi `auto`, il plugin sceglie Hybrid quando esistono worker esterni autorizzati e OpenAI Only negli altri casi. Per un supervisore esterno devi sempre specificare `hybrid` o `external-only`. Il blocco globale esplicito `openaiOnly: true` o `mode: "openai-only"` prevale sul progetto. Una configurazione incompatibile si ferma prima della delega.
 
@@ -21,7 +25,7 @@ Con i valori di fabbrica e senza autorizzazioni parti in OpenAI Only. Per compat
 > [!IMPORTANT]
 > Un supervisore può ricevere l’intera conversazione, i risultati degli strumenti e i file che decide di leggere. Un worker riceve il contesto della delega. Per questo la lista dei worker e il consenso al supervisore sono separati. Esegui questi passaggi prima di aprire la chat esterna e usa solo un progetto e un contesto condivisibili.
 
-1. Aggiorna il plugin e verifica che la tua installazione di Codex Router offra al supervisore strumenti e deleghe. Nei due esempi Go servono `opencode-go/deepseek-v4-pro` e `opencode-go/deepseek-v4.1-flash`. Controlla gli ID e gli effort del tuo account. Per Hybrid con recuperi OpenAI servono anche i modelli OpenAI del file. Il catalogo del plugin non attiva credenziali o abbonamenti.
+1. Aggiorna il plugin e verifica che la tua installazione di Codex Router offra al supervisore strumenti e deleghe. Nei due esempi Go serve `opencode-go/deepseek-v4.1-flash`, il modello di riferimento per qualità/prezzo. Controlla gli ID e gli effort del tuo account. Per Hybrid con recuperi OpenAI servono anche i modelli OpenAI del file. Il catalogo del plugin non attiva credenziali o abbonamenti.
 2. Per il solo launcher sostituisci `$pkg` con il percorso assoluto della cartella che contiene `start.mjs`. [Installa i comandi della shell](STRATEGIA.md), poi spostati nella radice del progetto. Leggi il JSON prima di importarlo. L’import sostituisce gli override locali e conserva una copia precedente. Per Hybrid sostituisci `external-only-go` con `hybrid-go`.
 
 ```sh
@@ -32,7 +36,7 @@ cxo status
 3. Alla prima configurazione troverai `supervisorApprovalRequired: true`. Controlla il percorso del progetto, `profile`, `supervisor.model`, `mode` e `providerPolicy.maxExternalRisk`. Se accetti di condividere il contesto con quel modello, concedi il consenso con un comando separato.
 
 ```sh
-cxo supervisor approve opencode-go/deepseek-v4-pro --allow-context
+cxo supervisor approve opencode-go/deepseek-v4.1-flash --allow-context
 cxo status
 cxo plan develop simple public low coding
 node "$pkg/start.mjs" --preview "Analizza un esempio pubblico"
@@ -40,9 +44,9 @@ node "$pkg/start.mjs" --preview "Analizza un esempio pubblico"
 
 [Numeri ed etichette di plan e start](PIANO.md)
 
-4. Verifica che `blockedReason` sia `null`. Il piano con storico vuoto inizia con Flash high. Il launcher propone Pro high come supervisore. In External Only ogni voce di `routes` deve essere esterna. In Hybrid la seconda voce è Astra medium. Le anteprime non chiamano modelli. Rimuovi `--preview` per avviare Codex, oppure apri una nuova chat con lo stesso modello e invoca `$orchestrate`.
+4. Verifica che `blockedReason` sia `null`. Il piano con storico vuoto inizia con Flash high. Il launcher propone DeepSeek V4.1 Flash max come supervisore. In External Only ogni voce di `routes` deve essere esterna. In Hybrid la seconda voce è Astra medium. Le anteprime non chiamano modelli. Rimuovi `--preview` per avviare Codex, oppure apri una nuova chat con lo stesso modello e invoca `$orchestrate`.
 
-Per cambiare solo il supervisore di un profilo già impostato su Hybrid usa `cxo assign project profiles.Adaptive.supervisor opencode-go/deepseek-v4-pro high`, poi verifica e autorizza separatamente. Una chat aperta mantiene il proprio modello. Se il supervisore effettivo non coincide con quello autorizzato interrompi il lavoro e apri una sessione compatibile.
+Per cambiare solo il supervisore di un profilo già impostato su Hybrid usa `cxo assign project profiles.Adaptive.supervisor opencode-go/deepseek-v4.1-flash max`, poi verifica e autorizza separatamente. Una chat aperta mantiene il proprio modello. Se il supervisore effettivo non coincide con quello autorizzato interrompi il lavoro e apri una sessione compatibile.
 
 **Revoca** — `cxo supervisor revoke` rimuove il consenso del progetto. L’autorizzazione è legata a percorso reale, profilo, ID e limite di rischio approvato. Passare a un altro ID o profilo o aumentare la soglia richiede un consenso valido per la nuova configurazione. Il record sta in `$CODEX_HOME/orchestrator/session-controls/`, fuori dal progetto. Un import non lo concede né lo cancella. Revocalo prima di riutilizzare la stessa cartella. La revoca non chiude chat già aperte e non ritira dati già inviati.
 
@@ -149,7 +153,7 @@ La protezione di progetto è locale, persiste tra le chat e sopravvive agli impo
 
 Ogni chiave parte dal valore di fabbrica, eredita l’eventuale valore globale e infine usa l’override di progetto. Una lista locale sostituisce la lista globale. Una lista vuota esclude tutti i provider esterni nel progetto. Se manca la chiave, il progetto eredita il valore globale.
 
-La configurazione di fabbrica ha lista vuota, limite di rischio 0 e blocco globale disattivato. Senza setup esterno il motore suggerisce soltanto OpenAI. Il supervisore resta il modello della chat. Il launcher Adaptive usa Astra medium come valore iniziale. La tabella seguente presume un supervisore OpenAI.
+La configurazione di fabbrica ha lista vuota, limite di rischio 0 e blocco globale disattivato. Senza setup esterno il motore suggerisce soltanto OpenAI. Con `supervisor: "follow-chat"` il supervisore effettivo è il modello della chat; il launcher Adaptive propone Astra medium come semplice consiglio tramite `recommendedSupervisor`, senza cablarlo. La tabella seguente presume un supervisore OpenAI.
 
 | Caso | Risultato per i worker |
 |---|---|
@@ -205,7 +209,7 @@ Daily e Flash First condividono il limite di due review e la review Flash max L4
 
 ## Provider e Automatic Review Loop
 
-[Automatic Review Loop](docs/automatic-review-loop.md) applica la stessa policy di provider a sviluppatori, tester, iniziatori del recupero, revisori e sostituti. Gli esempi in [examples/review-loop/README.md](examples/review-loop/README.md) contengono soltanto configurazione del ciclo e non autorizzano alcun modello esterno. Un setup come `flash-first` o `go-deepseek` resta governato dai file e dai consensi già descritti qui.
+[Automatic Review Loop](AUTOMATIC-REVIEW-LOOP.md) applica la stessa policy di provider a sviluppatori, tester, iniziatori del recupero, revisori e sostituti. Gli esempi in [examples/review-loop/README.md](examples/review-loop/README.md) contengono soltanto configurazione del ciclo e non autorizzano alcun modello esterno. Un setup come `flash-first` o `go-deepseek` resta governato dai file e dai consensi già descritti qui.
 
 - Con **Solo OpenAI**, tutti i ruoli e i recuperi della campagna restano OpenAI.
 - Con **External Only**, non entrano modelli OpenAI, nemmeno come sostituti. Se manca una rotta ammessa per il ruolo richiesto, la campagna si sospende.
@@ -248,7 +252,7 @@ cxo trust migrate
 
 Un diniego pertinente prevale su fiducia legacy, consenso esatto, preset e override locali. Anche una decisione `allow` con `revokedAt` produce un diniego. Una decisione `sensitive-data` vale per modello e ruolo esatti: un permesso `worker` non autorizza un altro modello dello stesso provider, né i ruoli `reviewer` o `supervisor`. `legacyProviders` conserva la compatibilità per provider della lista di fiducia, senza coprire una rotta esterna `openai/...`.
 
-La scrittura usa lock esclusivo, file temporaneo, rename atomico e rilettura di verifica. In caso di lock occupato l’errore è `POLICY_BUSY`, con una revisione cambiata `POLICY_CONFLICT`. Le revoche sono autorevoli anche se una configurazione o un backup vengono ripristinati e impediscono gli accessi successivi, senza revocare dati già trasferiti. Il servizio `cxo setup` non modifica fiducia, decisioni, revoche, approvazioni o consenso. Vedi [Policy e assistenza](UX-POLICY.md).
+La scrittura usa lock esclusivo, file temporaneo, rename atomico e rilettura di verifica. In caso di lock occupato l’errore è `POLICY_BUSY`, con una revisione cambiata `POLICY_CONFLICT`. Le revoche sono autorevoli anche se una configurazione o un backup vengono ripristinati e impediscono gli accessi successivi, senza revocare dati già trasferiti. Il servizio `cxo setup` non modifica fiducia, decisioni, revoche, approvazioni o consenso. Vedi [UX-POLICY.md](UX-POLICY.md).
 
 ## Consenso e diagnosi
 

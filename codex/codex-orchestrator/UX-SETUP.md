@@ -2,6 +2,43 @@
 
 Il servizio di setup aggiunge un unico percorso deterministico per verificare, preparare, applicare, esportare e ripristinare la configurazione di Codex Orchestrator. Riutilizza `defaults.json`, `setups/`, `engine.mjs` e la policy UX v1. Non modifica `cli.mjs`.
 
+## Percorso breve, etichette e preset
+
+Il percorso guidato è ridotto a **tre scelte**, una per volta, senza esporre chiavi JSON tecniche al primo passaggio:
+
+1. **Dove possono lavorare i worker?** Solo OpenAI, Ibrido (consigliato) o Solo esterni.
+2. **Che tipo di dati possono vedere i modelli esterni?** `public`, `private` o `sensitive`. La scelta è saltata quando al passo 1 si è scelto Solo OpenAI.
+3. **Quale preset applicare?** I quattro preset principali.
+
+Le etichette umane sostituiscono i numeri storici ovunque:
+
+| Dominio | Etichette |
+|---|---|
+| Rischio dati | `public` / `private` / `sensitive` |
+| Complessità | `trivial` / `simple` / `moderate` / `complex` |
+| Incertezza | `low` / `medium` / `high` |
+
+I numeri `0`/`1`/`2` (e `3` per la complessità) restano accettati in retrocompatibilità, ma la guida mostra solo le etichette.
+
+| Preset principale | Modalità | A cosa serve |
+|---|---|---|
+| `openai-only` | Solo OpenAI | Tutto internamente, nessun invio esterno. |
+| `daily` | Ibrido | Flash per i worker leggeri, OpenAI per il coordinamento. |
+| `flash-first` | Ibrido | DeepSeek Flash per i worker, supervisione della chat. |
+| `external-only` | Solo esterni | Supervisione e worker su provider esterni autorizzati. |
+
+I preset principali usano `supervisor: "follow-chat"`: a coordinare è il modello della chat in uso e `recommendedSupervisor` (per esempio GPT-6.3 Astra medium) resta un consiglio facoltativo e informativo, non un modello cablato. In Solo OpenAI un modello esterno resta bloccato anche se compare come consiglio; per un supervisore esterno serve il consenso esplicito al contesto. La forma storica dell'oggetto `{ model, effort }` resta valida.
+
+I permessi si gestiscono con i comandi rapidi `trust`, separati dal cambio preset:
+
+```text
+cxo trust status
+cxo trust allow <provider-o-id> --up-to public|private|sensitive [--role worker|reviewer|supervisor] [--scope project|global]
+cxo trust deny <provider-o-id> [--scope project|global]
+```
+
+`cxo setup apply` non modifica mai fiducia, revoche, decisioni policy, approvazioni o consenso al supervisore: un preset o un import non concedono permessi. [Dettagli sui provider](PROVIDER.md).
+
 ## Proprietà e file
 
 | Percorso | Responsabilità |

@@ -168,4 +168,4 @@ prima di ogni delega. Ferma il ciclo se manca un permesso o una verifica
 obbligatoria. Comunica all’utente soltanto le decisioni necessarie e il report.
 ```
 
-[Guida completa](../../docs/automatic-review-loop.md) · [Esempi di configurazione](README.md)
+[Guida completa](../../AUTOMATIC-REVIEW-LOOP.md) · [Esempi di configurazione](README.md)

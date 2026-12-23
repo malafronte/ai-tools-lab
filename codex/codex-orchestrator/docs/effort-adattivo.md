@@ -86,7 +86,7 @@ Il significato dei ruoli:
 | `review` | Revisione di codice o di prodotti |
 | `docs` | Testi, documentazione, documenti impaginati |
 
-Nell'app e nelle chat aperte normalmente il supervisore è il modello della chat. Il launcher CLI (`start.ps1` o `start.mjs`) imposta il supervisore della tabella e il limite di worker simultanei. I limiti dell'host prevalgono sempre su `parallel`.
+Nell'app e nelle chat aperte normalmente il supervisore è il modello della chat: il profilo lo esprime con `supervisor: "follow-chat"`, mentre `recommendedSupervisor` è soltanto informativo. Il launcher CLI (`start.ps1` o `start.mjs`) imposta il supervisore della tabella e il limite di worker simultanei. I limiti dell'host prevalgono sempre su `parallel`.
 
 ## 5. Come assegnare i punteggi
 
@@ -138,4 +138,4 @@ Le priorità distinguono `P0` (danno grave o perdita di dati), `P1` (errore funz
 
 In `reviewLoop.mode: adaptive` si preferisce l’effort successivo dello stesso modello quando è autorizzato e disponibile nella sessione. Altrimenti si usa una rotta di recupero configurata. Non si inventano fallback e non si cambia il profilo globale. Il primo avvio automatico resta al massimo L5. L6 e L7 richiedono difficoltà dimostrata sul ticket o richiesta esplicita con motivazione. Se le alternative si esauriscono, il ciclo si sospende o passa al supervisore. Nei profili fissi e in `reviewLoop.mode: fixed` ruolo ed effort restano quelli configurati.
 
-Con **Flash First API diretta**, `flashWorkersOnly` impone DeepSeek Flash a tutti i ruoli worker. I livelli L3–L7 usano Flash `max`, L0–L2 usano low o high secondo la scala. La review usa Flash `max` a L4 e `flashReviewLimit: 2` riduce la campagna a due round. Astra medium coordina e non sostituisce Flash. Se Flash non è autorizzato, disponibile o ammesso dal rischio, la delega si ferma. Con **Solo OpenAI**, **External Only** e **Hybrid** valgono le rispettive rotte autorizzate, anche per test, revisore, correzioni e sostituti. Per la configurazione e i comandi consulta [Automatic Review Loop](automatic-review-loop.md) e [Provider esterni](provider-esterni.md#provider-e-automatic-review-loop).
+Con **Flash First API diretta**, `flashWorkersOnly` impone DeepSeek Flash a tutti i ruoli worker. I livelli L3–L7 usano Flash `max`, L0–L2 usano low o high secondo la scala. La review usa Flash `max` a L4 e `flashReviewLimit: 2` riduce la campagna a due round. Il supervisore `follow-chat` (il modello della chat) coordina e non sostituisce Flash. Se Flash non è autorizzato, disponibile o ammesso dal rischio, la delega si ferma. Con **Solo OpenAI**, **External Only** e **Hybrid** valgono le rispettive rotte autorizzate, anche per test, revisore, correzioni e sostituti. Per la configurazione e i comandi consulta [Automatic Review Loop](automatic-review-loop.md) e [Provider esterni](provider-esterni.md#provider-e-automatic-review-loop).

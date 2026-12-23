@@ -23,4 +23,4 @@ Questo esempio illustra una campagna autorizzata con `maxRounds: 6`, `maxFixPass
 - Cause dei cinque difetti: due rilievi iniziali, una lacuna della prima review, una regressione introdotta e un difetto emerso grazie a nuove prove.
 - Esito finale: `accepted` al round 6 su 6.
 
-Per i campi minimi di ogni report e le regole delle classificazioni consulta [Automatic Review Loop](../../docs/automatic-review-loop.md#revisore-indipendente-copertura-e-qualità). Il report sintetico corrispondente è in [report-finale.md](report-finale.md).
+Per i campi minimi di ogni report e le regole delle classificazioni consulta [Automatic Review Loop](../../AUTOMATIC-REVIEW-LOOP.md#revisore-indipendente-copertura-e-qualità). Il report sintetico corrispondente è in [report-finale.md](report-finale.md).

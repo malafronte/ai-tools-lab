@@ -1,6 +1,6 @@
 # Dashboard e Analytics locali
 
-La dashboard locale di Codex Orchestrator permette di consultare per progetto, chat attribuibile e intera installazione quanti task sono stati svolti, quali modelli ed effort sono stati usati, gli esiti verificati, la copertura delle attribuzioni, l'equivalente API stimato e i suggerimenti statistici locali.
+La dashboard locale di Codex Orchestrator permette di consultare per progetto, chat attribuibile e intera installazione quanti task sono stati svolti, quali modelli ed effort sono stati usati, gli esiti verificati, la copertura delle attribuzioni, l'equivalente API stimato e i suggerimenti statistici locali. Dalla versione 3.0.0 aggiunge il **pannello Risparmio nelle tre modalità**, le **metriche di efficienza dell'orchestrazione** e la **vista live «Lavoro in corso»**, aggiornata senza ricaricare la pagina.
 
 **La raccolta, l'aggregazione, i calcoli economici e i suggerimenti richiedono zero chiamate LLM aggiuntive.**
 
@@ -33,11 +33,80 @@ Entrambi i prefissi `cxo` e `codex-orchestrator` supportano gli stessi comandi:
 | `cxo analytics reviews [--project] [--days N] [--campaign ID] [--state STATO] [--severity P1] [--provider P] [--model M] [--effort E] [--page N] [--page-size N]` | Campagne di review, copertura, difetti, lateness, escalation e costi per valuta |
 | `cxo analytics export reviews.csv\|review-findings.csv\|reviews.json [--project] [--days N] [--out FILE]` | Export di review con lo stesso serializzatore di CLI, HTTP e dashboard |
 | `cxo analytics export smart.csv\|smart.json [--project [ID]] [--days N] [--setup VERSION] [--category CAT] [--out FILE]` | Export Smart con una riga per decisione, identificativi opachi, `N/D` e protezione da formule |
-| `cxo analytics savings [--baseline REF] [--days N]` | Confronto economico a token costanti |
+| `cxo analytics savings [--mode openai-only\|hybrid\|external-only\|all] [--baseline REF] [--days N] [--compact]` | Confronto economico nelle tre modalità (senza `--mode` usa `all` e restituisce `savingsModes`) |
+| `cxo live [--compact]` / `cxo analytics live [--compact]` | Vista live «Lavoro in corso»: piano corrente, ticket, subagenti, worktree e richieste H aperte |
 | `cxo analytics recommendations [--days N]` | Suggerimenti statistici locali e casi con campione insufficiente |
 | `cxo analytics doctor` | Verifica `node:sqlite`, fonti, compatibilità e stato del server |
 | `cxo analytics export csv\|strategies.csv\|models.csv\|json [--out FILE]` | Esportazione anonimizzata: strategie economiche (`csv`/`strategies.csv`), metriche individuali dei modelli (`models.csv`) o JSON (`json`); CSV protetto da formula injection |
 | `cxo analytics disable` / `enable` | Sospende o ripristina la raccolta locale senza attivare fonti non autorizzate |
+
+## Risparmio nelle tre modalità (3.0.0)
+
+Il pannello **Risparmio** confronta il consumo osservato con una baseline OpenAI e mostra, per ciascuna modalità, quanto lavoro è cambiato e quanta quota OpenAI è stata risparmiata. Le tre viste condividono lo stesso perimetro e la stessa classificazione dei turni: cambiano solo l'etichetta e la chiave di lettura.
+
+| Modalità | Che cosa misura |
+| --- | --- |
+| **Solo OpenAI** (`openai-only`) | Quanto lavoro è stato smistato su modelli OpenAI più leggeri rispetto alla baseline top (`astra-medium`). La `quota OpenAI risparmiata` è la parte di consumo spostata dal modello di riferimento a un modello inferiore, sempre dentro la stessa quota dell'abbonamento. |
+| **Ibrida** (`hybrid`) | Quanta parte del lavoro è uscita da OpenAI verso un provider esterno e quanta quota OpenAI è stata preservata, includendo supervisore e recuperi. Somma la quota risparmiata sui token e sui turni. |
+| **Solo Esterni** (`external-only`) | Con tutto il lavoro su provider esterni la `quota OpenAI risparmiata` è `100%`; il pannello mostra il risparmio equivalente API rispetto alla baseline OpenAI e il breakdown dei tier esterni (`low`/`high` contro `max`). |
+
+Campi e regole comuni:
+
+- `quotaOpenAiSavedPct` è la quota di lavoro OpenAI non consumata; `quotaOpenAiSavedTokensPct` e `quotaOpenAiSavedTurnsPct` la dettagliano per token e per turni.
+- il **risparmio equivalente API** (`savingsAbsolute`, `savingsPct`) confronta il costo osservato con la baseline selezionata (`astra-medium` per impostazione predefinita). Un minor consumo equivalente **non riduce** il canone di un abbonamento già pagato.
+- `pricedPct` è la percentuale di turni con un listino noto. Un turno o un modello senza prezzo resta **`N/D`, mai `0`**: `actualCost`, `baselineCost`, `savingsAbsolute` e `savingsPct` diventano `null` quando il perimetro non è interamente valorizzato, e `missingPrices` elenca ciò che manca.
+- le **valute restano separate**: `EUR` e `USD` non vengono sommati né convertiti e i totali per valuta vivono in `byCurrency`. Un perimetro multivaluta marcato `MIXED` mostra `N/D` sugli aggregati invece di una somma inventata.
+- con dati insufficienti la modalità può essere dichiarata incoerente (`modeConsistent: false`) senza alterare i conteggi reali. Una modalità o una baseline sconosciuta produce un errore esplicito, mai un risultato inventato.
+
+```powershell
+cxo analytics savings                          # confronto completo delle tre modalità
+cxo analytics savings --mode hybrid            # sola vista Ibrida
+cxo analytics savings --mode external-only --baseline sol-medium
+cxo analytics savings --days 30
+```
+
+## Metriche di efficienza dell'orchestrazione
+
+Lo stesso pannello mostra anche **come** è stato speso il lavoro, non solo quanto è costato. L'efficienza riusa la classificazione dei turni della vista Risparmio.
+
+- `rootTurns`: turni del Root (il modello della chat).
+- `coordinatorTurns`: turni dei coordinatori di fase.
+- `workerTurns`: turni dei worker foglia.
+- `reviewerTurns`: turni dei revisori indipendenti.
+- `waitTurns`: turni di attesa o polling, cioè interrogazioni senza un nuovo evento utile.
+- `coordinationToProductiveRatio`: rapporto tra turni di coordinamento e turni produttivi.
+
+La **distribuzione compiti semplici vs complessi** (`distribution.simpleVsComplex`) ripartisce i turni per complessità (`trivial`, `simple`, `moderate`, `complex`, `unknown`) e ne calcola la percentuale. Le metriche di fase e di worktree (`phases`, `worktrees`) compaiono solo quando i dati esistono: senza di essi restano **non disponibili** (`available: false`, valori `null`), mai `0`.
+
+## Vista live «Lavoro in corso»
+
+La vista **Lavoro in corso** mostra in tempo reale a che ticket è arrivato il piano, quali subagenti sono attivi e quali richieste `HELP H1/H2` sono aperte, **senza esporre contenuti**.
+
+| Superficie | Funzione |
+| --- | --- |
+| `GET /api/live` | Snapshot completo: piano corrente, fasi, ticket, subagenti per ruolo/modello/effort, worktree e campagne review. |
+| `GET /api/savings` | Riepilogo del risparmio nelle tre modalità, in parità con `cxo analytics savings`. |
+| `GET /api/events` (SSE) | Canale server-sent events: a ogni cambiamento reale emette un evento `live_update`, così la pagina si aggiorna senza ricaricare. |
+| `cxo live [--compact]` | Alias CLI della vista live. |
+| `cxo analytics live [--compact] [--json]` | La stessa proiezione del comando precedente. |
+| `cxo analytics savings [--mode ...] [--compact]` | Riepilogo del risparmio da terminale. |
+
+Badge di stato della connessione mostrati dalla pagina:
+
+| Badge | Significato |
+| --- | --- |
+| **Live** | Dati freschi, lavoro attivo in corso. |
+| **Riconnessione** | Il canale SSE è caduto e la pagina sta riconnettendosi. |
+| **Stale** | Nessun aggiornamento oltre la soglia di inattività: il lavoro potrebbe essere fermo. |
+| **Nessun lavoro attivo** | Non c'è un piano in esecuzione; l'ultima sessione conclusa resta visibile a parte. |
+
+Gli endpoint `GET /api/live`, `GET /api/savings` e il canale `GET /api/events` seguono le protezioni locali delle altre rotte: ascolto solo su `127.0.0.1`, verifica di `Host` e `Origin` e nessun CORS. Le fonti sono in sola lettura (`.orchestrator/plans/`, `.orchestrator/runs/`, `.orchestrator/worktrees-state.json`, campagne `review-loop` e continuità) e non vengono mai scritte.
+
+### Privacy della vista live
+
+- Lo snapshot live e gli eventi `live_update` non contengono prompt, contenuti dei file, trascrizioni, segreti o credenziali.
+- I thread dei worker sono pseudonimizzati (`w_<hash>`); i campi testuali liberi (dettaglio dei blocchi, titoli dei difetti, note) non entrano nella proiezione.
+- La vista non registra telemetria aggiuntiva e non modifica `analytics.db`: legge solo gli artefatti operativi già presenti.
 
 ## Costi, listini e limiti
 

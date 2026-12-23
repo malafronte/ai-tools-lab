@@ -7,7 +7,7 @@
 
 [DeepSeek via API diretta o OpenRouter](#deepseek-via-api-diretta-o-openrouter) · [Salta al piano di lavoro](#piano-di-lavoro) · [Precedenza e consenso](../PROVIDER.md) · [Percorsi della CLI](../STRATEGIA.md)
 
-Gli stessi progetti possono usare [Automatic Review Loop](review-loop/README.md), con un revisore indipendente e correzioni fino alla convergenza. Gli esempi di review sono separati dai setup di questa pagina, non concedono accesso a nuovi provider e funzionano con o senza Codex Router. Leggi la [guida completa](../docs/automatic-review-loop.md) per limiti, audit, ripresa e costi.
+Gli stessi progetti possono usare [Automatic Review Loop](review-loop/README.md), con un revisore indipendente e correzioni fino alla convergenza. Gli esempi di review sono separati dai setup di questa pagina, non concedono accesso a nuovi provider e funzionano con o senza Codex Router. Leggi la [guida completa](../AUTOMATIC-REVIEW-LOOP.md) per limiti, audit, ripresa e costi.
 
 ## Scegli un setup
 

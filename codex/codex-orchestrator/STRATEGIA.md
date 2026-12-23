@@ -128,7 +128,7 @@ Il risultato del comando `smart plan` è una simulazione deterministica. Un esit
 
 ## Review automatica
 
-[Automatic Review Loop](docs/automatic-review-loop.md) aggiunge un ciclo esterno distinto da `loop` H1/H2. Governa l’accettazione dell’artefatto fra versioni, con criteri espliciti, revisore indipendente, correzioni per ID e verifica finale. I valori di fabbrica hanno `reviewLoop.enabled: false`. Il prompt breve «@Codex Orchestrator implementa questo progetto con review automatica e correzioni fino alla convergenza.» attiva solo la campagna corrente. Un semplice «fai una review» non autorizza modifiche.
+[Automatic Review Loop](AUTOMATIC-REVIEW-LOOP.md) aggiunge un ciclo esterno distinto da `loop` H1/H2. Governa l’accettazione dell’artefatto fra versioni, con criteri espliciti, revisore indipendente, correzioni per ID e verifica finale. I valori di fabbrica hanno `reviewLoop.enabled: false`. Il prompt breve «@Codex Orchestrator implementa questo progetto con review automatica e correzioni fino alla convergenza.» attiva solo la campagna corrente. Un semplice «fai una review» non autorizza modifiche.
 
 I frammenti e i prompt di esempio sono in [examples/review-loop/README.md](examples/review-loop/README.md). Gli esempi non abilitano provider e non sostituiscono i setup. Per una singola campagna si può usare `--override`, mentre i valori persistenti si applicano per singola chiave con `cxo set` e si rimuovono con `cxo unset`. `cxo import` sostituisce l’intero file dell’ambito.
 

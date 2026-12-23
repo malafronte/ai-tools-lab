@@ -169,7 +169,7 @@ cxo set global learning.maxSuccessGapPct 0    # costo solo a parità di successo
 
 ## 12. Passare da Astra First a Flash First con il setup guidato
 
-Obiettivo: usare Flash per i worker solo in questo progetto, conservando Astra medium come supervisore e senza cambiare fiducia o consensi. Prima verifica che `deepseek/deepseek-v4.1-flash` sia disponibile in Codex Router con effort low, high e max.
+Obiettivo: usare Flash per i worker solo in questo progetto, conservando il supervisore `follow-chat` (cioè il modello della chat) e senza cambiare fiducia o consensi. Prima verifica che `deepseek/deepseek-v4.1-flash` sia disponibile in Codex Router con effort low, high e max.
 
 ```powershell
 cxo setup verify
@@ -236,6 +236,44 @@ cxo analytics assistance export portable.json --out .\assistenza.json
 ```
 
 Una risposta registrata non dimostra la consegna. Per il successo servono consegna confermata ed esito del run verificato. Se un tentativo resta `unknown` dopo un’interruzione, esegui `cxo assistance status RUN --recover` e riconcilia lo stesso tentativo senza un nuovo invio. Un motivo `permissions` non consuma correzioni. La raccolta analytics segue opt-in, esclusioni e retention: con la raccolta disabilitata `sync` restituisce `telemetry_disabled`.
+
+## 16. Eseguire un piano multi-ticket in parallelo con Git worktree e vista live
+
+Obiettivo: far eseguire un piano con più ticket indipendenti in parallelo, ognuno sul proprio Git worktree, e seguirne l'avanzamento in tempo reale.
+
+In chat, senza elencare comandi:
+
+```text
+$orchestrate Esegui il piano in .orchestrator/plans/piano-2026.json in autonomia.
+Per ogni ticket indipendente apri un Git worktree dedicato e delega un worker.
+Rispetta l'ownership esclusiva dei file, integra i ticket completati con un merge
+dopo un merge-check pulito e fermati al primo blocco reale. Aggiorna il registro
+globale con un unico lotto di eventi per ondata e non fare polling a vuoto.
+```
+
+Il supervisore valida il piano, calcola la prossima ondata, crea i worktree dei ticket disgiunti e delega i worker. Dalla CLI puoi preparare e seguire lo stesso lavoro:
+
+```powershell
+cxo plan-run import --file piano.json --worktrees auto --write
+cxo plan-run validate piano-2026
+cxo plan-run next piano-2026 --compact
+cxo worktree preflight
+cxo worktree create T-03 --base=main --plan=piano-2026
+cxo worktree list --compact
+cxo live --compact
+```
+
+`cxo live --compact` (oppure `cxo analytics live`) è la vista live **«Lavoro in corso»**: mostra a che ticket e fase siamo arrivati, quanti subagenti per ruolo/modello/effort sono attivi, i worktree aperti e le richieste `HELP H1/H2` pendenti, **senza esporre prompt o contenuti dei file**. La dashboard aggiorna la stessa vista senza ricaricare la pagina grazie al canale SSE `GET /api/events` (eventi `live_update`).
+
+Quando un ticket è pronto, verifica e integra:
+
+```powershell
+cxo worktree merge-check T-03 --into=main
+cxo worktree merge T-03 --into=main --confirm
+cxo worktree cleanup T-03
+```
+
+Nessun comando tocca un repository remoto: `cxo worktree` non esegue `git push`. In caso di conflitto il worktree resta intatto (`merge_conflict`) e `cleanup` rifiuta senza `--force`. Merge e cleanup girano sotto un lock esclusivo e un lock orfano si risolve con `cxo worktree recover`. Per il risparmio delle tre modalità (Solo OpenAI, Ibrida, Solo Esterni) usa `cxo analytics savings`, con la stessa copertura e gli stessi valori `N/D` della dashboard.
 
 ## Anti-pattern
 

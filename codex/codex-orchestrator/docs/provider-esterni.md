@@ -4,7 +4,7 @@
 
 Il plugin consente provider esterni esplicitamente autorizzati. Di fabbrica non sono presenti ID autorizzati e il blocco globale è disattivato. Per importare un setup senza modificare gli altri progetti leggi [precedenza e consenso](../PROVIDER.md).
 
-[Daily](../examples/daily.json) è un preset Hybrid con supervisore Astra medium. Autorizza DeepSeek Flash via API diretta fino al rischio 1 e abilita Smart Delegation, ma non concede fiducia per dati sensibili, consenso al supervisore o automazioni. Flash copre L0–L4, Astra L5–L7, la review usa Flash max a L4 e un Flash escluso non viene sostituito da Astra nei livelli o nella review che lo richiedono.
+[Daily](../examples/daily.json) è un preset Hybrid con `supervisor: "follow-chat"`: a coordinare è il modello della chat in uso e `recommendedSupervisor` suggerisce Astra medium soltanto a titolo informativo. Autorizza DeepSeek Flash via API diretta fino al rischio 1 e abilita Smart Delegation, ma non concede fiducia per dati sensibili, consenso al supervisore o automazioni. Flash copre L0–L4, Astra L5–L7, la review usa Flash max a L4 e un Flash escluso non viene sostituito da Astra nei livelli o nella review che lo richiedono.
 
 Prima di configurare i worker scegli [OpenAI Only, Hybrid o External Only](../PROVIDER.md#tre-modalità-di-delega). Per il supervisore segui la [procedura di autorizzazione del contesto](../PROVIDER.md#autorizzare-un-supervisore-esterno).
 
@@ -44,6 +44,51 @@ Il livello 1 non ha alternativa esterna predefinita e il livello 0 usa Flash per
 
 Il supervisore classifica il codice privato ordinario con rischio almeno 1. Per credenziali, segreti, dati personali o dubbi di riservatezza usa --sensitive. Se non può isolare i contenuti evita la delega esterna.
 
+## Etichette, preset e percorso guidato
+
+### Etichette umane
+
+In chat e nei comandi descrivi un'attività con etichette in chiaro. Restano equivalenti ai numeri storici e compatibili con le configurazioni precedenti.
+
+| Dominio | Etichette | Numeri equivalenti |
+| --- | --- | --- |
+| Rischio | `public` · `private` · `sensitive` | 0 · 1 · 2 |
+| Complessità | `trivial` · `simple` · `moderate` · `complex` | 0 · 1 · 2 · 3 |
+| Incertezza | `low` · `medium` · `high` | 0 · 1 · 2 |
+
+Il rischio `public` è condivisibile, `private` è il codice interno ordinario e `sensitive` richiede provider attendibili. Complessità e incertezza, sommate al rischio, danno il livello L0–L7 della scala dei worker.
+
+### I quattro preset principali
+
+| Preset | Modalità | Chi coordina | Chi esegue |
+| --- | --- | --- | --- |
+| `openai-only` | Solo OpenAI | Modello della chat | Modelli OpenAI |
+| `daily` | Ibrida | Modello della chat | Flash sul semplice, OpenAI sul difficile |
+| `flash-first` | Ibrida | Modello della chat | DeepSeek Flash via API diretta |
+| `external-only` | Solo Esterni | Supervisore esterno Flash max (consenso separato) | Solo modelli esterni |
+
+Un preset autorizza rotte e associazioni ma non concede fiducia né consenso: la fiducia per i dati sensibili e il consenso al supervisore esterno restano separati.
+
+### Percorso guidato a tre scelte
+
+In chat la skill `$orchestrator-setup` chiede in sequenza **ambito** (globale o progetto), **modalità** (Solo OpenAI, Ibrido, Solo esterni) e **preset** compatibile. Da terminale usi lo stesso servizio con anteprima e impronta:
+
+```powershell
+cxo setup verify
+cxo setup prepare --scope project --preset daily
+cxo setup apply --scope project --preset daily --fingerprint HASH --confirm
+```
+
+### Comandi rapidi per la fiducia
+
+```powershell
+cxo trust status
+cxo trust allow <provider-o-id> --up-to public|private|sensitive [--role worker|reviewer|supervisor] [--scope project|global]
+cxo trust deny <provider-o-id> [--scope project|global]
+```
+
+`trust allow` registra una regola esatta per rischio, ruolo e ambito; `--up-to` fissa il livello massimo di dati consentito. `trust deny` aggiunge un diniego esplicito, che prevale su preset, import, fiducia legacy e consenso esatto. `trust status` mostra le liste globale, locale ed effettiva con l'origine. Per scegliere in base al tuo abbonamento o provider consulta [scenari di configurazione](scenari-di-configurazione.md).
+
 ## 3. Catalogo dei modelli
 
 Modelli integrati ed effort ammessi:
@@ -53,10 +98,13 @@ Modelli integrati ed effort ammessi:
 | `gpt-6-luna` | low, medium, high, xhigh, max |
 | `gpt-6.2-sol`, `gpt-6.3-astra`, `gpt-6.2-astra`, `gpt-6.1-terra`, `gpt-6.1-sol` | low, medium, high, xhigh, max, ultra |
 | `zai-coding/glm-5.3` | low, high, max |
-| `deepseek/deepseek-v4-pro`, `deepseek/deepseek-v4.1-flash` | low, high, max |
+| `deepseek/deepseek-v4.1-flash` | low, high, max |
 | `openrouter/deepseek-v4.1-flash-1214`, `openrouter/deepseek-flash-latest` | low, high, max |
-| `opencode-go/deepseek-v4-pro` | high, max |
 | `opencode-go/deepseek-v4.1-flash` | low, high, max |
+| `deepseek/deepseek-v4-pro` (legacy) | low, high, max |
+| `opencode-go/deepseek-v4-pro` (legacy) | high, max |
+
+**Modello di riferimento qualità/prezzo.** Il riferimento per i worker esterni è `deepseek/deepseek-v4.1-flash`, con `opencode-go/deepseek-v4.1-flash` come equivalente su OpenCode Go. I modelli `deepseek/deepseek-v4-pro` e `opencode-go/deepseek-v4-pro` sono esclusivamente **legacy**: non aggiornati da oltre un anno e superati da V4.1 Flash. Non presentare un altro modello come più capace di Flash: il confronto si fa su etichette umane e disponibilità osservata.
 
 Il catalogo riflette i modelli disponibili nell'account dell'autore nel dicembre 2026. In Adaptive ogni voce GPT-6.3 Astra è limitata a `xhigh`. L'elenco effettivo (integrato più personale) si consulta con `cxo doctor` e va confrontato con i modelli realmente disponibili nella sessione (lo strumento `list_agent_models`): la skill verifica questa disponibilità prima di avviare un worker e, se la combinazione manca, avvisa l'utente e registra `unavailable` durante il ciclo.
 
@@ -154,7 +202,7 @@ Note:
 - **Hybrid**: i ruoli usano le rotte autorizzate del profilo. Un supervisore esterno richiede sempre il consenso al contesto descritto in [PROVIDER.md](../PROVIDER.md#autorizzare-un-supervisore-esterno).
 - **External Only**: non è ammesso alcun fallback OpenAI, compresi test, revisore, escalation e sostituti. Se manca una rotta esterna ammessa, la campagna si sospende.
 - **Dati sensibili**: aggiungi `-s` a `review-loop plan` o `start`. La protezione vale per l’intera campagna e viene congelata. Una revoca durante la pausa o un cambio di sensibilità bloccano `resume` con `POLICY_CHANGED`. Per i dati di rischio 2 servono i [provider attendibili](../PROVIDER.md#provider-attendibili).
-- **Flash First API diretta**: `flashWorkersOnly: true` consente ai ruoli worker soltanto DeepSeek Flash. Astra medium coordina e non subentra. `flashReviewLimit: 2` limita a due le review nella stessa chat e nello stesso progetto e riduce il ciclo a due round, un passaggio di correzione, un tentativo per difetto e zero retry. Se Flash non è autorizzato, disponibile o ammesso per il rischio, la delega si ferma. La variante OpenRouter mantiene l’ID e la scala del proprio setup.
+- **Flash First API diretta**: `flashWorkersOnly: true` consente ai ruoli worker soltanto DeepSeek Flash. La chat coordina (`supervisor: "follow-chat"`) e non subentra come worker. `flashReviewLimit: 2` limita a due le review nella stessa chat e nello stesso progetto e riduce il ciclo a due round, un passaggio di correzione, un tentativo per difetto e zero retry. Se Flash non è autorizzato, disponibile o ammesso per il rischio, la delega si ferma. La variante OpenRouter mantiene l’ID e la scala del proprio setup.
 - **Daily**: `flashWorkersOnly` resta falso, ma L0–L4 usano soltanto DeepSeek Flash e non ripiegano su Astra; L5–L7 restano Astra. `flashReviewLimit: 2` riduce la review a due round e un passaggio di correzione e la affida a Flash max a L4. Un Flash escluso per rischio, fiducia o disponibilità sospende i livelli Flash e la review senza subentro di Astra. Smart Delegation usa la stessa policy e non introduce permessi: una decisione `blocked` non aggira il veto, `direct` non trasmette un nuovo contesto e `split`/`delegate` richiedono capacità, identità, disponibilità e consenso coerenti con il piano.
 
 Gli esempi non modificano `providerPolicy`, `allowedModels`, `maxExternalRisk`, `trust` o `supervisor approve`. Per provare una rotta usa `review-loop plan` o `review-loop start` con la disponibilità corrente, senza inviare il codice a un modello durante la sola pianificazione. Non disattivare una protezione o cambiare il setup per aggirare un rifiuto della policy.

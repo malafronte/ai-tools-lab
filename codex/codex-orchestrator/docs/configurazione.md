@@ -1,6 +1,6 @@
 # Configurazione
 
-Il supervisore Adaptive predefinito è Astra medium. Per il comando `cxo`, il limite di avvio e i due esempi di AGENTS.md consulta la [guida operativa](../STRATEGIA.md).
+Nei preset principali il profilo usa `supervisor: "follow-chat"`: a coordinare è sempre il modello della chat in uso e `recommendedSupervisor` suggerisce Astra medium soltanto a titolo informativo, senza cablarlo nel profilo. Per il comando `cxo`, il limite di avvio e i due esempi di AGENTS.md consulta la [guida operativa](../STRATEGIA.md).
 
 Il plugin funziona senza alcuna configurazione: i valori predefiniti stanno in `plugins/codex-orchestrator/defaults.json` e tutto il resto è sovrascrivibile. La configurazione automatica copre profili, livelli di effort, cicli di supervisione, apprendimento e feedback; l'utente interviene solo sulle chiavi che vuole cambiare.
 
@@ -200,7 +200,7 @@ I frammenti [`global.json`](../examples/review-loop/global.json), [`project-exte
 
 ### Flash First e limiti effettivi
 
-Con Flash First API diretta, `profiles.Adaptive.flashWorkersOnly: true` riserva tutti i ruoli worker a DeepSeek Flash. Il supervisore Astra medium coordina soltanto e non subentra come worker. `profiles.Adaptive.flashReviewLimit: 2` limita le review della stessa chat e dello stesso progetto. Un limite positivo riduce anche la configurazione della campagna:
+Con Flash First API diretta, `profiles.Adaptive.flashWorkersOnly: true` riserva tutti i ruoli worker a DeepSeek Flash. La chat coordina (`supervisor: "follow-chat"`; `recommendedSupervisor` suggerisce Astra medium) e non subentra come worker. `profiles.Adaptive.flashReviewLimit: 2` limita le review della stessa chat e dello stesso progetto. Un limite positivo riduce anche la configurazione della campagna:
 
 | Richiesta | Effettiva con limite 2 | Motivo in `reductions` |
 | --- | ---: | --- |
@@ -229,7 +229,7 @@ Daily abilita `smartDelegation.enabled: true`, imposta `activation: "invoked"` e
 
 ## 10. Servizio di setup guidato e ripristino
 
-Oltre a `set`, `unset` e `import`, la versione 2.14.0 espone un servizio di setup unico per la skill `$orchestrator-setup`, la skill `$orchestrator-config` e la CLI. Il servizio rilegge configurazione, policy, autorizzazioni e catalogo con lo stesso risolutore del motore. Le operazioni di verifica, anteprima, esportazione e anteprima del ripristino sono in sola lettura.
+Oltre a `set`, `unset` e `import`, la versione 3.0.0 espone un servizio di setup unico per la skill `$orchestrator-setup`, la skill `$orchestrator-config` e la CLI. Il servizio rilegge configurazione, policy, autorizzazioni e catalogo con lo stesso risolutore del motore. Le operazioni di verifica, anteprima, esportazione e anteprima del ripristino sono in sola lettura.
 
 | Comando | Effetto |
 | --- | --- |
@@ -281,4 +281,71 @@ Policy, fiducia e consensi hanno archivi separati sotto `$CODEX_HOME/orchestrato
 - `provider-approvals/` e `session-controls/` restano gli archivi del consenso locale ai worker e al supervisore esterno.
 - `sensitive-trust/` è la forma storica letta dalla migrazione `cxo trust migrate`, idempotente e in sola lettura quando lo stato v1 lo contiene già.
 
-Vedi [UX-SETUP.md](../UX-SETUP.md) per il contratto completo e [Riferimento CLI](riferimento-cli.md#servizio-di-setup) per l’elenco dei comandi.
+Vedi [UX-SETUP.md](../UX-SETUP.md) per il contratto completo e [Riferimento CLI](riferimento-cli.md#servizio-di-setup) per l'elenco dei comandi.
+
+## 11. Etichette, preset e percorso guidato
+
+### Etichette umane
+
+In chat e nei comandi puoi descrivere un'attività con etichette in chiaro. Sono equivalenti ai numeri storici e restano compatibili con le configurazioni precedenti.
+
+| Dominio | Etichette | Numeri equivalenti |
+| --- | --- | --- |
+| Rischio | `public` · `private` · `sensitive` | 0 · 1 · 2 |
+| Complessità | `trivial` · `simple` · `moderate` · `complex` | 0 · 1 · 2 · 3 |
+| Incertezza | `low` · `medium` · `high` | 0 · 1 · 2 |
+
+Il dominio rischio decide chi può ricevere il lavoro: `public` è condivisibile, `private` è il codice interno ordinario, `sensitive` richiede provider attendibili. Complessità e incertezza sommate al rischio producono il livello L0–L7 della scala dei worker. Gli stessi valori si usano in `cxo plan` e `cxo start`:
+
+```powershell
+cxo plan develop simple private low coding
+cxo start review moderate sensitive medium security --sensitive
+```
+
+### I quattro preset principali
+
+| Preset | Modalità | Chi coordina | Chi esegue |
+| --- | --- | --- | --- |
+| `openai-only` | Solo OpenAI | Modello della chat | Modelli OpenAI |
+| `daily` | Ibrida | Modello della chat | Flash sul semplice, OpenAI sul difficile |
+| `flash-first` | Ibrida | Modello della chat | DeepSeek Flash via API diretta |
+| `external-only` | Solo Esterni | Supervisore esterno Flash max (consenso separato) | Solo modelli esterni |
+
+I preset non concedono fiducia né consenso: autorizzano solo le rotte e le associazioni. La fiducia per i dati sensibili e il consenso al supervisore esterno restano separati. Per elencarli e applicarli:
+
+```powershell
+cxo setup presets
+cxo setup list
+cxo setup apply project daily --dry-run
+cxo setup apply project daily
+```
+
+Per scegliere in base al tuo abbonamento o provider consulta [scenari di configurazione](scenari-di-configurazione.md).
+
+### Il percorso guidato a tre scelte
+
+In chat, la skill `$orchestrator-setup` accompagna la prima configurazione con tre decisioni in sequenza, una per volta:
+
+1. **Ambito** — globale (tutti i progetti senza override) oppure questo progetto.
+2. **Modalità** — Solo OpenAI, Ibrido o Solo esterni.
+3. **Preset** — il preset compatibile con la modalità scelta.
+
+Da terminale ottieni lo stesso esito con `cxo setup prepare` e `cxo setup apply`:
+
+```powershell
+cxo setup verify
+cxo setup prepare --scope project --preset daily
+cxo setup apply --scope project --preset daily --fingerprint HASH --confirm
+```
+
+L'anteprima mostra diff, simulazioni e revoche previste; l'applicazione non scrive fiducia, revoche, decisioni di policy o consensi.
+
+### Comandi rapidi per la fiducia
+
+```powershell
+cxo trust status
+cxo trust allow <provider-o-id> --up-to public|private|sensitive [--role worker|reviewer|supervisor] [--scope project|global]
+cxo trust deny <provider-o-id> [--scope project|global]
+```
+
+`trust allow` registra una regola esatta per rischio, ruolo e ambito; `--up-to` indica il livello massimo di dati consentito. `trust deny` aggiunge un diniego esplicito, che prevale sempre su preset, import, fiducia legacy e consenso esatto. `trust status` mostra le liste globale, locale ed effettiva con l'origine. Dettagli in [provider esterni](provider-esterni.md#decisioni-esatte-revoche-e-ripristino) e [UX-POLICY.md](../UX-POLICY.md).

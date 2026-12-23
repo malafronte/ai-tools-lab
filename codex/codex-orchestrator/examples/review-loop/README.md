@@ -2,7 +2,7 @@
 
 Questa cartella raccoglie frammenti e testi di esempio per la review automatica di Codex Orchestrator. Sono dati sintetici e non abilitano alcun provider. Gli esempi di review restano separati dal catalogo dei setup descritto in [README degli esempi](../README.md).
 
-La guida completa è [Automatic Review Loop](../../docs/automatic-review-loop.md). Per capire in quali casi usarlo leggi [Quick start](../../QUICKSTART.md#review-automatica-la-richiesta-iniziale).
+La guida completa è [Automatic Review Loop](../../AUTOMATIC-REVIEW-LOOP.md). Per capire in quali casi usarlo leggi [Quick start](../../QUICKSTART.md#review-automatica-la-richiesta-iniziale).
 
 | File | Contenuto |
 | --- | --- |
@@ -57,4 +57,4 @@ Con `global.json`, `project-extended.json` e `audit.json` i comandi `set` sono i
 - Le prove e i riferimenti sono relativi al progetto. Non inserire percorsi personali, prompt, segreti o output di sessioni reali.
 - La CLI non avvia worker, non effettua commit o push e non chiama la rete. Il supervisore o l’agente host effettua le deleghe solo quando la risposta contiene `delegate: true`.
 
-[Guida completa](../../docs/automatic-review-loop.md) · [Prompt e ruoli](prompt.md) · [Report finale](report-finale.md)
+[Guida completa](../../AUTOMATIC-REVIEW-LOOP.md) · [Prompt e ruoli](prompt.md) · [Report finale](report-finale.md)

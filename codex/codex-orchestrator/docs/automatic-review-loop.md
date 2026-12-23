@@ -273,7 +273,7 @@ Il setup Flash First attiva due proprietà del profilo Adaptive. Daily imposta `
 
 | Proprietà | Effetto |
 | --- | --- |
-| `profiles.Adaptive.flashWorkersOnly` | Nel setup Flash First i ruoli worker da L0 a L7 usano soltanto DeepSeek Flash via API diretta. Astra medium coordina e non subentra come worker. Con Daily restano attivi Astra L5–L7 e la review Flash; L0–L4 non ripiegano su Astra se Flash manca |
+| `profiles.Adaptive.flashWorkersOnly` | Nel setup Flash First i ruoli worker da L0 a L7 usano soltanto DeepSeek Flash via API diretta. Il supervisore `follow-chat` (il modello della chat) coordina e non subentra come worker. Con Daily restano attivi Astra L5–L7 e la review Flash; L0–L4 non ripiegano su Astra se Flash manca |
 | `profiles.Adaptive.flashReviewLimit` | Limita a due le review per chat e progetto e riduce la configurazione del ciclo a due round. Il primo round è la review completa, il secondo può verificare una sola correzione. Raggiunto il limite non si avvia un sostituto Astra |
 
 Con un limite positivo la CLI applica alla risoluzione di `reviewLoop` le seguenti riduzioni prima di avviare la campagna.

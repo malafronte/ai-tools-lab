@@ -110,7 +110,7 @@ node "$cli" status -s
 La prima verifica segnala un supervisore non attendibile. Dopo aver scelto il provider, `supervisorApprovalRequired` è ancora `true`. Solo nel laboratorio, simula il consenso alla lettura del contesto da parte del modello indicato.
 
 ```sh
-node "$cli" supervisor approve opencode-go/deepseek-v4-pro --allow-context
+node "$cli" supervisor approve opencode-go/deepseek-v4.1-flash --allow-context
 node "$cli" status -s
 node "$cli" plan review simple public low security -s
 node "$pkg/start.mjs" --preview -s "Controlla i permessi del catalogo di esempio"
@@ -118,7 +118,7 @@ node "$pkg/start.mjs" --preview -s "Controlla i permessi del catalogo di esempio
 
 [Numeri ed etichette di plan e start](../PIANO.md)
 
-Ora `blockedReason` è `null`. Il piano propone DeepSeek Pro high e contiene solo rotte `opencode-go/`. Il launcher mostra il comando che userebbe. Mantieni `--preview` per evitare di aprire una chat reale.
+Ora `blockedReason` è `null`. Il piano propone DeepSeek V4.1 Flash max, il modello di riferimento per qualità/prezzo, e contiene solo rotte `opencode-go/`. Il launcher mostra il comando che userebbe. Mantieni `--preview` per evitare di aprire una chat reale.
 
 Ritira entrambi i permessi e controlla il risultato.
 

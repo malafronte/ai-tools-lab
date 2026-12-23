@@ -43,4 +43,4 @@ Dettaglio sintetico verificabile:
 
 Se la causa fosse un budget temporaneamente esaurito e la campagna fosse soltanto `paused`, il supervisore potrebbe usare `review-loop resume` dopo un aumento esplicitamente autorizzato con `--authorize-increase=budget.maxTokens`. Un aumento di configurazione senza questo flag mantiene il tetto precedente e riporta `budget_increase_requires_authorization`.
 
-[Scenario a sei round](scenario-sei-round.md) · [Guida completa](../../docs/automatic-review-loop.md)
+[Scenario a sei round](scenario-sei-round.md) · [Guida completa](../../AUTOMATIC-REVIEW-LOOP.md)

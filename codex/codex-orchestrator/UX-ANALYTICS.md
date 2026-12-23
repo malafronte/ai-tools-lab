@@ -77,6 +77,60 @@ Vincoli principali:
   ed effettivo degli snapshot. Il riepilogo policy contiene solo stato,
   revisioni e conteggi, senza decisioni, fiducia o consensi.
 
+## Risparmio nelle tre modalità ed efficienza
+
+Il pannello **Risparmio 3 modalità** in dashboard e il comando
+`cxo analytics savings` usano lo stesso motore (`analytics/metrics/costs.mjs`,
+`queries.mjs`, `economics.mjs`) e la stessa risposta di `GET /api/savings`, così
+UI, HTTP e CLI restano in parità.
+
+- `openai-only` — risparmio rispetto alla baseline top (`astra-medium`): mostra
+  quanti task semplici sono stati gestiti da modelli leggeri preservando il
+  modello potente per i complessi.
+- `hybrid` — doppia KPI: `quotaOpenAiSavedPct` (percentuale di token e turni
+  fuori da OpenAI) e risparmio economico equivalente API rispetto al 100%
+  OpenAI, con supervisore e recuperi inclusi.
+- `external-only` — `quotaOpenAiSavedPct = 100`, risparmio equivalente rispetto
+  alla baseline OpenAI e breakdown tra tier esterni (`low`/`high` vs `max`).
+
+```text
+cxo analytics savings [--mode openai-only|hybrid|external-only|all] [--baseline CHIAVE] [--days N] [--compact] [--json]
+```
+
+Metriche di efficienza dell'orchestrazione: `rootTurns`, `coordinatorTurns`,
+`workerTurns` e `waitTurns` (turni di attesa/polling), con il rapporto tra turni
+di coordinamento e turni produttivi, la distribuzione semplici vs complessi e le
+metriche di fasi/worktree. Integrità dei dati: `pricedPct` esplicito e valori
+mancanti mostrati come `N/D` (mai `0`); le valute restano separate (`EUR`/`USD`)
+senza conversioni.
+
+## Vista live «Lavoro in corso»
+
+La vista live mostra in tempo reale ticket, worker, modelli/effort, worktree e
+richieste `HELP Hn` pendenti. È una proiezione in sola lettura
+(`analytics/metrics/live.mjs`) che aggrega solo metadati strutturati già su
+disco:
+
+- `.orchestrator/plans/*.json` — piano attivo, macro-fasi, ticket, dipendenze e
+  stati;
+- `.orchestrator/runs/*.json` — worker invocati, modello, effort, fase, stato e
+  `HELP` pendenti;
+- campagne `review-loop` — stato, round corrente e difetti bloccanti aperti;
+- `.orchestrator/worktrees-state.json` — worktree paralleli, branch e stato;
+- `ux/continuity` — segmento di supervisione corrente (Root o chiusura Flash).
+
+Real-time tramite l'infrastruttura esistente: `GET /api/live` restituisce lo
+snapshot completo e il canale SSE `GET /api/events` emette eventi `live_update`
+(con debounce) al cambio dei file di stato. Il browser mostra un badge di
+connessione: **Live** (SSE attivo e aggiornamenti recenti), **Riconnessione**
+(tentativo di ripristino), **Stale** (nessun evento oltre soglia) e **Nessun
+lavoro attivo**. Il comando equivalente è `cxo analytics live`, con alias breve
+`cxo live`.
+
+Privacy: `/api/live`, gli eventi SSE e `cxo live` non espongono mai prompt,
+contenuti di file, trascrizioni, segreti o credenziali; solo conteggi,
+identificativi pseudonimi, ruoli, modelli, effort, stati e date.
+
 ## API pronta per la dashboard (UX-11)
 
 Da `plugins/codex-orchestrator/analytics/ux-api.mjs`:
@@ -137,6 +191,9 @@ Le rotte sono servite dal server dashboard esistente su `127.0.0.1`:
 | `POST /api/ux/delete` | Cancellazione con tombstone |
 | `POST /api/ux/exclude` | Esclusione permanente del progetto |
 | `POST /api/ux/settings` | Attivazione/sospensione raccolta |
+| `GET /api/live` | Snapshot della vista live «Lavoro in corso» |
+| `GET /api/events` | Canale SSE (`text/event-stream`) con eventi `live_update` |
+| `GET /api/savings` | Riepilogo del risparmio nelle tre modalità |
 
 Tutte le rotte `/api/ux/*` richiedono il cookie di sessione locale
 `cxo_session` emesso da `/api/session` o dal caricamento della dashboard.
@@ -159,6 +216,9 @@ cxo analytics assistance export json|portable.json|requests.csv|summary.csv [--o
 cxo analytics assistance delete --project KEY | --run ID --project KEY | --before ISO | --all
 cxo analytics assistance exclude --project KEY
 cxo analytics assistance enable|disable
+cxo analytics savings [--mode openai-only|hybrid|external-only|all] [--baseline CHIAVE] [--days N] [--compact] [--json]
+cxo analytics live [--project-root DIR] [--compact] [--json]
+cxo live [--project-root DIR] [--compact]
 ```
 
 Con `--out` viene scritto un file locale `0600`; senza `--out`, gli export CSV

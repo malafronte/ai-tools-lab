@@ -7,17 +7,17 @@ Apri il terminale nella radice del progetto oppure usa i [prompt da incollare in
 | Scenario | File incluso | Comando |
 |---|---|---|
 | Daily nel progetto corrente: Flash per L0–L4, Astra per L5–L7, Smart Delegation attiva | [Daily](daily.json) | `cxo setup apply project daily` |
-| Astra coordina e Flash esegue in tutti i progetti senza override | [Flash First](flash-first.json) | `cxo setup apply global flash-first` |
+| Flash esegue e la chat coordina in tutti i progetti senza override | [Flash First](flash-first.json) | `cxo setup apply global flash-first` |
 | Solo OpenAI nel progetto corrente | [Solo OpenAI](openai-only.json) | `cxo setup apply project openai-only` |
 | DeepSeek Flash max coordina e Flash esegue nel progetto corrente | [Tutto DeepSeek](deepseek-only.json) | `cxo setup apply project deepseek-only` |
 
-Daily, Flash First e Tutto DeepSeek usano le API dirette e autorizzano i worker fino al codice privato ordinario. Daily e Flash First mantengono Astra medium come supervisore. Daily abilita Smart Delegation con modalità `invoked`, non accende hook o automazioni e limita la review a due round con un solo passaggio di correzione. Se DeepSeek è assente, vietato per il rischio o non disponibile, la delega Daily si ferma senza ripiegare su Astra. Per **Tutto DeepSeek**, segui la [procedura di consenso per la chat principale](../QUICKSTART.md#un-nuovo-progetto-in-tre-passi) e apri una nuova chat Flash max. Con `cxo setup reset project` torni alla configurazione globale. Controlla il risultato con `cxo setup current` e `cxo smart status`.
+Daily, Flash First e Tutto DeepSeek usano le API dirette e autorizzano i worker fino al codice privato ordinario. Daily e Flash First usano `supervisor: "follow-chat"`: a coordinare è il modello della chat in uso e `recommendedSupervisor` suggerisce GPT-6.3 Astra medium senza cablarlo. Daily abilita Smart Delegation con modalità `invoked`, non accende hook o automazioni e limita la review a due round con un solo passaggio di correzione. Se DeepSeek è assente, vietato per il rischio o non disponibile, la delega Daily si ferma senza ripiegare su Astra. Per **Tutto DeepSeek**, segui la [procedura di consenso per la chat principale](../QUICKSTART.md#un-nuovo-progetto-in-tre-passi) e apri una nuova chat Flash max. Con `cxo setup reset project` torni alla configurazione globale. Controlla il risultato con `cxo setup current` e `cxo smart status`.
 
 **[Come applicare un setup al tuo progetto](#uso-in-un-progetto)** · Dal terminale del progetto prova `cxo setup list` e `cxo setup show openai-only`.
 
 **Solo OpenAI funziona senza Codex Router. Per i provider non OpenAI descritti in questa guida occorre Codex Router.** [Permessi e blocchi](../QUICKSTART.md#permessi-e-blocchi). Segui [lo stesso progetto con e senza Router](progetto-router.md) per confrontare i ticket e le deleghe. Leggi i prerequisiti prima di importare una variante.
 
-**Review automatica.** Gli esempi del ciclo di review sono separati dal catalogo dei setup e non abilitano provider. Consulta [prompt, configurazioni, AGENTS.md e report sintetici](review-loop/README.md) e la [guida completa](../docs/automatic-review-loop.md). Funzionano con e senza Codex Router e rispettano il setup attivo, compresi i limiti di Flash First e Daily.
+**Review automatica.** Gli esempi del ciclo di review sono separati dal catalogo dei setup e non abilitano provider. Consulta [prompt, configurazioni, AGENTS.md e report sintetici](review-loop/README.md) e la [guida completa](../AUTOMATIC-REVIEW-LOOP.md). Funzionano con e senza Codex Router e rispettano il setup attivo, compresi i limiti di Flash First.
 
 - [Astra Only](astra-only.json) usa esclusivamente Astra, senza provider esterni
 - [Solo OpenAI](openai-only.json) usa la scala OpenAI ereditata, di fabbrica Luna, Sol e Astra
@@ -31,10 +31,10 @@ Le due varianti DeepSeek per materiale pubblico usano Flash ai livelli 0–2 sol
 
 ## Supervisore esterno con OpenCode Go
 
-- [Hybrid con DeepSeek Pro](hybrid-go.json) delega a Flash a L0–L2 e usa Astra per i recuperi e per i livelli superiori.
-- [External Only con DeepSeek Pro](external-only-go.json) usa Flash low, high e max a L0–L2, Pro high a L3–L5 e Pro max a L6–L7. Nessun recupero passa a OpenAI.
+- [Hybrid con DeepSeek Flash](hybrid-go.json) usa DeepSeek V4.1 Flash come supervisore (effort max) e delega a Flash low, high e max a L0–L2; i livelli superiori restano OpenAI per i recuperi.
+- [External Only con DeepSeek Flash](external-only-go.json) usa solo DeepSeek V4.1 Flash (supervisore max; worker low, high e max a L0–L7). Nessun recupero passa a OpenAI.
 
-Entrambi i file usano Pro high come supervisore e ammettono solo materiale pubblico con la fiducia di fabbrica. Prima della prima chat segui la [procedura di consenso](../PROVIDER.md#autorizzare-un-supervisore-esterno). Per i dati sensibili usa una [sessione con supervisore attendibile](../PROVIDER.md#provider-attendibili).
+Entrambi i file usano DeepSeek V4.1 Flash max come supervisore, il modello di riferimento per qualità/prezzo, e ammettono solo materiale pubblico con la fiducia di fabbrica. Prima della prima chat segui la [procedura di consenso](../PROVIDER.md#autorizzare-un-supervisore-esterno). Per i dati sensibili usa una [sessione con supervisore attendibile](../PROVIDER.md#provider-attendibili).
 
 ## Workflow per la fiducia nei provider
 
@@ -42,7 +42,7 @@ Entrambi i file usano Pro high come supervisore e ammettono solo materiale pubbl
 
 ## Esempio con un provider aziendale
 
-[Scarica Hybrid con provider aziendale](hybrid-azienda.json). L’ID `azienda/worker` e il nome `azienda` sono fittizi. Il setup usa Astra medium come supervisore, Flash di OpenCode Go per i livelli pubblici L0–L2 e il modello aziendale come alternativa ai livelli L4 e L5. Se l’attività è sensibile, l’alternativa aziendale diventa utilizzabile solo dopo la tua autorizzazione.
+[Scarica Hybrid con provider aziendale](hybrid-azienda.json). L’ID `azienda/worker` e il nome `azienda` sono fittizi. Il setup usa `supervisor: "follow-chat"` con `recommendedSupervisor` Astra medium, Flash di OpenCode Go per i livelli pubblici L0–L2 e il modello aziendale come alternativa ai livelli L4 e L5. Se l’attività è sensibile, l’alternativa aziendale diventa utilizzabile solo dopo la tua autorizzazione.
 
 Prova i comandi in un progetto dimostrativo senza storico, con [le variabili del pacchetto](../STRATEGIA.md). L’import sostituisce gli override del progetto. La registrazione del modello è globale. Nessuno dei comandi seguenti invoca il modello. Prima di usare un servizio reale verifica il fornitore e sostituisci gli ID, gli effort e il prefisso nei comandi e nel file.
 
@@ -69,11 +69,11 @@ Ora il punteggio minimo è 4. In `routes` la prima scelta è `azienda/worker` co
 
 ## Due strategie con Astra e DeepSeek Flash
 
-Entrambe usano GPT‑6.3 Astra come supervisore e DeepSeek V4.1 Flash tramite API diretta oppure OpenRouter come alternativa per task pubblici e codice interno ordinario autorizzato. Scegli un file per volta. Nessuno dei due cambia i valori predefiniti del plugin.
+Entrambe lasciano la supervisione al modello della chat (`supervisor: "follow-chat"`, consiglio `recommendedSupervisor` GPT‑6.3 Astra medium) e usano DeepSeek V4.1 Flash tramite API diretta oppure OpenRouter come alternativa per task pubblici e codice interno ordinario autorizzato. Scegli un file per volta. Nessuno dei due cambia i valori predefiniti del plugin.
 
 - [Daily](daily.json) parte da Flash First e aggiunge Smart Delegation attiva: la chat confronta esecuzione diretta e delega in base al beneficio di contesto, con limite di rapporto e budget per richiesta. Riserva Flash a L0–L4 e Astra ad L5–L7, usa Flash max a L4 per la review e non autorizza worker Astra aggiuntivi se Flash manca.
-- [Flash First](flash-first.json) affida a Flash anche compiti articolati, come scrivere test per una libreria pubblica. Il supervisore richiesto è Astra medium.
-- [Astra First](astra-first.json) usa Flash low, high e max ai livelli 0, 1 e 2 a rischio zero. Da L3 a L4 lavora Sol. Senza Flash partono Luna a L0–L1 e Sol a L2–L4. Astra medium coordina, revisiona e interviene a L5 o in caso di difficoltà. Il supervisore richiesto è Astra medium. È il punto di partenza consigliato per confrontare i risultati.
+- [Flash First](flash-first.json) affida a Flash anche compiti articolati, come scrivere test per una libreria pubblica. Il supervisore della chat coordina; `recommendedSupervisor` suggerisce Astra medium.
+- [Astra First](astra-first.json) usa Flash low, high e max ai livelli 0, 1 e 2 a rischio zero. Da L3 a L4 lavora Sol. Senza Flash partono Luna a L0–L1 e Sol a L2–L4. Astra medium coordina, revisiona e interviene a L5 o in caso di difficoltà; è il consiglio di `recommendedSupervisor`, non un modello cablato. È il punto di partenza consigliato per confrontare i risultati.
 
 **Prima di importare questi file** aggiorna il plugin. Solo OpenAI, Flash First via OpenRouter, Astra First e Astra Only usano `profiles.Adaptive.reviewAndEscalation` per affidare ad Astra medium le revisioni e il recupero a L5. Se il worker è già Astra medium, il motore evita di ripetere la stessa combinazione. [Vedi gli esempi da L0 a L7](#che-cosa-significano-i-livelli-da-l0-a-l7).
 
@@ -90,7 +90,7 @@ Per usare l’alias mobile `openrouter/deepseek-flash-latest`, sostituisci l’I
 
 La partenza automatica è limitata a 5 anche se il punteggio è 6 o 7. Gli ultimi due livelli sono riservati alle difficoltà o a una richiesta esplicita. Consulta [strategia e AGENTS.md](../STRATEGIA.md).
 
-La tabella indica il **primo worker** per livello, con storico vuoto e ruolo diverso da `review`. Il supervisore richiesto resta Astra medium. La prima colonna dei modelli mostra [Solo OpenAI](openai-only.json), la configurazione di fabbrica di Adaptive. Astra First segue la stessa scala quando Flash è escluso. La colonna Flash First si riferisce alle API dirette. Solo la variante OpenRouter segue Astra Only quando Flash è escluso. Gli override espliciti possono cambiare queste scelte.
+La tabella indica il **primo worker** per livello, con storico vuoto e ruolo diverso da `review`. Come supervisore consigliato resta Astra medium tramite `recommendedSupervisor`; il supervisore effettivo è quello della chat. La prima colonna dei modelli mostra [Solo OpenAI](openai-only.json), la configurazione di fabbrica di Adaptive. Astra First segue la stessa scala quando Flash è escluso. La colonna Flash First si riferisce alle API dirette. Solo la variante OpenRouter segue Astra Only quando Flash è escluso. Gli override espliciti possono cambiare queste scelte. Daily usa la stessa prima scelta di Flash First per L0–L4 e riporta ad Astra medium, high e xhigh i livelli L5–L7; l’assenza di Flash blocca i livelli con rotta esterna.
 
 | Livello | Solo OpenAI di fabbrica | Astra First con Flash | Flash First API | Astra Only |
 |---|---|---|---|---|
@@ -128,7 +128,7 @@ Un punteggio di 6 o 7 da solo fa partire il lavoro da L5. Il rischio sensibile i
 
 ### Come lavora Daily
 
-Daily è il preset quotidiano per chi vuole lasciare alla chat la scelta tra risposta diretta e delega. Aggiunge `smartDelegation.enabled: true` con attivazione `invoked`, soglia di beneficio di contesto 1500 token, rapporto massimo 600 token, due worker e una ondata per richiesta. Il supervisore effettivo resta quello della chat: Astra medium nel launcher. Smart Delegation non avvia worker per una domanda breve, un piano o una richiesta già risolta, e non aggira autorizzazioni o budget. Per l’attivazione circoscritta usa `cxo smart activate session`; `auto` richiede opt-in esplicito e un host compatibile.
+Daily è il preset quotidiano per chi vuole lasciare alla chat la scelta tra risposta diretta e delega. Aggiunge `smartDelegation.enabled: true` con attivazione `invoked`, soglia di beneficio di contesto 1500 token, rapporto massimo 600 token, due worker e una ondata per richiesta. Il supervisore effettivo resta quello della chat; `recommendedSupervisor` suggerisce Astra medium. Smart Delegation non avvia worker per una domanda breve, un piano o una richiesta già risolta, e non aggira autorizzazioni o budget. Per l’attivazione circoscritta usa `cxo smart activate session`; `auto` richiede opt-in esplicito e un host compatibile.
 
 Le decisioni `direct`, `delegate`, `split` e `blocked` sono distinte. `cxo smart plan` mostra il calcolo senza scrivere né prenotare; la chat deve poi usare il piano, il brief breve e le prove reali. Per esempio, chiedi prima:
 
@@ -157,9 +157,9 @@ cxo setup apply project astra-only --dry-run
 
 Per sostituire gli override locali segui le [istruzioni di applicazione](#uso-in-un-progetto) usando `cxo setup apply project astra-only`. Il setup non autorizza alcun servizio esterno. `openai-only` consente invece anche altri modelli OpenAI.
 
-**Review con Flash First via API diretta.** Astra medium coordina. Un agente indipendente DeepSeek Flash max a L4 raccoglie tutti i rilievi in una volta. Se occorre, dopo un solo passaggio di correzione verifica i risultati. Il setup imposta `profiles.Adaptive.flashReviewLimit` a 2. Ogni `cxo start review` consuma una delle due assegnazioni nella stessa chat Codex e nello stesso progetto, anche se il modello risulta indisponibile. Serve `CODEX_THREAD_ID` fornito da Codex. Per simulare senza consumare un round usa [cxo plan review moderate private low coding](../PIANO.md). Se DeepSeek è vietato per il rischio richiesto, la review si ferma. Non sono previsti recuperi su Astra per la review. Con 1 è ammessa solo la prima review, con 0 torna la strategia ordinaria.
+**Review con Flash First via API diretta.** La chat coordina (consiglio `recommendedSupervisor` Astra medium). Un agente indipendente DeepSeek Flash max a L4 raccoglie tutti i rilievi in una volta. Se occorre, dopo un solo passaggio di correzione verifica i risultati. Il setup imposta `profiles.Adaptive.flashReviewLimit` a 2. Ogni `cxo start review` consuma una delle due assegnazioni nella stessa chat Codex e nello stesso progetto, anche se il modello risulta indisponibile. Serve `CODEX_THREAD_ID` fornito da Codex. Per simulare senza consumare un round usa [cxo plan review moderate private low coding](../PIANO.md). Se DeepSeek è vietato per il rischio richiesto, la review si ferma. Non sono previsti recuperi su Astra per la review. Con 1 è ammessa solo la prima review, con 0 torna la strategia ordinaria.
 
-Con Flash First via API diretta, `profiles.Adaptive.flashWorkersOnly` riserva tutti i ruoli a DeepSeek Flash. Astra medium coordina soltanto. L5, L6 e L7 descrivono difficoltà diverse con lo stesso effort max. Il motore evita di duplicare rotte identiche. Se Flash è indisponibile, vietato per il rischio richiesto o ha esaurito le correzioni, la delega si ferma. La variante OpenRouter conserva il recupero su Astra. Un progetto che aveva importato i vecchi JSON mantiene la configurazione precedente finché non riapplichi il setup.
+Con Flash First via API diretta, `profiles.Adaptive.flashWorkersOnly` riserva tutti i ruoli a DeepSeek Flash. Astra medium è il consiglio di supervisore, che coordina soltanto. L5, L6 e L7 descrivono difficoltà diverse con lo stesso effort max. Il motore evita di duplicare rotte identiche. Se Flash è indisponibile, vietato per il rischio richiesto o ha esaurito le correzioni, la delega si ferma. La variante OpenRouter conserva il recupero su Astra. Un progetto che aveva importato i vecchi JSON mantiene la configurazione precedente finché non riapplichi il setup.
 
 ### Come lavora Solo OpenAI di fabbrica
 
@@ -235,7 +235,7 @@ cxo plan develop simple private low coding --sensitive
 
 Nel secondo piano `simple private low` indica una modifica semplice (1) a codice privato (1) con incertezza bassa (0). Nel terzo, `--sensitive` porta il rischio a 2. Usa `cxo plan --help` per vedere tutte le etichette.
 
-Con Astra First, senza storico né blocchi, il primo piano propone Sol high a L3 e il secondo Flash max a L2. Il terzo parte con Sol xhigh a L4 e prevede Astra medium come riserva. Per usare il supervisore richiesto apri una nuova sessione con il launcher del pacchetto. In una chat già aperta resta il modello corrente. Nel comando seguente sostituisci il percorso con quello assoluto del launcher.
+Con Astra First, senza storico né blocchi, il primo piano propone Sol high a L3 e il secondo Flash max a L2. Il terzo parte con Sol xhigh a L4 e prevede Astra medium come riserva. Per usare il supervisore consigliato apri una nuova sessione con il launcher del pacchetto. In una chat già aperta resta il modello corrente. Nel comando seguente sostituisci il percorso con quello assoluto del launcher.
 
 ~~~powershell
 node "/percorso/del/pacchetto/start.mjs" --preview "Analizza il progetto"
@@ -262,7 +262,7 @@ cxo setup apply --scope project --preset flash-first --fingerprint HASH --confir
 cxo setup verify
 ```
 
-Per passare da Astra First a Flash First solo in questo progetto si usa `prepare --scope project --preset flash-first` e si applica con l’impronta mostrata. Flash First conserva Astra medium come supervisore e riserva DeepSeek Flash ai worker. Se `deepseek/deepseek-v4.1-flash` manca o è vietato, la delega si ferma senza ripiegare su Astra. Per modificare una sola voce si passa un patch parziale, per esempio `--patch '{"profiles":{"Adaptive":{"levels":{"2":{"effort":"high"}}}}}'`.
+Per passare da Astra First a Flash First solo in questo progetto si usa `prepare --scope project --preset flash-first` e si applica con l’impronta mostrata. Flash First lascia la supervisione alla chat (consiglio `recommendedSupervisor` Astra medium) e riserva DeepSeek Flash ai worker. Se `deepseek/deepseek-v4.1-flash` manca o è vietato, la delega si ferma senza ripiegare su Astra. Per modificare una sola voce si passa un patch parziale, per esempio `--patch '{"profiles":{"Adaptive":{"levels":{"2":{"effort":"high"}}}}}'`.
 
 Se configurazione, policy, autorizzazioni, catalogo o disponibilità cambiano tra `prepare` e `apply`, il servizio risponde `STALE_PREVIEW` e richiede una nuova anteprima. `apply` non modifica fiducia, revoche, decisioni policy, approvazioni o consenso al supervisore. Un cambio di routing revoca le attivazioni Smart di sessione dell’ambito.
 

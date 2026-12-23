@@ -2,6 +2,8 @@
 
 Dalla radice del progetto usa `codex-orchestrator` oppure `cxo`. Vedi [installazione dei comandi e PATH](../STRATEGIA.md).
 
+Questa pagina descrive la versione **3.0.0**. La retrocompatibilità con la 2.14.0 è garantita: senza i nuovi flag l'output resta identico a quello precedente, mentre i nuovi comandi sono raccolti nella sezione [Novità della 3.0.0](#novità-della-300).
+
 ## Setup inclusi
 
 | Comando | Risultato |
@@ -18,7 +20,7 @@ Consulta [il flusso completo](../examples/README.md#uso-in-un-progetto). Per un 
 
 ## Servizio di setup
 
-La versione 2.14.0 aggiunge il servizio a due fasi usato da `$orchestrator-setup`, `$orchestrator-config` e dalla CLI. La sintassi storica di `setup list|show|current|apply NOME|reset project` resta disponibile. Quando `apply` riceve `--scope`, `--fingerprint` o `--confirm`, e quando `reset` riceve `--fingerprint` o `--confirm`, la CLI usa il servizio descritto qui. Il contratto completo è in [UX-SETUP.md](../UX-SETUP.md) e le chiavi in [Configurazione](configurazione.md#10-servizio-di-setup-guidato-e-ripristino).
+Il servizio a due fasi, introdotto nella 2.14.0 e confermato nella 3.0.0, è usato da `$orchestrator-setup`, `$orchestrator-config` e dalla CLI. La sintassi storica di `setup list|show|current|apply NOME|reset project` resta disponibile. Quando `apply` riceve `--scope`, `--fingerprint` o `--confirm`, e quando `reset` riceve `--fingerprint` o `--confirm`, la CLI usa il servizio descritto qui. Il contratto completo è in [UX-SETUP.md](../UX-SETUP.md) e le chiavi in [Configurazione](configurazione.md#10-servizio-di-setup-guidato-e-ripristino).
 
 | Comando | Effetto |
 | --- | --- |
@@ -60,6 +62,140 @@ cxo setup verify
 | `RUN` | Identificativo UUID di un ciclo creato da `start`, oppure `-`. |
 
 L'output è sempre JSON indentato. In caso di errore il messaggio va su `stderr`, il codice di uscita è `1` e l'output standard resta vuoto (tranne `hook`, che emette comunque `{}`).
+
+## Novità della 3.0.0
+
+Le aggiunte della 3.0.0 mantengono la retrocompatibilità: **senza i nuovi flag l'output resta quello della 2.14.0**. Il supervisore predefinito dei profili è ora `follow-chat`, cioè il modello della chat; `recommendedSupervisor` è soltanto informativo.
+
+### Fiducia semplificata (`cxo trust`)
+
+| Comando | Effetto |
+| --- | --- |
+| `cxo trust status` | Tabella leggibile (e report JSON) per provider o modello, con i badge `public`, `private`, `sensitive`, `negato` e `supervisore approvato`. Conserva i campi storici `global`, `project`, `source`, `effective`. |
+| `cxo trust allow ID --up-to public\|private\|sensitive [--role worker\|reviewer\|supervisor] [--scope project\|global]` | Registra una regola esatta di attendibilità fuori dal progetto. |
+| `cxo trust deny ID [--scope project\|global]` | Aggiunge un diniego esplicito, che prevale su preset, import, fiducia legacy e consenso esatto. |
+
+```powershell
+cxo trust status
+cxo trust allow deepseek --up-to private --role worker
+cxo trust allow azienda --up-to sensitive
+cxo trust allow ollama --up-to public --scope global
+cxo trust deny opencode-go
+```
+
+Nessun consenso viene dedotto da file del repository, preset o import. Con `CODEX_HOME` dentro il progetto il comando risponde `POLICY_HOME_INSIDE_PROJECT`.
+
+### Risparmio e lavoro in corso
+
+| Comando | Effetto |
+| --- | --- |
+| `cxo analytics savings [--mode openai-only\|hybrid\|external-only\|all] [--baseline CHIAVE] [--days N] [--compact]` | Confronto economico nelle tre modalità. Senza `--mode` usa `all` e restituisce `savingsModes`. |
+| `cxo live [--compact]` / `cxo analytics live [--compact] [--json]` | Vista live «Lavoro in corso»: piano, ticket, subagenti, worktree e richieste `HELP` aperte. |
+
+```powershell
+cxo analytics savings
+cxo analytics savings --mode hybrid --days 30
+cxo analytics savings --mode external-only --baseline sol-medium
+cxo live --compact
+cxo analytics live --json
+```
+
+Un modello senza listino resta `N/D` (mai `0`) e le valute non vengono sommate. Definizioni e badge di stato sono in [Dashboard e analytics](dashboard-analytics.md#risparmio-nelle-tre-modalità-300).
+
+### Worktree paralleli (`cxo worktree`)
+
+```text
+cxo worktree preflight [--compact]
+cxo worktree create <ticketId> [--base=<ref>] [--plan=<id>] [--compact]
+cxo worktree list [--compact]
+cxo worktree inspect <id> [--compact]
+cxo worktree merge-check <id> --into=<branch> [--compact]
+cxo worktree merge <id> --into=<branch> --confirm [--compact]
+cxo worktree cleanup <id> [--force] [--compact]
+cxo worktree recover [--compact]
+```
+
+```powershell
+cxo worktree preflight
+cxo worktree create T-03 --base=main --plan=piano-2026
+cxo worktree inspect T-03
+cxo worktree merge-check T-03 --into=main
+cxo worktree merge T-03 --into=main --confirm
+cxo worktree cleanup T-03
+cxo worktree recover
+```
+
+Stati: `active`, `ready`, `merged`, `merge_conflict`, `orphaned`, `cleaned`. `merge` e `cleanup` girano sotto lock esclusivo, il working tree sporco dell'utente resta intatto e `cxo worktree` non esegue alcuna operazione remota (`git push` esclusa). Guida completa in [Worktree paralleli](worktree-paralleli.md).
+
+### Piani multi-ticket (`cxo plan-run`)
+
+```text
+cxo plan-run validate PLAN_ID [--file=PATH | --input=JSON] [--compact]
+cxo plan-run import --format=json|markdown (--input=... | --file=PATH) [--plan-id=ID] [--autonomy=MODALITÀ] [--worktrees=auto|always|never] [--write] [--compact]
+cxo plan-run next PLAN_ID [--state=JSON | --state-file=PATH] [--capabilities=JSON] [--compact]
+cxo plan-run advance PLAN_ID (--report=JSON | --report-file=PATH) [--state=JSON | --state-file=PATH] [--write-state] [--compact]
+```
+
+```powershell
+cxo plan-run import --file piano.json --worktrees auto --write
+cxo plan-run validate piano-2026
+cxo plan-run next piano-2026
+cxo plan-run advance piano-2026 --report-file fase-F1.json --write-state
+```
+
+`advance` rifiuta un rapporto oltre `maxReportTokens` con `report_too_long`, senza avviare un riassuntore LLM. Un diagramma con cicli produce `PLAN_CYCLE` e una dipendenza sconosciuta `PLAN_UNKNOWN_DEPENDENCY`. Dettagli in [Orchestrazione avanzata](orchestrazione-avanzata.md#5-piani-multi-ticket-con-cxo-plan-run).
+
+### Lotti atomici e idempotenti
+
+```text
+cxo review-loop submit-batch <ID> --available=<JSON> [--file=<path>] [--compact]
+cxo event-batch [--file=<path>] [--compact]
+```
+
+Il payload è `{ "batchCommandId", "expectedRev", "commands": [...] }` (per `event-batch`, una lista di eventi run).
+
+```powershell
+cxo review-loop submit-batch CAMPAIGN_ID --file=batch.json
+cxo event-batch --file=eventi.json
+```
+
+**Atomicità tutto-o-niente:** un comando non valido in mezzo al lotto non scrive nulla e la risposta riporta `failedIndex` e `code`. **Idempotenza su replay:** lo stesso `batchCommandId` restituisce `replayed: true` senza duplicare eventi né consumare contatori. Una `expectedRev` obsoleta produce `REV_MISMATCH`.
+
+### Chiusura opzionale (`cxo continuity handoff`)
+
+```powershell
+cxo continuity handoff --phase closure --model deepseek/deepseek-v4.1-flash --effort max
+```
+
+Prepara uno snapshot `phaseScope: "closure-only"` che non autorizza modifiche al codice sorgente, nuove campagne di review o ampliamenti di budget, e apre un segmento di supervisione separato. Con un provider esterno senza consenso il comando risponde `closure_consent_required` senza sostituire il modello in silenzio. Senza `--model` restituisce un errore esplicito, mai un fallback.
+
+### Flag trasversale `--compact`
+
+`--compact` (o la variabile d'ambiente `CXO_COMPACT=1`) riduce l'output di almeno il 50% dei byte e conserva i campi essenziali (`ok`, `mode`, `profile`, `supervisor`, `blockedReason`, `campaignRev`, `state`, `nextAction`, `errors`, `fingerprint`). Vale per `status`, `doctor`, `plan`, `review-loop`, `event-batch`, `worktree`, `plan-run`, `analytics savings`, `analytics live`, `smart`, `setup` e i comandi `ux`.
+
+```powershell
+cxo plan-run next piano-2026 --compact
+CXO_COMPACT=1 cxo worktree list
+```
+
+### Alias etichettati umane
+
+Le etichette sono accettate nei comandi `plan`/`start` e nei campi etichettabili della configurazione; i numeri storici restano validi e il confronto è case-insensitive.
+
+| Dominio | Etichetta | Numero (legacy) |
+| --- | --- | --- |
+| Rischio | `public` | `0` |
+| Rischio | `private` | `1` |
+| Rischio | `sensitive` | `2` |
+| Complessità | `trivial` | `0` |
+| Complessità | `simple` | `1` |
+| Complessità | `moderate` | `2` |
+| Complessità | `complex` | `3` |
+| Incertezza | `low` | `0` |
+| Incertezza | `medium` | `1` |
+| Incertezza | `high` | `2` |
+
+Sono accettati anche gli alias italiani `pubblico`, `privato`, `interno`, `sensibile`, `riservato`, `banale`, `semplice`, `moderata`, `complessa`, `bassa`, `alta` e `media`.
 
 ## Radice del progetto
 
@@ -252,6 +388,8 @@ Il sottocomando `review-loop` governa l’accettazione di un artefatto fra versi
 | `review-loop resume ID REV COMMAND_ID --available=JSON [--authorize-increase=...]` | Riprende dal primo passo valido dopo aver rivalutato policy, lease, disponibilità e budget |
 | `review-loop stop ID REV COMMAND_ID [MOTIVO]` | Chiude come `cancelled` dopo aver riconciliato i worker e chiuso i run pendenti |
 | `review-loop report ID` | Restituisce snapshot ed eventi senza modificare lo stato |
+| `review-loop submit-batch ID --available=JSON [--file=path]` con JSON su stdin | Applica un lotto atomico e idempotente di comandi (`batchCommandId`, `expectedRev`, `commands`) |
+| `event-batch [--file=path]` con JSON su stdin | Applica in una sola invocazione gli eventi conclusivi di più run, con la stessa atomicità e idempotenza |
 
 Opzioni e semantica:
 
@@ -459,6 +597,7 @@ La continuità conserva lo snapshot sanificato in `$CODEX_HOME/orchestrator/ux-c
 | `cxo continuity segment open --route=JSON` / `close SEGMENT_ID` | Registra i segmenti di supervisione con token e costo per valuta. |
 | `cxo continuity read SNAPSHOT_ID` | Documento sanificato dello snapshot, senza codice di ripresa. |
 | `cxo continuity stop SNAPSHOT_ID [--reason=TEST]` / `expire` / `revoke-code CODE` | Chiusura, scadenza o revoca del codice. |
+| `cxo continuity handoff --phase closure --model ID --effort EFFORT [--provider P]` | Prepara la chiusura opzionale `closure-only`: snapshot e segmento di supervisione separato, senza autorizzare modifiche al codice, nuove campagne o aumenti di budget. Un provider esterno senza consenso produce `closure_consent_required`. |
 
 Il launcher `start.mjs` applica gli stessi controlli con `--resume CODE`, `--chat-provider`, `--chat-model`, `--chat-effort`, `--chat-ref`, `--principal`, `--require-identity`, `--use-preference`, `--activity` e `--resource-revision`. Con `--preview` non scrive il profilo, non consuma il codice e non richiama Codex. Senza identità completa risponde `IDENTITY_REQUIRED`. Senza `--chat-ref` e senza `CODEX_THREAD_ID` non è possibile dedurre un riferimento pseudonimo. Il modulo non cambia il selettore della chat e non promette un ritorno automatico.
 
@@ -479,7 +618,8 @@ Per architettura, fonti opt-in, privacy, costi e limiti consulta [Dashboard e An
 | `cxo analytics reviews [--project] [--days N] [--campaign ID] [--state STATO] [--severity P1] [--page N] [--page-size N]` | Report delle campagne di review con KPI, difetti, copertura e costi per valuta. |
 | `cxo analytics export reviews.csv\|review-findings.csv\|reviews.json [--project] [--days N] [--out FILE]` | Export di review con schema condiviso. `reviews.csv` ha una riga per campagna e valuta, `review-findings.csv` una per difetto senza costi duplicati. |
 | `cxo analytics export smart.csv\|smart.json [--project [ID]] [--days N] [--setup VERSION] [--category CAT] [--out FILE]` | Export Smart con colonne canoniche, una riga per decisione, valori assenti distinti da zero e protezione da formule. |
-| `cxo analytics savings [--baseline REF] [--mode constant_tokens\|historical_effort\|per_verified_task] [--days N]` | Confronto economico nelle tre modalità supportate (rifiuta confronti tra valute miste senza cambio). |
+| `cxo analytics savings [--mode openai-only\|hybrid\|external-only\|all] [--baseline CHIAVE] [--days N] [--compact]` | Confronto del risparmio nelle tre modalità (Solo OpenAI, Ibrida, Solo Esterni); senza `--mode` usa `all`. |
+| `cxo live [--compact]` / `cxo analytics live [--compact] [--json]` | Vista live «Lavoro in corso»: piano, ticket, subagenti, worktree e richieste H aperte. |
 | `cxo analytics recommendations [--project] [--mode project\|global\|adaptive] [--days N]` | Suggerimenti statistici locali (zero chiamate LLM), isolati per progetto/periodo e casi insufficienti. |
 | `cxo analytics doctor` | Verifica `node:sqlite`, fonti disponibili e stato del server. |
 | `cxo analytics export csv\|strategies.csv\|models.csv\|json [--out FILE]` | Esportazione anonimizzata (CSV protetto da formula injection): strategie economiche, metriche individuali o JSON. |
