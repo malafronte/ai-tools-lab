@@ -10,6 +10,7 @@ agents, and Git worktrees.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 import json
 import logging
@@ -36,6 +37,7 @@ logging.basicConfig(
 logger = logging.getLogger("opencode-orchestrator-mcp")
 
 MAX_INLINE_PROMPT_CHARS = 20_000
+STREAM_READ_CHUNK_BYTES = 65_536
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "default_provider": None,
@@ -188,6 +190,37 @@ def split_model_spec(model_spec: str | None) -> tuple[str | None, str | None, st
     return None, raw.strip() or None, variant
 
 
+def _split_model_with_provider(
+    model_spec: str | None,
+    known_provider: str | None,
+    config: dict[str, Any],
+) -> tuple[str | None, str | None, str | None]:
+    """Split a model spec while preserving multi-segment IDs when `known_provider` is set.
+
+    When `known_provider` is known (e.g. `openrouter`), values like
+    `~deepseek/deepseek-flash-latest` or `deepseek/deepseek-v4.1-flash` keep their
+    namespace segment instead of treating the prefix before `/` as a provider ID.
+    A redundant leading `<known_provider>/` prefix is stripped cleanly.
+    """
+    if not model_spec or not model_spec.strip():
+        return None, None, None
+    if not known_provider:
+        return split_model_spec(model_spec)
+
+    raw = model_spec.strip()
+    variant: str | None = None
+    if "#" in raw:
+        raw, var_part = raw.rsplit("#", 1)
+        variant = var_part.strip() or None
+    if "/" in raw:
+        head, tail = raw.split("/", 1)
+        norm_head = normalize_provider(head, config)
+        if norm_head and norm_head.lower() == known_provider.lower():
+            return norm_head, tail.strip() or None, variant
+        return None, raw.strip() or None, variant
+    return None, raw.strip() or None, variant
+
+
 def is_free_model(full_model: str, config: dict[str, Any]) -> bool:
     """Return True if a `provider/model` string represents a free model."""
     lowered = full_model.strip().lower()
@@ -279,14 +312,17 @@ def resolve_execution_options(
         preset_data = presets[preset] or {}
 
     raw_model_arg = model if model is not None else preset_data.get("model")
-    parsed_prov, parsed_model, parsed_variant = split_model_spec(raw_model_arg)
 
     resolved_free = bool(free) if free is not None else bool(preset_data.get("free", False))
 
     explicit_provider = normalize_provider(provider, config)
-    parsed_prov = normalize_provider(parsed_prov, config)
     preset_prov = normalize_provider(preset_data.get("provider"), config)
     default_prov = normalize_provider(config.get("default_provider"), config)
+    known_provider = explicit_provider or (preset_prov if model is None else None)
+    parsed_prov, parsed_model, parsed_variant = _split_model_with_provider(
+        raw_model_arg, known_provider, config
+    )
+    parsed_prov = normalize_provider(parsed_prov, config)
 
     resolved_provider = explicit_provider or parsed_prov or preset_prov
 
@@ -328,7 +364,9 @@ def resolve_execution_options(
         elif resolved_provider and (explicit_provider or preset_prov) and resolved_provider in provider_defaults:
             resolved_model = provider_defaults[resolved_provider]
         elif config.get("default_model"):
-            cfg_prov, cfg_model, cfg_var = split_model_spec(config.get("default_model"))
+            cfg_prov, cfg_model, cfg_var = _split_model_with_provider(
+                config.get("default_model"), resolved_provider or default_prov, config
+            )
             resolved_model = cfg_model
             if not resolved_provider and cfg_prov:
                 resolved_provider = normalize_provider(cfg_prov, config)
@@ -895,6 +933,24 @@ async def _resolve_options_with_free_discovery(
     )
 
 
+async def _iter_stream_lines(stream: asyncio.StreamReader) -> AsyncIterator[bytes]:
+    """Yield lines from an asyncio StreamReader without the 64 KiB readline limit."""
+    buffer = bytearray()
+    while True:
+        chunk = await stream.read(STREAM_READ_CHUNK_BYTES)
+        if not chunk:
+            if buffer:
+                yield bytes(buffer)
+            break
+        buffer.extend(chunk)
+        while True:
+            newline_idx = buffer.find(b"\n")
+            if newline_idx == -1:
+                break
+            yield bytes(buffer[: newline_idx + 1])
+            del buffer[: newline_idx + 1]
+
+
 async def _execute_opencode_subprocess(
     *,
     cli_args: list[str],
@@ -923,10 +979,7 @@ async def _execute_opencode_subprocess(
 
     async def _read_stdout() -> None:
         assert proc.stdout is not None
-        while True:
-            raw = await proc.stdout.readline()
-            if not raw:
-                break
+        async for raw in _iter_stream_lines(proc.stdout):
             line = raw.decode("utf-8", errors="replace")
             stdout_lines.append(line)
             if on_event is not None:
@@ -934,10 +987,7 @@ async def _execute_opencode_subprocess(
 
     async def _read_stderr() -> None:
         assert proc.stderr is not None
-        while True:
-            raw = await proc.stderr.readline()
-            if not raw:
-                break
+        async for raw in _iter_stream_lines(proc.stderr):
             stderr_chunks.append(raw.decode("utf-8", errors="replace"))
 
     timed_out = False

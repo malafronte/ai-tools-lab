@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "opencode-orchestrator",
   "displayName": "OpenCode Orchestrator",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Orchestra OpenCode CLI come subagente tramite server MCP locale, con selezione di provider, modello, reasoning/variant (provider/model#variant), modelli free, comandi slash (/review), skill, plugin RPC e worktree Git.",
   "author": {
     "name": "Gennaro Malafronte",

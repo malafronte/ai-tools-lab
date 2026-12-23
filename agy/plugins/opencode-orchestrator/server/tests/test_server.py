@@ -504,3 +504,101 @@ async def test_opencode_run_and_review_routing(tmp_path: Path, monkeypatch: pyte
     # opencode_run without prompt/command/skills raises
     with pytest.raises(ValueError, match="Specificare"):
         await srv.opencode_run(prompt="", cwd=str(tmp_path))
+
+
+def test_resolve_multi_segment_openrouter_models(tmp_path: Path) -> None:
+    cfg_file = tmp_path / "config.json"
+    cfg_file.write_text(
+        json.dumps(
+            {
+                "presets": {
+                    "or-flash": {
+                        "provider": "openrouter",
+                        "model": "~deepseek/deepseek-flash-latest",
+                        "reasoning_effort": "high",
+                    }
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    cfg = srv.load_orchestrator_config(cfg_file)
+
+    r1 = srv.resolve_execution_options(
+        config=cfg,
+        provider="openrouter",
+        model="~deepseek/deepseek-flash-latest",
+        reasoning_effort="high",
+    )
+    assert r1["provider"] == "openrouter"
+    assert r1["model"] == "~deepseek/deepseek-flash-latest"
+    assert r1["model_spec"] == "openrouter/~deepseek/deepseek-flash-latest#high"
+
+    r2 = srv.resolve_execution_options(
+        config=cfg,
+        provider="openrouter",
+        model="deepseek/deepseek-v4.1-flash#max",
+    )
+    assert r2["provider"] == "openrouter"
+    assert r2["model"] == "deepseek/deepseek-v4.1-flash"
+    assert r2["model_spec"] == "openrouter/deepseek/deepseek-v4.1-flash#max"
+
+    r3 = srv.resolve_execution_options(
+        config=cfg,
+        provider="openrouter",
+        model="openrouter/~deepseek/deepseek-flash-latest#high",
+    )
+    assert r3["provider"] == "openrouter"
+    assert r3["model"] == "~deepseek/deepseek-flash-latest"
+    assert r3["model_spec"] == "openrouter/~deepseek/deepseek-flash-latest#high"
+
+    r4 = srv.resolve_execution_options(config=cfg, preset="or-flash")
+    assert r4["provider"] == "openrouter"
+    assert r4["model"] == "~deepseek/deepseek-flash-latest"
+    assert r4["model_spec"] == "openrouter/~deepseek/deepseek-flash-latest#high"
+
+    r5 = srv.resolve_execution_options(config=cfg, preset="or-flash", model="openai/gpt-6.2-sol")
+    assert r5["provider"] == "openai"
+    assert r5["model"] == "gpt-6.2-sol"
+    assert r5["model_spec"] == "openai/gpt-6.2-sol#high"
+
+    r6 = srv.resolve_execution_options(
+        config=cfg,
+        free=True,
+        provider="openrouter",
+        model="deepseek/deepseek-r1:free",
+    )
+    assert r6["provider"] == "openrouter"
+    assert r6["model"] == "deepseek/deepseek-r1:free"
+    assert r6["model_spec"] == "openrouter/deepseek/deepseek-r1:free"
+
+    cfg_default = srv.load_orchestrator_config(tmp_path / "missing.json")
+    cfg_default["default_provider"] = "openrouter"
+    cfg_default["default_model"] = "~deepseek/deepseek-flash-latest"
+    r7 = srv.resolve_execution_options(config=cfg_default)
+    assert r7["provider"] == "openrouter"
+    assert r7["model"] == "~deepseek/deepseek-flash-latest"
+    assert r7["model_spec"] == "openrouter/~deepseek/deepseek-flash-latest"
+
+
+@pytest.mark.asyncio
+async def test_execute_subprocess_handles_lines_over_64kb(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script = (
+        "import json, sys; "
+        "sys.stdout.write(json.dumps({'type': 'text', 'sessionID': 'ses_big', 'part': {'text': 'A' * 150000}}) + '\\n'); "
+        "sys.stderr.write('E' * 100000 + '\\n'); "
+        "sys.stdout.flush(); sys.stderr.flush()"
+    )
+    monkeypatch.setattr(srv, "resolve_opencode_command", lambda: [sys.executable, "-c"])
+    res = await srv._execute_opencode_subprocess(
+        cli_args=[script],
+        cwd=tmp_path,
+        timeout_seconds=15,
+        options={"model_spec": "openrouter/~deepseek/deepseek-flash-latest#low"},
+    )
+    assert res["ok"] is True
+    assert res["session_id"] == "ses_big"
+    assert len(res["final_message"]) == 150000
+    assert res["errors"] == []
