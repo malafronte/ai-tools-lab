@@ -155,7 +155,7 @@ Il primo comando disinstalla il plugin e la sua cache, il secondo deregistra il 
 | `$CODEX_HOME/codex-orchestrator.config.toml` | Profilo scritto dal launcher |
 | `<progetto>/.orchestrator/` | Override, registri dei cicli, preferenze di progetto |
 
-Restano inoltre sotto `$CODEX_HOME/orchestrator/` gli archivi della versione 3.0.0. Non servono al funzionamento del plugin e si possono eliminare se non interessano più:
+Restano inoltre sotto `$CODEX_HOME/orchestrator/` gli archivi della versione 3.0.x. Non servono al funzionamento del plugin e si possono eliminare se non interessano più:
 
 | Percorso | Contenuto |
 | --- | --- |

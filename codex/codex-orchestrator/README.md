@@ -1,4 +1,4 @@
-# codex-orchestrator (`cxo`) 3.0.0
+# codex-orchestrator (`cxo`) 3.0.1
 
 `codex-orchestrator` (`cxo`) è il plugin per Codex che trasforma una richiesta in un piano di lavoro eseguito da subagenti.
 La chat principale divide il lavoro in attività, sceglie per ciascuna modello ed effort adatti e verifica il risultato prima di dichiararlo concluso.
