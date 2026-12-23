@@ -66,7 +66,7 @@ node .\install.mjs            # Windows, macOS, Linux
 Cosa fa l'installer, in ordine:
 
 1. controlla la versione di Node.js e rileva la versione e controlla i manifest e l’inventario;
-2. esegue la suite di test e si ferma se fallisce;
+2. esegue la suite di test `orchestrator.test.mjs` solo se viene specificato `--with-tests` e non `--skip-tests`, interrompendo l'installazione se i test falliscono (per impostazione predefinita la suite viene saltata);
 3. rimuove eventuali copie di `codex-orchestrator` installate da altri marketplace e ripulisce esplicitamente le voci legacy del vecchio marketplace pubblico `codex-orchestrator-marketplace`; eventuali altri marketplace vengono deregistrati solo se il loro manifest offre esclusivamente questo plugin;
 4. registra il marketplace con `codex plugin marketplace add <cartella> --json` (e lo ripunta a questa cartella se `orchestrator-local` era già registrato altrove);
 5. installa il plugin con `codex plugin add codex-orchestrator@orchestrator-local --json`;
