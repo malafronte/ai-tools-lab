@@ -1235,3 +1235,226 @@ export function simulateSavings(usageRows, costCtx, baselineKey = 'astra-medium'
     ],
   }
 }
+
+// ---------------------------------------------------------------------------
+// Sincronizzazione listini equivalenti API dal catalogo pubblico OpenRouter.
+// ---------------------------------------------------------------------------
+
+export const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models'
+
+const OPENROUTER_ALIAS_MAP = Object.freeze({
+  'deepseek-flash-latest': 'deepseek/deepseek-v4.1-flash-1214',
+  'deepseek-pro-latest': 'deepseek/deepseek-v4-pro-0813',
+  'gemini-4-argon-contributor': 'google/gemini-4-argon',
+})
+
+function roundPrice6(value) {
+  const n = Number(value)
+  if (!Number.isFinite(n) || n < 0) return null
+  return Math.round(n * 1e6) / 1e6
+}
+
+export function isZeroCostModel(model, provider = null) {
+  const m = String(model || '').trim().toLowerCase()
+  const p = String(provider || '').trim().toLowerCase()
+  if (!m) return false
+  if (m === 'codex-auto-review') return true
+  if (p === 'colab-colibri' || m.startsWith('colab-colibri/')) return true
+  if (p === 'opencode-free' || m.startsWith('opencode-free/')) return true
+  if (m.endsWith('-free') || m.endsWith(':free')) return true
+  return false
+}
+
+export function mapModelToOpenRouterId(model, provider = null) {
+  const raw = String(model || '').trim()
+  if (!raw) return null
+  if (raw.startsWith('openrouter/')) {
+    const rest = raw.slice('openrouter/'.length)
+    return OPENROUTER_ALIAS_MAP[rest] || rest
+  }
+  if (raw.startsWith('zai-coding/')) {
+    return `z-ai/${raw.slice('zai-coding/'.length)}`
+  }
+  if (raw.startsWith('opencode-go-messages/')) {
+    return `anthropic/${raw.slice('opencode-go-messages/'.length)}`
+  }
+  if (raw.startsWith('opencode-go-responses/')) {
+    return `openai/${raw.slice('opencode-go-responses/'.length)}`
+  }
+  if (raw.startsWith('opencode-go/')) {
+    const name = raw.slice('opencode-go/'.length)
+    if (OPENROUTER_ALIAS_MAP[name]) return OPENROUTER_ALIAS_MAP[name]
+    if (name.startsWith('deepseek-')) return `deepseek/${name}`
+    if (name.startsWith('glm-')) return `z-ai/${name}`
+    if (name.startsWith('kimi-')) return `moonshotai/${name}`
+    if (name.startsWith('minimax-')) return `minimax/${name}`
+    if (name.startsWith('mimo-')) return `xiaomi/${name}`
+    if (name.startsWith('step-')) return `stepfun/${name}`
+    return null
+  }
+  if (raw.includes('/')) {
+    const [head, tail] = raw.split('/', 2)
+    if (provider === 'openrouter' && OPENROUTER_ALIAS_MAP[tail]) {
+      return OPENROUTER_ALIAS_MAP[tail]
+    }
+    return head && tail ? raw : null
+  }
+  if (/^(gpt-|o1|o3|o4)/i.test(raw)) {
+    return `openai/${raw}`
+  }
+  return null
+}
+
+function pricingRuleProviderFor(model, provider) {
+  const m = String(model || '').trim()
+  if (m.startsWith('opencode-go/') || m.startsWith('opencode-go-messages/') || m.startsWith('opencode-go-responses/')) {
+    return 'opencode-go'
+  }
+  if (m.startsWith('opencode-free/') || provider === 'opencode-free') return 'opencode-free'
+  if (m.startsWith('colab-colibri/') || provider === 'colab-colibri') return 'colab-colibri'
+  return '*'
+}
+
+export function buildOpenRouterPricingPatch(
+  openRouterModels,
+  {
+    observedModels = [],
+    existingPricing = null,
+    nowIso = new Date().toISOString(),
+  } = {}
+) {
+  const catalogById = new Map()
+  for (const item of Array.isArray(openRouterModels) ? openRouterModels : []) {
+    if (!item || typeof item.id !== 'string' || !item.pricing || typeof item.pricing !== 'object') continue
+    const inputPerM = roundPrice6(Number(item.pricing.prompt) * 1e6)
+    const outputPerM = roundPrice6(Number(item.pricing.completion) * 1e6)
+    const cacheRaw = item.pricing.input_cache_read
+    const cachePerM = cacheRaw !== undefined && cacheRaw !== null && cacheRaw !== ''
+      ? roundPrice6(Number(cacheRaw) * 1e6)
+      : null
+    if (inputPerM === null && outputPerM === null) continue
+    catalogById.set(item.id, { inputPerM, cachePerM, outputPerM })
+  }
+
+  const targets = new Map()
+  for (const modelId of Object.keys(ENGINE_CATALOG)) {
+    const prov = modelId.includes('/') ? modelId.split('/')[0] : 'openai'
+    const ruleProvider = pricingRuleProviderFor(modelId, prov)
+    targets.set(`${ruleProvider}|${modelId}`, { provider: ruleProvider, model: modelId, observedProvider: prov })
+  }
+  for (const row of Array.isArray(observedModels) ? observedModels : []) {
+    const modelId = String(row?.model || '').trim()
+    if (!modelId) continue
+    const prov = String(row?.provider || '').trim() || null
+    const ruleProvider = pricingRuleProviderFor(modelId, prov)
+    targets.set(`${ruleProvider}|${modelId}`, { provider: ruleProvider, model: modelId, observedProvider: prov })
+  }
+
+  const dateTag = String(nowIso).slice(0, 10)
+  const fromIso = '2020-01-01T00:00:00.000Z'
+  const merged = new Map()
+  for (const existing of Array.isArray(existingPricing?.versions) ? existingPricing.versions : []) {
+    if (!existing || !existing.model) continue
+    merged.set(`${existing.provider || '*'}|${existing.model}`, { ...existing })
+  }
+
+  const matchedModels = []
+  const unmatchedModels = []
+  let updatedCount = 0
+
+  for (const [key, target] of targets.entries()) {
+    const { provider, model, observedProvider } = target
+    if (isZeroCostModel(model, observedProvider)) {
+      const rule = {
+        id: `price:${sha256Hex([provider, model, 'api', fromIso]).slice(0, 12)}`,
+        provider,
+        model,
+        access_channel: 'api',
+        currency: 'USD',
+        input_per_m: 0,
+        cache_per_m: 0,
+        output_per_m: 0,
+        reasoning_per_m: null,
+        per_request: 0,
+        valid_from: fromIso,
+        valid_to: null,
+        source_note: `Gratuito/locale/sistema (${dateTag})`,
+      }
+      merged.set(key, rule)
+      matchedModels.push({ provider, model, source: 'zero-cost' })
+      updatedCount++
+      continue
+    }
+
+    const orId = mapModelToOpenRouterId(model, observedProvider)
+    const entry = orId ? catalogById.get(orId) : null
+    if (entry) {
+      const rule = {
+        id: `price:${sha256Hex([provider, model, 'api', fromIso]).slice(0, 12)}`,
+        provider,
+        model,
+        access_channel: 'api',
+        currency: 'USD',
+        input_per_m: entry.inputPerM,
+        cache_per_m: entry.cachePerM,
+        output_per_m: entry.outputPerM,
+        reasoning_per_m: null,
+        per_request: 0,
+        valid_from: fromIso,
+        valid_to: null,
+        source_note: `OpenRouter ${orId} (sync ${dateTag})`,
+      }
+      merged.set(key, rule)
+      matchedModels.push({ provider, model, openRouterId: orId, input_per_m: entry.inputPerM, cache_per_m: entry.cachePerM, output_per_m: entry.outputPerM })
+      updatedCount++
+    } else if (!merged.has(key)) {
+      unmatchedModels.push({ provider, model, mappedId: orId })
+    }
+  }
+
+  return {
+    pricing: {
+      version: 1,
+      currency: 'USD',
+      note: `Listini USD per 1M token (sync OpenRouter ${dateTag}; modelli gratuiti/locali/sistema a 0; regole manuali preservate).`,
+      versions: [...merged.values()],
+    },
+    updatedCount,
+    matchedModels,
+    unmatchedModels,
+  }
+}
+
+export async function fetchOpenRouterPricingCatalog({
+  fetchImpl = globalThis.fetch,
+  timeoutMs = 15000,
+  url = OPENROUTER_MODELS_URL,
+} = {}) {
+  if (typeof fetchImpl !== 'function') {
+    throw new Error('fetch non disponibile in questo runtime Node.js')
+  }
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const res = await fetchImpl(url, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    })
+    if (!res.ok) {
+      throw new Error(`OpenRouter API HTTP ${res.status}`)
+    }
+    const json = await res.json()
+    if (!Array.isArray(json?.data)) {
+      throw new Error('Risposta OpenRouter non valida: campo data assente')
+    }
+    return json.data
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw new Error(`Timeout nella lettura dei listini da OpenRouter (${timeoutMs} ms)`)
+    }
+    throw err
+  } finally {
+    clearTimeout(timer)
+  }
+}

@@ -15,6 +15,22 @@ La dashboard locale di Codex Orchestrator permette di consultare per progetto, c
 - **Codex Router** (opt-in): legge in sola lettura `usage-events.jsonl` e `cache-requests.jsonl` a livello installazione. Le due fonti non vengono sommate tra loro; lo sconto cache (`savingsUsd`) resta separato dal risparmio di orchestrazione.
 - **Interfaccia web**: servita solo su `127.0.0.1` con token di sessione effimero, cookie `HttpOnly; SameSite=Strict`, protezione CSRF e **Apache ECharts distribuito localmente** (nessun CDN).
 
+## Primo avvio: perché vedi `N/D` (attivare le fonti opt-in)
+
+Per impostazione predefinita, dopo l'installazione è attiva soltanto la fonte **`orchestrator`**, che registra la struttura di run e tentativi ma **non** i token né i costi API. Le tre fonti che alimentano consumi, costi, risparmio e decisioni Smart restano spente per scelta *opt-in*:
+
+- **`codexNative`** (`Codex nativo`) — token e modelli delle sessioni Codex locali;
+- **`codexRouter`** (`Codex Router`) — consumi e costi dei modelli esterni (`usage-events.jsonl` e `cache-requests.jsonl`);
+- **`smart`** (`Smart Delegation`) — decisioni di instradamento Smart Delegation.
+
+Finché restano disattive, la **Panoramica** mostra `0 richieste attribuite su 0 osservate` e le schede di **Risparmio 3 modalità** riportano **`N/D`** (per scelta progettuale `cxo` non sostituisce mai i dati mancanti con `0`), **anche se i file esistono già sul computer**.
+
+Per popolare subito la dashboard:
+
+1. *(Facoltativo)* Esegui `cxo analytics doctor` per verificare quali fonti hanno già dati sul PC (`stateDbExists`, `sessionsExists`, `usageExists`, `cacheExists`, `eventsExists`).
+2. Nella dashboard apri la scheda **Impostazioni** (oppure modifica `$CODEX_HOME/orchestrator/analytics/settings.json`) e attiva in sola lettura le fonti desiderate (`Codex nativo`, `Codex Router`, `Smart Delegation`).
+3. Clicca **↻ Sincronizza** in alto nella dashboard (oppure esegui `cxo analytics sync` da terminale) e ricarica la **Panoramica**.
+
 ## Comandi CLI
 
 Entrambi i prefissi `cxo` e `codex-orchestrator` supportano gli stessi comandi:
@@ -110,8 +126,23 @@ Gli endpoint `GET /api/live`, `GET /api/savings` e il canale `GET /api/events` s
 
 ## Costi, listini e limiti
 
-- Configura i listini verificati in `$CODEX_HOME/orchestrator/analytics/pricing.json` (o dalla sezione **Impostazioni** della dashboard).
+- Configura i listini verificati in `$CODEX_HOME/orchestrator/analytics/pricing.json` (dalla sezione **Impostazioni** della dashboard) oppure aggiornali automaticamente dal catalogo pubblico di OpenRouter:
+  - dalla dashboard: scheda **Impostazioni → ↻ Aggiorna listini da OpenRouter** (aggiorna il JSON dei listini e preserva eventuali regole manuali);
+  - da terminale: `cxo analytics pricing sync-openrouter --dry-run` per l'anteprima e `cxo analytics pricing sync-openrouter` per salvare.
+- Usa `pricing.json` per l'**equivalente API** dei token (coerente tra provider e modelli, compresi piani a canone fisso come OpenCode Go o Z.ai Coding Plan) e `subscriptions.json` per dichiarare i piani a canone fisso: i modelli gratuiti (`opencode-free`, `*-free`), locali (`colab-colibri`) e di sistema (`codex-auto-review`) vengono impostati a `0`.
+- La tendina **Riferimento** (in alto nella barra filtri) si popola automaticamente anche dai modelli presenti in `pricing.json`: cambiando riferimento, il badge `baseline` e i calcoli del pannello **Risparmio 3 modalità** si aggiornano immediatamente.
+- Dalla tendina **Intervallo temporale** puoi filtrare anche **Oggi** (`--days today`, dall'inizio del giorno locale corrente) e **Ultime 24 ore** (`--days 1`).
 - I modelli privi di listino restano **`N/D`** (mai sostituiti da zero).
+
+### Filtri condivisi e personalizzazione delle tendine
+
+Le due tendine in alto nella barra filtri si applicano in modo uniforme a **tutte le schede** della dashboard (**Panoramica**, **Conversazioni**, **Progetti**, **Modelli ed effort**, **Specializzazioni**, **Costi e risparmio**, **Orchestrazione**, **Review Loop**, **Smart Delegation**, **Suggerimenti**):
+
+1. **Intervallo temporale:** permette di scegliere `Oggi`, `Ultime 24 ore`, `Ultimi 7 giorni`, `Ultimi 30 giorni`, `Ultimi 90 giorni` oppure `Tutto lo storico`.
+2. **Riferimento (`baseline`):** determina il modello di confronto per il calcolo del risparmio equivalente API. L'elenco viene generato automaticamente unendo:
+   - i profili OpenAI del catalogo del motore (`Astra`, `Sol`, `Luna` con i relativi effort);
+   - ogni modello aggiunto in `$CODEX_HOME/orchestrator/analytics/pricing.json`.
+   Per **aggiungere, modificare o rimuovere** modelli nella tendina **Riferimento**: apri **Impostazioni → Listini prezzi**, modifica il JSON (o clicca **↻ Aggiorna listini da OpenRouter** / esegui `cxo analytics pricing sync-openrouter`) e premi **Salva listini**. Le nuove voci compaiono subito nella tendina in alto su tutte le schede.
 - Gli **addebiti osservati**, il **costo riportato dal provider**, l'**equivalente API** e lo **sconto cache** restano sempre separati.
 - Per abbonamenti a canone fisso, un minor consumo equivalente non riduce il canone mensile già pagato.
 - Nella modalità `per_verified_task`, il **costo della strategia per task verificato** include anche i fallimenti definitivi e le interruzioni concluse, mentre il **costo medio delle sole esecuzioni riuscite** resta un indicatore distinto. Le **attività ancora in corso** sono escluse dal costo per risultato e la loro spesa è esposta a parte (`activeCost`, `activeTasks`), mentre la spesa osservata complessiva resta visibile.

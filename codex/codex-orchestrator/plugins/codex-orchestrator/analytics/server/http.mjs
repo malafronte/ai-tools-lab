@@ -27,6 +27,9 @@ import {
   savePricingConfig,
   loadSubscriptions,
   saveSubscriptions,
+  getBaselineCatalog,
+  fetchOpenRouterPricingCatalog,
+  buildOpenRouterPricingPatch,
   SAVINGS_MODES,
 } from '../metrics/costs.mjs'
 import {
@@ -508,9 +511,11 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
         }
 
         if (pathname === '/api/settings' && req.method === 'GET') {
+          const pricing = loadPricingConfig(codexHome)
           return sendJson(res, 200, {
             settings: loadSettings(codexHome),
-            pricing: loadPricingConfig(codexHome),
+            pricing,
+            baselines: getBaselineCatalog(pricing),
             subscriptions: loadSubscriptions(codexHome),
             lastImport: readJsonOptional(paths.importsSummary, null),
           })
@@ -527,6 +532,33 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
           const body = await readJsonBody(req)
           const saved = savePricingConfig(body, codexHome)
           return sendJson(res, 200, { pricing: saved })
+        }
+
+        if (pathname === '/api/pricing/sync-openrouter' && req.method === 'POST') {
+          try {
+            const openRouterModels = await fetchOpenRouterPricingCatalog()
+            const dbSync = await openAnalyticsDb(paths.analyticsDir)
+            let observedModels = []
+            try {
+              observedModels = dbSync.prepare('SELECT DISTINCT provider, model FROM usage WHERE model IS NOT NULL').all()
+            } finally {
+              dbSync.close()
+            }
+            const existingPricing = loadPricingConfig(codexHome)
+            const patch = buildOpenRouterPricingPatch(openRouterModels, {
+              observedModels,
+              existingPricing,
+            })
+            const saved = savePricingConfig(patch.pricing, codexHome)
+            return sendJson(res, 200, {
+              pricing: saved,
+              updatedCount: patch.updatedCount,
+              matchedModels: patch.matchedModels,
+              unmatchedModels: patch.unmatchedModels,
+            })
+          } catch (err) {
+            return sendJson(res, 502, { error: err?.message || 'Impossibile scaricare i listini da OpenRouter' })
+          }
         }
 
         if (pathname === '/api/subscriptions' && req.method === 'POST') {
@@ -621,7 +653,8 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
             return sendJson(res, 200, getChats(db, filters, costCtx))
           }
           if (pathname.startsWith('/api/chats/') && req.method === 'GET') {
-            const threadId = pathname.slice('/api/chats/'.length)
+            let threadId = pathname.slice('/api/chats/'.length)
+            try { threadId = decodeURIComponent(threadId) } catch {}
             const detail = getChatDetail(db, threadId, costCtx, { filters, staleTimeoutMs })
             if (!detail) return sendJson(res, 404, { error: 'Chat non trovata' })
             return sendJson(res, 200, detail)

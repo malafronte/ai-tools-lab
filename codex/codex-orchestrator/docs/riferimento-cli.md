@@ -2,7 +2,7 @@
 
 Dalla radice del progetto usa `codex-orchestrator` oppure `cxo`. Vedi [installazione dei comandi e PATH](../STRATEGIA.md).
 
-Questa pagina descrive la versione **3.0.1**. La retrocompatibilità con la 2.14.0 è garantita: senza i nuovi flag l'output resta identico a quello precedente, mentre i nuovi comandi sono raccolti nella sezione [Novità della 3.0.0](#novità-della-300).
+Questa pagina descrive la versione **3.1.0**. La retrocompatibilità con la 2.14.0 è garantita: senza i nuovi flag l'output resta identico a quello precedente, mentre i nuovi comandi sono raccolti nella sezione [Novità della 3.0.0](#novità-della-300).
 
 ## Setup inclusi
 
@@ -89,7 +89,9 @@ Nessun consenso viene dedotto da file del repository, preset o import. Con `CODE
 
 | Comando | Effetto |
 | --- | --- |
-| `cxo analytics savings [--mode openai-only\|hybrid\|external-only\|all] [--baseline CHIAVE] [--days N] [--compact]` | Confronto economico nelle tre modalità. Senza `--mode` usa `all` e restituisce `savingsModes`. |
+| `cxo analytics savings [--mode openai-only\|hybrid\|external-only\|all] [--baseline CHIAVE] [--days N\|today] [--compact]` | Confronto economico nelle tre modalità. Senza `--mode` usa `all` e restituisce `savingsModes`. |
+| `cxo analytics pricing show [--json]` | Mostra i listini attualmente salvati in `pricing.json`. |
+| `cxo analytics pricing sync-openrouter [--dry-run] [--json]` | Scarica i listini equivalenti API dal catalogo pubblico OpenRouter e aggiorna `pricing.json` (preservando le regole manuali). |
 | `cxo live [--compact]` / `cxo analytics live [--compact] [--json]` | Vista live «Lavoro in corso»: piano, ticket, subagenti, worktree e richieste `HELP` aperte. |
 
 ```powershell
@@ -618,7 +620,8 @@ Per architettura, fonti opt-in, privacy, costi e limiti consulta [Dashboard e An
 | `cxo analytics reviews [--project] [--days N] [--campaign ID] [--state STATO] [--severity P1] [--page N] [--page-size N]` | Report delle campagne di review con KPI, difetti, copertura e costi per valuta. |
 | `cxo analytics export reviews.csv\|review-findings.csv\|reviews.json [--project] [--days N] [--out FILE]` | Export di review con schema condiviso. `reviews.csv` ha una riga per campagna e valuta, `review-findings.csv` una per difetto senza costi duplicati. |
 | `cxo analytics export smart.csv\|smart.json [--project [ID]] [--days N] [--setup VERSION] [--category CAT] [--out FILE]` | Export Smart con colonne canoniche, una riga per decisione, valori assenti distinti da zero e protezione da formule. |
-| `cxo analytics savings [--mode openai-only\|hybrid\|external-only\|all] [--baseline CHIAVE] [--days N] [--compact]` | Confronto del risparmio nelle tre modalità (Solo OpenAI, Ibrida, Solo Esterni); senza `--mode` usa `all`. |
+| `cxo analytics savings [--mode openai-only\|hybrid\|external-only\|all] [--baseline CHIAVE] [--days N\|today] [--compact]` | Confronto del risparmio nelle tre modalità (Solo OpenAI, Ibrida, Solo Esterni); senza `--mode` usa `all`. |
+| `cxo analytics pricing show \| sync-openrouter [--dry-run] [--json]` | Consulta o sincronizza i listini equivalenti API in `pricing.json` dal catalogo pubblico OpenRouter. |
 | `cxo live [--compact]` / `cxo analytics live [--compact] [--json]` | Vista live «Lavoro in corso»: piano, ticket, subagenti, worktree e richieste H aperte. |
 | `cxo analytics recommendations [--project] [--mode project\|global\|adaptive] [--days N]` | Suggerimenti statistici locali (zero chiamate LLM), isolati per progetto/periodo e casi insufficienti. |
 | `cxo analytics doctor` | Verifica `node:sqlite`, fonti disponibili e stato del server. |

@@ -4,6 +4,30 @@ Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** pubblicate in ques
 
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [3.1.0] — 2026-12-23
+
+### Aggiunto
+
+- **Sincronizzazione automatica dei listini da OpenRouter:** nuovi comandi CLI `cxo analytics pricing show` e `cxo analytics pricing sync-openrouter [--dry-run]`, endpoint `POST /api/pricing/sync-openrouter` e pulsante **↻ Aggiorna listini da OpenRouter** nella scheda **Impostazioni**. Mappa automaticamente OpenAI, DeepSeek, OpenRouter, Z.ai e OpenCode Go, imposta a `0` i modelli gratuiti/locali/di sistema e preserva le regole manuali non presenti su OpenRouter.
+- **Filtri temporali `Oggi` e `Ultime 24 ore`:** aggiunti nella tendina **Intervallo temporale** (`--days today` e `--days 1`) e gestiti uniformemente su tutte le schede della dashboard.
+
+### Migliorato
+
+- **Restyling della Panoramica:** card attiva evidenziata con badge **Modalità attiva**, tipografia più leggibile (`22px` sui KPI), KPI suddivisi in **Riepilogo economico** e **Attività e qualità**, copertura listini esplicita al posto dell'ambiguo `cop. 0,0%`, deduplica dell'avviso di perimetro incoerente ed eliminazione di `N/D N/D`.
+- **Formattazione numerica e tipografia uniformi:** `formatMoney` mostra 2 decimali per tutti gli importi normali (fino a 4 solo per micro-importi `< 0,01`), `fmtCompact` introduce il prefisso `B` per i miliardi, `table` sale a `14px` con `white-space: nowrap` sui numeri e le sotto-etichette minime salgono a `12px`.
+- **Scheda Conversazioni:** pannello dettaglio `#chatDetail` spostato **sopra** la tabella, scorrimento automatico, riga selezionata evidenziata (`tr.is-selected`), stato di caricamento e pulsante **Chiudi**.
+- **Paginazione nelle tabelle lunghe:** aggiunti i paginatori con scelta righe per pagina (`10`, `20`, `50`, `100`, default `20`), contatore elementi e pulsanti `← Precedente` / `Successiva →` in **Conversazioni**, **Progetti**, **Modelli ed effort** (inclusa **Strategie miste**) e **Costi e risparmio** (`Confronto scenari`).
+- **Scheda Specializzazioni:** heatmap ECharts ridisegnata con altezza dinamica, etichette asse X su due righe, margini puliti per `visualMap`, palette leggibile, asterisco `*` sotto soglia, tooltip ricco e matrice tabellare con badge colorati.
+- **Scheda Suggerimenti:** suggerimenti azionabili in primo piano e combinazioni ancora sotto soglia minima raggruppate in un `<details>` chiuso di default.
+- **Documentazione:** spiegazione operativa delle fonti *opt-in* al primo avvio (perché si vede `N/D`), sincronizzazione listini da OpenRouter e personalizzazione delle tendine in [docs/dashboard-analytics.md](docs/dashboard-analytics.md) e [docs/riferimento-cli.md](docs/riferimento-cli.md).
+
+### Corretto
+
+- **Tendina e badge `Riferimento` (`baseline`):** `getOverview` e `GET /api/settings` espongono ora `baselines` (inclusi i modelli di `pricing.json`), `fetchSavingsModes()` trasmette correttamente `baseline` e filtro temporale, e la tendina resta sincronizzata su tutte le schede.
+- **Decodifica `threadId` in `GET /api/chats/:id`:** applicato `decodeURIComponent` sicuro sul percorso della richiesta.
+- **Retrocompatibilità `cxo analytics savings --mode`:** ammesse sia le 4 viste risparmio (`openai-only`, `hybrid`, `external-only`, `all`) sia le 3 modalità storiche di simulazione costi (`constant_tokens`, `historical_effort`, `per_verified_task`), mantenendo `UX_CLI_INVALID_FLAG` per i valori sconosciuti.
+- **Layout responsive su mobile:** aggiunti `min-width: 0; max-width: 100%` su `.content`, `.card`, `.topbar`, `.table-wrap`, `.tree-block` e `minmax(0, 1fr)` su `.app-shell`, eliminando l'overflow orizzontale su smartphone (`390×850`) in **Panoramica**, **Lavoro in corso** e **Conversazioni** (verificato 36/36 su desktop, tablet e mobile).
+
 ## [3.0.1] — 2026-12-23
 
 ### Corretto

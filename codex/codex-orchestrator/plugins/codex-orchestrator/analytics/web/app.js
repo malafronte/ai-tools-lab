@@ -10,6 +10,11 @@ const state = {
   csrfToken: null,
   demoData: null,
   charts: [],
+  chatsPager: { page: 1, pageSize: 20 },
+  projectsPager: { page: 1, pageSize: 20 },
+  modelsPager: { page: 1, pageSize: 20 },
+  mixedStrategiesPager: { page: 1, pageSize: 20 },
+  costComparisonsPager: { page: 1, pageSize: 20 },
   review: {
     filters: {
       projectId: '',
@@ -100,15 +105,16 @@ function esc(str) {
 
 function fmtNum(n) {
   if (n === null || n === undefined || !Number.isFinite(Number(n))) return 'N/D'
-  return new Intl.NumberFormat('it-IT').format(Number(n))
+  return new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 }).format(Number(n))
 }
 
 function fmtCompact(n) {
   if (n === null || n === undefined || !Number.isFinite(Number(n))) return 'N/D'
   const v = Number(n)
-  if (v >= 1e6) return `${(v / 1e6).toFixed(1).replace('.', ',')} M`
-  if (v >= 1e3) return `${(v / 1e3).toFixed(1).replace('.', ',')} K`
-  return String(v)
+  if (Math.abs(v) >= 1e9) return `${(v / 1e9).toFixed(2).replace('.', ',')} B`
+  if (Math.abs(v) >= 1e6) return `${(v / 1e6).toFixed(1).replace('.', ',')} M`
+  if (Math.abs(v) >= 1e3) return `${(v / 1e3).toFixed(1).replace('.', ',')} K`
+  return fmtNum(v)
 }
 
 function fmtPct(n) {
@@ -126,15 +132,17 @@ function formatMoney(value, currency = 'USD') {
   ) {
     return 'N/D'
   }
+  const num = Number(value)
+  const maxFrac = (num !== 0 && Math.abs(num) < 0.01) ? 4 : 2
   try {
     return new Intl.NumberFormat('it-IT', {
       style: 'currency',
       currency,
       minimumFractionDigits: 2,
-      maximumFractionDigits: 6,
-    }).format(Number(value))
+      maximumFractionDigits: maxFrac,
+    }).format(num)
   } catch {
-    return `${Number(value).toFixed(4).replace('.', ',')} ${currency}`
+    return `${num.toFixed(maxFrac).replace('.', ',')} ${currency}`
   }
 }
 
@@ -399,7 +407,7 @@ function smartTooltipHtml(id, label, text) {
 
 function smartQueryParams({ includeViewFilters = true } = {}) {
   const p = new URLSearchParams()
-  if (state.days) p.set('days', state.days)
+  appendDaysParam(p, state.days)
   if (includeViewFilters) {
     const f = state.smart.filters
     if (f.project) p.set('project', f.project)
@@ -471,9 +479,44 @@ function makeChart(containerId, option) {
   return chart
 }
 
+function startOfLocalTodayIso() {
+  const d = new Date()
+  d.setHours(0, 0, 0, 0)
+  return d.toISOString()
+}
+
+function appendDaysParam(params, daysVal) {
+  if (!daysVal) return
+  if (daysVal === 'today') {
+    params.set('days', 'today')
+    params.set('from', startOfLocalTodayIso())
+    return
+  }
+  params.set('days', String(daysVal))
+}
+
+function periodLabel(daysVal) {
+  if (daysVal === 'today') return 'oggi'
+  if (String(daysVal) === '1') return 'ultime 24 ore'
+  if (daysVal) return `ultimi ${daysVal} giorni`
+  return 'tutto lo storico'
+}
+
+function syncBaselineSelect(baselines) {
+  if (!baselines || typeof baselines !== 'object') return
+  const baseSel = el('filterBaseline')
+  if (!baseSel) return
+  const current = state.baseline
+  const entries = Object.entries(baselines)
+  if (!entries.length) return
+  baseSel.innerHTML = entries
+    .map(([k, v]) => `<option value="${esc(k)}" ${k === current ? 'selected' : ''}>Ref: ${esc(v.label || k)}</option>`)
+    .join('')
+}
+
 function queryParams() {
   const p = new URLSearchParams()
-  if (state.days) p.set('days', state.days)
+  appendDaysParam(p, state.days)
   if (state.baseline) p.set('baseline', state.baseline)
   if (state.costMode) p.set('mode', state.costMode)
   return p.toString()
@@ -555,18 +598,28 @@ function savingsAmountText(mode) {
 function renderSavingsPanelHtml(savings) {
   const modes = savings?.modes || null
   const efficiency = savings?.efficiency || null
-  const baselineLabel = savings?.baseline?.label || savings?.baseline?.key || 'astra-medium'
+  const baselineLabel = savings?.baseline?.label || savings?.baseline?.key || state.baseline || 'astra-medium'
   const cards = SAVINGS_MODE_ORDER.map(([key, fallbackLabel]) => {
     const mode = modes?.[key] || null
     const label = mode?.modeLabel || fallbackLabel
+    const isActive = Boolean(mode && mode.modeConsistent === true)
     const notes = []
-    if (mode && mode.modeConsistent === false) {
+    if (mode?.reason) {
+      notes.push(mode.reason)
+    } else if (mode && mode.modeConsistent === false) {
       notes.push('Perimetro osservato non coerente con la modalità dichiarata: i conteggi restano quelli reali.')
     }
-    if (mode?.reason) notes.push(mode.reason)
+    const amountText = savingsAmountText(mode)
+    const pctText = fmtPct(mode?.savingsPct ?? null)
+    const amountDisplay = amountText === 'N/D' && pctText === 'N/D'
+      ? 'N/D'
+      : `${amountText}${pctText !== 'N/D' ? ` <small>${pctText}</small>` : ''}`
     return `
-      <article class="savings-card" data-savings-mode="${esc(key)}">
-        <h3>${esc(label)}</h3>
+      <article class="savings-card${isActive ? ' is-active' : ''}" data-savings-mode="${esc(key)}">
+        <div class="savings-card-head">
+          <h3>${esc(label)}</h3>
+          ${isActive ? '<span class="badge badge-ok">Modalità attiva</span>' : ''}
+        </div>
         <dl class="savings-kpis">
           <div>
             <dt>Quota OpenAI risparmiata</dt>
@@ -574,7 +627,7 @@ function renderSavingsPanelHtml(savings) {
           </div>
           <div>
             <dt>Risparmio economico equivalente API</dt>
-            <dd id="savingsAmount-${esc(key)}">${savingsAmountText(mode)} <small>${fmtPct(mode?.savingsPct ?? null)}</small></dd>
+            <dd id="savingsAmount-${esc(key)}">${amountDisplay}</dd>
           </div>
           <div>
             <dt>Copertura prezzi (pricedPct)</dt>
@@ -589,9 +642,9 @@ function renderSavingsPanelHtml(savings) {
       <div class="section-head">
         <div>
           <h2 id="savingsModesTitle">Risparmio 3 modalità</h2>
-          <p class="muted">Quota OpenAI risparmiata, risparmio economico equivalente API e copertura prezzi per modalità. I valori mancanti restano N/D, mai 0; le valute diverse restano separate.</p>
+          <p class="muted">Quota OpenAI risparmiata, risparmio economico equivalente API e copertura prezzi per modalità (${esc(periodLabel(state.days))}). I valori mancanti restano N/D, mai 0; le valute diverse restano separate.</p>
         </div>
-        <span class="badge badge-info">baseline ${esc(baselineLabel)}</span>
+        <span class="badge badge-info" id="savingsBaselineBadge">baseline ${esc(baselineLabel)}</span>
       </div>
       <div class="savings-modes-grid">${cards}</div>
       <div class="savings-efficiency">
@@ -610,7 +663,8 @@ async function fetchSavingsModes() {
   if (state.demo) return null
   const params = new URLSearchParams()
   params.set('mode', 'all')
-  if (state.days) params.set('days', state.days)
+  if (state.baseline) params.set('baseline', state.baseline)
+  appendDaysParam(params, state.days)
   try {
     return await apiGet(`/api/savings?${params.toString()}`)
   } catch {
@@ -891,18 +945,25 @@ function updateLiveBanner() {
 
 function renderOverview(data, smart = null, savings = null) {
   const k = data.kpis
+  syncBaselineSelect(data.baselines)
+  const baselineLabel = data.savingsSummary?.baselineLabel || savings?.baseline?.label || state.baseline || 'astra-medium'
+  const pricedPct = data.coverage?.pricedPct ?? null
   const content = el('content')
   content.innerHTML = `
     ${renderSavingsPanelHtml(savings)}
+    <h3 class="overview-group-title">Riepilogo economico · ${esc(periodLabel(state.days))}</h3>
+    <div class="kpi-grid">
+      <div class="card kpi-card"><div class="kpi-label">Equivalente API</div><div class="kpi-value">${formatMoneyDisplay(k.apiEquivalent, k.currency, k.byCurrency)}</div><div class="kpi-sub">${k.mixedCurrencies ? 'Valute multiple · conversione non configurata' : `Listino locale (${esc(k.currency)}) · cop. listini ${fmtPct(pricedPct)}`}</div></div>
+      <div class="card kpi-card"><div class="kpi-label">Risparmio stimato</div><div class="kpi-value">${formatMoney(k.savingsAbsolute, k.currency)}</div><div class="kpi-sub">${fmtPct(k.savingsPct)} vs ${esc(baselineLabel)}</div></div>
+      <div class="card kpi-card"><div class="kpi-label">Chiamate ai modelli</div><div class="kpi-value">${fmtNum(k.modelCalls)}</div><div class="kpi-sub">Token: ${fmtCompact(k.totalTokens)}</div></div>
+      <div class="card kpi-card"><div class="kpi-label">Cache input</div><div class="kpi-value">${fmtPct(k.cacheHitPct)}</div><div class="kpi-sub">Token serviti da prompt cache</div></div>
+    </div>
+    <h3 class="overview-group-title">Attività e qualità</h3>
     <div class="kpi-grid">
       <div class="card kpi-card"><div class="kpi-label">Conversazioni principali</div><div class="kpi-value">${fmtNum(k.chatsObserved)}</div><div class="kpi-sub">${fmtNum(k.subagentThreadsObserved ?? 0)} subagenti · ${fmtNum(k.totalThreadsObserved ?? k.chatsObserved)} thread totali</div></div>
       <div class="card kpi-card"><div class="kpi-label">Task Unit completate</div><div class="kpi-value">${fmtNum(k.taskUnitsCompleted)}</div><div class="kpi-sub">su ${fmtNum(k.taskUnitsTotal)} avviate</div></div>
-      <div class="card kpi-card"><div class="kpi-label">Chiamate ai modelli</div><div class="kpi-value">${fmtNum(k.modelCalls)}</div><div class="kpi-sub">Token: ${fmtCompact(k.totalTokens)}</div></div>
-      <div class="card kpi-card"><div class="kpi-label">Equivalente API</div><div class="kpi-value">${formatMoneyDisplay(k.apiEquivalent, k.currency, k.byCurrency)}</div><div class="kpi-sub">${k.mixedCurrencies ? 'Valute multiple · conversione non configurata' : `Listino locale (${esc(k.currency)})`}</div></div>
-      <div class="card kpi-card"><div class="kpi-label">Risparmio stimato</div><div class="kpi-value">${formatMoney(k.savingsAbsolute, k.currency)}</div><div class="kpi-sub">${fmtPct(k.savingsPct)} vs riferimento · cop. ${fmtPct(k.costCoveragePct)}</div></div>
       <div class="card kpi-card"><div class="kpi-label">Successo autonomo</div><div class="kpi-value">${fmtPct(k.autonomousPct)}</div><div class="kpi-sub">N=${fmtNum(k.evaluatedAttempts)} valutabili</div></div>
       <div class="card kpi-card"><div class="kpi-label">Escalation</div><div class="kpi-value">${fmtPct(k.escalationPct)}</div><div class="kpi-sub">Sostituzioni per difficoltà</div></div>
-      <div class="card kpi-card"><div class="kpi-label">Cache input</div><div class="kpi-value">${fmtPct(k.cacheHitPct)}</div><div class="kpi-sub">Sulle sole righe confrontabili</div></div>
     </div>
 
     <div class="grid-2">
@@ -973,9 +1034,76 @@ function renderOverview(data, smart = null, savings = null) {
   })
 }
 
+function paginateItems(items, pager) {
+  const list = Array.isArray(items) ? items : []
+  const total = list.length
+  const pageSize = [10, 20, 50, 100].includes(Number(pager?.pageSize)) ? Number(pager.pageSize) : 20
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const page = Math.min(totalPages, Math.max(1, Number(pager?.page) || 1))
+  if (pager) {
+    pager.page = page
+    pager.pageSize = pageSize
+  }
+  const offset = (page - 1) * pageSize
+  return {
+    slice: list.slice(offset, offset + pageSize),
+    start: total === 0 ? 0 : offset + 1,
+    end: Math.min(total, offset + pageSize),
+    total,
+    page,
+    totalPages,
+    pageSize,
+  }
+}
+
+function renderPagerHtml(prefix, meta) {
+  if (meta.total <= 10 && meta.page === 1) return ''
+  return `
+    <div class="review-pagination" id="${esc(prefix)}Pager" style="margin-top:12px">
+      <div class="muted">Mostrate <strong>${fmtNum(meta.start)}–${fmtNum(meta.end)}</strong> di <strong>${fmtNum(meta.total)}</strong> · Pagina ${fmtNum(meta.page)} di ${fmtNum(meta.totalPages)}</div>
+      <div class="row-actions">
+        <label class="muted" for="${esc(prefix)}PageSize">Righe</label>
+        <select id="${esc(prefix)}PageSize" aria-label="Righe per pagina">
+          ${[10, 20, 50, 100].map(sz => `<option value="${sz}"${sz === meta.pageSize ? ' selected' : ''}>${sz}</option>`).join('')}
+        </select>
+        <button id="${esc(prefix)}Prev" class="btn btn-small" type="button"${meta.page <= 1 ? ' disabled' : ''}>← Precedente</button>
+        <button id="${esc(prefix)}Next" class="btn btn-small" type="button"${meta.page >= meta.totalPages ? ' disabled' : ''}>Successiva →</button>
+      </div>
+    </div>`
+}
+
+function bindPagerEvents(prefix, pager, rerender) {
+  const sizeSel = el(`${prefix}PageSize`)
+  if (sizeSel) {
+    sizeSel.addEventListener('change', e => {
+      pager.pageSize = Number(e.target.value) || 20
+      pager.page = 1
+      rerender()
+    })
+  }
+  const prevBtn = el(`${prefix}Prev`)
+  if (prevBtn) {
+    prevBtn.addEventListener('click', () => {
+      if (pager.page > 1) {
+        pager.page -= 1
+        rerender()
+      }
+    })
+  }
+  const nextBtn = el(`${prefix}Next`)
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => {
+      pager.page += 1
+      rerender()
+    })
+  }
+}
+
 function renderChats(data) {
   const items = data.items || []
+  const meta = paginateItems(items, state.chatsPager)
   el('content').innerHTML = `
+    <section id="chatDetail" class="card hidden"></section>
     <section class="card">
       <h2>Conversazioni attribuibili</h2>
       <p class="muted">Gli identificativi sono pseudonimizzati. Le attività prive di chat verificabile sono raccolte in una voce separata.</p>
@@ -983,7 +1111,7 @@ function renderChats(data) {
         <table>
           <thead><tr><th>Chat</th><th>Progetto</th><th class="num">Task</th><th class="num">Superv.</th><th class="num">Worker</th><th class="num">Recuperi</th><th class="num">Totale</th><th class="num">Equiv. API</th><th class="num">Risparmio</th></tr></thead>
           <tbody>
-            ${items.map(c => `
+            ${meta.slice.map(c => `
               <tr>
                 <td><button class="btn" data-chat-id="${esc(c.id)}" type="button">${esc(c.label || c.pseudonym)}</button> <span class="muted mono">${esc(c.pseudonym)}</span></td>
                 <td>${esc(c.projectName)}</td>
@@ -999,18 +1127,38 @@ function renderChats(data) {
           </tbody>
         </table>
       </div>
+      ${renderPagerHtml('chats', meta)}
     </section>
-    <section id="chatDetail" class="card hidden"></section>
   `
+  bindPagerEvents('chats', state.chatsPager, () => renderChats(data))
+  const clearSelection = () => {
+    for (const row of el('content').querySelectorAll('tr.is-selected')) row.classList.remove('is-selected')
+  }
+  const bindClose = () => {
+    const closeBtn = el('content').querySelector('[data-close-chat-detail]')
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        el('chatDetail').classList.add('hidden')
+        clearSelection()
+      })
+    }
+  }
   for (const btn of el('content').querySelectorAll('[data-chat-id]')) {
     btn.addEventListener('click', async () => {
       const id = btn.getAttribute('data-chat-id')
+      clearSelection()
+      btn.closest('tr')?.classList.add('is-selected')
+      const d = el('chatDetail')
+      d.classList.remove('hidden')
+      d.innerHTML = `<p class="muted">Caricamento dettaglio chat…</p>`
+      d.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
       if (state.demo) {
-        const d = el('chatDetail')
-        d.classList.remove('hidden')
         d.innerHTML = `<div class="section-head">
             <h3>Dettaglio albero deleghe (Demo)</h3>
-            <button class="btn btn-small" type="button" data-review-scope="thread" data-thread-id="${esc(id)}">Review Loop della chat</button>
+            <div class="row-actions">
+              <button class="btn btn-small" type="button" data-review-scope="thread" data-thread-id="${esc(id)}">Review Loop della chat</button>
+              <button class="btn btn-small" type="button" data-close-chat-detail="true">Chiudi</button>
+            </div>
           </div>
           <div class="tree-block">Astra medium · supervisore
 ├── TU-01 · Analisi
@@ -1020,6 +1168,7 @@ function renderChats(data) {
 │   └── Astra medium · recupero verificato
 └── TU-03 · Revisione
     └── Astra medium · verificato</div>`
+        bindClose()
         return
       }
       try {
@@ -1043,15 +1192,19 @@ function renderChats(data) {
               ${attempts}
             </div>`)
         }
-        const d = el('chatDetail')
-        d.classList.remove('hidden')
         d.innerHTML = `<div class="section-head">
             <h3>Dettaglio chat · ${esc(detail.thread?.pseudonym || id)}</h3>
-            <button class="btn btn-small" type="button" data-review-scope="thread" data-thread-id="${esc(id)}">Review Loop della chat</button>
+            <div class="row-actions">
+              <button class="btn btn-small" type="button" data-review-scope="thread" data-thread-id="${esc(id)}">Review Loop della chat</button>
+              <button class="btn btn-small" type="button" data-close-chat-detail="true">Chiudi</button>
+            </div>
           </div>
           <p class="muted">Supervisore: ${fmtCompact(detail.supervisorTotals?.tokens ?? 0)} token · Worker: ${fmtCompact(detail.workerTotals?.tokens ?? 0)} token · Recuperi: ${fmtCompact(detail.recoveryTotals?.tokens ?? 0)} token · Totale: ${fmtCompact(detail.totals?.tokens ?? 0)} token</p>
           <div class="tree-block tu-tree">${treeRows.join('') || '<span class="muted">Nessuna Task Unit registrata.</span>'}</div>`
+        bindClose()
       } catch (err) {
+        d.innerHTML = `<div class="section-head"><h3>Dettaglio chat</h3><button class="btn btn-small" type="button" data-close-chat-detail="true">Chiudi</button></div><p class="muted">Errore caricamento dettaglio: ${esc(err.message)}</p>`
+        bindClose()
         showToast('Errore caricamento dettaglio: ' + err.message)
       }
     })
@@ -1060,6 +1213,7 @@ function renderChats(data) {
 
 function renderProjects(data) {
   const items = data.items || []
+  const meta = paginateItems(items, state.projectsPager)
   el('content').innerHTML = `
     <section class="card">
       <h2>Repository e cartelle</h2>
@@ -1067,7 +1221,7 @@ function renderProjects(data) {
         <table>
           <thead><tr><th>Progetto</th><th>Hash radice</th><th>Tipo</th><th class="num">Task</th><th class="num">Successo</th><th class="num">Token</th><th class="num">Equiv. API</th><th>Setup</th><th>Azioni</th></tr></thead>
           <tbody>
-            ${items.map(p => `
+            ${meta.slice.map(p => `
               <tr>
                 <td><strong>${esc(p.displayName)}</strong></td>
                 <td class="mono">${esc(p.rootHashShort)}</td>
@@ -1086,8 +1240,10 @@ function renderProjects(data) {
           </tbody>
         </table>
       </div>
+      ${renderPagerHtml('projects', meta)}
     </section>
   `
+  bindPagerEvents('projects', state.projectsPager, () => renderProjects(data))
   for (const btn of el('content').querySelectorAll('[data-del-project]')) {
     btn.addEventListener('click', async () => {
       const id = btn.getAttribute('data-del-project')
@@ -1107,6 +1263,8 @@ function renderProjects(data) {
 function renderModels(data) {
   const items = data.items || []
   const mixedStrategies = Array.isArray(data.mixedStrategies) ? data.mixedStrategies : []
+  const modelsMeta = paginateItems(items, state.modelsPager)
+  const mixedMeta = paginateItems(mixedStrategies, state.mixedStrategiesPager)
   el('content').innerHTML = `
     <section class="card">
       <h2>Performance modello ed effort</h2>
@@ -1114,7 +1272,7 @@ function renderModels(data) {
         <table>
           <thead><tr><th>Provider</th><th>Modello</th><th>Effort</th><th>Fase</th><th class="num">Tentativi</th><th class="num">Autonomi</th><th class="num">Assistiti</th><th class="num">Falliti</th><th class="num">Wilson 95%</th><th class="num">Token</th><th class="num">Equiv. API</th><th class="num">Costo/succ.</th><th class="num">Strategia</th><th class="num">Cop.</th><th class="num">Soddisf.</th></tr></thead>
           <tbody>
-            ${items.map(m => `
+            ${modelsMeta.slice.map(m => `
               <tr>
                 <td>${esc(m.provider)}</td>
                 <td class="mono">${esc(m.model)}</td>
@@ -1144,6 +1302,7 @@ function renderModels(data) {
           </tbody>
         </table>
       </div>
+      ${renderPagerHtml('models', modelsMeta)}
     </section>
     ${mixedStrategies.length ? `
       <section class="card">
@@ -1153,7 +1312,7 @@ function renderModels(data) {
           <table>
             <thead><tr><th>Percorso</th><th class="num">Task verificati</th><th class="num">Token</th><th class="num">Costo osservato/task</th><th class="num">Costo effettivo/task</th></tr></thead>
             <tbody>
-              ${mixedStrategies.map(ms => `
+              ${mixedMeta.slice.map(ms => `
                 <tr>
                   <td class="mono">${esc(ms.strategyPath)}</td>
                   <td class="num">${fmtNum(ms.verifiedTasks)}</td>
@@ -1165,9 +1324,27 @@ function renderModels(data) {
             </tbody>
           </table>
         </div>
+        ${renderPagerHtml('mixedStrategies', mixedMeta)}
       </section>
     ` : ''}
   `
+  bindPagerEvents('models', state.modelsPager, () => renderModels(data))
+  bindPagerEvents('mixedStrategies', state.mixedStrategiesPager, () => renderModels(data))
+}
+
+function formatHeatmapColParts(col) {
+  const raw = String(col || '').trim()
+  const idx = raw.lastIndexOf(' ')
+  let model = idx > 0 ? raw.slice(0, idx) : raw
+  const effort = idx > 0 ? raw.slice(idx + 1) : ''
+  const slash = model.lastIndexOf('/')
+  if (slash >= 0) model = model.slice(slash + 1)
+  return { model, effort, full: raw }
+}
+
+function formatHeatmapColLabel(col) {
+  const { model, effort } = formatHeatmapColParts(col)
+  return effort ? `${model}\n${effort}` : model
 }
 
 function renderTasks(data, smart = null) {
@@ -1178,33 +1355,53 @@ function renderTasks(data, smart = null) {
   cats.forEach((cat, yi) => {
     cols.forEach((col, xi) => {
       const c = cellMap.get(`${cat}|||${col}`)
-      if (c && c.autonomousPct !== null) heatData.push([xi, yi, c.autonomousPct])
+      if (c && c.autonomousPct !== null) {
+        heatData.push({
+          value: [xi, yi, Number(c.autonomousPct)],
+          samples: c.samples ?? 0,
+          insufficient: Boolean(c.insufficientSample),
+          fullCol: col,
+          category: cat,
+        })
+      }
     })
   })
+  const chartHeight = Math.max(320, cats.length * 48 + 150)
 
   el('content').innerHTML = `
     <section class="card">
-      <h2>Specializzazioni · Categoria × Modello/Effort</h2>
-      <p class="muted">Soglia minima campione: ${fmtNum(data.minSamples)}. Le celle con pochi campioni sono marcate come insufficienti.</p>
-      <div id="chartHeatmap" class="chart-box" style="height:360px"></div>
+      <div class="section-head">
+        <div>
+          <h2>Specializzazioni · Categoria × Modello/Effort</h2>
+          <p class="muted">Percentuale di successo autonomo per combinazione. Soglia minima campione: ${fmtNum(data.minSamples)} (asterisco <code>*</code> per celle sotto soglia).</p>
+        </div>
+      </div>
+      ${cols.length && heatData.length
+        ? `<div id="chartHeatmap" class="chart-box" style="height:${chartHeight}px"></div>`
+        : '<p class="muted">Nessun dato sufficiente per costruire la mappa nel periodo selezionato.</p>'}
     </section>
     <section class="card">
-      <h3>Alternativa tabellare</h3>
+      <h3>Matrice di dettaglio</h3>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Categoria</th>${cols.map(c => `<th class="num mono">${esc(c)}</th>`).join('')}</tr></thead>
+          <thead><tr><th>Categoria</th>${cols.map(c => {
+            const p = formatHeatmapColParts(c)
+            return `<th class="num spec-col-head" title="${esc(p.full)}"><span class="mono">${esc(p.model)}</span>${p.effort ? `<br><span class="muted">${esc(p.effort)}</span>` : ''}</th>`
+          }).join('')}</tr></thead>
           <tbody>
             ${cats.map(cat => `
               <tr>
                 <td><strong>${esc(cat)}</strong></td>
                 ${cols.map(col => {
                   const c = cellMap.get(`${cat}|||${col}`)
-                  if (!c) return '<td class="num muted">N/D</td>'
-                  const badge = c.insufficientSample ? '<span class="badge badge-warn">n&lt;min</span>' : ''
-                  return `<td class="num">${fmtPct(c.autonomousPct)} <span class="muted">(n=${c.samples})</span> ${badge}</td>`
+                  if (!c || c.autonomousPct === null) return '<td class="num muted">N/D</td>'
+                  const pct = Number(c.autonomousPct)
+                  const tone = pct >= 80 ? 'badge-ok' : (pct >= 60 ? 'badge-info' : 'badge-warn')
+                  const badge = c.insufficientSample ? ' <span class="badge badge-warn">n&lt;min</span>' : ''
+                  return `<td class="num spec-cell"><span class="badge ${tone}">${fmtPct(pct)}</span><div class="spec-cell-meta muted">n=${fmtNum(c.samples)}${badge}</div></td>`
                 }).join('')}
               </tr>
-            `).join('')}
+            `).join('') || `<tr><td colspan="${Math.max(1, cols.length + 1)}" class="muted">Nessuna categoria registrata nel periodo.</td></tr>`}
           </tbody>
         </table>
       </div>
@@ -1213,11 +1410,75 @@ function renderTasks(data, smart = null) {
   `
   if (cols.length && heatData.length) {
     makeChart('chartHeatmap', {
-      tooltip: { position: 'top' },
-      xAxis: { type: 'category', data: cols, axisLabel: { rotate: 20 } },
-      yAxis: { type: 'category', data: cats },
-      visualMap: { min: 50, max: 100, calculable: true, orient: 'horizontal', left: 'center', bottom: 0 },
-      series: [{ type: 'heatmap', data: heatData, label: { show: true, formatter: p => `${p.data[2]}%` } }],
+      animationDuration: 250,
+      tooltip: {
+        position: 'top',
+        formatter: params => {
+          const d = params?.data || {}
+          const pctText = fmtPct(d.value?.[2] ?? null)
+          const warn = d.insufficient ? '<br><span style="color:#d97706">Campione sotto soglia minima</span>' : ''
+          return `<strong>${esc(d.category || '')}</strong><br>${esc(d.fullCol || '')}<br>Successo autonomo: <strong>${pctText}</strong><br>Campioni: n=${fmtNum(d.samples ?? 0)}${warn}`
+        },
+      },
+      grid: { top: 18, left: 16, right: 20, bottom: 92, containLabel: true },
+      xAxis: {
+        type: 'category',
+        data: cols.map(formatHeatmapColLabel),
+        axisLabel: {
+          interval: 0,
+          rotate: cols.length > 5 ? 25 : 0,
+          fontSize: 11,
+          lineHeight: 14,
+        },
+        splitArea: { show: true },
+      },
+      yAxis: {
+        type: 'category',
+        data: cats,
+        axisLabel: { fontSize: 12, fontWeight: 600 },
+        splitArea: { show: true },
+      },
+      visualMap: {
+        min: 0,
+        max: 100,
+        calculable: false,
+        orient: 'horizontal',
+        left: 'center',
+        bottom: 6,
+        itemWidth: 14,
+        itemHeight: 200,
+        text: ['100%', '0%'],
+        inRange: {
+          color: ['#ef4444', '#f59e0b', '#38bdf8', '#10b981'],
+        },
+      },
+      series: [{
+        type: 'heatmap',
+        data: heatData,
+        itemStyle: {
+          borderRadius: 6,
+          borderWidth: 3,
+          borderColor: 'transparent',
+        },
+        label: {
+          show: true,
+          fontWeight: 700,
+          fontSize: 12,
+          color: '#0f172a',
+          formatter: p => {
+            const d = p?.data || {}
+            const pct = Number(d.value?.[2])
+            if (!Number.isFinite(pct)) return 'N/D'
+            return `${pct.toFixed(pct % 1 === 0 ? 0 : 1).replace('.', ',')}%${d.insufficient ? '*' : ''}`
+          },
+        },
+        emphasis: {
+          itemStyle: {
+            shadowBlur: 8,
+            shadowColor: 'rgba(0, 0, 0, 0.22)',
+          },
+        },
+      }],
     })
   }
 }
@@ -1228,6 +1489,7 @@ function renderCosts(data, smart = null) {
   const mode = data.mode || state.costMode || 'constant_tokens'
   const isPerTask = mode === 'per_verified_task'
   const comparisons = data.comparisons || []
+  const compMeta = paginateItems(comparisons, state.costComparisonsPager)
   const eco = data.economics || {}
   const obs = data.observed || {}
   const selectedComp = comparisons.find(s => s.baseline === data.selectedBaseline) || comparisons[0] || null
@@ -1251,15 +1513,7 @@ function renderCosts(data, smart = null) {
   const activeCurrency = obs.activeCurrency ?? eco.activeCurrency ?? cur
   const activeByCurrency = obs.activeByCurrency ?? eco.activeByCurrency
   const activeTasksCount = obs.activeTasks ?? eco.activeTasks ?? 0
-  if (data.baselines && typeof data.baselines === 'object') {
-    const baseSel = el('filterBaseline')
-    if (baseSel) {
-      const current = state.baseline
-      baseSel.innerHTML = Object.entries(data.baselines)
-        .map(([k, v]) => `<option value="${esc(k)}" ${k === current ? 'selected' : ''}>Ref: ${esc(v.label || k)}</option>`)
-        .join('')
-    }
-  }
+  syncBaselineSelect(data.baselines)
   el('content').innerHTML = `
     <div class="kpi-grid">
       <div class="card kpi-card"><div class="kpi-label">Addebiti osservati</div><div class="kpi-value">${formatMoney(p.observedBilled?.amount, cur)}</div><div class="kpi-sub">${esc(p.observedBilled?.reason || 'N/D')}</div></div>
@@ -1305,7 +1559,7 @@ function renderCosts(data, smart = null) {
             ? '<tr><th>Scenario</th><th class="num">Costo corrente (campione)</th><th class="num">Costo alternativo (campione)</th><th class="num">Risparmio</th><th class="num">Risparmio %</th><th class="num">Copertura confronto</th></tr>'
             : '<tr><th>Scenario</th><th class="num">Costo stimato</th><th class="num">Riferimento</th><th class="num">Differenza</th><th class="num">Risparmio %</th><th class="num">Copertura</th></tr>'}</thead>
           <tbody>
-            ${comparisons.map(s => isPerTask ? `
+            ${compMeta.slice.map(s => isPerTask ? `
               <tr data-baseline="${esc(s.baseline)}">
                 <td><strong>${esc(s.baselineLabel)}</strong>${s.currencyMismatch ? ' <span class="badge badge-warn">valute miste</span>' : ''}</td>
                 <td class="num" data-col="actual">${formatMoney(s.comparableActualCostPerVerifiedTask, s.comparisonCurrency || s.currency)}</td>
@@ -1327,14 +1581,17 @@ function renderCosts(data, smart = null) {
           </tbody>
         </table>
       </div>
+      ${renderPagerHtml('costComparisons', compMeta)}
       ${isPerTask ? `<p class="muted">La tabella confronta esclusivamente i task interamente confrontabili nella stessa valuta: costo corrente, costo alternativo, risparmio e percentuale derivano dallo stesso campione con almeno un risultato verificato. Il costo osservato e la spesa delle attività in corso sono indicatori canonici separati.</p>${selectedComp?.reason ? `<p class="muted" id="costComparisonReason">${esc(selectedComp.reason)}</p>` : ''}` : ''}
     </section>
     ${smartEmbeddedHtml(smart, 'costs')}
   `
+  bindPagerEvents('costComparisons', state.costComparisonsPager, () => renderCosts(data, smart))
   const sel = el('costModeSelect')
   if (sel) {
     sel.addEventListener('change', e => {
       state.costMode = e.target.value
+      state.costComparisonsPager.page = 1
       loadCurrentView()
     })
   }
@@ -1512,18 +1769,33 @@ function assistanceQueryParams() {
   let from = assistanceDateBound(f.from, false)
   let to = assistanceDateBound(f.to, true)
   if (!f.from && !f.to && state.days) {
-    const days = Number(state.days)
-    if (Number.isFinite(days) && days > 0) {
+    if (state.days === 'today') {
       if (state.demo) {
         const anchor = Date.parse(state.assistance.demoAnchor || state.assistance.view?.generatedAt || '')
         if (Number.isFinite(anchor)) {
-          from = new Date(anchor - days * 86400000).toISOString()
+          const d = new Date(anchor)
+          d.setHours(0, 0, 0, 0)
+          from = d.toISOString()
           to = new Date(anchor).toISOString()
         }
       } else {
-        const now = Date.now()
-        from = new Date(now - days * 86400000).toISOString()
-        to = new Date(now).toISOString()
+        from = startOfLocalTodayIso()
+        to = new Date().toISOString()
+      }
+    } else {
+      const days = Number(state.days)
+      if (Number.isFinite(days) && days > 0) {
+        if (state.demo) {
+          const anchor = Date.parse(state.assistance.demoAnchor || state.assistance.view?.generatedAt || '')
+          if (Number.isFinite(anchor)) {
+            from = new Date(anchor - days * 86400000).toISOString()
+            to = new Date(anchor).toISOString()
+          }
+        } else {
+          const now = Date.now()
+          from = new Date(now - days * 86400000).toISOString()
+          to = new Date(now).toISOString()
+        }
       }
     }
   }
@@ -1558,7 +1830,7 @@ function assistancePeriodText(view) {
     const to = filters.to ? fmtUxShortDate(filters.to) : 'senza limite'
     return `dal ${from} al ${to} (fine esclusa)`
   }
-  if (state.days) return `ultimi ${esc(state.days)} giorni`
+  if (state.days) return esc(periodLabel(state.days))
   return view?.demo || state.demo ? 'tutto il campione demo' : 'tutto lo storico'
 }
 
@@ -3096,7 +3368,7 @@ function smartEmptyStateHtml(projection) {
       <p class="smart-eyebrow">Smart Delegation</p>
       <h2>${filtered ? 'Nessuna decisione corrisponde ai filtri selezionati' : 'Nessun dato Smart Delegation disponibile'}</h2>
       <p>Smart Delegation mostra soltanto decisioni registrate e importate da fonti locali opzionali. La raccolta analytics e le fonti Smart non sono obbligatorie per usare Daily: senza fonti, con la raccolta disattivata o con filtri troppo stretti i valori restano N/D.</p>
-      <p class="muted">Periodo: ${state.days ? `ultimi ${esc(state.days)} giorni` : 'tutto lo storico'}${projection?.summary?.decisions === 0 ? ' · 0 decisioni nella proiezione' : ''}.</p>
+      <p class="muted">Periodo: ${esc(periodLabel(state.days))}${projection?.summary?.decisions === 0 ? ' · 0 decisioni nella proiezione' : ''}.</p>
       <div class="row-actions">
         <button class="btn btn-primary" id="smartRetry" type="button">Riprova</button>
         ${filtered ? '<button class="btn" id="smartResetEmpty" type="button">Azzera filtri</button>' : ''}
@@ -3463,12 +3735,10 @@ async function loadSmartView(seq = ++state.smart.seq) {
 
 function renderRecommendations(data) {
   const items = data.items || []
-  el('content').innerHTML = `
-    <section class="card">
-      <h2>Suggerimenti statistici locali</h2>
-      <p class="muted">Generati con regole deterministiche (chiamate LLM: ${fmtNum(data.llmCalls || 0)} · soglia minima campioni: ${fmtNum(data.minSamples)}).</p>
-    </section>
-    ${items.map(r => `
+  const isInsufficient = r => r.kind === 'insufficient_data' || (!r.actionable && /dati insufficienti/i.test(String(r.summary || '')))
+  const actionable = items.filter(r => !isInsufficient(r))
+  const insufficient = items.filter(r => isInsufficient(r))
+  const renderCard = r => `
       <article class="card rec-card ${esc(r.severity)}">
         <div>
           <span class="badge ${r.severity === 'warning' ? 'badge-warn' : r.severity === 'suggestion' ? 'badge-ok' : 'badge-info'}">${esc(r.kind)}</span>
@@ -3477,15 +3747,29 @@ function renderRecommendations(data) {
         <p>${esc(r.summary)}</p>
         <div class="muted">${esc((r.limits || []).join(' · '))}</div>
         ${r.actionable && !state.demo ? `<div><button class="btn" data-sim-rec="${esc(r.id)}" type="button">Simula (sola lettura)</button></div>` : ''}
-      </article>
-    `).join('') || '<section class="card muted">Nessun suggerimento disponibile per il periodo selezionato.</section>'}
+      </article>`
+  el('content').innerHTML = `
+    <section class="card">
+      <h2>Suggerimenti statistici locali</h2>
+      <p class="muted">Generati con regole deterministiche (chiamate LLM: ${fmtNum(data.llmCalls || 0)} · soglia minima campioni: ${fmtNum(data.minSamples)} · ${fmtNum(actionable.length)} azionabili · ${fmtNum(insufficient.length)} sotto soglia).</p>
+    </section>
+    ${actionable.length
+      ? actionable.map(renderCard).join('')
+      : `<section class="card muted">${insufficient.length
+          ? `Nessun suggerimento azionabile al momento: nessuna combinazione ha ancora raggiunto la soglia minima di ${fmtNum(data.minSamples)} campioni.`
+          : 'Nessun suggerimento disponibile per il periodo selezionato.'}</section>`}
+    ${insufficient.length ? `
+      <details class="card rec-insufficient-details">
+        <summary>Combinazioni ancora sotto soglia minima (${fmtNum(insufficient.length)} combinazioni · min ${fmtNum(data.minSamples)} campioni)</summary>
+        <div class="rec-insufficient-list">${insufficient.map(renderCard).join('')}</div>
+      </details>` : ''}
   `
   for (const btn of el('content').querySelectorAll('[data-sim-rec]')) {
     btn.addEventListener('click', async () => {
       try {
         const res = await apiPost(`/api/recommendations/simulate?${queryParams()}`, {
           id: btn.getAttribute('data-sim-rec'),
-          days: state.days ? Number(state.days) : null,
+          days: state.days === 'today' ? 'today' : (state.days ? Number(state.days) : null),
           scope: state.scope || 'global',
           projectId: state.projectId || null,
           mode: state.recMode || null,
@@ -3499,6 +3783,7 @@ function renderRecommendations(data) {
 }
 
 function renderSettings(data) {
+  syncBaselineSelect(data?.baselines)
   const s = data.settings || { sources: {} }
   const pricingJson = JSON.stringify(data.pricing || { version: 1, currency: 'USD', versions: [] }, null, 2)
   el('content').innerHTML = `
@@ -3530,8 +3815,9 @@ function renderSettings(data) {
       <h2>Listini prezzi (pricing.json)</h2>
       <p class="muted">Definisci tariffe verificate per 1M token. I modelli senza listino restano N/D.</p>
       <textarea id="pricingEditor" rows="10" style="width:100%" class="mono">${esc(pricingJson)}</textarea>
-      <div style="margin-top:10px">
+      <div class="row-actions" style="margin-top:10px">
         <button id="btnSavePricing" class="btn" type="button"${state.demo ? ' disabled aria-disabled="true"' : ''}>Salva listini</button>
+        <button id="btnSyncOpenRouterPricing" class="btn btn-primary" type="button"${state.demo ? ' disabled aria-disabled="true"' : ''}>↻ Aggiorna listini da OpenRouter</button>
       </div>
     </section>
 
@@ -3562,12 +3848,31 @@ function renderSettings(data) {
     try {
       const parsed = JSON.parse(el('pricingEditor').value)
       await apiPost('/api/pricing', parsed)
+      apiGet('/api/settings').then(d => syncBaselineSelect(d?.baselines)).catch(() => {})
       showToast('Listini prezzi salvati.')
     } catch (err) {
       showToast('JSON listini non valido: ' + err.message)
     }
   })
   el('btnSavePricing').addEventListener('keydown', () => {})
+  el('btnSyncOpenRouterPricing').addEventListener('click', async () => {
+    if (state.demo) return showToast('Modalità Demo: nessuna modifica applicata ai listini reali.')
+    const btn = el('btnSyncOpenRouterPricing')
+    btn.disabled = true
+    try {
+      const res = await apiPost('/api/pricing/sync-openrouter', {})
+      if (res?.pricing) {
+        el('pricingEditor').value = JSON.stringify(res.pricing, null, 2)
+      }
+      apiGet('/api/settings').then(d => syncBaselineSelect(d?.baselines)).catch(() => {})
+      const unmatched = Array.isArray(res?.unmatchedModels) ? res.unmatchedModels.length : 0
+      showToast(`Listini aggiornati da OpenRouter (${res?.updatedCount ?? 0} modelli${unmatched ? `, ${unmatched} senza listino pubblico` : ''}).`)
+    } catch (err) {
+      showToast('Errore sync OpenRouter: ' + err.message)
+    } finally {
+      btn.disabled = false
+    }
+  })
   el('btnPurgeAll').addEventListener('click', async () => {
     if (state.demo) return showToast('Modalità Demo: nessuna eliminazione eseguita sui dati reali.')
     if (!confirm('Eliminare definitivamente tutti i dati nel database analytics locale?')) return
@@ -4078,7 +4383,7 @@ function reviewEmptyStateHtml(projects, report) {
         <li>Se la campagna è più vecchia dell’intervallo predefinito, imposta <strong>Tutto lo storico</strong> nel filtro temporale superiore o compila <strong>Dal</strong> e <strong>Al</strong>.</li>
         <li>Se Analytics è disattivata, il report operativo della CLI resta disponibile.</li>
       </ol>`}
-    <p class="muted">Filtro temporale attuale: ${f.from || f.to ? `${f.from ? `dal ${esc(f.from)}` : ''}${f.to ? ` al ${esc(f.to)}` : ''}` : (state.days ? `ultimi ${esc(state.days)} giorni` : 'tutto lo storico')}.</p>
+    <p class="muted">Filtro temporale attuale: ${f.from || f.to ? `${f.from ? `dal ${esc(f.from)}` : ''}${f.to ? ` al ${esc(f.to)}` : ''}` : esc(periodLabel(state.days))}.</p>
   </section>`
 }
 
@@ -4224,7 +4529,7 @@ function reviewFilterParams({ all = false } = {}) {
     if (f.from) params.set('from', reviewDateBound(f.from, false))
     if (f.to) params.set('to', reviewDateBound(f.to, true))
   } else if (state.days) {
-    params.set('days', state.days)
+    appendDaysParam(params, state.days)
   }
   for (const key of ['projectId', 'campaignId', 'state', 'severity', 'role', 'category', 'provider', 'model', 'effort', 'threadId', 'runId']) {
     const value = String(f[key] || '').trim()
@@ -4577,7 +4882,9 @@ async function getReviewProjects() {
 function filterDemoReviewReport(source, filters, { all = false } = {}) {
   const input = Array.isArray(source?.campaigns) ? source.campaigns : []
   const f = filters || {}
-  const fromMs = f.from ? Date.parse(reviewDateBound(f.from, false)) : (state.days ? Date.now() - Number(state.days) * 86400000 : NaN)
+  const fromMs = f.from
+    ? Date.parse(reviewDateBound(f.from, false))
+    : (state.days === 'today' ? Date.parse(startOfLocalTodayIso()) : (state.days ? Date.now() - Number(state.days) * 86400000 : NaN))
   const toMs = f.to ? Date.parse(reviewDateBound(f.to, true)) : NaN
   const filtered = input.filter(c => {
     if (f.projectId && c.projectId !== f.projectId) return false
@@ -4848,6 +5155,11 @@ function setupEvents() {
   })
   el('filterDays').addEventListener('change', e => {
     state.days = e.target.value
+    state.chatsPager.page = 1
+    state.projectsPager.page = 1
+    state.modelsPager.page = 1
+    state.mixedStrategiesPager.page = 1
+    state.costComparisonsPager.page = 1
     if (state.view === 'reviews') {
       state.review.filters.from = ''
       state.review.filters.to = ''
@@ -4865,6 +5177,11 @@ function setupEvents() {
   })
   el('filterBaseline').addEventListener('change', e => {
     state.baseline = e.target.value
+    state.chatsPager.page = 1
+    state.projectsPager.page = 1
+    state.modelsPager.page = 1
+    state.mixedStrategiesPager.page = 1
+    state.costComparisonsPager.page = 1
     loadCurrentView()
   })
   el('btnTheme').addEventListener('click', () => {
@@ -5153,7 +5470,10 @@ async function init() {
   } catch {}
   setupEvents()
   await loadCurrentView()
-  if (!state.demo) loadLiveView({ background: true })
+  if (!state.demo) {
+    apiGet('/api/settings').then(d => syncBaselineSelect(d?.baselines)).catch(() => {})
+    loadLiveView({ background: true })
+  }
 }
 
 init()

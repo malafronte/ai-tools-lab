@@ -10,7 +10,7 @@ import {fileURLToPath} from 'node:url'
 const nativeDir = dirname(fileURLToPath(import.meta.url))
 const pluginDir = join(nativeDir, 'plugins', 'codex-orchestrator')
 const windows = process.platform === 'win32'
-const expectedVersion = '3.0.1'
+const expectedVersion = '3.1.0'
 const expectedSkills = [
   'analytics',
   'orchestrate',

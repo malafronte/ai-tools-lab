@@ -11,7 +11,13 @@ import {
 } from './paths.mjs'
 import { loadSettings, setCollectionEnabled } from './settings.mjs'
 import { checkSqliteSupport, openAnalyticsDb } from './storage/db.mjs'
-import { buildCostContext } from './metrics/costs.mjs'
+import {
+  buildCostContext,
+  loadPricingConfig,
+  savePricingConfig,
+  fetchOpenRouterPricingCatalog,
+  buildOpenRouterPricingPatch,
+} from './metrics/costs.mjs'
 import { getReviews, parseReviewFilters } from './metrics/reviews.mjs'
 import { serializeReviews } from './metrics/export.mjs'
 import {
@@ -40,6 +46,8 @@ import { resolveSmartPaths } from '../smart/contracts.mjs'
 import { isCompactRequested, compactOutput } from '../compact.mjs'
 
 const SAVINGS_MODES = Object.freeze(['openai-only', 'hybrid', 'external-only', 'all'])
+const LEGACY_COST_MODES = Object.freeze(['constant_tokens', 'historical_effort', 'per_verified_task'])
+const ALLOWED_SAVINGS_MODES = Object.freeze([...SAVINGS_MODES, ...LEGACY_COST_MODES])
 
 function openBrowser(url) {
   try {
@@ -139,8 +147,10 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
         'cxo analytics reviews [--project] [--days N] [--campaign ID] [--state STATE] [--severity P1] [--page N] [--page-size N] [--json]',
         'cxo analytics export reviews.csv|review-findings.csv|reviews.json [--project] [--days N] [--out FILE]',
         'cxo analytics export smart.csv|smart.json [--project [ID]] [--days N] [--setup VERSION] [--category CAT] [--out FILE]',
-        'cxo analytics savings [--mode openai-only|hybrid|external-only|all] [--baseline astra-medium] [--days N] [--compact] [--json]',
+        'cxo analytics savings [--mode openai-only|hybrid|external-only|all] [--baseline astra-medium] [--days N|today] [--compact] [--json]',
         'cxo analytics live [--project-root DIR] [--compact] [--json]',
+        'cxo analytics pricing show [--json]',
+        'cxo analytics pricing sync-openrouter [--dry-run] [--json]',
         'cxo analytics recommendations [--days N] [--json]',
         'cxo analytics doctor [--json]',
         'cxo analytics export csv|strategies.csv|models.csv|json [--project] [--days N] [--out FILE]',
@@ -245,6 +255,42 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
       codexHome,
       root: ctx?.root ?? null,
     })
+  }
+
+  if (sub === 'pricing') {
+    const action = rest[0] || 'show'
+    if (action === 'show') {
+      return loadPricingConfig(codexHome)
+    }
+    if (action === 'sync-openrouter') {
+      const dryRun = rest.includes('--dry-run')
+      const openRouterModels = await fetchOpenRouterPricingCatalog()
+      let observedModels = []
+      if (fs.existsSync(paths.db)) {
+        const db = await openAnalyticsDb(paths.analyticsDir, { readOnly: true })
+        try {
+          observedModels = db.prepare('SELECT DISTINCT provider, model FROM usage WHERE model IS NOT NULL').all()
+        } finally {
+          db.close()
+        }
+      }
+      const existingPricing = loadPricingConfig(codexHome)
+      const patch = buildOpenRouterPricingPatch(openRouterModels, {
+        observedModels,
+        existingPricing,
+      })
+      const saved = dryRun ? patch.pricing : savePricingConfig(patch.pricing, codexHome)
+      return {
+        applied: !dryRun,
+        dryRun,
+        pricingPath: paths.pricing,
+        updatedCount: patch.updatedCount,
+        totalRules: saved.versions.length,
+        matchedModels: patch.matchedModels,
+        unmatchedModels: patch.unmatchedModels,
+      }
+    }
+    throw new Error(`Azione pricing sconosciuta: ${action}. Usa "show" oppure "sync-openrouter".`)
   }
 
   const sqlite = await checkSqliteSupport()
@@ -392,19 +438,27 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
       // V3-16: senza `--mode` il default è `all`, così il riepilogo emette
       // `savingsModes` in parità con `GET /api/savings`; `--compact` usa il
       // tipo `analytics.savings` che rimuove confronti e listini.
+      // Supporta anche le tre modalità storiche di simulazione costi
+      // (`constant_tokens`, `historical_effort`, `per_verified_task`).
       let savingsMode = 'all'
+      let costMode = filters.mode
       if (flagPresent(rest, 'mode')) {
         const normalizedMode = typeof modeVal === 'string' ? modeVal.trim() : ''
-        if (!SAVINGS_MODES.includes(normalizedMode)) {
+        if (!ALLOWED_SAVINGS_MODES.includes(normalizedMode)) {
           const error = new Error(
-            `Modalità risparmio sconosciuta: ${normalizedMode || '(vuota)'}. Valori ammessi: ${SAVINGS_MODES.join(', ')}`
+            `Modalità risparmio sconosciuta: ${normalizedMode || '(vuota)'}. Valori ammessi: ${ALLOWED_SAVINGS_MODES.join(', ')}`
           )
           error.code = 'UX_CLI_INVALID_FLAG'
           throw error
         }
-        savingsMode = normalizedMode
+        if (SAVINGS_MODES.includes(normalizedMode)) {
+          savingsMode = normalizedMode
+        } else {
+          costMode = normalizedMode
+          savingsMode = 'all'
+        }
       }
-      const savingsFilters = { ...filters, savingsMode }
+      const savingsFilters = { ...filters, mode: costMode, savingsMode }
       const payload = getCostsView(db, savingsFilters, costCtx)
       return compact ? compactOutput(payload, 'analytics.savings') : payload
     }

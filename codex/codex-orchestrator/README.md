@@ -1,10 +1,10 @@
-# codex-orchestrator (`cxo`) 3.0.1
+# codex-orchestrator (`cxo`) 3.1.0
 
 `codex-orchestrator` (`cxo`) è il plugin per Codex che trasforma una richiesta in un piano di lavoro eseguito da subagenti.
 La chat principale divide il lavoro in attività, sceglie per ciascuna modello ed effort adatti e verifica il risultato prima di dichiararlo concluso.
 Il profilo **Adaptive** dosa complessità, rischio e incertezza, impara dagli esiti precedenti e ti fa vedere costi, risparmio e avanzamento in una dashboard locale.
 
-> Vedi [CHANGELOG.md](CHANGELOG.md) per la cronologia completa delle versioni (da `1.6.0` a `3.0.1`).
+> Vedi [CHANGELOG.md](CHANGELOG.md) per la cronologia completa delle versioni (da `1.6.0` a `3.1.0`).
 
 ## I tre vantaggi
 
@@ -126,3 +126,5 @@ cxo live --compact
 ## Dashboard e analytics locali
 
 `cxo dashboard` apre una dashboard in sola lettura sull'indirizzo locale `127.0.0.1`. La vista **Lavoro in corso** mostra ticket, worker, worktree e stato in tempo reale; la sezione risparmio confronta la spesa effettiva con la base di riferimento e la riassume nelle tre modalità. Da terminale ottieni gli stessi numeri con `cxo analytics savings --compact` e `cxo live --compact`. I valori di costo sono stime per confrontare le alternative e non rappresentano una fattura.
+
+> **Vedi molti `N/D` al primo avvio?** Le fonti consumi (`Codex nativo`, `Codex Router`, `Smart Delegation`) sono *opt-in* e partono disattive: per attivarle apri **Impostazioni** nella dashboard e poi premi **↻ Sincronizza** (vedi [Primo avvio: perché vedi `N/D`](docs/dashboard-analytics.md#primo-avvio-perché-vedi-nd-attivare-le-fonti-opt-in)).

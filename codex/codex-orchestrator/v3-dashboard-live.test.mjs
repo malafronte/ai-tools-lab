@@ -727,3 +727,70 @@ test('V3-08 — privacy: /api/live non espone prompt, contenuti, trascrizioni o 
   }
   assert.equal(auditLiveSnapshotPrivacy(cliSnapshot).ok, true)
 })
+
+test('Panoramica — parseFilters days=today imposta inizio giornata locale', async () => {
+  const { parseFilters } = await import('./plugins/codex-orchestrator/analytics/metrics/queries.mjs')
+  const f = parseFilters({ days: 'today' })
+  assert.equal(f.days, 'today')
+  assert.ok(typeof f.from === 'string' && f.from.length > 0)
+  const expectedStart = new Date()
+  expectedStart.setHours(0, 0, 0, 0)
+  assert.equal(Date.parse(f.from), expectedStart.getTime())
+})
+
+test('Listini — buildOpenRouterPricingPatch mappa modelli e preserva regole manuali', async () => {
+  const {
+    buildOpenRouterPricingPatch,
+    mapModelToOpenRouterId,
+    isZeroCostModel,
+  } = await import('./plugins/codex-orchestrator/analytics/metrics/costs.mjs')
+  assert.equal(mapModelToOpenRouterId('gpt-6.3-astra', 'openai'), 'openai/gpt-6.3-astra')
+  assert.equal(mapModelToOpenRouterId('zai-coding/glm-5.3', 'zai-coding'), 'z-ai/glm-5.3')
+  assert.equal(mapModelToOpenRouterId('opencode-go/gemini-4-argon-contributor', 'opencode-go'), 'google/gemini-4-argon')
+  assert.equal(mapModelToOpenRouterId('openrouter/deepseek-flash-latest', 'openrouter'), 'deepseek/deepseek-v4.1-flash-1214')
+  assert.equal(isZeroCostModel('codex-auto-review', 'openai'), true)
+  assert.equal(isZeroCostModel('opencode-free/deepseek-v4.1-flash-free', 'opencode-free'), true)
+
+  const patch = buildOpenRouterPricingPatch(
+    [
+      { id: 'openai/gpt-6.3-astra', pricing: { prompt: '0.000008', input_cache_read: '0.0000004', completion: '0.00004' } },
+      { id: 'z-ai/glm-5.3', pricing: { prompt: '0.00000008', input_cache_read: '0.00000008', completion: '0.00000155' } },
+    ],
+    {
+      observedModels: [
+        { provider: 'zai-coding', model: 'zai-coding/glm-5.3' },
+        { provider: 'openai', model: 'codex-auto-review' },
+        { provider: 'custom', model: 'custom/manual-only' },
+      ],
+      existingPricing: {
+        version: 1,
+        currency: 'USD',
+        versions: [
+          { provider: 'custom', model: 'custom/manual-only', currency: 'USD', input_per_m: 1.5, cache_per_m: 0.2, output_per_m: 3.0 },
+        ],
+      },
+      nowIso: '2026-12-23T19:00:00.000Z',
+    },
+  )
+  const astra = patch.pricing.versions.find(v => v.model === 'gpt-6.3-astra')
+  assert.equal(astra.input_per_m, 8)
+  assert.equal(astra.cache_per_m, 0.4)
+  assert.equal(astra.output_per_m, 40)
+  const glm = patch.pricing.versions.find(v => v.model === 'zai-coding/glm-5.3')
+  assert.equal(glm.input_per_m, 0.08)
+  const autoRev = patch.pricing.versions.find(v => v.model === 'codex-auto-review')
+  assert.equal(autoRev.input_per_m, 0)
+  const manual = patch.pricing.versions.find(v => v.model === 'custom/manual-only')
+  assert.equal(manual.input_per_m, 1.5)
+})
+
+test('Panoramica — GET /api/savings rispetta il parametro baseline', async t => {
+  const ws = makeWorkspace(t, 'v3-08-baseline-')
+  await seedSavingsDb(ws.codexHome)
+  const server = await startServer(t, ws)
+  const res = await rawRequest(server.port, { path: '/api/savings?mode=all&baseline=sol-medium' })
+  assert.equal(res.status, 200)
+  const body = JSON.parse(res.body)
+  assert.equal(body.baseline.key, 'sol-medium')
+  assert.match(body.baseline.label, /Sol/i)
+})

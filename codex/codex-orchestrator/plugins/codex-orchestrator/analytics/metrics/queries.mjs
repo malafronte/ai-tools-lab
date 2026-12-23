@@ -151,12 +151,17 @@ function getContextRunsForThreads(db, runs) {
 }
 
 export function parseFilters(raw = {}) {
-  const days = raw.days !== undefined && raw.days !== '' && Number.isFinite(Number(raw.days))
+  const isToday = raw.days === 'today'
+  const days = !isToday && raw.days !== undefined && raw.days !== '' && Number.isFinite(Number(raw.days))
     ? Math.max(1, Math.min(3650, Math.round(Number(raw.days))))
-    : null
+    : (isToday ? 'today' : null)
   let fromIso = typeof raw.from === 'string' && raw.from ? raw.from : null
   let toIso = typeof raw.to === 'string' && raw.to ? raw.to : null
-  if (!fromIso && days !== null) {
+  if (!fromIso && isToday) {
+    const start = new Date()
+    start.setHours(0, 0, 0, 0)
+    fromIso = start.toISOString()
+  } else if (!fromIso && typeof days === 'number') {
     fromIso = new Date(Date.now() - days * 86400 * 1000).toISOString()
   }
   return {
@@ -596,6 +601,7 @@ export function getOverview(db, filters, costCtx) {
     },
     costPanels: costSummary.panels,
     savingsSummary: savings,
+    baselines: getBaselineCatalog(costCtx.pricing),
   }
 }
 
