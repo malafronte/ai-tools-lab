@@ -2,7 +2,7 @@
 
 [Torna alla pagina introduttiva](README.md) · [Provider e credenziali](GUIDA.md#provider-e-credenziali) · [Aggiornamenti](README.md#come-aggiornare-codex-router)
 
-Il punto di partenza è [Codex Router 0.6.0 alla revisione verificata](https://github.com/duolahypercho/codex-router/tree/8549189105c64d22a0503c37bb73316a22edfbcb). Lo script scarica il progetto MIT, controlla il commit e applica modifiche mirate in un checkout separato. Non richiede un account condiviso. Ogni utente collega i propri servizi.
+Il punto di partenza è [Codex Router 0.6.0 alla revisione verificata](https://github.com/duolahypercho/codex-router/tree/8549189105c64d22a0503c37bb73316a22edfbcb). [setup.mjs](setup.mjs) (nella cartella `ai-tools-lab\codex-router`) scarica il progetto MIT, controlla il commit e applica modifiche mirate in un checkout separato. Non richiede un account condiviso. Ogni utente collega i propri servizi.
 
 **Ambito** — Windows, Codex App o CLI e un profilo di nuova installazione. OpenCode è facoltativo. Chi ha già un router può eseguire `prepare` e `verify` in una cartella nuova. L’installazione rileva uno stato preesistente nella directory standard e si ferma prima di sostituirlo.
 
@@ -26,6 +26,7 @@ Lavora dalla cartella `codex-router` di questa raccolta. Leggi [setup.mjs](setup
 ## 2. Preparare e verificare
 
 ```powershell
+# Dalla cartella della ricetta (ai-tools-lab\codex-router)
 node .\setup.mjs prepare
 node .\setup.mjs verify
 ```
@@ -54,12 +55,14 @@ Chiudi Codex e conserva una copia privata di `$HOME\.codex\config.toml`, se pres
 Solo il profilo OpenRouter con i quattro DeepSeek, opzione predefinita
 
 ```powershell
+# Dalla cartella della ricetta (ai-tools-lab\codex-router)
 node .\setup.mjs install openrouter
 ```
 
 Tutti e quattro i provider, se hai già i relativi accessi
 
 ```powershell
+# Dalla cartella della ricetta (ai-tools-lab\codex-router)
 node .\setup.mjs install openrouter deepseek zai-coding github-copilot
 ```
 
@@ -67,13 +70,14 @@ Puoi anche indicare un sottoinsieme, ad esempio `install deepseek zai-coding`. L
 
 La fase finale richiama il setup originale con target Codex e senza icona di sistema. Usa le dipendenze locali, prepara LiteLLM in `.venv`, configura l’integrazione Codex e il servizio Windows, esegue la diagnostica e crea il primo pannello. Il servizio usa normalmente le porte locali 4200–4203. Tieni i listener sul loopback.
 
-Se interrompi l’inserimento delle credenziali, riprendi con lo stesso comando, stessi provider e stesso ordine. Il marcatore `lab-profile.json` evita la sostituzione di un profilo diverso. L’installazione può aver scritto una parte dello stato anche in caso di interruzione. Per cambiare la selezione dopo l’installazione usa i comandi di gestione descritti nella [guida operativa](GUIDA.md).
+Se interrompi l’inserimento delle credenziali, riprendi con lo stesso comando, stessi provider e stesso ordine. Il marcatore `lab-profile.json` (scritto nella directory di stato `$HOME\.codex\codex-router` o `$env:CODEX_HOME\codex-router`) evita la sostituzione di un profilo diverso. L’installazione può aver scritto una parte dello stato anche in caso di interruzione. Per cambiare la selezione dopo l’installazione usa i comandi di gestione descritti nella [guida operativa](GUIDA.md).
 
 ## 5. Controllare il risultato
 
 ```powershell
-$router = if ($env:ROUTER_LAB_DIR) { $env:ROUTER_LAB_DIR } else { Join-Path $env:LOCALAPPDATA 'codex-router-lab' }
-Set-Location $router
+# Directory di installazione di Codex Router (dove si trova la cartella src\)
+$Router = if ($env:ROUTER_LAB_DIR) { $env:ROUTER_LAB_DIR } else { Join-Path $env:LOCALAPPDATA 'codex-router-lab' }
+Set-Location $Router
 node src/doctor.mjs
 node src/control.mjs picker status
 node src/control.mjs cache
@@ -88,13 +92,16 @@ Un primo messaggio al modello è una prova reale e può essere fatturato. Per ve
 
 ## File e limiti
 
+La tabella seguente elenca le risorse presenti nella cartella della ricetta (`ai-tools-lab\codex-router`).
+
 | Risorsa | Uso |
 | --- | --- |
-| [GUIDA.md](GUIDA.md) | OpenCode, routing, strumenti, monitoraggio, manutenzione, rimozione |
+| [GUIDA.md](GUIDA.md) | Cartelle e script, OpenCode, routing, strumenti, monitoraggio, manutenzione, rimozione |
+| [CONTINUITA-SENZA-CREDITO-OPENAI.md](CONTINUITA-SENZA-CREDITO-OPENAI.md) | Blocco da quota OpenAI esaurita, `auth-mode`, `auto-review-fallback`, `native-redirect` e livello `Max` |
 | [opencode.example.json](opencode.example.json) | Frammento facoltativo del provider OpenRouter per OpenCode |
 | [dsh-openrouter.mjs](dsh-openrouter.mjs) | [Configurazione facoltativa di DSH Desktop](GUIDA.md#deepseek-harness-desktop-facoltativo) |
 | [modules](modules/) | Regola Flash e Pro e telemetria del forwarder |
-| [tests](tests/) | Test da eseguire nel checkout preparato tramite verify |
+| [tests](tests/) | Test da eseguire nel checkout preparato tramite `verify` |
 | [Licenza del progetto originale](LICENSE-upstream.txt) | Riferimento MIT per il codice di Codex Router |
 
 La ricetta è legata a una revisione per rendere prevedibili le modifiche. I normali aggiornamenti del catalogo mantengono il comportamento. Per una versione diversa del programma è necessario convalidare gli adattamenti su una nuova copia. Nessun aggiornamento automatico del sorgente viene configurato.

@@ -12,11 +12,11 @@ Quando il limite ChatGPT/OpenAI raggiunge il 100%, il blocco può dipendere da t
 
 ## 2. Panoramica delle funzionalità di Codex Router
 
-Tutte le impostazioni seguenti non modificano né cancellano le credenziali ChatGPT (`auth.json`) e sono completamente reversibili.
+Tutte le impostazioni seguenti non modificano né cancellano le credenziali ChatGPT (`$HOME\.codex\auth.json`) e sono completamente reversibili.
 
 | Funzionalità | Scopo | Effetto e limiti |
 | --- | --- | --- |
-| **`auth-mode`** (*Use without OpenAI login*) | Passa temporaneamente Codex al provider locale `codex-router` (salvando uno snapshot esatto della configurazione precedente). | Scollega l'app dal controllo quota di ChatGPT e ripubblica i modelli esterni nel selettore nativo tramite `native-aliases.json`. Finché è attivo, modelli GPT nativi, barra di utilizzo ChatGPT e task Cloud non sono disponibili. |
+| **`auth-mode`** (*Use without OpenAI login*) | Passa temporaneamente Codex al provider locale `codex-router` (salvando uno snapshot esatto della configurazione precedente). | Scollega l'app dal controllo quota di ChatGPT e ripubblica i modelli esterni nel selettore nativo tramite `native-aliases.json` (in `$HOME\.codex\codex-router\` o `$env:CODEX_HOME\codex-router\`). Finché è attivo, modelli GPT nativi, barra di utilizzo ChatGPT e task Cloud non sono disponibili. |
 | **`auto-review-fallback`** | Imposta un modello esterno instradato per le approvazioni automatiche (*Approve for me*) quando `codex-auto-review` rifiuta per quota esaurita. | Non cambia il modello della chat e non riscrive mai un `deny` di sicurezza o un errore di policy. Torna automaticamente al revisore nativo appena quest'ultimo risponde di nuovo. Può restare **sempre attivo**. |
 | **`native-redirect`** | Devia verso un modello esterno ogni turno GPT nativo non associato che raggiunge il router. | Indipendente da `auth-mode` e da `failover`. Utile per evitare errori di quota su chat aperte in precedenza su modelli GPT nativi. |
 | **`subagents` (`v2`)** | Promuove a `multi_agent_version: "v2"` specifiche rotte esterne nel catalogo locale. | Permette ai modelli esterni scelti dall'operatore di usare `spawn_agent`, `wait_agent` e `interrupt_agent` (orchestrazione multi-agente senza consumo OpenAI). |
@@ -28,15 +28,17 @@ Codex Router offre due interfacce locali: il **Control Center desktop** (lettura
 
 ### A. Control Center desktop (Electron + icona tray, lettura e scrittura)
 
-Su Windows, il Control Center desktop è un'app Electron con icona nell'area di notifica che richiede **Node.js 22.19+** (non richiede Rust). Se non è ancora stato compilato e installato, esegui dalla cartella di installazione di Codex Router (di default `$env:LOCALAPPDATA\codex-router`):
+Su Windows, il Control Center desktop è un'app Electron con icona nell'area di notifica che richiede **Node.js 22.19+** (non richiede Rust). Se non è ancora stato compilato e installato, esegui dalla directory di installazione di Codex Router: `$env:LOCALAPPDATA\codex-router` per l'installazione ufficiale, oppure `$env:LOCALAPPDATA\codex-router-lab` (`$env:ROUTER_LAB_DIR`) se hai usato il profilo AI Tools Lab (vedi [Dove si trovano cartelle e script](GUIDA.md#dove-si-trovano-cartelle-e-script)):
 
 ```powershell
+# Sostituisci con $env:LOCALAPPDATA\codex-router-lab (o $env:ROUTER_LAB_DIR) per il profilo AI Tools Lab
 Set-Location (Join-Path $env:LOCALAPPDATA 'codex-router')
 .\scripts\build-electron-companion.ps1
 .\codex-router.ps1 tray install
 ```
 
-- L'installazione registra l'avvio automatico tramite Task Scheduler. Su Windows 11 l'icona può trovarsi nel menu `^` vicino all'orologio: fai clic sinistro e scegli **Open Control Center** (chiudere la finestra non arresta la tray; usa **Quit** dal menu dell'icona per chiudere tutto).
+- L'installazione registra l'avvio automatico tramite Task Scheduler. Su Windows 11 l'icona può trovarsi nel menu `^` vicino all'orologio: fai clic sinistro e scegli **Open Control Center** (chiudere la finestra non arresta la tray; usa **Quit Codex Router** dal menu dell'icona per chiudere tutto).
+- La barra laterale del Control Center desktop espone 8 sezioni: **Dashboard**, **Usage**, **Status**, **Models**, **Local**, **Harness**, **Context Manager** e **Settings**. Non esiste una scheda `Connections`: i provider connessi si gestiscono nella parte alta della sezione **Models**.
 - Gestione del servizio tray:
 
 ```powershell
@@ -59,7 +61,7 @@ Su **macOS / Linux**:
 Se non vuoi compilare l'app desktop, puoi aprire subito la dashboard nel browser dal router già avviato:
 
 ```powershell
-# Windows
+# Windows — installazione ufficiale (usa codex-router-lab / $env:ROUTER_LAB_DIR per il profilo AI Tools Lab)
 Set-Location (Join-Path $env:LOCALAPPDATA 'codex-router')
 .\codex-router.ps1 panel
 ```
@@ -71,14 +73,19 @@ Set-Location (Join-Path $env:LOCALAPPDATA 'codex-router')
 
 > **Nota di sicurezza:** il pannello browser è **di sola lettura** per scelta progettuale (non permette di salvare chiavi o modificare impostazioni). L'URL include la capability locale del router (visibile solo passando `--print`): trattalo come una password e non condividerlo in chat o screenshot.
 
-### Dove trovare ogni controllo (CLI vs Control Center desktop)
+### Dove trovare ogni controllo (CLI vs Control Center desktop vs Pannello browser)
 
 | Controllo | CLI (`control.mjs` / `./bin/control`) | Control Center desktop | Pannello browser |
 | --- | :---: | :---: | :---: |
-| **`auth-mode`** (*Use without OpenAI login*) | Sì | Sì (**Connections → Use without OpenAI login**) | Sola lettura |
-| **`subagents`** (`v2` sui modelli esterni) | Sì | Sì (**Models** / **Settings → Subagent models**) | Sola lettura |
-| **`auto-review-fallback`** | Sì | No (solo CLI) | Sola lettura |
-| **`native-redirect`** | Sì | No (solo CLI) | Sola lettura |
+| **`auth-mode`** (*Use without OpenAI login*) | Sì | **No** (solo CLI) | Sola lettura (**Connections → Use without OpenAI login**) |
+| **`subagents`** (singolo modello + effort) | Sì | **Sì** (**Models** → espandi modello → **Subagents** / **Thinking**) | Sola lettura (**Models → Subagent models**) |
+| **`subagents mode`** (`proven` / `selected` / `all`) | Sì | **No** (solo CLI) | Sola lettura (**Models → Subagent models**) |
+| **`auto-review-fallback`** | Sì | **No** (solo CLI) | Non mostrato |
+| **`native-redirect`** | Sì | **No** (solo CLI) | Non mostrato |
+| **`model-set`** | Sì | **No** (solo CLI) | Non mostrato |
+| **`signed-routing`** (*Use Router with ChatGPT*) | Sì | **Sì** (**Settings → Codex routing → Use Router with ChatGPT**) | Sola lettura (**Connections**) |
+
+> **Nota sull'interfaccia:** nel Control Center desktop, in **Settings → Codex routing** sono presenti soltanto **Use Router with ChatGPT** (`signed-routing`) e **Share ChatGPT subscription** (`chatgpt-session`); `auth-mode` non è esposto nell'app Electron ed è gestibile solo da CLI. Per i subagenti non esiste una sezione in **Settings**: occorre espandere la riga del singolo modello in **Models** per attivare/disattivare lo switch **Subagents** e scegliere l'effort (**Thinking**).
 
 ## 4. Istruzioni da command line
 
@@ -87,6 +94,7 @@ Sostituisci `<modello-esterno>` con uno slug abilitato e funzionante nel tuo cat
 ### Windows (PowerShell)
 
 ```powershell
+# Installazione ufficiale (usa codex-router-lab / $env:ROUTER_LAB_DIR per il profilo AI Tools Lab)
 $Router = Join-Path $env:LOCALAPPDATA 'codex-router'
 $Control = Join-Path $Router 'src\control.mjs'
 
@@ -137,9 +145,11 @@ node $Control subagents mode proven
 ./bin/control subagents mode proven
 ```
 
-> **Importante:** dopo `auth-mode on`, `auth-mode off` o una modifica a `subagents`, **chiudi completamente e riapri Codex Desktop** affinché ricarichi `config.toml` e il catalogo `merged-models.json`.
+> **Importante:** dopo `auth-mode on`, `auth-mode off` o una modifica a `subagents`, **chiudi completamente e riapri Codex Desktop** affinché ricarichi `$HOME\.codex\config.toml` e il catalogo `$HOME\.codex\codex-router\merged-models.json` (o gli equivalenti in `$env:CODEX_HOME`).
 
 ## 5. Procedura rapida: esaurimento crediti e ripristino
+
+I comandi seguenti usano la variabile `$Control` definita nella [sezione 4](#windows-powershell) (che punta a `<directory-di-installazione>\src\control.mjs`).
 
 ### Quando la quota OpenAI è esaurita
 
@@ -147,15 +157,15 @@ node $Control subagents mode proven
    `node $Control auto-review-fallback set deepseek/deepseek-v4.1-flash`
 2. *(Opzionale)* Imposta `native-redirect` se hai vecchie chat su modelli GPT nativi:
    `node $Control native-redirect set deepseek/deepseek-v4.1-flash`
-3. Attiva la modalità senza login OpenAI:
-   `node $Control auth-mode on` (oppure lo switch **Connections → Use without OpenAI login** nel Control Center desktop).
+3. Attiva la modalità senza login OpenAI (gestibile solo da CLI):
+   `node $Control auth-mode on`.
 4. Se necessario, seleziona il modello desiderato con `node $Control model-set deepseek/deepseek-v4.1-flash`.
 5. **Chiudi completamente e riapri Codex Desktop.**
 
 ### Quando la quota OpenAI si resetta
 
-1. Disattiva la modalità senza login OpenAI:
-   `node $Control auth-mode off` (oppure disattiva lo switch nel Control Center desktop).
+1. Disattiva la modalità senza login OpenAI (gestibile solo da CLI):
+   `node $Control auth-mode off`.
 2. Disattiva `native-redirect` se vuoi tornare a inviare i modelli GPT nativi a OpenAI:
    `node $Control native-redirect clear`
 3. Lascia pure attivo `auto-review-fallback` (tornerà automaticamente a usare `codex-auto-review` di OpenAI finché c'è quota) oppure rimuovilo con `node $Control auto-review-fallback clear`.

@@ -31,11 +31,11 @@ Dopo averlo verificato, avvia l’installazione guidata con l’icona nell’are
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer -Target codex -Guided -WithTray
 ```
 
-Annota la directory di installazione indicata dalla procedura. Da quella cartella esegui `.\model-router.ps1 codex doctor`, poi riapri Codex. Per macOS e Linux consulta il [progetto ufficiale](https://github.com/duolahypercho/codex-router).
+Annota la directory di installazione indicata dalla procedura (su Windows di default `$env:LOCALAPPDATA\codex-router`, dove si trova `.\model-router.ps1`). Da quella cartella esegui `.\model-router.ps1 codex doctor`, poi riapri Codex. Per macOS e Linux consulta il [progetto ufficiale](https://github.com/duolahypercho/codex-router).
 
 ### B. Installazione con il profilo di AI Tools Lab
 
-Usa questo percorso per una nuova installazione con le personalizzazioni della raccolta. Richiede Codex già inizializzato, Git, Node.js con npm, uv e PowerShell. Controlla prima i [prerequisiti e le precauzioni](INSTALLAZIONE.md). L’esempio usa soltanto OpenRouter.
+Usa questo percorso per una nuova installazione con le personalizzazioni della raccolta. Richiede Codex già inizializzato, Git, Node.js con npm, uv e PowerShell. Controlla prima i [prerequisiti e le precauzioni](INSTALLAZIONE.md). I comandi `node .\setup.mjs ...` si eseguono dalla cartella della ricetta (`ai-tools-lab\codex-router`), mentre la copia separata di Codex Router viene creata di default in `$env:LOCALAPPDATA\codex-router-lab` (o in `$env:ROUTER_LAB_DIR` se personalizzata). L’esempio usa soltanto OpenRouter.
 
 ```powershell
 git clone https://github.com/malafronte/ai-tools-lab.git
@@ -54,7 +54,7 @@ Inserisci la chiave nel prompt protetto. Riapri Codex e cerca **DeepSeek Flash L
 
 ## Come scegliere i provider con profile.mjs
 
-[profile.mjs](profile.mjs) è il modulo di configurazione usato da [setup.mjs](setup.mjs). Contiene una selezione di esempio di 14 modelli. Scegli solo i servizi ai quali hai accesso. Il modulo non cerca account sulla macchina e non va eseguito da solo.
+[profile.mjs](profile.mjs) e [setup.mjs](setup.mjs) si trovano nella cartella della ricetta (`ai-tools-lab\codex-router`). `profile.mjs` contiene una selezione di esempio di 14 modelli. Scegli solo i servizi ai quali hai accesso. Il modulo non cerca account sulla macchina e non va eseguito da solo.
 
 | Se hai accesso a | Argomento di installazione | Dove ottenere la credenziale |
 | --- | --- | --- |
@@ -97,7 +97,9 @@ Tutte le funzionalità di Codex Router elencate sotto sono **completamente rever
 Sostituisci `deepseek/deepseek-v4.1-flash` con uno slug abilitato nel tuo catalogo. Dopo `auth-mode on` / `off`, **chiudi completamente e riapri Codex Desktop**.
 
 ```powershell
-$Control = Join-Path $env:LOCALAPPDATA 'codex-router\src\control.mjs'
+# Installazione ufficiale (oppure usa $env:LOCALAPPDATA\codex-router-lab / $env:ROUTER_LAB_DIR per il profilo AI Tools Lab)
+$Router = Join-Path $env:LOCALAPPDATA 'codex-router'
+$Control = Join-Path $Router 'src\control.mjs'
 
 # Quando la quota OpenAI è esaurita
 node $Control auto-review-fallback set deepseek/deepseek-v4.1-flash
@@ -122,9 +124,12 @@ Prima di intervenire, identifica la cartella del router attivo. I comandi di ges
 
 ### Aggiornare solo il catalogo
 
-Nella copia preparata con il percorso B esegui i comandi seguenti. La prima riga consulta OpenRouter e può essere sostituita con il provider che usi. La seconda ricostruisce il catalogo di Codex. Per aggiungere o mostrare singoli modelli vedi [manutenzione](GUIDA.md#manutenzione).
+Nella directory di installazione preparata con il percorso B (di default `$env:LOCALAPPDATA\codex-router-lab`, oppure `$env:ROUTER_LAB_DIR` se personalizzata) esegui i comandi seguenti. La prima riga consulta OpenRouter e può essere sostituita con il provider che usi. La seconda ricostruisce il catalogo di Codex. Per aggiungere o mostrare singoli modelli vedi [manutenzione](GUIDA.md#manutenzione).
 
 ```powershell
+$Router = if ($env:ROUTER_LAB_DIR) { $env:ROUTER_LAB_DIR } else { Join-Path $env:LOCALAPPDATA 'codex-router-lab' }
+Set-Location $Router
+
 node src/model-discovery.mjs openrouter --refresh
 node src/refresh-catalog.mjs
 node src/control.mjs picker status
@@ -134,9 +139,10 @@ Riapri Codex. Il refresh conserva le personalizzazioni del codice e non installa
 
 ### Aggiornare il programma ufficiale
 
-Per un’installazione gestita dal progetto ufficiale, controlla prima lo stato delle modifiche locali. Esegui i comandi dalla directory di installazione in PowerShell.
+Per un’installazione gestita dal progetto ufficiale, controlla prima lo stato delle modifiche locali. Esegui i comandi dalla directory di installazione di Codex Router (di default `$env:LOCALAPPDATA\codex-router`) in PowerShell.
 
 ```powershell
+Set-Location (Join-Path $env:LOCALAPPDATA 'codex-router')
 git status --short
 .\model-router.ps1 codex update check
 ```
@@ -155,10 +161,11 @@ Riapri Codex e verifica il selettore. Se occorre ripristinare la revisione prece
 La ricetta blocca una revisione per rendere riproducibili le modifiche. Ripetere `prepare` usa il commit fissato in `setup.mjs`. Aggiornare la raccolta da GitHub lascia invariato il servizio già installato.
 
 1. Conserva una copia privata della configurazione e delle modifiche locali. Annota revisione, provider e modelli visibili.
-2. In una copia di lavoro della raccolta confronta la nuova revisione con quella fissata. Se la adotti, aggiorna il riferimento in `setup.mjs` e adegua [customize.mjs](customize.mjs), [profile.mjs](profile.mjs) e i test dove necessario.
+2. In una copia di lavoro della raccolta (`ai-tools-lab\codex-router`) confronta la nuova revisione con quella fissata. Se la adotti, aggiorna il riferimento in `setup.mjs` e adegua [customize.mjs](customize.mjs), [profile.mjs](profile.mjs) e i test dove necessario.
 3. Prova la nuova ricetta in una directory inesistente, da una console PowerShell separata aperta nella cartella della ricetta.
 
 ```powershell
+# Dalla cartella della ricetta (ai-tools-lab\codex-router)
 $env:ROUTER_LAB_DIR = Join-Path $env:LOCALAPPDATA ('codex-router-test-' + [guid]::NewGuid())
 node .\setup.mjs prepare
 node .\setup.mjs verify
@@ -173,7 +180,7 @@ Per un router personalizzato consiglio di far confrontare le revisioni a un agen
 - [`codex-router`](https://github.com/duolahypercho/codex-router/blob/8549189105c64d22a0503c37bb73316a22edfbcb/skills/codex-router/SKILL.md) descrive come Codex espone gli strumenti ai modelli esterni e come verificare le chiamate agli strumenti dell’app.
 - [`repo-maintainer`](https://github.com/duolahypercho/codex-router/blob/8549189105c64d22a0503c37bb73316a22edfbcb/.agents/skills/repo-maintainer/SKILL.md) guida il confronto delle modifiche, l’analisi delle dipendenze e la scelta dei test.
 
-Apri il checkout del router come area di lavoro. Se l’agente non trova le skill, indicagli i percorsi `skills/codex-router/SKILL.md` e `.agents/skills/repo-maintainer/SKILL.md` nel checkout. Puoi usare questa richiesta.
+Apri la directory di installazione di Codex Router (`$env:LOCALAPPDATA\codex-router-lab`, `$env:ROUTER_LAB_DIR` o `$env:LOCALAPPDATA\codex-router`, non la cartella `ai-tools-lab\codex-router`) come area di lavoro. Se l’agente non trova le skill, indicagli i percorsi `skills/codex-router/SKILL.md` e `.agents/skills/repo-maintainer/SKILL.md` nel checkout. Puoi usare questa richiesta.
 
 > Usa le skill `codex-router` e `repo-maintainer`. Identifica il tipo di installazione e confronta la revisione attiva con quella ufficiale proposta. Elenca le personalizzazioni da conservare. Non leggere né stampare i valori delle credenziali. Prepara e verifica l’aggiornamento in una copia separata. Controlla provider, selettore, identità dei modelli, caricamento differito MCP, routing OpenRouter e monitor della cache. Mostrami i test eseguiti, i limiti e il piano di ripristino. Prima di sostituire il servizio attivo chiedimi conferma. Dopo il passaggio esegui la diagnostica e confronta il catalogo con quello iniziale.
 
