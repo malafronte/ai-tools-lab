@@ -64,10 +64,23 @@ cxo plan-run next PLAN_ID [--state=JSON | --state-file=PATH] [--capabilities=JSO
 cxo plan-run advance PLAN_ID (--report=JSON | --report-file=PATH) [--state=JSON | --state-file=PATH] [--capabilities=JSON] [--write-state] [--compact]
 ```
 
-- `validate` verifica il DAG aciclico su `dependsOn` e file disgiunti nello stesso `parallelGroup`.
+- `validate` verifica che le dipendenze `dependsOn` formino un **DAG** (*Directed Acyclic Graph*, grafo orientato aciclico) valido e che i file siano disgiunti nello stesso `parallelGroup`.
 - `import` accetta JSON canonico e tabelle Markdown strutturate (per esempio un file `04-TICKET.md`).
 - `next <planId>` restituisce la prossima ondata eseguibile e `delegationMode` (`phase-coordinator` se `v2` attivo, `flat-fallback` se assente).
 - `advance <planId> --input=<phase-report.json>` valida il rapporto, verifica `estimatedReportTokens <= maxReportTokens` (altrimenti `report_too_long`, senza riassuntore LLM) e sblocca l'ondata successiva. Solo il Root applica il rapporto al registro globale.
+
+> **Che cos'è un DAG (*Directed Acyclic Graph*) e come lo usa Codex**
+>
+> Un **grafo orientato aciclico** rappresenta le dipendenze tra i ticket del piano:
+>
+> - **Orientato (*Directed*):** ogni voce in `dependsOn` stabilisce una direzione precisa (per esempio `T-01 → T-02`: `T-02` può partire solo dopo che `T-01` è terminato).
+> - **Aciclico (*Acyclic*):** non sono ammesse dipendenze circolari (per esempio `T-01` che aspetta `T-02` e `T-02` che aspetta `T-01`), così il piano non può mai bloccarsi all'infinito.
+>
+> **Come viene usato da Codex:**
+>
+> 1. **Prima dell'avvio (`cxo plan-run validate`):** controlla che il grafo non contenga cicli né sovrapposizioni di file nello stesso gruppo parallelo.
+> 2. **Calcolo delle ondate (`cxo plan-run next`):** individua automaticamente tutti i ticket i cui prerequisiti sono già soddisfatti e li affida **in parallelo** ai subagenti (eventualmente in Git worktree separati).
+> 3. **Avanzamento automatico (`cxo plan-run advance`):** alla chiusura di un'ondata registra gli esiti e sblocca subito i ticket dipendenti pronti per l'ondata successiva, senza dover gestire a mano l'ordine di esecuzione.
 
 ```sh
 cxo plan-run import --file piano.json --worktrees auto
