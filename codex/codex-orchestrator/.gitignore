@@ -3,7 +3,15 @@ node_modules/
 
 # Backup dei file di override generati dalla CLI (mai da versionare)
 *.bak
+
+# Aree operative locali, profili e artefatti dei test UX
 .orchestrator/
+*.tmp
+*.tmp-*
+
+# Cache Python generata dai test Playwright
+__pycache__/
+*.pyc
 
 # OS ed editor
 .DS_Store
