@@ -588,7 +588,30 @@ test('la simulazione legge solo inventario e versione',t=>{
     calls.push(args.join(' '))
     return JSON.stringify({installed:[],marketplaces:[]})
   },temp(t))
-  assert.deepEqual(calls,['--version','plugin list --json','plugin marketplace list --json'])
+  assert.deepEqual(calls,['--version','plugin marketplace list --json'])
+})
+test('install interroga solo marketplace locali e recupera un lock stantio',t=>{
+  const calls=[]
+  const dir=temp(t)
+  writeFileSync(join(dir,'config.toml'),'[marketplaces.orchestrator-local]\n')
+  install(['--dry-run'],(cmd,args)=>{
+    calls.push(args.join(' '))
+    if(args[0]==='plugin' && args[1]==='marketplace')
+      return JSON.stringify({marketplaces:[{name:'orchestrator-local',root:join(dir,'m')}]})
+    return JSON.stringify({installed:[]})
+  },dir)
+  assert.ok(calls.includes('plugin list --marketplace orchestrator-local --json'))
+  assert.ok(!calls.includes('plugin list --json'))
+
+  const lock=join(dir,'.orchestrator-install.lock')
+  writeFileSync(lock,JSON.stringify({pid:99999999,startedAt:'2020-01-01T00:00:00.000Z'}))
+  const ran=transaction(dir,[],()=>'ok')
+  assert.equal(ran,'ok')
+  assert.equal(existsSync(lock),false)
+
+  writeFileSync(lock,JSON.stringify({pid:process.pid,startedAt:new Date().toISOString()}))
+  assert.throws(()=>transaction(dir,[],()=>'never'),/lock residuo|già in corso/i)
+  rmSync(lock,{force:true})
 })
 test('migrazione riconosce le voci legacy residue',()=>{
   const actions=migration([],[],'[plugins."codex-orchestrator@codex-orchestrator-marketplace"]\n[marketplaces.codex-orchestrator-marketplace]')

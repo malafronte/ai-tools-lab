@@ -74,25 +74,90 @@ export function migration(installed,markets,config='') {
   return actions
 }
 
+const MARKETPLACE_NAME=/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/
+const sleepMs=ms=>{try{Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,ms)}catch{}}
+function retryFsSync(fn,label) {
+  let last
+  for(let attempt=0;attempt<3;attempt++) {
+    try{return fn()}catch(error){
+      last=error
+      if(!['EPERM','EBUSY','EACCES'].includes(error?.code) || attempt===2) break
+      sleepMs(150*(attempt+1))
+    }
+  }
+  const hint=['EPERM','EBUSY','EACCES'].includes(last?.code)
+    ? ' Se Codex è aperto, chiudilo e riprova.'
+    : ''
+  throw Error(`${label}: ${last?.message ?? last}.${hint}`)
+}
+function acquireInstallLock(lock) {
+  const payload=JSON.stringify({pid:process.pid,startedAt:new Date().toISOString()})+'\n'
+  for(let attempt=0;attempt<2;attempt++) {
+    try {
+      const fd=fs.openSync(lock,'wx')
+      fs.writeFileSync(fd,payload,'utf8')
+      return fd
+    } catch(error) {
+      if(error?.code!=='EEXIST') throw error
+      let stale=false
+      try {
+        const info=JSON.parse(fs.readFileSync(lock,'utf8'))
+        if(Number.isInteger(info?.pid) && info.pid>0) {
+          try {process.kill(info.pid,0)} catch(probe) {
+            if(probe?.code==='ESRCH') stale=true
+          }
+        }
+      } catch {}
+      if(stale && attempt===0) {
+        fs.rmSync(lock,{force:true})
+        continue
+      }
+      throw Error(`Installazione già in corso o lock residuo: ${lock}. Se nessun installer è attivo, rimuovi il file e riprova.`)
+    }
+  }
+  throw Error(`Impossibile acquisire il lock di installazione: ${lock}`)
+}
+export function localInventory(run,markets,config='') {
+  const names=new Set()
+  for(const m of Array.isArray(markets)?markets:[]) {
+    if(typeof m?.name==='string' && MARKETPLACE_NAME.test(m.name)) names.add(m.name)
+  }
+  for(const reserved of [market,legacy]) {
+    if(config.includes(`[marketplaces.${reserved}]`) || config.includes(`[plugins."${name}@${reserved}"]`))
+      names.add(reserved)
+  }
+  const seen=new Set()
+  const installed=[]
+  for(const m of names) {
+    const out=JSON.parse(run('codex',['plugin','list','--marketplace',m,'--json']))
+    for(const item of out?.installed ?? []) {
+      const key=item.pluginId ?? `${item.name}@${item.marketplaceName}`
+      if(!seen.has(key)) {seen.add(key);installed.push(item)}
+    }
+  }
+  return installed
+}
+
 // Salva soltanto configurazione e cache del plugin coinvolto.
 export function transaction(home,markets,apply) {
   home=resolve(home)
   fs.mkdirSync(home,{recursive:true})
   const lock=join(home,'.orchestrator-install.lock')
-  const fd=fs.openSync(lock,'wx')
+  const fd=acquireInstallLock(lock)
   let backup,clean=true
   try {
     backup=fs.mkdtempSync(join(home,'.orchestrator-backup-'))
     const paths=['config.toml',join('orchestrator','config.json')]
     for(const key of new Set([market,legacy,...markets])) {
-      if(!/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(key)) throw Error('Nome marketplace non valido')
+      if(!MARKETPLACE_NAME.test(key)) throw Error('Nome marketplace non valido')
       paths.push(join('plugins','cache',key,name))
     }
     for(const rel of paths) {
       for(let file=join(home,rel);file!==home;file=dirname(file)) {
         if(fs.lstatSync(file,{throwIfNoEntry:false})?.isSymbolicLink()) throw Error('Collegamento non ammesso: '+file)
       }
-      if(fs.existsSync(join(home,rel))) fs.cpSync(join(home,rel),join(backup,rel),{recursive:true})
+      if(fs.existsSync(join(home,rel)))
+        retryFsSync(()=>fs.cpSync(join(home,rel),join(backup,rel),{recursive:true}),`Backup fallito (${rel})`)
     }
     try {return apply()} catch(error) {
       clean=false
@@ -102,9 +167,10 @@ export function transaction(home,markets,apply) {
           if(rel.startsWith('plugins') && fs.existsSync(to)) {
             const failed=join(backup,'incomplete',rel)
             fs.mkdirSync(dirname(failed),{recursive:true})
-            fs.renameSync(to,failed)
+            retryFsSync(()=>fs.renameSync(to,failed),`Spostamento cache fallito (${rel})`)
           }
-          if(fs.existsSync(from)) fs.cpSync(from,to,{recursive:true,force:true})
+          if(fs.existsSync(from))
+            retryFsSync(()=>fs.cpSync(from,to,{recursive:true,force:true}),`Ripristino fallito (${rel})`)
           else if(rel==='config.toml' || rel===join('orchestrator','config.json')) fs.rmSync(to,{force:true})
         }
         clean=true
@@ -123,8 +189,9 @@ export function transaction(home,markets,apply) {
 export function install(argv,run=execute,home=resolve(process.env.CODEX_HOME || join(homedir(),'.codex'))) {
   const {values:o}=parseArgs({args:argv,options:{'dry-run':{type:'boolean',short:'n'},
     'skip-shell':{type:'boolean'},'remove-shell':{type:'boolean'},'bin-dir':{type:'string'},
-    'skip-init':{type:'boolean'},'skip-tests':{type:'boolean'},help:{type:'boolean',short:'h'}}})
-  if(o.help) return console.log('node install.mjs [--dry-run|-n] [--skip-tests] [--skip-init] [--skip-shell | --remove-shell] [--bin-dir DIR]')
+    'skip-init':{type:'boolean'},'skip-tests':{type:'boolean'},'with-tests':{type:'boolean'},
+    help:{type:'boolean',short:'h'}}})
+  if(o.help) return console.log('node install.mjs [--dry-run|-n] [--with-tests] [--skip-tests] [--skip-init] [--skip-shell | --remove-shell] [--bin-dir DIR]')
   if(o['skip-shell'] && o['remove-shell']) throw Error('Opzioni shell incompatibili')
   const shell=()=>!o['skip-shell'] && shellCommands({bin:o['bin-dir'],remove:o['remove-shell'],dry:o['dry-run']})
   if(o['remove-shell']) return shell()
@@ -135,31 +202,32 @@ export function install(argv,run=execute,home=resolve(process.env.CODEX_HOME || 
   if(manifest(root).name!==market || manifest(root).plugins[0]?.name!==name || plugin.name!==name ||
     plugin.version!==load(join(folder,'plugin.json')).version) throw Error('Manifest incoerenti')
   console.log(run('codex',['--version']).trim())
-  const list=['plugin','list','--json']
-  const inventory=()=>JSON.parse(run('codex',list)).installed
-  const installed=inventory()
-  const markets=JSON.parse(run('codex',['plugin','marketplace','list','--json'])).marketplaces
   const config=join(home,'config.toml')
+  const configText=fs.existsSync(config)?fs.readFileSync(config,'utf8'):''
+  const markets=JSON.parse(run('codex',['plugin','marketplace','list','--json'])).marketplaces
+  const installed=localInventory(run,markets,configText)
+  const verifyList=['plugin','list','--marketplace',market,'--json']
   const updating=installed.some(x=>x.name===name && x.installed) ||
     fs.existsSync(join(home,'orchestrator','config.json'))
-  const actions=migration(installed,markets,fs.existsSync(config)?fs.readFileSync(config,'utf8'):'')
+  const actions=migration(installed,markets,configText)
   if(!o['skip-init']) actions.push(['node',join(folder,'cli.mjs'),'init','global'])
+  const runTests=Boolean(o['with-tests']) && !o['skip-tests']
   const tests=['node','--test',join(root,'orchestrator.test.mjs')]
   if(o['dry-run']) {
-    for(const action of [...(o['skip-tests']?[]:[tests]),...actions,['codex',...list]])
+    for(const action of [...(runTests?[tests]:[]),...actions,['codex',...verifyList]])
       console.log('[SIMULAZIONE]',JSON.stringify(action))
     shell()
     console.log(completionMessage({version:plugin.version,updated:updating,dryRun:true}))
     return
   }
-  if(!o['skip-tests']) run('node',tests.slice(1))
+  if(runTests) run('node',tests.slice(1))
   const names=installed.filter(x=>x.name===name && x.installed).map(x=>x.marketplaceName)
   transaction(home,names,()=>{
     for(const [cmd,...args] of actions) {
       console.log('[ESEGUO]',cmd,JSON.stringify(args))
       run(cmd,args)
     }
-    const active=inventory().filter(x=>x.name===name && x.installed)
+    const active=JSON.parse(run('codex',verifyList)).installed.filter(x=>x.name===name && x.installed)
     if(active.length!==1 || active[0].pluginId!==id || !active[0].enabled || active[0].version!==plugin.version)
       throw Error('Versione errata, plugin inattivo o duplicato')
     shell()

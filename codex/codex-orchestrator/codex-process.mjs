@@ -18,7 +18,19 @@ export function codexCommand(args,platform=process.platform,path=process.env.PAT
 
 export function runCodex(args,options={}) {
   const [cmd,argv]=codexCommand(args)
-  const result=spawnSync(cmd,argv,{encoding:'utf8',...options,shell:false})
-  if(result.error) throw result.error
+  const timeout=options.timeout ?? 30_000
+  const result=spawnSync(cmd,argv,{
+    encoding:'utf8',
+    stdio:['ignore','pipe','pipe'],
+    timeout,
+    ...options,
+    shell:false,
+  })
+  if(result.error) {
+    if(result.error.code==='ETIMEDOUT') {
+      throw Error(`Comando codex scaduto dopo ${timeout} ms: codex ${args.join(' ')}. Verificare rete o processi codex bloccati.`)
+    }
+    throw result.error
+  }
   return result
 }

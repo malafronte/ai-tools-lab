@@ -56,7 +56,8 @@ node .\install.mjs            # Windows, macOS, Linux
 | Opzione | Effetto |
 | --- | --- |
 | `--dry-run` (`-n`) | Legge versione e inventario e simula test, rimozioni, registrazione e verifica. Mostra solo righe `[ANTEPRIMA]` e `[SIMULAZIONE]` e non dichiara l'installazione riuscita. |
-| `--skip-tests` | Salta la suite di test. |
+| `--with-tests` | Esegue anche la suite completa `orchestrator.test.mjs` prima della transazione (per default l'installer fa una verifica rapida). |
+| `--skip-tests` | Flag retrocompatibile: mantiene la suite di test disattivata. |
 | `--skip-init` | Non crea il file di override globale. |
 | `--skip-shell` / `--remove-shell` | Non crea i comandi della shell oppure li rimuove. |
 | `--bin-dir DIR` | Cambia la cartella dei comandi `codex-orchestrator` e `cxo`. |
@@ -73,7 +74,7 @@ Cosa fa l'installer, in ordine:
 7. verifica che il plugin risulti installato e attivo;
 8. stampa `Installato codex-orchestrator@orchestrator-local <versione>`, `Verifica: codex-orchestrator status` e «Avvia $orchestrator-setup per configurare il plugin o rivedere le tue scelte.». In un aggiornamento segnala che il setup esistente è stato conservato.
 
-Su Windows la ricerca nel PATH considera codex.exe e il programma Node di @openai/codex senza passare per cmd.exe. Prima di apportare modifiche il programma salva configurazione e cache interessate sotto `$CODEX_HOME`. Se una fase fallisce ripristina i file precedenti. Se il ripristino fallisce conserva la cartella `.orchestrator-backup-*` e indica il percorso. In caso di interruzione forzata controlla il lock `.orchestrator-install.lock` e le cartelle di backup prima di riprovare. Evita modifiche concorrenti durante la migrazione. Vedi la [guida operativa](../README.md) per i dettagli e il recupero manuale.
+Su Windows la ricerca nel PATH considera `codex.exe` e il programma Node di `@openai/codex` senza passare per `cmd.exe`, con `stdin` chiuso e timeout esplicito (`30s` di default) per evitare attese infinite. L'inventario interroga soltanto i marketplace locali (`codex plugin list --marketplace <nome> --json`), così eventuali marketplace remoti lenti o offline non bloccano l'installazione. Prima di apportare modifiche il programma salva configurazione e cache interessate sotto `$CODEX_HOME`, con retry breve su `EPERM`/`EBUSY` su Windows. Se una fase fallisce ripristina i file precedenti; se il ripristino fallisce conserva la cartella `.orchestrator-backup-*` e indica il percorso. Il lock `.orchestrator-install.lock` registra `pid` e orario: un lock stantio di un processo non più attivo viene rimosso automaticamente al successivo avvio. Evita modifiche concorrenti durante la migrazione. Vedi la [guida operativa](../README.md) per i dettagli e il recupero manuale.
 
 ## 5. Installazione manuale
 
