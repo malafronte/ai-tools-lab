@@ -4,6 +4,8 @@
 La chat principale divide il lavoro in attività, sceglie per ciascuna modello ed effort adatti e verifica il risultato prima di dichiararlo concluso.
 Il profilo **Adaptive** dosa complessità, rischio e incertezza, impara dagli esiti precedenti e ti fa vedere costi, risparmio e avanzamento in una dashboard locale.
 
+> Vedi [CHANGELOG.md](CHANGELOG.md) per la cronologia completa delle versioni (da `1.6.0` a `3.0.1`).
+
 ## I tre vantaggi
 
 1. **Risparmio misurato in tutte e tre le modalità.** La dashboard e `cxo analytics savings` confrontano la spesa effettiva con una base di riferimento e mostrano il risparmio nelle modalità **Solo OpenAI**, **Ibrida** e **Solo Esterni**.
@@ -119,6 +121,7 @@ cxo live --compact
 18. [UX-CONTINUITY.md](UX-CONTINUITY.md) — continuità e ripresa del lavoro tra chat.
 19. [UX-RESOURCES.md](UX-RESOURCES.md) — risorse e registri locali.
 20. [PIANO.md](PIANO.md) e [STRATEGIA.md](STRATEGIA.md) — livelli, etichette e strategia.
+21. [CHANGELOG.md](CHANGELOG.md) — cronologia delle versioni pubblicate.
 
 ## Dashboard e analytics locali
 

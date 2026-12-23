@@ -1,0 +1,104 @@
+# Changelog
+
+Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** pubblicate in questa raccolta sono documentate in ordine cronologico inverso.
+
+Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
+
+## [3.0.1] — 2026-12-23
+
+### Corretto
+
+- **Validazione `--mode` su `cxo analytics savings`:** `analytics/index.mjs` ora rifiuta i valori vuoti o sconosciuti con codice `UX_CLI_INVALID_FLAG`, allineandosi al comportamento di `analytics/ux-cli.mjs`. Valori ammessi: `openai-only`, `hybrid`, `external-only`, `all`.
+- **Test di distribuzione (`ux-distribution.test.mjs`):** resa dinamica su `expectedVersion` la verifica del numero di versione in output di `install.mjs`.
+- **Allineamento documentazione:** aggiornati alla `3.0.1` i riferimenti alla versione corrente in [README.md](README.md), [docs/riferimento-cli.md](docs/riferimento-cli.md), [docs/configurazione.md](docs/configurazione.md) e [docs/installazione.md](docs/installazione.md).
+
+### Migliorato
+
+- **Installer più rapido e affidabile (`install.mjs` e `codex-process.mjs`):**
+  - inventario solo locale tramite `codex plugin marketplace list --json` e `codex plugin list --marketplace <nome> --json`, evitando attese su marketplace remoti;
+  - `stdin` chiuso e timeout predefinito di 30 secondi su ogni invocazione `codex`;
+  - recupero automatico dei file di lock stantii (`.orchestrator-install.lock`) appartenenti a processi terminati;
+  - retry automatico su errori temporanei Windows (`EPERM`, `EBUSY`, `EACCES`);
+  - esecuzione dei test resa opzionale tramite `--with-tests` (default più veloce; `--skip-tests` mantenuto per retrocompatibilità).
+- **`.gitignore`:** aggiunte le regole per `__pycache__/` e `*.pyc`.
+
+## [3.0.0] — 2026-12-23
+
+Major release retrocompatibile con la `2.14.0`: senza i nuovi flag l'output dei comandi esistenti resta invariato.
+
+### Aggiunto
+
+- **Etichette umane bidirezionali (IT/EN):** alias leggibili per sensibilità, complessità e priorità (`public`/`private`/`sensitive`, `trivial`..`complex`, `low`..`high`), mantenendo compatibilità con i valori numerici storici.
+- **Supervisore `follow-chat`:** il supervisore effettivo coincide con il modello selezionato nella chat; `recommendedSupervisor` diventa puramente informativo.
+- **Comandi rapidi di fiducia (`cxo trust`):** `cxo trust status|allow|deny` con report badge v3 e preservazione dei campi storici.
+- **Preset semplificati e `DeepSeek V4.1 Flash`:** quattro profili principali (`openai-only`, `daily`, `flash-first`, `external-only`); profili esterni e ibridi Go migrati a `opencode-go/deepseek-v4.1-flash`.
+- **Operazioni batch atomiche e output compatto:**
+  - `review-loop submit-batch` ed `event-batch` atomici tutto-o-niente, idempotenti (`replayed: true`) e protetti da `REV_MISMATCH`;
+  - flag `--compact` e variabile `CXO_COMPACT=1` per ridurre i byte di output nella CLI.
+- **Git worktree paralleli (`cxo worktree`):** `preflight`, `create`, `list`, `inspect`, `merge-check`, `merge`, `cleanup`, `recover`, lock esclusivo di integrazione e fallback automatico non-Git (`logical-file-locks`). Vedi [docs/worktree-paralleli.md](docs/worktree-paralleli.md).
+- **Piani multi-ticket e Coordinatori di fase:** DAG aciclico, import JSON/Markdown, `autonomyMode: "full-until-blocked"`, contratti Coordinatori di fase e chiusura opzionale Flash tramite `cxo continuity handoff --phase closure`. Vedi [docs/orchestrazione-avanzata.md](docs/orchestrazione-avanzata.md).
+- **Dashboard risparmio a 3 modalità e vista live «Lavoro in corso»:**
+  - KPI dedicate per Solo OpenAI, Ibrida e Solo Esterni con valute separate e valori mancanti mostrati come `N/D`;
+  - endpoint `GET /api/live` e `GET /api/savings`, aggiornamenti in tempo reale via SSE (`live_update`), comandi CLI `cxo live` e `cxo analytics savings|live`. Vedi [docs/dashboard-analytics.md](docs/dashboard-analytics.md).
+- **Nuove guide pubbliche:** [docs/scenari-di-configurazione.md](docs/scenari-di-configurazione.md), [docs/orchestrazione-avanzata.md](docs/orchestrazione-avanzata.md) e [docs/worktree-paralleli.md](docs/worktree-paralleli.md).
+
+### Modificato
+
+- **Documentazione `overview-first`:** riscritti [README.md](README.md) e [QUICKSTART.md](QUICKSTART.md) con esempi pratici e scenari concreti; snellita la skill `orchestrate/SKILL.md` per velocizzare il routing degli intenti.
+
+## [2.14.0] — 2026-12-22
+
+### Aggiunto
+
+- **Configurazione guidata a due fasi:** servizio unico di setup, anteprima, backup e ripristino usato da `$orchestrator-setup`, `$orchestrator-config` e CLI. Vedi [UX-SETUP.md](UX-SETUP.md).
+- **Continuità tra chat:** salvataggio e ripresa strutturata delle sessioni. Vedi [UX-CONTINUITY.md](UX-CONTINUITY.md).
+- **Identità del supervisore in chat:** controllo e segnalazione chiara del modello supervisore effettivo. Vedi [UX-IDENTITY.md](UX-IDENTITY.md).
+- **Policy dei permessi e protocollo di assistenza:** gestione unificata dei consensi e delle regole di sicurezza. Vedi [UX-POLICY.md](UX-POLICY.md).
+
+## [2.13.0] — 2026-12-21
+
+### Aggiunto
+
+- **Profilo `Daily` e Smart Delegation:** delega automatica semplificata per il lavoro quotidiano bilanciando quota OpenAI e modelli esterni.
+
+## [2.12.0] — 2026-12-20
+
+### Aggiunto
+
+- **Setup globali e modalità solo DeepSeek:** profili riutilizzabili a livello utente e documentazione dedicata a H1/H2 ed effort adattivo.
+
+## [2.11.0] — 2026-12-20
+
+### Aggiunto
+
+- **Ciclo automatico di revisione (`cxo review-loop`):** orchestrazione multi-round tra implementazione e review. Vedi [AUTOMATIC-REVIEW-LOOP.md](AUTOMATIC-REVIEW-LOOP.md).
+
+## [2.10.0] — 2026-12-20
+
+### Aggiunto
+
+- **Dashboard locale di utilizzo e costi:** `cxo dashboard` e `cxo analytics` per monitorare modelli, effort, esiti verificati ed equivalente API stimato in sola lettura su `127.0.0.1`.
+
+## [2.9.0] — 2026-12-19
+
+### Aggiunto
+
+- **Setup predefiniti e CLI portabile (`cxo`):** introduzione dei preset di configurazione, dell'interfaccia a riga di comando portabile e delle guide alle deleghe con piani gratuiti e a pagamento.
+
+## [2.2.0] — 2026-12-19
+
+### Aggiunto
+
+- **Aggiornamento pacchetto e guida alla prima chat:** miglioramenti all'installazione e guida introduttiva per la prima sessione orchestrata.
+
+## [2.0.0] — 2026-12-19
+
+### Modificato
+
+- **Seconda generazione del pacchetto:** riorganizzazione della struttura del plugin, degli script e delle guide operative.
+
+## [1.6.0] — 2026-12-19
+
+### Aggiunto
+
+- **Prima pubblicazione pubblica:** rilascio iniziale del plugin `codex-orchestrator` e della documentazione utente nella raccolta `ai-tools-lab`.
