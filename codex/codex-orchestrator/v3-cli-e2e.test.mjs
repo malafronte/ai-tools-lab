@@ -266,6 +266,32 @@ test('V3-16 · cxo analytics savings: default mode all, savingsModes e --compact
   assert.equal('comparisons' in JSON.parse(compactEnv.stdout), false)
   assert.ok(byteLength(compactFlag.stdout) < byteLength(fullRaw.stdout),
     'analytics savings --compact deve ridurre i byte')
+
+  // `--mode` non valido o vuoto: errore esplicito UX_CLI_INVALID_FLAG
+  // (allineato ad `analytics/ux-cli.mjs`).
+  const invalidMode = box.invoke(['analytics', 'savings', '--mode', 'non-valida'])
+  assert.equal(invalidMode.status, 1)
+  assert.match(invalidMode.stderr, /Modalità risparmio sconosciuta/)
+
+  const emptyMode = box.invoke(['analytics', 'savings', '--mode='])
+  assert.equal(emptyMode.status, 1)
+  assert.match(emptyMode.stderr, /Modalità risparmio sconosciuta/)
+})
+
+test('V3-16 · runAnalyticsCli: analytics savings --mode non valido rigetta UX_CLI_INVALID_FLAG', async t => {
+  const box = sandbox(t)
+  const prevHome = process.env.CODEX_HOME
+  process.env.CODEX_HOME = box.codexHome
+  try {
+    const { runAnalyticsCli } = await import('./plugins/codex-orchestrator/analytics/index.mjs')
+    await assert.rejects(
+      () => runAnalyticsCli('analytics', ['savings', '--mode', 'non-valida'], { root: box.project }),
+      err => err?.code === 'UX_CLI_INVALID_FLAG' && /Modalità risparmio sconosciuta/.test(err.message)
+    )
+  } finally {
+    if (prevHome === undefined) delete process.env.CODEX_HOME
+    else process.env.CODEX_HOME = prevHome
+  }
 })
 
 test('V3-16 · cxo trust status: report badge v3 e campi storici preservati', t => {

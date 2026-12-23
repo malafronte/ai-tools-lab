@@ -39,6 +39,8 @@ import { buildSmartDemo } from './demo.mjs'
 import { resolveSmartPaths } from '../smart/contracts.mjs'
 import { isCompactRequested, compactOutput } from '../compact.mjs'
 
+const SAVINGS_MODES = Object.freeze(['openai-only', 'hybrid', 'external-only', 'all'])
+
 function openBrowser(url) {
   try {
     if (process.platform === 'win32') {
@@ -390,7 +392,19 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
       // V3-16: senza `--mode` il default è `all`, così il riepilogo emette
       // `savingsModes` in parità con `GET /api/savings`; `--compact` usa il
       // tipo `analytics.savings` che rimuove confronti e listini.
-      const savingsFilters = modeVal === null ? { ...filters, savingsMode: 'all' } : filters
+      let savingsMode = 'all'
+      if (flagPresent(rest, 'mode')) {
+        const normalizedMode = typeof modeVal === 'string' ? modeVal.trim() : ''
+        if (!SAVINGS_MODES.includes(normalizedMode)) {
+          const error = new Error(
+            `Modalità risparmio sconosciuta: ${normalizedMode || '(vuota)'}. Valori ammessi: ${SAVINGS_MODES.join(', ')}`
+          )
+          error.code = 'UX_CLI_INVALID_FLAG'
+          throw error
+        }
+        savingsMode = normalizedMode
+      }
+      const savingsFilters = { ...filters, savingsMode }
       const payload = getCostsView(db, savingsFilters, costCtx)
       return compact ? compactOutput(payload, 'analytics.savings') : payload
     }

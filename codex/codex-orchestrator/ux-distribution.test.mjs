@@ -10,7 +10,7 @@ import {fileURLToPath} from 'node:url'
 const nativeDir = dirname(fileURLToPath(import.meta.url))
 const pluginDir = join(nativeDir, 'plugins', 'codex-orchestrator')
 const windows = process.platform === 'win32'
-const expectedVersion = '3.0.0'
+const expectedVersion = '3.0.1'
 const expectedSkills = [
   'analytics',
   'orchestrate',
@@ -636,7 +636,7 @@ test('UX-13/A01/A33 · installazione isolata, aggiornamento 2.13.0→2.14.0, dry
 
   const updated = installRun(sandbox)
   assertSuccess(sandbox, 'aggiornamento 2.13.0 → 2.14.0', updated)
-  assert.match(updated.stdout, /Installato codex-orchestrator@orchestrator-local 3\.0\.0/)
+  assert.match(updated.stdout, new RegExp(`Installato codex-orchestrator@orchestrator-local ${expectedVersion.replaceAll('.', '\\.')}`))
   assert.match(updated.stdout, /Aggiornamento completato: il setup esistente è stato conservato\./)
   assert.match(updated.stdout, /\$orchestrator-setup/)
   assert.equal(Buffer.compare(fs.readFileSync(globalConfig), sentinel), 0, 'configurazione persa durante l’aggiornamento')
