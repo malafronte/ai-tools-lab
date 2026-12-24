@@ -166,6 +166,19 @@ function economics(db, costCtx, settings, campaigns) {
       return re?.isFullyCosted && re.isConcluded && re.pricedRows === re.totalRows
     })
     c.coverage = c.ids.size ? count(c.native, r => econ.runEconById.get(r.run_id)?.isFullyCosted) / c.ids.size : null
+    const fullyCostedRuns = count(c.native, r => econ.runEconById.get(r.run_id)?.isFullyCosted)
+    const runsWithAnyCost = count(c.native, r => (econ.runEconById.get(r.run_id)?.totalStrategyNano?.size || 0) > 0)
+    const runsWithoutWorkerTelemetry = count(c.native, r => {
+      const re = econ.runEconById.get(r.run_id)
+      return Boolean(re && re.executedAttempts > 0 && re.attemptsWithTelemetry < re.executedAttempts)
+    })
+    c.coverageDetail = {
+      linkedRuns: c.ids.size,
+      nativeRuns: c.native.length,
+      fullyCostedRuns,
+      runsWithAnyCost,
+      runsWithoutWorkerTelemetry,
+    }
   }
 }
 
@@ -206,7 +219,7 @@ function summarize(campaigns) {
 // riduce la spesa né cambia il denominatore dei KPI.
 export function reviewReport(input, f = parseReviewFilters(), all = false) {
   const rows = []
-  for (const { allocations, native = [], ids, complete, coverage, ...source } of input) {
+  for (const { allocations, native = [], ids, complete, coverage, coverageDetail, ...source } of input) {
     if (f.projectId && source.projectId !== f.projectId || f.campaignId && source.campaignId !== f.campaignId
       || Date.parse(source.startedAt) < Date.parse(f.from) || Date.parse(source.startedAt) > Date.parse(f.to)) continue
     if ((f.runId || f.threadId) && !native.some(r => (!f.runId || f.runId === r.run_id) && (!f.threadId || f.threadId === r.thread_id))) continue
@@ -218,7 +231,7 @@ export function reviewReport(input, f = parseReviewFilters(), all = false) {
     }
     if (dimensions.some(k => f[k]) && !roles.some(row => dimensions.every(k => !f[k] || f[k] === row[k]))) continue
     const costs = aggregate(allocations, []).map(row => ({ ...row, coverage }))
-    rows.push({ ...c, complete, coverage, roles, costs, phases: aggregate(allocations, ['phase']),
+    rows.push({ ...c, complete, coverage, coverageDetail, roles, costs, phases: aggregate(allocations, ['phase']),
       attribution: aggregate(allocations, ['attribution']) })
   }
   const page = all ? 1 : f.page, pageSize = all ? rows.length : f.pageSize

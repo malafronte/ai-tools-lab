@@ -367,6 +367,18 @@ tr.is-selected td { background: var(--accent-soft); }
 .review-view { display: flex; flex-direction: column; gap: 16px; }
 .review-view .table-wrap { max-width: 100%; }
 .review-header-card p { margin-bottom: 0; }
+.review-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.review-filters-panel {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.review-filters-panel > p { margin: 0 0 8px; }
 .review-export-actions, .review-filter-actions {
   display: flex;
   gap: 8px;

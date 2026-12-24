@@ -143,6 +143,10 @@ Le due tendine in alto nella barra filtri si applicano in modo uniforme a **tutt
    - i profili OpenAI del catalogo del motore (`Astra`, `Sol`, `Luna` con i relativi effort);
    - ogni modello aggiunto in `$CODEX_HOME/orchestrator/analytics/pricing.json`.
    Per **aggiungere, modificare o rimuovere** modelli nella tendina **Riferimento**: apri **Impostazioni → Listini prezzi**, modifica il JSON (o clicca **↻ Aggiorna listini da OpenRouter** / esegui `cxo analytics pricing sync-openrouter`) e premi **Salva listini**. Le nuove voci compaiono subito nella tendina in alto su tutte le schede.
+
+### Navigazione del browser (Indietro / Avanti)
+
+Ogni cambio scheda aggiorna l'hash dell'URL (`#view=<scheda>`, inclusi gli eventuali filtri di scope `projectId`, `threadId`, `runId` quando apri **Review Loop** da un progetto, una conversazione o una Task Unit). Puoi quindi usare normalmente i pulsanti **Indietro** e **Avanti** del browser per muoverti tra le viste senza chiudere la dashboard.
 - Gli **addebiti osservati**, il **costo riportato dal provider**, l'**equivalente API** e lo **sconto cache** restano sempre separati.
 - Per abbonamenti a canone fisso, un minor consumo equivalente non riduce il canone mensile già pagato.
 - Nella modalità `per_verified_task`, il **costo della strategia per task verificato** include anche i fallimenti definitivi e le interruzioni concluse, mentre il **costo medio delle sole esecuzioni riuscite** resta un indicatore distinto. Le **attività ancora in corso** sono escluse dal costo per risultato e la loro spesa è esposta a parte (`activeCost`, `activeTasks`), mentre la spesa osservata complessiva resta visibile.
@@ -242,6 +246,14 @@ Gli avvisi accompagnano sempre il testo del colore e sono distinguibili da tasti
 - reviewer con omissioni confermate o copertura incompleta, senza trasformare il punteggio in un blocco automatico delle segnalazioni.
 - difetto bloccante ancora aperto o cella obbligatoria `blocked`, che impediscono l’accettazione.
 - dataset vuoto o progetto escluso, con istruzioni per il primo utilizzo e nessun successo fittizio.
+
+### Filtri on-demand e «Copertura costi» (telemetria dei worker)
+
+- **Filtri e descrizione on-demand:** il pannello introduttivo e il form di ricerca completa sono chiusi per impostazione predefinita, così la pagina mostra subito KPI, costi e campagne (o lo scope attivo di chat/progetto/Task Unit). Clicca **Filtri e info** nell'intestazione per aprire o chiudere i filtri; il pulsante indica il numero di filtri attivi quando presenti.
+- **Che cosa misura «Copertura costi»:** indica la percentuale di run collegati alla campagna con **telemetria worker completa e tutti i consumi valorizzati** dal listino (`run completi / run collegati`). Può risultare **`0,0% · Parziale (telemetria worker assente)`** anche quando vedi un importo in dollari: quell'importo proviene solo dal supervisore Codex, mentre per il worker mancano le righe di utilizzo collegate al `run_id`. Per integrità contabile `cxo` non inventa né stima i token mancanti.
+- **Come ottenere la telemetria dei worker:**
+  - **Worker OpenAI nativi (subagenti Codex):** la raccolta è automatica tenendo attivo **`Codex nativo`** (`codexNative: true` in **Impostazioni**) e con il modello presente in `pricing.json`. `cxo` legge i token del subagente dai rollout JSONL di Codex (`$CODEX_HOME/sessions/`) e li aggancia al `worker_thread_id`.
+  - **Worker esterni (`deepseek`, `openrouter`, `opencode-go`, `zai`, ecc.):** Codex nativo non vede i token consumati da CLI/provider esterni. Servono **`Codex Router`** attivo (`codexRouter: true`) **e** il passaggio delle chiamate del worker attraverso **`codex-router`** (che registra `usage-events.jsonl` e `cache-requests.jsonl` correlati al run/thread), oppure un adattatore che riporti esplicitamente token e costi nell'evento del run. Se il worker gira fuori da `codex-router`, la campagna resta correttamente segnalata come **`Parziale · telemetria worker assente`**.
 
 ### Schema JSON, CLI, HTTP ed export
 

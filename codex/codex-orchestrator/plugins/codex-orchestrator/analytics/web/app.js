@@ -36,6 +36,7 @@ const state = {
     projects: null,
     loadSeq: 0,
     detailTrigger: null,
+    filtersOpen: false,
   },
   smart: {
     filters: {
@@ -4218,8 +4219,25 @@ function reviewFiltersHtml(projects) {
         <button id="reviewReset" class="btn" type="button">Azzera filtri</button>
       </div>
     </form>
-    ${reviewScopeChips(projects)}
   `
+}
+
+function countActiveReviewFilters() {
+  const f = state.review.filters
+  const keys = ['projectId', 'campaignId', 'state', 'severity', 'role', 'category', 'provider', 'model', 'effort', 'from', 'to', 'threadId', 'runId']
+  return keys.filter(k => Boolean(String(f[k] || '').trim())).length
+}
+
+function reviewCoverageDetailText(c) {
+  const d = c?.coverageDetail
+  if (!d) return ''
+  const linked = Number(d.linkedRuns) || 0
+  const full = Number(d.fullyCostedRuns) || 0
+  const missingWorker = Number(d.runsWithoutWorkerTelemetry) || 0
+  if (linked === 0) return 'nessun run collegato'
+  if (full === linked) return `${fmtNum(full)}/${fmtNum(linked)} run completi`
+  if (missingWorker > 0) return `${fmtNum(full)}/${fmtNum(linked)} run completi · telemetria worker assente`
+  return `${fmtNum(full)}/${fmtNum(linked)} run completi`
 }
 
 function reviewLateBreakdown(lateItems) {
@@ -4410,7 +4428,7 @@ function reviewCampaignsHtml(report, projects) {
       <table id="reviewCampaignTable">
         <thead><tr>
           <th>Campagna / progetto</th><th>Stato e motivo</th><th class="num">Round</th><th class="num">Difetti aperti</th>
-          <th>Costi</th><th class="num">Copertura</th><th>Qualità dati</th><th>Aggiornata</th><th>Azione</th>
+          <th>Costi</th><th class="num has-tip" title="Percentuale di run della campagna con telemetria worker completa e tutti i consumi valorizzati da listino. Se manca la telemetria diretta del worker (es. solo supervisione valorizzata), la copertura resta 0% / Parziale anche con costo parziale visibile.">Copertura costi</th><th>Qualità dati</th><th>Aggiornata</th><th>Azione</th>
         </tr></thead>
         <tbody>
           ${campaigns.map(c => {
@@ -4418,6 +4436,7 @@ function reviewCampaignsHtml(report, projects) {
               ? fmtNum(Math.max(0, Number(c.maxRounds) - Number(c.round)))
               : 'N/D'
             const covered = c.coverage === null || c.coverage === undefined ? 'N/D' : reviewFractionPct(c.coverage)
+            const covDetail = reviewCoverageDetailText(c)
             return `<tr data-campaign-id="${esc(c.campaignId)}">
               <td>
                 <strong class="mono review-campaign-id">${esc(c.campaignId)}</strong>
@@ -4439,6 +4458,7 @@ function reviewCampaignsHtml(report, projects) {
               <td class="num">
                 ${covered}
                 <div><span class="badge ${c.complete ? 'badge-ok' : 'badge-warn'}">${c.complete ? 'Completa' : 'Parziale'}</span></div>
+                ${covDetail ? `<div class="muted">${esc(covDetail)}</div>` : ''}
               </td>
               <td>
                 ${reviewQualityBadge(c.quality)}
@@ -4460,22 +4480,29 @@ function reviewCampaignsHtml(report, projects) {
 }
 
 function renderReviews(report, projects) {
+  const activeCount = countActiveReviewFilters()
+  const filtersOpen = Boolean(state.review.filtersOpen)
+  const toggleLabel = activeCount > 0 ? `Filtri e info (${fmtNum(activeCount)} attivi)` : 'Filtri e info'
   el('content').innerHTML = `
     <div id="reviewView" class="review-view">
       <section class="card review-header-card">
         <div class="section-head">
-          <div>
-            <h2>Review Loop</h2>
-            <p class="muted">Vista in sola lettura delle campagne importate. Nessuna chiamata a pagamento viene eseguita per calcolare statistiche o aprire questa schermata.</p>
-          </div>
-          <div class="review-export-actions" aria-label="Esportazioni Review Loop">
-            <button class="btn btn-small" id="btnExportReviewsCsv" type="button" data-review-export="reviews.csv">CSV campagne</button>
-            <button class="btn btn-small" id="btnExportFindingsCsv" type="button" data-review-export="review-findings.csv">CSV difetti</button>
-            <button class="btn btn-small" id="btnExportReviewsJson" type="button" data-review-export="reviews.json">JSON</button>
+          <h2>Review Loop</h2>
+          <div class="review-toolbar-actions">
+            <button class="btn btn-small" id="btnToggleReviewFilters" type="button" aria-expanded="${filtersOpen ? 'true' : 'false'}" aria-controls="reviewFiltersPanel">${esc(toggleLabel)}</button>
+            <div class="review-export-actions" aria-label="Esportazioni Review Loop">
+              <button class="btn btn-small" id="btnExportReviewsCsv" type="button" data-review-export="reviews.csv">CSV campagne</button>
+              <button class="btn btn-small" id="btnExportFindingsCsv" type="button" data-review-export="review-findings.csv">CSV difetti</button>
+              <button class="btn btn-small" id="btnExportReviewsJson" type="button" data-review-export="reviews.json">JSON</button>
+            </div>
           </div>
         </div>
         ${state.demo ? '<p class="badge badge-warn">Dati sintetici demo: filtri, dettaglio ed export usano solo il campione demo.</p>' : ''}
-        ${reviewFiltersHtml(projects)}
+        ${reviewScopeChips(projects)}
+        <div id="reviewFiltersPanel" class="review-filters-panel${filtersOpen ? '' : ' hidden'}">
+          <p class="muted">Vista in sola lettura delle campagne importate. Nessuna chiamata a pagamento viene eseguita per calcolare statistiche o aprire questa schermata.</p>
+          ${reviewFiltersHtml(projects)}
+        </div>
       </section>
       ${reviewKpisHtml(report)}
       ${reviewCostSummaryHtml(report)}
@@ -4588,6 +4615,15 @@ function exportReviewFile(filename) {
 }
 
 function bindReviewEvents(report) {
+  const toggleFilters = el('btnToggleReviewFilters')
+  const filtersPanel = el('reviewFiltersPanel')
+  if (toggleFilters && filtersPanel) {
+    toggleFilters.addEventListener('click', () => {
+      state.review.filtersOpen = !state.review.filtersOpen
+      filtersPanel.classList.toggle('hidden', !state.review.filtersOpen)
+      toggleFilters.setAttribute('aria-expanded', state.review.filtersOpen ? 'true' : 'false')
+    })
+  }
   const form = el('reviewFilterForm')
   if (form) {
     form.addEventListener('submit', event => {
@@ -4720,9 +4756,10 @@ function renderReviewDetail(campaign) {
         <div class="kpi-sub">su ${fmtNum(findings.length)} ticket registrati</div>
       </div>
       <div class="card kpi-card">
-        <div class="kpi-label">Costo e copertura</div>
+        <div class="kpi-label has-tip" title="Percentuale di run della campagna con telemetria worker completa e tutti i consumi valorizzati da listino. Se manca la telemetria diretta del worker (es. solo supervisione valorizzata), la copertura resta 0% / Parziale anche con costo parziale visibile.">Costo e copertura</div>
         <div class="kpi-value review-detail-cost">${reviewCostLines(c.costs, true)}</div>
-        <div class="kpi-sub">copertura campagne: ${reviewFractionPct(c.coverage)} · ${c.complete ? 'completa' : 'parziale'}</div>
+        <div class="kpi-sub">Copertura costi: ${reviewFractionPct(c.coverage)} · ${c.complete ? 'completa' : 'parziale'}</div>
+        ${reviewCoverageDetailText(c) ? `<div class="kpi-sub">${esc(reviewCoverageDetailText(c))}</div>` : ''}
       </div>
       <div class="card kpi-card">
         <div class="kpi-label">Durata</div>
@@ -5010,17 +5047,35 @@ async function loadReviewsView(seq = state.review.loadSeq) {
   }
 }
 
-function openReviewLoopWithScope(scope, dataset = {}) {
-  resetReviewFilters()
-  if (scope === 'project') state.review.filters.projectId = dataset.projectId || ''
-  if (scope === 'thread') state.review.filters.threadId = dataset.threadId || ''
-  if (scope === 'run') {
-    state.review.filters.threadId = dataset.threadId || ''
-    state.review.filters.runId = dataset.runId || ''
+function buildViewHash(view, reviewScope = null) {
+  const params = new URLSearchParams()
+  params.set('view', VIEW_LABELS[view] ? view : 'overview')
+  if (view === 'reviews' && reviewScope) {
+    for (const k of ['projectId', 'threadId', 'runId']) {
+      if (reviewScope[k]) params.set(k, String(reviewScope[k]))
+    }
   }
-  state.view = 'reviews'
+  return `#${params.toString()}`
+}
+
+function parseViewHash() {
+  const raw = String(window.location.hash || '').replace(/^#/, '')
+  const params = new URLSearchParams(raw)
+  const v = params.get('view')
+  const view = v && VIEW_LABELS[v] ? v : 'overview'
+  const reviewScope = {}
+  if (view === 'reviews') {
+    for (const k of ['projectId', 'threadId', 'runId']) {
+      const val = params.get(k)
+      if (val) reviewScope[k] = val
+    }
+  }
+  return { view, reviewScope: Object.keys(reviewScope).length ? reviewScope : null }
+}
+
+function syncNavActive(view) {
   for (const btn of el('navList').querySelectorAll('[data-view]')) {
-    const active = btn.getAttribute('data-view') === 'reviews'
+    const active = btn.getAttribute('data-view') === view
     btn.classList.toggle('active', active)
     if (active) btn.setAttribute('aria-current', 'page')
     else btn.removeAttribute('aria-current')
@@ -5031,7 +5086,34 @@ function openReviewLoopWithScope(scope, dataset = {}) {
     sidebar.classList.remove('nav-open')
     menuBtn.setAttribute('aria-expanded', 'false')
   }
+}
+
+function navigateToView(view, { push = true, reviewScope = null } = {}) {
+  const targetView = VIEW_LABELS[view] ? view : 'overview'
+  state.view = targetView
+  if (targetView === 'reviews' && reviewScope !== null) {
+    resetReviewFilters()
+    if (reviewScope.projectId) state.review.filters.projectId = reviewScope.projectId
+    if (reviewScope.threadId) state.review.filters.threadId = reviewScope.threadId
+    if (reviewScope.runId) state.review.filters.runId = reviewScope.runId
+  }
+  syncNavActive(targetView)
+  const hash = buildViewHash(targetView, targetView === 'reviews' ? reviewScope : null)
+  if (push && hash !== window.location.hash) {
+    history.pushState({ view: targetView, reviewScope: targetView === 'reviews' ? reviewScope : null }, '', hash)
+  }
   loadCurrentView()
+}
+
+function openReviewLoopWithScope(scope, dataset = {}) {
+  const reviewScope = {}
+  if (scope === 'project' && dataset.projectId) reviewScope.projectId = dataset.projectId
+  if (scope === 'thread' && dataset.threadId) reviewScope.threadId = dataset.threadId
+  if (scope === 'run') {
+    if (dataset.threadId) reviewScope.threadId = dataset.threadId
+    if (dataset.runId) reviewScope.runId = dataset.runId
+  }
+  navigateToView('reviews', { push: true, reviewScope })
 }
 
 const VIEW_LABELS = {
@@ -5124,20 +5206,19 @@ function setupEvents() {
   }
   for (const btn of el('navList').querySelectorAll('[data-view]')) {
     btn.addEventListener('click', () => {
-      for (const b of el('navList').querySelectorAll('[data-view]')) {
-        b.classList.remove('active')
-        b.removeAttribute('aria-current')
-      }
-      btn.classList.add('active')
-      btn.setAttribute('aria-current', 'page')
-      state.view = btn.getAttribute('data-view')
-      if (sidebar && menuBtn && window.innerWidth <= 900) {
-        sidebar.classList.remove('nav-open')
-        menuBtn.setAttribute('aria-expanded', 'false')
-      }
-      loadCurrentView()
+      navigateToView(btn.getAttribute('data-view'), { push: true })
     })
   }
+  window.addEventListener('popstate', event => {
+    const reviewDialog = el('reviewDetailDialog')
+    if (reviewDialog && reviewDialog.open) reviewDialog.close()
+    const smartDialog = el('smartDetailDialog')
+    if (smartDialog && smartDialog.open) smartDialog.close()
+    closeAssistanceDetail()
+    const fromState = event.state && VIEW_LABELS[event.state.view] ? event.state : null
+    const parsed = fromState || parseViewHash()
+    navigateToView(parsed.view, { push: false, reviewScope: parsed.reviewScope || null })
+  })
   el('demoModeToggle').addEventListener('change', e => {
     state.demo = e.target.checked
     const reviewDialog = el('reviewDetailDialog')
@@ -5222,8 +5303,7 @@ function setupEvents() {
       const view = openView.getAttribute('data-open-view')
       if (view && VIEW_LABELS[view]) {
         event.preventDefault()
-        const navButton = el('navList').querySelector(`[data-view="${view}"]`)
-        if (navButton) navButton.click()
+        navigateToView(view, { push: true })
         return
       }
     }
@@ -5231,18 +5311,7 @@ function setupEvents() {
     if (openSmart) {
       event.preventDefault()
       resetSmartFilters()
-      state.view = 'smart'
-      for (const b of el('navList').querySelectorAll('[data-view]')) {
-        const active = b.getAttribute('data-view') === 'smart'
-        b.classList.toggle('active', active)
-        if (active) b.setAttribute('aria-current', 'page')
-        else b.removeAttribute('aria-current')
-      }
-      if (sidebar && menuBtn && window.innerWidth <= 900) {
-        sidebar.classList.remove('nav-open')
-        menuBtn.setAttribute('aria-expanded', 'false')
-      }
-      loadCurrentView()
+      navigateToView('smart', { push: true })
       return
     }
     const target = event.target.closest('[data-review-scope]')
@@ -5431,8 +5500,7 @@ function setupEvents() {
       if (!(event.target instanceof Element)) return
       const openView = event.target.closest('[data-open-view]')
       const view = openView?.getAttribute('data-open-view')
-      const navButton = view ? el('navList').querySelector(`[data-view="${view}"]`) : null
-      if (navButton) navButton.click()
+      if (view && VIEW_LABELS[view]) navigateToView(view, { push: true })
     })
   }
 
@@ -5469,6 +5537,16 @@ async function init() {
     state.csrfToken = sess.csrfToken
   } catch {}
   setupEvents()
+  const initial = parseViewHash()
+  state.view = initial.view
+  if (initial.view === 'reviews' && initial.reviewScope) {
+    resetReviewFilters()
+    if (initial.reviewScope.projectId) state.review.filters.projectId = initial.reviewScope.projectId
+    if (initial.reviewScope.threadId) state.review.filters.threadId = initial.reviewScope.threadId
+    if (initial.reviewScope.runId) state.review.filters.runId = initial.reviewScope.runId
+  }
+  syncNavActive(state.view)
+  history.replaceState({ view: state.view, reviewScope: initial.reviewScope }, '', buildViewHash(state.view, initial.reviewScope))
   await loadCurrentView()
   if (!state.demo) {
     apiGet('/api/settings').then(d => syncBaselineSelect(d?.baselines)).catch(() => {})

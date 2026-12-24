@@ -2,7 +2,7 @@
 
 Dalla radice del progetto usa `codex-orchestrator` oppure `cxo`. Vedi [installazione dei comandi e PATH](../STRATEGIA.md).
 
-Questa pagina descrive la versione **3.1.0**. La retrocompatibilità con la 2.14.0 è garantita: senza i nuovi flag l'output resta identico a quello precedente, mentre i nuovi comandi sono raccolti nella sezione [Novità della 3.0.0](#novità-della-300).
+Questa pagina descrive la versione **3.1.1**. La retrocompatibilità con la 2.14.0 è garantita: senza i nuovi flag l'output resta identico a quello precedente, mentre i nuovi comandi sono raccolti nella sezione [Novità della 3.0.0](#novità-della-300).
 
 ## Setup inclusi
 

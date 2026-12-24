@@ -4,6 +4,14 @@ Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** pubblicate in ques
 
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [3.1.1] — 2026-12-24
+
+### Migliorato
+
+- **Navigazione naturale del browser (Indietro / Avanti):** ogni cambio scheda nella dashboard aggiorna l'hash `#view=<scheda>` (inclusi gli scope Review Loop `projectId`, `threadId`, `runId`) tramite `history.pushState` / `popstate`, consentendo di tornare alla vista precedente con i pulsanti del browser senza uscire dall'app.
+- **Review Loop — filtri e introduzione on-demand:** il pannello descrittivo e il form di ricerca completa sono chiusi di default e richiamabili dal pulsante **Filtri e info** (con contatore dei filtri attivi), mantenendo subito visibili KPI, campagne e chip di scope.
+- **Review Loop — `Copertura costi` e telemetria dei worker:** aggiunto `coverageDetail` nel backend (`reviews.mjs`), rinominata la colonna in **Copertura costi** con tooltip e riga esplicativa (es. `0/3 run completi · telemetria worker assente`) sia in tabella sia nel dettaglio campagna, e documentato in [docs/dashboard-analytics.md](docs/dashboard-analytics.md) come ottenere la telemetria completa sui worker OpenAI nativi ed esterni (`codex-router`).
+
 ## [3.1.0] — 2026-12-23
 
 ### Aggiunto
