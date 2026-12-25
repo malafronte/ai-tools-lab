@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "planId": "taskboard-v1",
+  "title": "TaskBoard Mini (.NET 11 Minimal API) — Claude Code Graph",
+  "maxReviewRounds": 2,
+  "phases": [
+    {
+      "phaseId": "phase-1",
+      "title": "Solution .NET 11, TaskItem e TaskStore",
+      "tickets": [
+        {
+          "ticketId": "T-01",
+          "title": "Solution .NET 11, TaskItem e TaskStore",
+          "dependsOn": [],
+          "parallelGroup": null,
+          "files": [
+            "TaskBoardMini.sln",
+            "src/TaskBoard.Api/TaskBoard.Api.csproj",
+            "src/TaskBoard.Api/Models/TaskItem.cs",
+            "src/TaskBoard.Api/Services/TaskStore.cs",
+            "tests/TaskBoard.Tests/TaskBoard.Tests.csproj",
+            "tests/TaskBoard.Tests/TaskStoreTests.cs"
+          ],
+          "outputs": [
+            "dotnet test --filter TaskStoreTests verde"
+          ]
+        }
+      ]
+    },
+    {
+      "phaseId": "phase-2",
+      "title": "Minimal API e UI Kanban in parallelo",
+      "tickets": [
+        {
+          "ticketId": "T-02",
+          "title": "Endpoint ASP.NET Core Minimal API",
+          "dependsOn": [
+            "T-01"
+          ],
+          "parallelGroup": "wave-2",
+          "files": [
+            "src/TaskBoard.Api/Endpoints/TaskEndpoints.cs",
+            "tests/TaskBoard.Tests/TaskApiTests.cs"
+          ],
+          "outputs": [
+            "dotnet test --filter TaskApiTests verde"
+          ]
+        },
+        {
+          "ticketId": "T-03",
+          "title": "Interfaccia web Kanban vanilla in wwwroot",
+          "dependsOn": [
+            "T-01"
+          ],
+          "parallelGroup": "wave-2",
+          "files": [
+            "src/TaskBoard.Api/wwwroot/index.html",
+            "src/TaskBoard.Api/wwwroot/styles.css",
+            "src/TaskBoard.Api/wwwroot/app.js"
+          ],
+          "outputs": [
+            "UI responsive con escaping anti-XSS"
+          ]
+        }
+      ]
+    },
+    {
+      "phaseId": "phase-3",
+      "title": "Program.cs e test E2E xUnit",
+      "tickets": [
+        {
+          "ticketId": "T-04",
+          "title": "Program.cs e test end-to-end xUnit",
+          "dependsOn": [
+            "T-02",
+            "T-03"
+          ],
+          "parallelGroup": null,
+          "files": [
+            "src/TaskBoard.Api/Program.cs",
+            "tests/TaskBoard.Tests/TaskBoardE2ETests.cs"
+          ],
+          "outputs": [
+            "dotnet test verde su tutta la suite"
+          ]
+        }
+      ]
+    },
+    {
+      "phaseId": "phase-4",
+      "title": "Review indipendente e report finale",
+      "tickets": [
+        {
+          "ticketId": "T-05",
+          "title": "Review indipendente e report",
+          "dependsOn": [
+            "T-04"
+          ],
+          "parallelGroup": null,
+          "files": [
+            "REVIEW-REPORT.md"
+          ],
+          "outputs": [
+            "REVIEW-REPORT.md con esito AC-01..AC-06"
+          ]
+        }
+      ]
+    }
+  ]
+}
