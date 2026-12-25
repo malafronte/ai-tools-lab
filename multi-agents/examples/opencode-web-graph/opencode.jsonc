@@ -1,0 +1,28 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Facoltativo: decommenta per isolare automaticamente le sessioni in Git worktree
+  // "plugins": [
+  //   "@nevermore93/opencode-worktree"
+  // ],
+  "agents": {
+    "orchestrator": {
+      "mode": "primary",
+      "description": "Coordina il DAG TaskBoard Mini (.NET 11) in PLAN.json e mantiene PLAN-STATE.json",
+      "permissions": [
+        { "action": "subagent", "resource": "developer", "effect": "allow" },
+        { "action": "subagent", "resource": "reviewer", "effect": "allow" }
+      ]
+    },
+    "developer": {
+      "mode": "subagent",
+      "description": "Implementa un singolo ticket .NET 11 rispettando la file ownership esclusiva"
+    },
+    "reviewer": {
+      "mode": "subagent",
+      "description": "Revisore indipendente read-only sui criteri AC-01..AC-06",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" }
+      ]
+    }
+  }
+}

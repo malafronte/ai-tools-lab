@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680">
+  <defs>
+    <filter id="sketch" x="-2%" y="-2%" width="104%" height="104%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="2" result="noise" seed="7"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="arrowUp" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto">
+      <path d="M1,9 L5,1 L9,9" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="680" fill="#fffdf9"/>
+
+  <!-- Titolo -->
+  <text x="600" y="48" text-anchor="middle" font-family="'Virgil', 'Segoe Print', 'Comic Sans MS', cursive" font-size="30" font-weight="700" fill="#1e293b">
+    La scala evolutiva dei 5 livelli di ingegneria agentica
+  </text>
+  <text x="600" y="76" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="15" fill="#475569">
+    Dal testo che invii al coordinamento esplicito tra più loop autonomi
+  </text>
+
+  <!-- Freccia verticale di complessità -->
+  <line x1="68" y1="610" x2="68" y2="128" stroke="#334155" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arrowUp)"/>
+  <text x="42" y="370" text-anchor="middle" transform="rotate(-90 42 370)" font-family="'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="600" fill="#334155">
+    Controllo, affidabilità e portata del sistema
+  </text>
+
+  <!-- Livello 5: Graph Engineering -->
+  <g filter="url(#sketch)">
+    <rect x="115" y="108" width="1025" height="90" rx="14" fill="#ede9fe" stroke="#5b21b6" stroke-width="2.2"/>
+  </g>
+  <rect x="135" y="128" width="54" height="50" rx="10" fill="#7c3aed"/>
+  <text x="162" y="162" text-anchor="middle" font-family="'Virgil', 'Segoe Print', cursive" font-size="24" font-weight="700" fill="#ffffff">5</text>
+  <text x="210" y="143" font-family="'Virgil', 'Segoe Print', 'Comic Sans MS', cursive" font-size="21" font-weight="700" fill="#3b0764">Graph Engineering</text>
+  <text x="210" y="166" font-family="'Segoe UI', system-ui, sans-serif" font-size="14" fill="#1e293b">Coordina più loop: cosa gira, in che ordine e chi controlla chi.</text>
+  <text x="210" y="185" font-family="'Consolas', monospace" font-size="12.5" fill="#5b21b6">Esempio: run_workflow (parallel/pipeline), cxo plan-run, PLAN.json + @reviewer</text>
+
+  <!-- Livello 4: Loop Engineering -->
+  <g filter="url(#sketch)">
+    <rect x="115" y="212" width="1025" height="90" rx="14" fill="#fce7f3" stroke="#9d174d" stroke-width="2.2"/>
+  </g>
+  <rect x="135" y="232" width="54" height="50" rx="10" fill="#db2777"/>
+  <text x="162" y="266" text-anchor="middle" font-family="'Virgil', 'Segoe Print', cursive" font-size="24" font-weight="700" fill="#ffffff">4</text>
+  <text x="210" y="247" font-family="'Virgil', 'Segoe Print', 'Comic Sans MS', cursive" font-size="21" font-weight="700" fill="#831843">Loop Engineering</text>
+  <text x="210" y="270" font-family="'Segoe UI', system-ui, sans-serif" font-size="14" fill="#1e293b">Ciclo autonomo che guida un singolo agente verso un obiettivo verificato.</text>
+  <text x="210" y="289" font-family="'Consolas', monospace" font-size="12.5" fill="#9d174d">Esempio: /goal, Observe -> Think -> Act -> Verify (dotnet test) -> Stop</text>
+
+  <!-- Livello 3: Harness Engineering -->
+  <g filter="url(#sketch)">
+    <rect x="115" y="316" width="1025" height="90" rx="14" fill="#fef3c7" stroke="#b45309" stroke-width="2.2"/>
+  </g>
+  <rect x="135" y="336" width="54" height="50" rx="10" fill="#d97706"/>
+  <text x="162" y="370" text-anchor="middle" font-family="'Virgil', 'Segoe Print', cursive" font-size="24" font-weight="700" fill="#ffffff">3</text>
+  <text x="210" y="351" font-family="'Virgil', 'Segoe Print', 'Comic Sans MS', cursive" font-size="21" font-weight="700" fill="#78350f">Harness Engineering</text>
+  <text x="210" y="374" font-family="'Segoe UI', system-ui, sans-serif" font-size="14" fill="#1e293b">Il codice attorno al modello: esegue tool, traccia stato, sandbox ed errori.</text>
+  <text x="210" y="393" font-family="'Consolas', monospace" font-size="12.5" fill="#92400e">Esempio: agy CLI, Codex CLI, OpenCode, MCP server, Git worktree, permessi</text>
+
+  <!-- Livello 2: Context Engineering -->
+  <g filter="url(#sketch)">
+    <rect x="115" y="420" width="1025" height="90" rx="14" fill="#dcfce7" stroke="#166534" stroke-width="2.2"/>
+  </g>
+  <rect x="135" y="440" width="54" height="50" rx="10" fill="#16a34a"/>
+  <text x="162" y="474" text-anchor="middle" font-family="'Virgil', 'Segoe Print', cursive" font-size="24" font-weight="700" fill="#ffffff">2</text>
+  <text x="210" y="455" font-family="'Virgil', 'Segoe Print', 'Comic Sans MS', cursive" font-size="21" font-weight="700" fill="#14532d">Context Engineering</text>
+  <text x="210" y="478" font-family="'Segoe UI', system-ui, sans-serif" font-size="14" fill="#1e293b">Tutto ciò che il modello vede: non solo le tue istruzioni, ma anche stato, file e tool.</text>
+  <text x="210" y="497" font-family="'Consolas', monospace" font-size="12.5" fill="#166534">Esempio: AGENTS.md, SKILL.md on-demand, /compact, fork_turns="none"</text>
+
+  <!-- Livello 1: Prompt Engineering -->
+  <g filter="url(#sketch)">
+    <rect x="115" y="524" width="1025" height="90" rx="14" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.2"/>
+  </g>
+  <rect x="135" y="544" width="54" height="50" rx="10" fill="#2563eb"/>
+  <text x="162" y="578" text-anchor="middle" font-family="'Virgil', 'Segoe Print', cursive" font-size="24" font-weight="700" fill="#ffffff">1</text>
+  <text x="210" y="559" font-family="'Virgil', 'Segoe Print', 'Comic Sans MS', cursive" font-size="21" font-weight="700" fill="#1e3a8a">Prompt Engineering</text>
+  <text x="210" y="582" font-family="'Segoe UI', system-ui, sans-serif" font-size="14" fill="#1e293b">Le parole che invii: ruolo, obiettivo, vincoli e formato atteso della risposta.</text>
+  <text x="210" y="601" font-family="'Consolas', monospace" font-size="12.5" fill="#1d4ed8">Esempio: "Valida Title (1..120) in TaskStore.cs e aggiungi test xUnit"</text>
+
+  <!-- Nota a piè di pagina -->
+  <text x="600" y="650" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="13" fill="#64748b">
+    Ogni livello si appoggia a quello sottostante: un problema di contesto, harness, loop o grafo non si risolve riscrivendo solo il prompt.
+  </text>
+</svg>

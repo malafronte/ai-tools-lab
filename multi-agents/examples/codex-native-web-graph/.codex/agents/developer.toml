@@ -1,0 +1,10 @@
+name = "developer"
+description = "Implementa un singolo ticket di TaskBoard Mini (.NET 11 Minimal API) rispettando la file ownership esclusiva."
+sandbox_mode = "workspace-write"
+developer_instructions = """
+Implementa esclusivamente il ticket assegnato leggendo SPEC.md (TargetFramework: net11.0).
+Modifica solo i file di proprietà esclusiva indicati nel brief.
+Non modificare PLAN.md (solo il parent aggiorna il registro).
+Esegui i test mirati del tuo ticket con `dotnet test` prima di concludere e restituisci un riepilogo sintetico:
+file toccati, comandi eseguiti, esito dei test e rischi residui.
+"""

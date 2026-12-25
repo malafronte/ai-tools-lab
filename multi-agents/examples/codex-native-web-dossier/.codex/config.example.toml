@@ -1,0 +1,13 @@
+# Configurazione consigliata per Codex CLI nativo (senza cxo)
+# Copiare in .codex/config.toml o ~/.codex/config.toml
+
+[agents]
+max_threads = 4
+
+[features.multi_agent_v2]
+enabled = true
+wait_agent_enabled = true
+# Riduce i risvegli prematuri (polling a vuoto) sui task lunghi:
+min_wait_timeout_ms = 600000       # 10 minuti
+default_wait_timeout_ms = 1500000  # 25 minuti
+max_wait_timeout_ms = 3600000      # 1 ora

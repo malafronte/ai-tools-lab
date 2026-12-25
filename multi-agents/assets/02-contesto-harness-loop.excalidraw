@@ -1,0 +1,18 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "https://excalidraw.com",
+  "elements": [
+    { "id": "title2", "type": "text", "x": 200, "y": 24, "width": 800, "height": 36, "angle": 0, "strokeColor": "#1e293b", "backgroundColor": "transparent", "fillStyle": "solid", "strokeWidth": 1, "strokeStyle": "solid", "roughness": 1, "opacity": 100, "text": "Anatomia di un singolo agente: Context, Harness e Loop", "fontSize": 26, "fontFamily": 1, "textAlign": "center", "verticalAlign": "top" },
+    { "id": "harness", "type": "rectangle", "x": 48, "y": 98, "width": 1104, "height": 480, "angle": 0, "strokeColor": "#b45309", "backgroundColor": "#fffbeb", "fillStyle": "solid", "strokeWidth": 2, "strokeStyle": "dashed", "roughness": 1, "opacity": 100, "roundness": { "type": 3 } },
+    { "id": "ctx", "type": "rectangle", "x": 84, "y": 142, "width": 370, "height": 320, "angle": 0, "strokeColor": "#166534", "backgroundColor": "#ecfdf5", "fillStyle": "solid", "strokeWidth": 2, "strokeStyle": "solid", "roughness": 1, "opacity": 100, "roundness": { "type": 3 } },
+    { "id": "ctx_t", "type": "text", "x": 110, "y": 166, "width": 320, "height": 180, "angle": 0, "strokeColor": "#14532d", "backgroundColor": "transparent", "fillStyle": "solid", "strokeWidth": 1, "strokeStyle": "solid", "roughness": 1, "opacity": 100, "text": "Context Window\n\n• Prompt + System\n• AGENTS.md / SKILL.md\n• Stato task / diff\n• Output tool", "fontSize": 18, "fontFamily": 1, "textAlign": "left", "verticalAlign": "top" },
+    { "id": "loop", "type": "rectangle", "x": 518, "y": 142, "width": 598, "height": 320, "angle": 0, "strokeColor": "#9d174d", "backgroundColor": "#fdf2f8", "fillStyle": "solid", "strokeWidth": 2, "strokeStyle": "solid", "roughness": 1, "opacity": 100, "roundness": { "type": 3 } },
+    { "id": "loop_t", "type": "text", "x": 548, "y": 166, "width": 520, "height": 180, "angle": 0, "strokeColor": "#831843", "backgroundColor": "transparent", "fillStyle": "solid", "strokeWidth": 1, "strokeStyle": "solid", "roughness": 1, "opacity": 100, "text": "Loop autonomo (singolo agente)\n\n1. Observe -> 2. Think -> 3. Act -> 4. Verify (dotnet test)\n\nfail -> ripeti (entro max_rounds)\nok -> STOP", "fontSize": 18, "fontFamily": 1, "textAlign": "left", "verticalAlign": "top" },
+    { "id": "arr1", "type": "arrow", "x": 454, "y": 300, "width": 64, "height": 0, "angle": 0, "strokeColor": "#1e293b", "backgroundColor": "transparent", "fillStyle": "solid", "strokeWidth": 2, "strokeStyle": "solid", "roughness": 1, "opacity": 100, "points": [[0, 0], [64, 0]], "endArrowhead": "arrow" },
+    { "id": "serv", "type": "rectangle", "x": 84, "y": 484, "width": 1032, "height": 72, "angle": 0, "strokeColor": "#d97706", "backgroundColor": "#fef3c7", "fillStyle": "solid", "strokeWidth": 2, "strokeStyle": "solid", "roughness": 1, "opacity": 100, "roundness": { "type": 3 } },
+    { "id": "serv_t", "type": "text", "x": 110, "y": 506, "width": 980, "height": 28, "angle": 0, "strokeColor": "#78350f", "backgroundColor": "transparent", "fillStyle": "solid", "strokeWidth": 1, "strokeStyle": "solid", "roughness": 1, "opacity": 100, "text": "Harness: Tool Runner  |  Sandbox e Permessi  |  State Tracker (Worktree/Checkpoint)  |  Error & Budget Guard", "fontSize": 16, "fontFamily": 1, "textAlign": "center", "verticalAlign": "top" }
+  ],
+  "appState": { "viewBackgroundColor": "#fffdf9" },
+  "files": {}
+}
