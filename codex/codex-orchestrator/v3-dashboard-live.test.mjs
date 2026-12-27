@@ -794,3 +794,84 @@ test('Panoramica — GET /api/savings rispetta il parametro baseline', async t =
   assert.equal(body.baseline.key, 'sol-medium')
   assert.match(body.baseline.label, /Sol/i)
 })
+
+test('3.2.2 · Astra più Approve for me: risparmio nullo, controlli separati e storico integro', async t => {
+  const ws = makeWorkspace(t, 'cxo-approvals-')
+  savePricingConfig({ currency: 'USD', versions: [
+    { provider: 'openai', model: 'gpt-6.3-astra', input_per_m: 10, cache_per_m: 2.5, output_per_m: 40, valid_from: '2026-01-01T00:00:00Z' },
+    { provider: 'openai', model: 'codex-auto-review', input_per_m: 0, cache_per_m: 0, output_per_m: 0, valid_from: '2026-01-01T00:00:00Z' },
+  ] }, ws.codexHome)
+  const db = await openAnalyticsDb(resolveAnalyticsPaths(ws.codexHome).analyticsDir)
+  try {
+    const insert = db.prepare(`INSERT INTO usage (id,source,granularity,at,provider,model,effort,
+      input_tokens,output_tokens,total_tokens,reasoning_included)
+      VALUES (?, 'codex-native','request','2026-12-22T10:01:00Z','openai',?,?,?,0,?,1)`)
+    insert.run('astra', 'gpt-6.3-astra', 'medium', 1000, 1000)
+    insert.run('approval', 'codex-auto-review', 'low', 204000, 204000)
+  } finally { db.close() }
+  const server = await startServer(t, ws)
+  const get = async path => {
+    const response = await fetch(server.url + '/api/' + path)
+    assert.equal(response.status, 200, path)
+    return response.json()
+  }
+  const summary = await get('savings?mode=all')
+  const mode = summary.modes['openai-only']
+  assert.equal(mode.totalTurns, 1)
+  assert.equal(mode.actualCost, 0.01)
+  assert.equal(mode.baselineCost, 0.01)
+  assert.equal(mode.savingsAbsolute, 0)
+  assert.equal(mode.savingsPct, 0)
+  assert.equal(summary.autoReview.turns, 1)
+  assert.equal(summary.autoReview.tokens, 204000)
+  assert.equal(summary.autoReview.actual.byCurrency.USD, 0)
+  assert.equal(summary.autoReview.baseline.byCurrency.USD, 2.04)
+  const cli = await runUxAnalyticsCli(['savings', '--mode', 'all'], {
+    codexHome: ws.codexHome, root: ws.projectRoot,
+  })
+  assert.deepEqual(normalizeGeneratedSnapshot(cli), normalizeGeneratedSnapshot(summary))
+  for (const view of [await get('overview'), (await get('export/json')).overview]) {
+    assert.equal(view.kpis.modelCalls, 2)
+    assert.equal(view.kpis.totalTokens, 205000)
+    assert.equal(view.kpis.savingsAbsolute, 0)
+    assert.equal(view.savingsSummary.totalRequests, 1)
+  }
+  for (const method of ['constant_tokens', 'historical_effort']) {
+    const costs = await get('costs?mode=' + method)
+    const astra = costs.comparisons.find(item => item.baseline === 'astra-medium')
+    assert.equal(astra.totalRequests, 1)
+    assert.equal(astra.savingsAbsolute, 0)
+    assert.equal(costs.byModel.length, 2)
+  }
+  assert.equal((await get('savings?model=gpt-6.3-astra')).autoReview.turns, 0)
+  const only = await get('savings?model=codex-auto-review')
+  assert.equal(only.modes['openai-only'].savingsAbsolute, null)
+  assert.equal(only.autoReview.turns, 1)
+})
+
+test('3.2.2 · attività verificata: i token di approvazione non sono lavoro del worker', async t => {
+  const ws = makeWorkspace(t, 'cxo-task-review-')
+  savePricingConfig({ currency: 'USD', versions: [
+    { provider: 'openai', model: 'gpt-6.3-astra', input_per_m: 10, cache_per_m: 2.5, output_per_m: 40, valid_from: '2026-01-01T00:00:00Z' },
+    { provider: 'openai', model: 'gpt-6-luna', input_per_m: 1, cache_per_m: 0.25, output_per_m: 4, valid_from: '2026-01-01T00:00:00Z' },
+    { provider: 'openai', model: 'codex-auto-review', input_per_m: 8, cache_per_m: 1, output_per_m: 20, valid_from: '2026-01-01T00:00:00Z' },
+  ] }, ws.codexHome)
+  await seedSavingsDb(ws.codexHome)
+  const db = await openAnalyticsDb(resolveAnalyticsPaths(ws.codexHome).analyticsDir)
+  try {
+    db.prepare(`INSERT INTO usage (id,source,granularity,run_id,attempt,at,provider,model,effort,
+      input_tokens,output_tokens,total_tokens,reasoning_included)
+      VALUES ('approval','codex-native','request','run-v308-1',1,'2026-12-22T10:01:02Z',
+        'openai','codex-auto-review','low',5000,0,5000,1)`).run()
+  } finally { db.close() }
+  const server = await startServer(t, ws)
+  const response = await fetch(server.url + '/api/costs?mode=per_verified_task')
+  assert.equal(response.status, 200)
+  const costs = await response.json()
+  const astra = costs.comparisons.find(item => item.baseline === 'astra-medium')
+  assert.equal(astra.workerTokensIncluded, 10000)
+  assert.equal(astra.totalRequests, 1)
+  assert.equal(astra.actualEquivalent, 0.013)
+  assert.equal(astra.baselineEquivalent, 0.13)
+  assert.equal(astra.savingsAbsolute, 0.117)
+})

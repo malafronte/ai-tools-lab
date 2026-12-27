@@ -7,6 +7,7 @@
 
 import {
   nanoToUnits,
+  isAutoReview,
   buildSavingsPricing,
   resolveSavingsBaseline,
   lookupSavingsPrice,
@@ -1476,6 +1477,33 @@ function createSavingsPriceResolver({ pricingIndex, costCtx, baseline }) {
   }
 }
 
+// Separate totals, with independent coverage for actual and reference prices.
+// Never convert missing prices to zero or combine different currencies.
+function summarizeAutoReview(rows, prices) {
+  const records = rows.map(normalizeSavingsRecord)
+  const total = priceOf => {
+    const amounts = new Map()
+    let priced = 0
+    for (const record of records) {
+      const price = priceOf(record)
+      if (!price) continue
+      addNano(amounts, price.currency, price.nano)
+      priced++
+    }
+    return {
+      priced,
+      byCurrency: Object.fromEntries([...amounts].map(([key, n]) => [key, nanoToUnits(n)])),
+    }
+  }
+  return {
+    model: 'codex-auto-review',
+    turns: records.length,
+    tokens: records.every(r => r.tokens !== null) ? records.reduce((sum, r) => sum + r.tokens, 0) : null,
+    actual: total(prices.actualOf),
+    baseline: total(prices.baselineOf),
+  }
+}
+
 function savingsMissingKey(record) {
   return `${record.provider ?? 'unknown'}|${record.model ?? 'unknown'}|${record.effort ?? 'N/D'}`
 }
@@ -1789,6 +1817,8 @@ export function computeSavingsSummary(records = [], {
   const list = Array.isArray(records) ? records : []
   const daysValue = Number.isFinite(Number(days)) && Number(days) > 0 ? Number(days) : null
   const filtered = filterRecordsByDays(list, daysValue, nowMs)
+  const reviews = filtered.records.filter(isAutoReview)
+  const work = filtered.records.filter(row => !isAutoReview(row))
   const pricingIndex = buildSavingsPricing(pricing)
   let resolvedBaseline
   if (baseline && typeof baseline === 'object') {
@@ -1823,7 +1853,9 @@ export function computeSavingsSummary(records = [], {
       }
     }
   }
+  const prices = createSavingsPriceResolver({ pricingIndex, costCtx, baseline: resolvedBaseline })
   const common = {
+    autoReview: summarizeAutoReview(reviews, prices),
     schemaVersion: SAVINGS_SUMMARY_SCHEMA_VERSION,
     kind: SAVINGS_SUMMARY_KIND,
     generatedAt: generatedAt ?? new Date(nowMs).toISOString(),
@@ -1844,11 +1876,11 @@ export function computeSavingsSummary(records = [], {
     },
     records: {
       input: list.length,
-      inScope: filtered.records.length,
-      filteredOut: filtered.filteredOut,
+      inScope: work.length,
+      filteredOut: filtered.filteredOut + reviews.length,
       withoutTimestamp: filtered.withoutTimestamp,
     },
-    efficiency: computeOrchestrationEfficiency(filtered.records),
+    efficiency: computeOrchestrationEfficiency(work),
     assumptions: [
       'Il listino sintetico esprime un prezzo per 1.000 token; il ricalcolo della baseline usa gli stessi token osservati.',
       'I valori mancanti restano null (N/D) e non vengono mai sostituiti da 0.',
@@ -1858,9 +1890,9 @@ export function computeSavingsSummary(records = [], {
   }
   const context = {
     baseline: resolvedBaseline,
-    prices: createSavingsPriceResolver({ pricingIndex, costCtx, baseline: resolvedBaseline }),
+    prices,
   }
-  const normalized = filtered.records.map(record => normalizeSavingsRecord(record))
+  const normalized = work.map(normalizeSavingsRecord)
   const summaries = {}
   for (const candidate of ['openai-only', 'hybrid', 'external-only']) {
     summaries[candidate] = summarizeSavingsMode(normalized, context, candidate)

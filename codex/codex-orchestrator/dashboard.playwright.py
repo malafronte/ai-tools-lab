@@ -2596,6 +2596,11 @@ def verify_live_view(tmp_root: Path, result: dict) -> None:
             assert page.evaluate("document.querySelector('#content').firstElementChild?.id") == "savingsModesPanel", (
                 "Il pannello del risparmio deve stare in cima alla dashboard"
             )
+            approvals = page.locator("#autoReviewPanel")
+            assert approvals.is_visible()
+            assert approvals.locator("dd").all_text_contents() == ["0", "0", "N/D", "N/D"]
+            assert "codex-auto-review" in approvals.inner_text()
+            assert "DeepSeek" in approvals.inner_text()
             panel_text = _norm_text(panel.inner_text())
             for fragment in [
                 "Risparmio 3 modalità", "Solo OpenAI", "Ibrida", "Solo Esterni",

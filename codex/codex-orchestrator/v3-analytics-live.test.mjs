@@ -1028,3 +1028,32 @@ test('V3-07 / A32 — privacy: zero prompt, trascrizioni, segreti o contenuti', 
   assert.equal(dirty.ok, false)
   assert.deepEqual(dirty.findings, [{ path: 'nested[0].prompt', key: 'prompt' }])
 })
+
+test('3.2.2 · codex-auto-review non modifica quota, modalità o risparmio dei worker esterni', () => {
+  const pricing = { currency: 'USD', models: {
+    'gpt-6.3-astra': { medium: 0.04 },
+    'deepseek/flash': { high: 0.01 },
+    'codex-auto-review': { low: { amount: 0.03, currency: 'EUR' } },
+  } }
+  const work = { provider: 'deepseek', model: 'deepseek/flash', role: 'reviewer', effort: 'high', tokens: 1000 }
+  const approval = { provider: 'openai', model: 'codex-auto-review', effort: 'low', tokens: 2000 }
+  const options = { mode: 'all', pricing }
+  const expected = computeSavingsSummary([work], options)
+  const result = computeSavingsSummary([work, approval], options)
+  assert.deepEqual(result.modes, expected.modes)
+  assert.deepEqual(result.efficiency, expected.efficiency)
+  assert.equal(result.modes['external-only'].quotaOpenAiSavedPct, 100)
+  assert.equal(result.modes['external-only'].modeConsistent, true)
+  assert.equal(result.autoReview.tokens, 2000)
+  assert.deepEqual(result.autoReview.actual.byCurrency, { EUR: 0.06 })
+  assert.deepEqual(result.autoReview.baseline.byCurrency, { USD: 0.08 })
+  const only = computeSavingsSummary([approval], { mode: 'openai-only', pricing })
+  assert.equal(only.savingsAbsolute, null)
+  assert.equal(only.savingsPct, null)
+  assert.equal(only.quotaOpenAiSavedPct, null)
+  assert.equal(only.records.inScope, 0)
+  const unknown = computeSavingsSummary([{ ...approval, tokens: null }], options)
+  assert.equal(unknown.autoReview.tokens, null)
+  assert.equal(unknown.autoReview.actual.priced, 0)
+  assert.equal(unknown.autoReview.baseline.priced, 0)
+})

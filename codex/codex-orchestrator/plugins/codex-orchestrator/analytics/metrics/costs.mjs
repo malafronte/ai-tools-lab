@@ -608,6 +608,15 @@ export function computeCostSummary(usageRows, costCtx, { includeGlobalReceipts =
   }
 }
 
+// Keep approval checks in usage reports, outside both sides of savings comparisons.
+export function isAutoReview(row) {
+  return String(row?.model ?? '').trim().toLowerCase() === 'codex-auto-review'
+}
+
+function isSavingsUsage(row) {
+  return !isAutoReview(row) && row.source !== 'codex-router-cache' && row.attribution_status !== 'superseded'
+}
+
 export function simulateSavings(usageRows, costCtx, baselineKey = 'astra-medium', {
   mode = 'constant_tokens',
   fixedSubscriptionNote = true,
@@ -618,7 +627,7 @@ export function simulateSavings(usageRows, costCtx, baselineKey = 'astra-medium'
   if (!baseline) {
     throw new Error(`Baseline sconosciuta: ${baselineKey}`)
   }
-  const actualRows = usageRows.filter(u => u.source !== 'codex-router-cache' && u.attribution_status !== 'superseded')
+  const actualRows = usageRows.filter(isSavingsUsage)
 
   // REV2-07, REV8-01, REV10-01/02/04 e REV11-01/02/03: calcolo reale per_verified_task
   // con costo osservato canonico indipendente dalla baseline, confronto limitato ai task
@@ -682,12 +691,12 @@ export function simulateSavings(usageRows, costCtx, baselineKey = 'astra-medium'
     const preferredRows = Array.isArray(taskContext?.costedAttributedUsageRows)
       ? taskContext.costedAttributedUsageRows
       : (Array.isArray(taskContext?.attributedUsageRows) ? taskContext.attributedUsageRows : actualRows)
-    const targetRows = preferredRows.filter(u => u.source !== 'codex-router-cache' && u.attribution_status !== 'superseded')
+    const targetRows = preferredRows.filter(isSavingsUsage)
 
     // REV11-01: il costo osservato è canonico e indipendente dalla baseline.
     // Se taskContext non porta i dati del motore economico (chiamate dirette), viene
     // ricostruito dalle sole righe correnti concluse e valorizzate.
-    const hasCanonicalObserved = Boolean(taskContext)
+    const hasCanonicalObserved = Boolean(taskContext) && !preferredRows.some(isAutoReview)
       && Object.prototype.hasOwnProperty.call(taskContext, 'observedStrategyCost')
     let observedTotal = null
     let observedCurrency = null
@@ -1018,7 +1027,7 @@ export function simulateSavings(usageRows, costCtx, baselineKey = 'astra-medium'
     }
 
     const successfulRows = Array.isArray(taskContext?.costedVerifiedUsageRows)
-      ? taskContext.costedVerifiedUsageRows.filter(u => u.source !== 'codex-router-cache' && u.attribution_status !== 'superseded')
+      ? taskContext.costedVerifiedUsageRows.filter(isSavingsUsage)
       : targetRows
     let successfulNano = 0
     let successfulPriced = 0

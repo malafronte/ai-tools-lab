@@ -4,6 +4,13 @@ Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** pubblicate in ques
 
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [3.2.2] — 2026-12-27
+
+### Corretto
+
+- Esclude `codex-auto-review` dal costo confrontato, dal riferimento e dalle percentuali di risparmio in dashboard, CLI, API ed esportazioni. Le revisioni del codice svolte dai worker continuano a contare.
+- La [scheda delle approvazioni automatiche](docs/dashboard-analytics.md#approvazioni-automatiche-di-codex) mostra separatamente registrazioni, token, equivalente API e valore al riferimento. I dati storici restano intatti.
+
 ## [3.2.1] — 2026-12-27
 
 ### Corretto

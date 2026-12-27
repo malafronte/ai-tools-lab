@@ -62,15 +62,15 @@ Il pannello **Risparmio** confronta il consumo osservato con una baseline OpenAI
 
 | Modalità | Che cosa misura |
 | --- | --- |
-| **Solo OpenAI** (`openai-only`) | Quanto lavoro è stato smistato su modelli OpenAI più leggeri rispetto alla baseline top (`astra-medium`). La `quota OpenAI risparmiata` è la parte di consumo spostata dal modello di riferimento a un modello inferiore, sempre dentro la stessa quota dell'abbonamento. |
-| **Ibrida** (`hybrid`) | Quanta parte del lavoro è uscita da OpenAI verso un provider esterno e quanta quota OpenAI è stata preservata, includendo supervisore e recuperi. Somma la quota risparmiata sui token e sui turni. |
+| **Solo OpenAI** (`openai-only`) | Quanto lavoro è stato smistato su modelli OpenAI più leggeri rispetto alla baseline top (`astra-medium`). Con tutti i token su OpenAI la quota risparmiata è zero, anche se il costo equivalente diminuisce. |
+| **Ibrida** (`hybrid`) | Quanta parte del lavoro è uscita da OpenAI verso un provider esterno e quanta quota OpenAI è stata preservata, includendo supervisore e recuperi. Le percentuali per token e per turni sono distinte. |
 | **Solo Esterni** (`external-only`) | Con tutto il lavoro su provider esterni la `quota OpenAI risparmiata` è `100%`; il pannello mostra il risparmio equivalente API rispetto alla baseline OpenAI e il breakdown dei tier esterni (`low`/`high` contro `max`). |
 
 Campi e regole comuni:
 
 - `quotaOpenAiSavedPct` è la quota di lavoro OpenAI non consumata; `quotaOpenAiSavedTokensPct` e `quotaOpenAiSavedTurnsPct` la dettagliano per token e per turni.
 - il **risparmio equivalente API** (`savingsAbsolute`, `savingsPct`) confronta il costo osservato con la baseline selezionata (`astra-medium` per impostazione predefinita). Un minor consumo equivalente **non riduce** il canone di un abbonamento già pagato.
-- `pricedPct` è la percentuale di turni con un listino noto. Un turno o un modello senza prezzo resta **`N/D`, mai `0`**: `actualCost`, `baselineCost`, `savingsAbsolute` e `savingsPct` diventano `null` quando il perimetro non è interamente valorizzato, e `missingPrices` elenca ciò che manca.
+- `pricedPct` è la percentuale di turni con un listino noto. Il confronto usa le sole richieste valorizzabili su entrambi i lati nella stessa valuta. `comparableTurns` riporta la copertura del confronto e `missingPrices` elenca i prezzi effettivi mancanti.
 - le **valute restano separate**: `EUR` e `USD` non vengono sommati né convertiti e i totali per valuta vivono in `byCurrency`. Un perimetro multivaluta marcato `MIXED` mostra `N/D` sugli aggregati invece di una somma inventata.
 - con dati insufficienti la modalità può essere dichiarata incoerente (`modeConsistent: false`) senza alterare i conteggi reali. Una modalità o una baseline sconosciuta produce un errore esplicito, mai un risultato inventato.
 
@@ -80,6 +80,16 @@ cxo analytics savings --mode hybrid            # sola vista Ibrida
 cxo analytics savings --mode external-only --baseline sol-medium
 cxo analytics savings --days 30
 ```
+
+### Approvazioni automatiche di Codex
+
+Dalla 3.2.2 il pannello **Approvazioni automatiche di Codex** mostra separatamente le registrazioni di `codex-auto-review` per il periodo selezionato. Mostra il numero di registrazioni, i token, l’equivalente API e il valore degli stessi token al prezzo di riferimento. Se manca un prezzo necessario al totale, la scheda mostra `N/D`. Un prezzo di listino pari a zero non prova che il servizio sia gratuito.
+
+Il calcolo esclude queste registrazioni da entrambi i costi confrontati, dalle percentuali di risparmio, dalla quota OpenAI e dalle statistiche di efficienza del pannello. Se nel periodo ci sono solo approvazioni, il risparmio è `N/D`. Se il lavoro è tutto su Astra Medium e il riferimento è lo stesso, il risparmio è zero. I totali di utilizzo e la vista Modelli conservano anche i controlli automatici. Lo storico viene ricalcolato in lettura senza modificare i dati salvati.
+
+La modalità **Solo esterni** riguarda il lavoro orchestrato. Le approvazioni possono continuare a usare il revisore nativo. Se Codex Router inoltra una richiesta a un provider a consumo come DeepSeek, l’eventuale addebito segue il piano di quel provider. Il filtro riconosce il nome `codex-auto-review` e non scarta automaticamente le richieste registrate con il nome di un altro modello.
+
+La CLI espone il dettaglio in `savingsModes.autoReview` con `cxo analytics savings --days today --mode all --json`. L’API lo restituisce in `autoReview` su `GET /api/savings`. I campi `actual` e `baseline` riportano le registrazioni valorizzate e gli importi distinti per valuta.
 
 ## Metriche di efficienza dell'orchestrazione
 
@@ -299,9 +309,3 @@ Per tornare a una versione software precedente ripristina software e schema comp
 ## Skill dedicata
 
 Le skill `$orchestrator-analytics` e `$analytics` interrogano esclusivamente i comandi aggregati `cxo analytics ... --json` e l’API locale protetta, segnalando sempre copertura, denominatori e limiti senza leggere file grezzi o trascrizioni. Gli endpoint Smart sono `GET /api/analytics/smart`, `GET /api/export/smart.csv` e `GET /api/export/smart.json`. Gli endpoint di assistenza e continuità sono `GET /api/ux/assistance` e gli altri descritti in [Assistenza e continuità](#assistenza-e-continuità). Tutti mantengono i controlli locali su sessione, Host e Origin e restituiscono gli stessi risultati di CLI e dashboard.
-
-### Perché Solo OpenAI può mostrare un risparmio con Tutto Astra medium?
-
-«Oggi» comprende le richieste osservate nel perimetro selezionato, anche quelle non attribuite a un incarico. Il riferimento rivaluta gli stessi token al prezzo di Astra. Codex usa `codex-auto-review` per valutare le richieste di autorizzazione con [Approve for me](https://developers.openai.com/api/docs/guides/agents-api/sessions/approvals). Questo revisore è distinto dai worker incaricati di esaminare il codice. La voce `codex-auto-review` ha costo equivalente zero nel listino del plugin, ma i suoi token hanno un costo nel confronto con Astra. Questo può produrre una differenza positiva anche con quota OpenAI risparmiata pari a zero. La differenza non dimostra che un agente abbia delegato il lavoro né che il canone sia diminuito.
-
-Confronta `cxo analytics models --days today --json` con `cxo analytics savings --days today --mode all --baseline astra-medium --json`. Verifica i modelli, gli effort non disponibili e la copertura dei prezzi prima di interpretare il risultato.

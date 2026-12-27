@@ -1390,6 +1390,9 @@ tr.is-selected td { background: var(--accent-soft); }
 .banner-live .btn { margin-left: auto; }
 
 .savings-panel { min-width: 0; }
+#autoReviewPanel dd { margin: 0; overflow-wrap: anywhere; }
+#autoReviewPanel .savings-efficiency-grid { margin: 0; }
+#autoReviewPanel > p { margin: 10px 0 0; }
 .savings-panel .section-head { margin-bottom: 12px; }
 .savings-panel .section-head p { margin: 4px 0 0; max-width: 90ch; line-height: 1.5; }
 .savings-modes-grid {

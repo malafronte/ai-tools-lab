@@ -1,6 +1,6 @@
 import { categories as ENGINE_CATEGORIES } from '../../engine.mjs'
 import { computeCoverage } from '../correlation/reconcile.mjs'
-import { computeCostSummary, simulateSavings, getBaselineCatalog, nanoToUnits, findPricingRule, SAVINGS_MODES } from './costs.mjs'
+import { computeCostSummary, isAutoReview, simulateSavings, getBaselineCatalog, nanoToUnits, findPricingRule, SAVINGS_MODES } from './costs.mjs'
 import {
   DEFAULT_STALE_RUN_TIMEOUT_MS,
   resolveRunEndMs,
@@ -2173,8 +2173,6 @@ export function getCostsView(db, filters, costCtx) {
     sharedSupervisorRows,
     unrelatedRows,
     allocatedUsageRows,
-    costedAllocatedUsageRows,
-    costedVerifiedAllocatedUsageRows,
   } = econ
   // REV9-02: pannello Costi, riepilogo ed export usano le quote canoniche della supervisione condivisa.
   const effectiveUsageRows = [...allocatedUsageRows, ...unrelatedRows]
@@ -2232,9 +2230,9 @@ export function getCostsView(db, filters, costCtx) {
     unrelatedTokens,
     totalTokens: totalTokensAll,
     attributionCoveragePct: totalTokensAll > 0 ? Math.round((attributedCompareTokens / totalTokensAll) * 1000) / 10 : null,
-    attributedUsageRows: allocatedUsageRows,
-    costedAttributedUsageRows: costedAllocatedUsageRows,
-    costedVerifiedUsageRows: costedVerifiedAllocatedUsageRows,
+    attributedUsageRows: econ.allocatedUsageRows,
+    costedAttributedUsageRows: econ.costedAllocatedUsageRows,
+    costedVerifiedUsageRows: econ.costedVerifiedAllocatedUsageRows,
   }
 
   // REV3-09: include baseline selezionata, 5 standard presenti e tutte le baseline personalizzate da pricing.json
@@ -2244,7 +2242,28 @@ export function getCostsView(db, filters, costCtx) {
     return b && !['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6-luna'].includes(b.model)
   })
   const comparisonKeys = [...new Set([filters.baseline, ...standardKeys, ...customKeys].filter(k => k && baselines[k]))]
-  const comparisons = comparisonKeys.map(key => simulateSavings(effectiveUsageRows, costCtx, key, { mode: simMode, taskContext }))
+  // Only rebuild the comparison. Raw usage and the observed ledger include approvals.
+  let comparisonContext = taskContext
+  if (simMode === 'per_verified_task' && usageRows.some(isAutoReview)) {
+    const work = computeRunEconomics({
+      runs: allRuns, attempts: allAttempts, usageRows: usageRows.filter(row => !isAutoReview(row)),
+      lastEventByRun, allContextRuns, allContextLastEventByRun, staleTimeoutMs, costCtx,
+    })
+    const sumTokens = rows => rows.reduce((sum, row) => sum + (row.total_tokens || 0), 0)
+    comparisonContext = {
+      ...taskContext,
+      ...work.breakdown,
+      workerTokens: sumTokens(work.workerInitialRows) + sumTokens(work.workerRecoveryRows),
+      supervisorTokens: sumTokens(work.supervisorRows) + sumTokens(work.sharedSupervisorRows),
+      unrelatedTokens: sumTokens(work.unrelatedRows),
+      attributedUsageRows: work.allocatedUsageRows,
+      costedAttributedUsageRows: work.costedAllocatedUsageRows,
+      costedVerifiedUsageRows: work.costedVerifiedAllocatedUsageRows,
+    }
+  }
+  const comparisons = comparisonKeys.map(key => simulateSavings(effectiveUsageRows, costCtx, key, {
+    mode: simMode, taskContext: comparisonContext,
+  }))
   // REV11-01/02: KPI osservato canonico, calcolato direttamente dal motore economico
   // e indipendente dalla baseline selezionata.
   const observedSummary = {

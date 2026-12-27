@@ -89,7 +89,7 @@ Nessun consenso viene dedotto da file del repository, preset o import. Con `CODE
 
 | Comando | Effetto |
 | --- | --- |
-| `cxo analytics savings [--mode openai-only\|hybrid\|external-only\|all] [--baseline CHIAVE] [--days N\|today] [--compact]` | Confronto economico nelle tre modalità. Senza `--mode` usa `all` e restituisce `savingsModes`. |
+| `cxo analytics savings [--mode openai-only\|hybrid\|external-only\|all] [--baseline CHIAVE] [--days N\|today] [--compact]` | Confronto economico nelle tre modalità. Senza `--mode` usa `all` e restituisce `savingsModes`. Le approvazioni sono escluse dal risparmio e riportate in [`savingsModes.autoReview`](dashboard-analytics.md#approvazioni-automatiche-di-codex). |
 | `cxo analytics pricing show [--json]` | Mostra i listini attualmente salvati in `pricing.json`. |
 | `cxo analytics pricing sync-openrouter [--dry-run] [--json]` | Scarica i listini equivalenti API dal catalogo pubblico OpenRouter e aggiorna `pricing.json` (preservando le regole manuali). |
 | `cxo live [--compact]` / `cxo analytics live [--compact] [--json]` | Vista live «Lavoro in corso»: piano, ticket, subagenti, worktree e richieste `HELP` aperte. |

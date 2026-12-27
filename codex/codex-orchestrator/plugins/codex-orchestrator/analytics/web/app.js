@@ -596,13 +596,40 @@ function savingsAmountText(mode) {
   return formatMoney(mode.savingsAbsolute, mode.currency || 'USD')
 }
 
+function renderAutoReviewPanel(savings) {
+  const review = savings?.autoReview
+  if (!review) return ''
+  const money = totals => {
+    if (!review.turns || totals.priced !== review.turns) return 'N/D'
+    return Object.entries(totals.byCurrency)
+      .map(([currency, value]) => esc(formatMoney(value, currency))).join(' · ') || 'N/D'
+  }
+  const metrics = [
+    ['Registrazioni', fmtNum(review.turns)],
+    ['Token', fmtNum(review.tokens)],
+    ['Equivalente API', money(review.actual)],
+    ['Valore al riferimento', money(review.baseline)],
+  ]
+  return `
+    <section class="card savings-panel" id="autoReviewPanel" aria-labelledby="autoReviewTitle">
+      <div class="section-head">
+        <div>
+          <h2 id="autoReviewTitle">Approvazioni automatiche di Codex</h2>
+          <p class="muted">Escludiamo <code>codex-auto-review</code> dal risparmio e dalla quota OpenAI risparmiata. Anche in «Solo esterni», le approvazioni consumano credito esterno solo se un provider a consumo come DeepSeek le esegue e le addebita.</p>
+        </div>
+        <span class="badge badge-info">Approve for me</span>
+      </div>
+      <dl class="savings-efficiency-grid">
+        ${metrics.map(([label, value]) => `<div class="savings-eff"><dt class="savings-eff-label">${label}</dt><dd class="savings-eff-value">${value}</dd></div>`).join('')}
+      </dl>
+      <p class="muted">Riferimento · ${esc(savings.baseline.label)} · ${esc(periodLabel(state.days))}. Importi stimati a parità di token.</p>
+    </section>`
+}
+
 function renderSavingsPanelHtml(savings) {
   const modes = savings?.modes || null
   const efficiency = savings?.efficiency || null
   const baselineLabel = savings?.baseline?.label || savings?.baseline?.key || state.baseline || 'astra-medium'
-  const reviews = (efficiency?.byModelEffort || [])
-    .filter(row => row.model === 'codex-auto-review')
-    .reduce((n, row) => n + row.turns, 0)
   const cards = SAVINGS_MODE_ORDER.map(([key, fallbackLabel]) => {
     const mode = modes?.[key] || null
     const label = mode?.modeLabel || fallbackLabel
@@ -650,7 +677,6 @@ function renderSavingsPanelHtml(savings) {
         </div>
         <span class="badge badge-info" id="savingsBaselineBadge">baseline ${esc(baselineLabel)}</span>
       </div>
-      ${reviews ? `<p class="muted">Il periodo include ${fmtNum(reviews)} registrazioni di codex-auto-review. Il confronto rivaluta anche questi token al prezzo di riferimento. La differenza può quindi includere controlli automatici a costo zero, anche senza deleghe.</p>` : ''}
       <div class="savings-modes-grid">${cards}</div>
       <div class="savings-efficiency">
         <div class="savings-efficiency-grid">
@@ -956,10 +982,11 @@ function renderOverview(data, smart = null, savings = null) {
   const content = el('content')
   content.innerHTML = `
     ${renderSavingsPanelHtml(savings)}
+    ${renderAutoReviewPanel(savings)}
     <h3 class="overview-group-title">Riepilogo economico · ${esc(periodLabel(state.days))}</h3>
     <div class="kpi-grid">
       <div class="card kpi-card"><div class="kpi-label">Equivalente API</div><div class="kpi-value">${formatMoneyDisplay(k.apiEquivalent, k.currency, k.byCurrency)}</div><div class="kpi-sub">${k.mixedCurrencies ? 'Valute multiple · conversione non configurata' : `Listino locale (${esc(k.currency)}) · cop. listini ${fmtPct(pricedPct)}`}</div></div>
-      <div class="card kpi-card"><div class="kpi-label">Risparmio stimato</div><div class="kpi-value">${formatMoney(k.savingsAbsolute, k.currency)}</div><div class="kpi-sub">${fmtPct(k.savingsPct)} vs ${esc(baselineLabel)}</div></div>
+      <div class="card kpi-card"><div class="kpi-label">Risparmio stimato</div><div class="kpi-value">${formatMoney(k.savingsAbsolute, data.savingsSummary?.currency ?? k.currency)}</div><div class="kpi-sub">${fmtPct(k.savingsPct)} vs ${esc(baselineLabel)}</div></div>
       <div class="card kpi-card"><div class="kpi-label">Chiamate ai modelli</div><div class="kpi-value">${fmtNum(k.modelCalls)}</div><div class="kpi-sub">Token: ${fmtCompact(k.totalTokens)}</div></div>
       <div class="card kpi-card"><div class="kpi-label">Cache input</div><div class="kpi-value">${fmtPct(k.cacheHitPct)}</div><div class="kpi-sub">Token serviti da prompt cache</div></div>
     </div>
