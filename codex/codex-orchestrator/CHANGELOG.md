@@ -4,6 +4,13 @@ Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** pubblicate in ques
 
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [3.2.5] — 2026-12-27
+
+- La skill recupera i metadati della chat e il catalogo dell’host a ogni valutazione Smart.
+- Corregge il passaggio del JSON tramite pipeline nei launcher PowerShell generati e preserva gli script personalizzati.
+- Aggiunge `cxo smart doctor` per distinguere i prerequisiti operativi dal consenso all’automazione.
+- Verifica la coerenza delle osservazioni con la chat e il turno e conserva le restrizioni dell’hook.
+
 ## [3.2.4] — 2026-12-27
 
 - Stima il contesto dai metadati dei file o dai conteggi di lavoro e mantiene la soglia inclusiva di 1.500 token.

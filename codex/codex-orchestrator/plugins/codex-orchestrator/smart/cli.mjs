@@ -1,3 +1,4 @@
+import {mergeRuntime, doctorReport} from './runtime.mjs'
 import {estimateWork, diagnostics} from './guided.mjs'
 // Smart Delegation CLI integration.
 // Planning is read-only and deterministic. Reservations and outcomes are
@@ -73,6 +74,7 @@ function checkCode(condition, code, message) {
 
 const help = [
   'cxo smart status',
+  'cxo smart doctor [--runtime=- --trace=ID_TURNO] [--chat-provider=... --chat-model=... --chat-effort=... --available=JSON --can-delegate --parallel=N]',
   'cxo smart plan|record|start ... --guided [--paths=JSON | --files=N | --repetitive=N | --context=N] [--already=N] [--available=JSON] [--can-delegate --parallel=N]',
   'cxo smart plan ... [--trace=ID_TURNO] (storico locale se autorizzato)',
   'cxo smart spawned --request=ID --run=ID [--trace=ID_TURNO]',
@@ -747,6 +749,7 @@ function normalizeInfoValue(value, label, ctx) {
 }
 
 function evaluatePlan({ c, ctx, values, positional, bundle, multi, now, configOverride }) {
+  if (values.runtime!==undefined) applyRuntime(values,ctx)
   const rawInputs = multi ?? [bundle.input ?? null]
   const inputs = rawInputs.map(item => {
     if (item !== null && multi !== null) return structuredClone(item)
@@ -1616,6 +1619,40 @@ async function completeCommand(rest, ctx) {
   }
 }
 
+function applyRuntime(values,ctx) {
+  check(!['host','permissions','capabilities','chat-ref','input','routes','chat-identity']
+    .some(k=>Object.hasOwn(values,k)), 'Non combinare --runtime con override host o input JSON')
+  check(typeof values.runtime==='string' && (values.runtime==='-' || values.runtime.trim().startsWith('{')),
+    '--runtime richiede JSON inline o stdin')
+  const data = readJsonSource(values.runtime,'--runtime',ctx)
+  if (Object.hasOwn(data,'threadId')) {
+    check(values.runtime==='-' && typeof data.threadId==='string' && !Object.hasOwn(data,'chatRef'),
+      'threadId richiede stdin e non ammette chatRef')
+    data.chatRef=smartChatRef(data.threadId)
+    delete data.threadId
+  }
+  const prior = values.available===undefined ? undefined : normalizeAvailability(values.available,'--available')
+  return mergeRuntime(data,values,smartChatRef(ctx.threadId),prior)
+}
+
+async function doctorCommand(rest,ctx) {
+  const {values,positional}=parseOptions(rest.filter(arg=>arg!=='--json'))
+  if (values.help) return help
+  const allowed=['trace','runtime','chat-model','chat-effort','chat-provider','available',
+    'can-delegate','can-read','can-write','can-isolate','can-review','parallel']
+  check(!positional.length && Object.keys(values).every(key=>allowed.includes(key)),
+    'Opzione smart doctor non supportata')
+  const sources=values.runtime===undefined ? {} : applyRuntime(values,ctx)
+  const status=await statusCommand([],ctx)
+  const {host:raw}=buildHost(ctx.c,ctx,values,{},SMART_ROLES.map(role=>({role,risk:0})),Date.now())
+  const host=applyConfigPolicy(ctx.c,raw)
+  const configured=collectConfiguredRoutes(ctx.c,SMART_ROLES)
+  const eligible=host.routes.filter(r=>r.status==='available'
+    && (r.provider==='openai' || host.permissions.externalSend)
+    && configured.some(c=>routesEqual(c,r)))
+  return doctorReport(status,host,values,sources,eligible,ctx.c.enabled)
+}
+
 async function statusCommand(rest, ctx) {
   const { values, positional } = parseOptions(rest)
   check(positional.length === 0 && Object.keys(values).length === 0,
@@ -1801,6 +1838,7 @@ async function smartCliInternal(args, ctx) {
     check(false, 'Contesto Smart CLI non valido')
   }
   switch (action) {
+    case 'doctor': return doctorCommand(rest,ctx)
     case 'status': return {...await statusCommand(rest, ctx),
       chatIndicator:ctx.c.smartDelegation.chatIndicator!==false,chatRef:smartChatRef(ctx.threadId)}
     case 'spawned': {

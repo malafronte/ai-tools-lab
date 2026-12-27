@@ -668,3 +668,33 @@ Gli esempi calcolano una stima senza creare worker. I percorsi partono dalla rad
 Per ogni unità riusa gli stessi parametri in `plan`, `record` e `start`. Con `--guided` il piano espone `diagnostics.status`, `source`, `estimates`, `net`, `identity`, `capabilities`, `availableRoutes` e `missing`. L’elenco indica i prerequisiti da verificare prima di delegare. Possono essere assenti anche se il lavoro diretto è conveniente. Il codice `unknown_volume` conserva l’azione prudenziale `direct` con stato `insufficient_data`. Solo `--trace` richiede la registrazione del piano nelle analytics autorizzate.
 
 L’adattatore legge dall’evento le capacità booleane `capabilities.canDelegate/canRead/canWrite/canIsolate/canReview`, `capabilities.parallel` e le rotte `available_routes` o `availableRoutes` quando presenti. Per integrare osservazioni usa `--chat-provider`, `--chat-model`, `--chat-effort`, `--available`, `--can-delegate`, `--parallel` e le capacità specifiche solo se verificate. Queste opzioni descrivono l’host, non concedono autorizzazioni. Non dedurre la disponibilità dal preset.
+
+### Verificare l’host con Smart Doctor
+
+Nella chat chiedi **«Verifica con Smart Doctor se puoi delegare in questa chat e spiegami cosa manca»**. Dalla 3.2.5 l’hook e la skill `orchestrate` chiedono all’agente di recuperare a ogni turno il modello e l’effort della chat corrente, consultare il catalogo dei worker e controllare gli strumenti autorizzati. La procedura non richiede di trascrivere manualmente questi dati.
+
+Dal terminale puoi eseguire `cxo smart doctor`. La diagnosi è in sola lettura. Mostra il consenso, l’identità osservata, le capacità, i modelli candidati e la provenienza delle informazioni. Un terminale autonomo non ha accesso agli strumenti dell’agente. Se mostra `unknown_identity` o `cannot_delegate`, ripeti la verifica in chat prima di cambiare il consenso.
+
+- **ready** indica che sono presenti i prerequisiti generali per valutare l’avvio di un worker.
+- **automaticReady** richiede anche il consenso automatico attivo.
+- **issues** e **advice** elencano gli impedimenti e le verifiche utili. Un piano specifico può restare diretto o bloccato per motivi di costo, rischio, ruolo o budget.
+
+Le osservazioni passano alla CLI nel turno corrente. Non vengono memorizzate come credenziali o permessi per le chat successive. Se le informazioni sono incomplete l’agente conserva i vincoli dell’host.
+
+#### Trasporto dei metadati per integratori
+
+Il flusso usa `read_thread` con `includeTurns:false` e `includeOutputs:false`, poi `list_agent_models` o strumenti equivalenti. L’agente seleziona solo `thread.id`, `thread.model` e `thread.reasoningEffort`, controlla i permessi di esecuzione e limita il catalogo ai modelli pertinenti. Non passare alla CLI anteprime, titoli, trascrizioni o risposte complete degli strumenti.
+
+In PowerShell usa il launcher aggiornato. L’installer riconosce il vecchio script generato se il percorso del resolver è invariato e il contenuto è quello originale. Con un launcher personalizzato puoi richiamare direttamente `node "<percorso-del-plugin>/cli.mjs"`.
+
+Invia la proiezione JSON su stdin con `cxo smart doctor --runtime=- --trace=ID_TURNO`. Usa gli stessi dati e flag osservati dall’hook con `smart plan --guided`, `smart record` e `smart start`. Per richieste esplicite senza hook usa `--trace=manual` e recupera le osservazioni da capo. Il valore manual non distingue i turni. La CLI controlla coerenza di chat e trace, mentre l’autenticità delle osservazioni dipende dall’agente.
+
+| Campo | Valore |
+|---|---|
+| `threadId` o `chatRef` | ID corrente solo su stdin oppure riferimento pseudonimo della stessa chat. |
+| `trace` | Codice di 16 cifre esadecimali del promemoria oppure `manual`. |
+| `model`, `reasoningEffort`, `provider` | Terna corrente. Per ID GPT nativi è implicito OpenAI. Per altri modelli passa il provider o un ID qualificato. |
+| `capabilities` | Booleani osservati canDelegate, canRead, canWrite, canIsolate e canReview. Il valore parallel indica gli slot utilizzabili, da 0 a 12. |
+| `catalog` | Mappa da ID modello a elenco degli effort effettivamente selezionabili. |
+
+Con `--runtime` usa parametri posizionali e non combinare `--host`, `--input`, `--permissions` o `--capabilities`. I flag dell’hook vengono confrontati con le osservazioni. Un’identità discordante interrompe il comando. Un diniego resta valido, per il parallelismo prevale il limite inferiore e per i modelli si usa l’intersezione. In `provenance`, `runtime` indica le osservazioni trasmesse dall’agente, `arguments` i parametri diretti, `intersection` il confronto fra le due fonti, `missing` un dato assente e `default` un valore predefinito.

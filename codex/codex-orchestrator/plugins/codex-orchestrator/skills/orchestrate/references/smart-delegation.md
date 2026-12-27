@@ -2,6 +2,17 @@
 
 Questa risorsa completa `orchestrate` per il flusso in chat introdotto da Smart Delegation. Tutti gli identificativi e le trascrizioni qui sotto sono sintetici. Non usare dati personali, segreti, ragionamenti privati o intere trascrizioni come esempi o riferimenti.
 
+### Protocollo host automatico (3.2.5)
+
+A ogni promemoria Smart o richiesta di diagnostica, prima di pianificare, esegui questa procedura senza chiedere all’utente di copiare i metadati. L’agente ha accesso agli strumenti dell’host, il processo CLI no. Non usare dati di turni precedenti.
+
+1. Leggi `CODEX_THREAD_ID` dall’ambiente del turno. Chiama lo strumento Codex App `read_thread` (`mcp__codex_app__read_thread`) con `threadId` corrente, `includeTurns:false` e `includeOutputs:false`. Verifica che `thread.id` coincida. Seleziona unicamente `thread.id`, `thread.model` e `thread.reasoningEffort`. Non usare titolo, anteprima, testo o file di sessione. In caso di discordanza fermati. Con dati parziali lascia sconosciuti i campi assenti.
+2. Chiama `list_agent_models` o l’equivalente dell’host. Trasforma i modelli selezionabili pertinenti al profilo in una mappa JSON `catalog` da ID modello a lista degli effort esposti. Non sostituire il catalogo con il preset. Per il modello nativo GPT la CLI risolve il provider OpenAI. Per altri modelli servono un provider osservato o un ID qualificato.
+3. Controlla se puoi usare `spawn_agent` per questa richiesta. Nel campo `capabilities` indica solo capacità verificate (canDelegate, canRead, canWrite, canIsolate, canReview). Per parallel indica il numero di slot utilizzabili entro i limiti dell’host e del progetto. Se puoi avviare un solo worker alla volta usa 1. Non dedurre permessi dalla presenza di un modello. Mantieni i divieti espliciti.
+4. Crea in memoria un oggetto con `threadId` da thread.id, `model`, `reasoningEffort`, `catalog`, `capabilities` e `trace` del promemoria (manual per invocazione esplicita senza hook). Non passare l’intera risposta degli strumenti. Tramite stdin invialo a `cxo smart doctor --runtime=- --trace=ID_TURNO` e inoltra anche i flag osservati dall’hook. Usa una serializzazione JSON sicura, mai comandi costruiti interpolando valori non validati. Non salvare il JSON su disco. Ripeti lo stesso invio a `smart plan --guided`, `smart record` e `smart start` per la stessa unità. Con --runtime usa i parametri posizionali al posto di --input o --host.
+5. Se manca uno strumento usa soltanto dati verificabili del turno, inclusi quelli espliciti dell’hook. Senza ID esegui `smart doctor` senza runtime. Spiega i dati mancanti senza inventare identità o capacità. Esegui comunque il piano per distinguere il lavoro diretto da un blocco. Non avviare worker se il controllo operativo fallisce. Con attivazione automatica richiedi anche automaticReady. Il consenso non sostituisce le autorizzazioni dell’host.
+6. Dopo un avvio reale verifica modello ed effort con i metadati della chat figlia, usando il suo identificativo, prima di registrare un esito verificato. Se il riferimento non è accessibile chiedi al worker di effettuare lo stesso controllo sui propri metadati. Non dichiarare verificata l’identità deducendola dal piano.
+
 ## 1. Confini del flusso
 
 1. La chat interpreta la richiesta e prepara solo i metadati della decisione. `smart plan` senza `--trace` è in sola lettura. Con il trace registra solo metadati analytics se autorizzati. Non prenota e non avvia worker. Un esito `direct`, `blocked` o `plan_only` non crea worker né run fittizi.

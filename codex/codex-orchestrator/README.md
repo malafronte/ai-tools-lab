@@ -1,9 +1,9 @@
-# codex-orchestrator (`cxo`) 3.2.4
+# codex-orchestrator (`cxo`) 3.2.5
 
 `codex-orchestrator` (`cxo`) è il plugin per Codex che trasforma una richiesta in un piano di lavoro eseguito da subagenti.
 La chat principale divide il lavoro in attività, sceglie per ciascuna modello ed effort adatti e verifica il risultato prima di dichiararlo concluso.
 
-> Vedi [CHANGELOG.md](CHANGELOG.md) per la cronologia completa delle versioni (da `1.6.0` a `3.2.4`).
+> Vedi [CHANGELOG.md](CHANGELOG.md) per la cronologia completa delle versioni (da `1.6.0` a `3.2.5`).
 
 ## Che differenza c’è tra profilo e preset?
 
@@ -16,6 +16,18 @@ Il **preset** è un insieme di impostazioni pronte da applicare. Può scegliere 
 **Smart Delegation** risponde a un’altra domanda. Conviene rispondere direttamente, delegare o suddividere il lavoro? Puoi attivarla anche con Solo OpenAI. Per la modalità automatica serve un consenso separato.
 
 ## Come verificare Smart Delegation
+
+### Verificare l’host con Smart Doctor
+
+Nella chat chiedi **«Verifica con Smart Doctor se puoi delegare in questa chat e spiegami cosa manca»**. Dalla 3.2.5 l’hook e la skill `orchestrate` chiedono all’agente di recuperare a ogni turno il modello e l’effort della chat corrente, consultare il catalogo dei worker e controllare gli strumenti autorizzati. La procedura non richiede di trascrivere manualmente questi dati.
+
+Dal terminale puoi eseguire `cxo smart doctor`. La diagnosi è in sola lettura. Mostra il consenso, l’identità osservata, le capacità, i modelli candidati e la provenienza delle informazioni. Un terminale autonomo non ha accesso agli strumenti dell’agente. Se mostra `unknown_identity` o `cannot_delegate`, ripeti la verifica in chat prima di cambiare il consenso.
+
+- **ready** indica che sono presenti i prerequisiti generali per valutare l’avvio di un worker.
+- **automaticReady** richiede anche il consenso automatico attivo.
+- **issues** e **advice** elencano gli impedimenti e le verifiche utili. Un piano specifico può restare diretto o bloccato per motivi di costo, rischio, ruolo o budget.
+
+Le osservazioni passano alla CLI nel turno corrente. Non vengono memorizzate come credenziali o permessi per le chat successive. Se le informazioni sono incomplete l’agente conserva i vincoli dell’host.
 
 ### Come viene stimata la convenienza
 

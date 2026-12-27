@@ -674,3 +674,88 @@ test('3.2.4 · senza osservazioni non presume identità, disponibilità o consen
   assert.equal(batch.action,'blocked')
   assert.equal(batch.diagnostics.source,'work_units')
 })
+
+test('3.2.5 · protocollo automatico da hook e metadati fino a Smart start', t=>{
+  const f=fixture(t)
+  f.run('setup','apply','global','openai-only')
+  f.run('set','global','smartDelegation.enabled','true')
+  f.run('set','global','smartDelegation.activation','auto')
+  f.run('smart','activate','auto','--scope','global','--permanent')
+  const prompt=f.hook({hook_event_name:'UserPromptSubmit',session_id:'synthetic-chat',turn_id:'t325'})
+    .hookSpecificOutput.additionalContext
+  assert.match(prompt,/read_thread.*list_agent_models.*smart doctor/)
+  const trace=prompt.match(/--trace=([a-f0-9]{16})/)[1]
+  const runtime={threadId:'synthetic-chat',trace,model:'gpt-6.3-astra',reasoningEffort:'medium',
+    capabilities:{canDelegate:true,canRead:true,parallel:2},catalog:{'gpt-6.2-sol':['medium','high']}}
+  const run=(action,args=[],data=runtime)=>f.call(['smart',action,'--runtime=-','--trace='+trace,...args],
+    {input:JSON.stringify(data)})
+  const status=run('doctor')
+  assert.equal(status.ready,true)
+  assert.equal(status.automaticReady,true)
+  assert.equal(status.threshold,1500)
+  assert.equal(status.identity.status,'observed')
+  assert.equal(status.provenance.catalog,'runtime')
+  assert.deepEqual(status.issues,[])
+  assert.doesNotMatch(JSON.stringify(status),/synthetic-chat/)
+  assert.equal(f.run('smart','doctor','--json').ready,false)
+  const args=['explore','simple','private','low','analysis','--guided','--context=6000','--request=req325']
+  const plan=run('plan',args)
+  assert.equal(plan.action,'delegate')
+  assert.equal(plan.route.model,'gpt-6.2-sol')
+  const denied=run('doctor',['--can-delegate=false','--parallel=0','--available=[]'])
+  assert.deepEqual(denied.issues,['cannot_delegate','no_parallel_slot','no_eligible_route'])
+  assert.equal(denied.provenance.canDelegate,'intersection')
+  assert.equal(run('plan',[...args,'--can-delegate=false']).action,'blocked')
+  assert.equal(run('doctor',[],{...runtime,reasoningEffort:null}).identity.status,'unknown')
+  assert.throws(()=>run('doctor',[],{...runtime,threadId:'other'}),/chat diversa/)
+  assert.throws(()=>run('plan',args,{...runtime,trace:'other'}),/turno diverso/)
+  assert.throws(()=>run('doctor',[],{...runtime,permissions:{externalSend:true}}),/campi non ammessi/)
+  assert.throws(()=>run('doctor',['--chat-model=gpt-6-luna']),/identità discordante/)
+  const started=run('start',[...args,'--plan='+JSON.stringify(plan)])
+  assert.equal(started.started,true)
+  assert.equal(started.run.current.model,'gpt-6.2-sol')
+})
+
+test('3.2.5 · doctor in sola lettura distingue consenso, capacità e identità',t=>{
+  const f=fixture(t)
+  const before=existsSync(f.home)
+  const info=f.run('smart','doctor')
+  assert.equal(info.ready,false)
+  assert.equal(info.automaticReady,false)
+  assert.equal(info.provenance.identity,'missing')
+  assert.equal(info.provenance.canDelegate,'default')
+  assert.ok(info.issues.includes('unknown_identity'))
+  assert.ok(info.issues.includes('no_eligible_route'))
+  assert.equal(existsSync(f.home),before)
+  assert.equal(existsSync(join(f.project,'.orchestrator','runs')),false)
+  const manual=f.run('smart','doctor','--chat-provider=openai','--chat-model=gpt-6.3-astra','--chat-effort=medium')
+  assert.equal(manual.provenance.identity,'arguments')
+  assert.equal(manual.identity.status,'observed')
+  assert.equal(manual.ready,false)
+})
+
+test('3.2.5 · PowerShell aggiorna il launcher originale e inoltra stdin a smart doctor',
+  {skip:process.platform!=='win32'}, async t=>{
+    const {shellCommands}=await import('./shell-commands.mjs')
+    const f=fixture(t)
+    const bin=join(f.base,'bin')
+    mkdirSync(bin)
+    const target=join(f.base,'resolver.mjs')
+    writeFileSync(target,"process.argv.splice(2,1); await import("+JSON.stringify(new URL('./plugins/codex-orchestrator/cli.mjs',import.meta.url).href)+")")
+    const alias=join(bin,'cxo.ps1')
+    const legacy="\uFEFF# codex-orchestrator generated launcher\r\n& node '"+target.replaceAll("'","''")+"' --run @args\r\nexit $LASTEXITCODE\r\n"
+    writeFileSync(alias,legacy)
+    shellCommands({bin,target,path:bin})
+    assert.match(readFileSync(alias,'utf8'),/ExpectingInput/)
+    for (const name of ['cxo','codex-orchestrator']) {
+      const file=join(bin,name+'.ps1')
+      const args=['-NoProfile','-Command',`'{"threadId":"synthetic-chat","trace":"manual","model":"gpt-6.3-astra","reasoningEffort":"medium"}' | & '${file.replaceAll("'","''")}' smart doctor --runtime=- --trace=manual`]
+      const r=spawnSync('pwsh.exe',args,{cwd:f.project,encoding:'utf8',
+        env:{...process.env,CODEX_HOME:f.home,CODEX_THREAD_ID:'synthetic-chat'}})
+      assert.equal(r.status,0,r.stderr)
+      assert.equal(JSON.parse(r.stdout).identity.status,'observed')
+    }
+    writeFileSync(alias,legacy+'# personalizzato')
+    shellCommands({bin,target,path:bin})
+    assert.equal(readFileSync(alias,'utf8'),legacy+'# personalizzato')
+  })
