@@ -1,9 +1,9 @@
-# codex-orchestrator (`cxo`) 3.2.2
+# codex-orchestrator (`cxo`) 3.2.3
 
 `codex-orchestrator` (`cxo`) è il plugin per Codex che trasforma una richiesta in un piano di lavoro eseguito da subagenti.
 La chat principale divide il lavoro in attività, sceglie per ciascuna modello ed effort adatti e verifica il risultato prima di dichiararlo concluso.
 
-> Vedi [CHANGELOG.md](CHANGELOG.md) per la cronologia completa delle versioni (da `1.6.0` a `3.2.2`).
+> Vedi [CHANGELOG.md](CHANGELOG.md) per la cronologia completa delle versioni (da `1.6.0` a `3.2.3`).
 
 ## Che differenza c’è tra profilo e preset?
 
@@ -14,6 +14,20 @@ Il **preset** è un insieme di impostazioni pronte da applicare. Può scegliere 
 **Un esempio concreto.** Sia `openai-only` sia `daily` usano il profilo **Adaptive**. Con il primo lavorano solo modelli OpenAI. Il secondo prevede anche DeepSeek Flash per i compiti leggeri e abilita Smart su richiesta. Passando dall’uno all’altro puoi quindi cambiare provider senza cambiare profilo. Se chiedi solo «Usa Adaptive», i provider già autorizzati restano gli stessi.
 
 **Smart Delegation** risponde a un’altra domanda. Conviene rispondere direttamente, delegare o suddividere il lavoro? Puoi attivarla anche con Solo OpenAI. Per la modalità automatica serve un consenso separato.
+
+## Come verificare Smart Delegation
+
+Con Smart attiva, il promemoria dell’hook chiede all’agente di aprire la risposta con la decisione, il motivo e il codice breve della chat. Per esempio, **Smart Delegation · Direct** può indicare che il contesto netto stimato è sotto soglia. Se il piano manca, l’agente deve indicare **Non valutata**. La riga è generata dall’agente e può mancare se l’hook non viene eseguito o il formato della risposta è vincolato.
+
+Puoi chiedere «Nascondi l’indicatore Smart solo in questo progetto» oppure eseguire `cxo set project smartDelegation.chatIndicator false`. Usa `global` per tutte le chat e `true` per mostrarlo. Il valore predefinito è attivo. Con `cxo unset project smartDelegation.chatIndicator` torni alla preferenza globale. Questa opzione non cambia il consenso alla delega.
+
+In **Impostazioni → Fonti e raccolta locale** seleziona **Smart Delegation** e salva. La raccolta è facoltativa e locale. Puoi sospenderla senza disabilitare Smart né cancellare lo storico. Nella vista **Smart Delegation → Storico per chat** scegli il codice della chat e confronta le righe con lo stesso turno. I filtri per periodo e progetto valgono anche per lo storico. Categoria e setup riguardano le statistiche delle decisioni.
+
+- **Hook** indica che il plugin ha generato il promemoria. Da solo non dimostra che l’agente lo abbia seguito.
+- **Piano valutato** riporta l’azione, i motivi, i modelli proposti e la stima netta quando disponibile. Un piano diretto può non generare alcun run.
+- **Run collegato** indica la registrazione operativa. **Avvio dichiarato** richiede la conferma del supervisore dopo lo spawn. **Esito** mostra l’identità osservata se disponibile.
+
+Lo storico usa identificativi pseudonimi e non conserva prompt né trascrizioni. Registra gli eventi dalla 3.2.3 durante la raccolta autorizzata. I dati precedenti non consentono di ricostruire gli hook. Se la sorgente è spenta, il database non è scrivibile o manca l’identificativo della chat, l’assenza di una riga non prova che l’azione non sia avvenuta.
 
 ## Inizia dalla chat
 

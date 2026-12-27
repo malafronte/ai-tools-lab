@@ -4,6 +4,12 @@ Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** pubblicate in ques
 
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [3.2.3] — 2026-12-27
+
+- Introduce l’indicatore in chat configurabile con `smartDelegation.chatIndicator`.
+- Aggiunge lo storico locale di hook, piani, avvii dichiarati ed esiti per chat e il controllo della sorgente Smart nelle impostazioni.
+- Gestisce il filtro Oggi nella vista Smart e mostra fino a sei decimali per gli importi inferiori a un’unità monetaria.
+
 ## [3.2.2] — 2026-12-27
 
 ### Corretto

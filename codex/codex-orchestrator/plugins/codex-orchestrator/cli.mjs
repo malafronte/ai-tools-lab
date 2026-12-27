@@ -277,7 +277,7 @@ function smartTurnAlreadyDelivered(chatRef, input) {
   } catch {}
   return false
 }
-function hook(c) {
+async function hook(c) {
   let input
   try {input=JSON.parse(fs.readFileSync(0,'utf8'))} catch {return {}}
   if(input.hook_event_name!=='UserPromptSubmit' || !input.session_id || input.agent_id) return {}
@@ -293,7 +293,17 @@ function hook(c) {
   if(c.enabled && !c.blockedReason && c.smartDelegation.enabled) {
     const activation=smartActivationFor(c,chatRef)
     if(activation.active && !smartTurnAlreadyDelivered(chatRef,input)) {
-      contexts.push(smartReminder)
+      const turn=randomUUID().replaceAll('-','').slice(0,16)
+      const indicator=c.smartDelegation.chatIndicator!==false
+      contexts.push(smartReminder,
+        'Valuta anche il lavoro diretto con smart plan --trace='+turn+
+        '. Riusa --trace='+turn+' per i comandi operativi Smart. Chat '+chatRef.slice(5,13)+'.',
+        indicator ? 'Apri la risposta con l’indicatore Smart Delegation della skill, riportando solo la decisione osservata. Se manca, indica “non valutata”.'
+          : 'Indicatore Smart Delegation disattivato. Ometti la riga di stato.')
+      try {
+        const {traceSmart}=await import('./analytics/smart-history.mjs')
+        await traceSmart({codexHome,root,chat:chatRef,turn,kind:'hook'})
+      } catch { /* Il promemoria resta disponibile anche senza SQLite. */ }
     }
   }
   try {

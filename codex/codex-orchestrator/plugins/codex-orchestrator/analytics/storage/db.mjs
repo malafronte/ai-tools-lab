@@ -5,7 +5,7 @@ import { isId, validateAnalyticsRow } from '../../smart/contracts.mjs'
 import { smartProjectKeyForRoot, resolveSmartProject } from '../smart-projects.mjs'
 
 export const SCHEMA_VERSION = 5
-export const SMART_ANALYTICS_SCHEMA_VERSION = 1
+export const SMART_ANALYTICS_SCHEMA_VERSION = 2
 
 let sqliteModulePromise = null
 
@@ -394,6 +394,14 @@ const MIGRATIONS = [
 ]
 
 const SMART_SCHEMA_SQL = `
+      CREATE TABLE IF NOT EXISTS smart_history (
+        id TEXT PRIMARY KEY, at TEXT NOT NULL, project_key TEXT NOT NULL,
+        chat TEXT NOT NULL, turn TEXT, kind TEXT NOT NULL, action TEXT,
+        reasons TEXT, model TEXT, net INTEGER, threshold INTEGER, outcome TEXT,
+        worker TEXT
+      );
+      CREATE INDEX IF NOT EXISTS smart_history_time ON smart_history(at DESC);
+      CREATE INDEX IF NOT EXISTS smart_history_chat ON smart_history(project_key,chat,at);
       CREATE TABLE IF NOT EXISTS smart_decisions (
         project_key TEXT NOT NULL,
         decision_id TEXT NOT NULL,
@@ -666,6 +674,7 @@ export function ensureSmartSchema(db, dbPath = null) {
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'smart_%'"
   ).all().map(row => row.name))
   const requiredTables = [
+    'smart_history',
     'smart_decisions', 'smart_events', 'smart_workers',
     'smart_review_links', 'smart_correlations', 'smart_usage_allocations',
   ]
@@ -750,6 +759,7 @@ function purgeSmart(db, beforeIso = null, reason = null) {
   if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='smart_decisions'").get()) {
     return 0
   }
+  db.prepare("DELETE FROM smart_history WHERE ? IS NULL OR at < ?").run(beforeIso, beforeIso)
   const rows = beforeIso
     ? db.prepare('SELECT project_key, decision_id FROM smart_decisions WHERE created_at < ?').all(beforeIso)
     : db.prepare('SELECT project_key, decision_id FROM smart_decisions').all()
@@ -776,6 +786,7 @@ function deleteSmartProjectInTx(db, projectKey, reason = 'project_deleted') {
   if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='smart_decisions'").get()) {
     return 0
   }
+  db.prepare('DELETE FROM smart_history WHERE project_key = ?').run(projectKey)
   addExclusion(db, 'smart_project', projectKey, reason)
   const removed = Number(
     db.prepare('DELETE FROM smart_decisions WHERE project_key = ?').run(projectKey).changes || 0

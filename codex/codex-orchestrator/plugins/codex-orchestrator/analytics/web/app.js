@@ -134,7 +134,7 @@ function formatMoney(value, currency = 'USD') {
     return 'N/D'
   }
   const num = Number(value)
-  const maxFrac = (num !== 0 && Math.abs(num) < 0.01) ? 4 : 2
+  const maxFrac = (num !== 0 && Math.abs(num) < 1) ? 6 : 2
   try {
     return new Intl.NumberFormat('it-IT', {
       style: 'currency',
@@ -3440,6 +3440,54 @@ function renderSmartError(error) {
   bindSmartStaticActions()
 }
 
+let historySequence = 0
+async function loadSmartHistory(chat = '', offset = 0) {
+  const panel = el('smartHistory')
+  if (!panel || state.demo) return
+  const sequence = ++historySequence
+  const params = smartQueryParams()
+  params.delete('setup')
+  params.delete('category')
+  if (chat) params.set('chat',chat)
+  params.set('offset',String(offset))
+  try {
+    const data = await apiGet('/api/analytics/smart/history?' + params)
+    if (sequence !== historySequence || !panel.isConnected) return
+    const selected = data.chats.find(c=>c.id===data.selected)
+    const emptyTitle = document.querySelector('#smartEmptyState[data-empty-kind="no-data"] h2')
+    if (selected && emptyTitle) emptyTitle.textContent = 'Nessuna decisione operativa importata'
+    const labels = {hook:'Hook · promemoria generato',plan:'Piano valutato',decided:'Decisione registrata',
+      worker_linked:'Run collegato',spawned:'Avvio dichiarato dal supervisore',finished:'Esito'}
+    const events = data.rows.map(row=>{
+      const reasons = row.reasons?.split(', ').map(smartReasonLabel).join(' · ')
+      const detail = [row.action,reasons,row.outcome,row.worker && 'Worker '+row.worker].filter(Boolean)
+      if (row.net != null) detail.push('Contesto netto stimato '+fmtNum(row.net)+' token · soglia '+fmtNum(row.threshold))
+      return `<tr><td>${esc(new Date(row.at).toLocaleString('it-IT'))}</td>
+        <td class="mono" title="${esc(row.turn || '')}">${esc(row.turn?.slice(0,8) || '—')}</td>
+        <td><strong>${esc(labels[row.kind] || row.kind)}</strong></td>
+        <td>${esc(detail.join(' · ') || '—')}</td><td>${esc(row.model || '—')}</td></tr>`
+    }).join('')
+    panel.innerHTML = `<div class="section-head"><h3>Storico per chat</h3>
+      <button type="button" class="btn btn-small" id="historyReload">Aggiorna storico</button></div>
+      <p class="muted">Filtri attivi per periodo e progetto. Il promemoria indica che l’hook è partito. Un run collegato richiede ancora la conferma di avvio. Il modello è quello previsto fino alla verifica dell’esito.</p>
+      ${data.collecting ? '' : '<p class="badge badge-warn">Raccolta Smart inattiva. Controlla le fonti nelle Impostazioni.</p>'}
+      ${selected ? `<label>Chat <select id="historyChat">${data.chats.map(c=>`<option value="${esc(c.id)}" ${c.id===data.selected?'selected':''}>${esc(c.chat.slice(5,13))} · ${esc(c.project)} · ${fmtNum(c.total)} eventi · ${esc(new Date(c.latest).toLocaleString('it-IT'))}</option>`).join('')}</select></label>
+      <div class="table-wrap"><table><thead><tr><th>Data e ora</th><th>Turno</th><th>Evento</th><th>Dettagli</th><th>Modello</th></tr></thead><tbody>${events}</tbody></table></div>
+      <div class="row-actions"><button class="btn btn-small" id="historyPrev" ${offset?'':'disabled'}>Più recenti</button>
+      <span>${offset+1}–${offset+data.rows.length} di ${selected.total}</span>
+      <button class="btn btn-small" id="historyNext" ${offset+50>=selected.total?'disabled':''}>Meno recenti</button></div>`
+      : '<p>Nessun evento Smart registrato nel periodo per il progetto selezionato.</p>'}`
+    el('historyReload').onclick = () => loadSmartHistory()
+    if (selected) {
+      el('historyChat').onchange = e=>loadSmartHistory(e.target.value)
+      el('historyPrev').onclick = ()=>loadSmartHistory(selected.id,Math.max(0,offset-50))
+      el('historyNext').onclick = ()=>loadSmartHistory(selected.id,offset+50)
+    }
+  } catch {
+    if (sequence === historySequence) panel.textContent = 'Storico Smart non disponibile. Ricarica la vista per riprovare.'
+  }
+}
+
 function renderSmartView(projection) {
   mergeSmartCatalog(projection)
   const hasRows = Array.isArray(projection.rows) && projection.rows.length > 0
@@ -3460,6 +3508,7 @@ function renderSmartView(projection) {
         ${state.demo ? '<p class="badge badge-warn">Dati sintetici demo: filtri ed esportazioni usano solo il campione dimostrativo.</p>' : ''}
         ${smartFiltersHtml(projection)}
       </section>
+      ${state.demo ? '' : '<section class="card" id="smartHistory" aria-live="polite">Caricamento storico per chat…</section>'}
       ${hasRows ? `
         ${smartAnswerHtml(projection)}
         ${smartKpisHtml(projection)}
@@ -3472,6 +3521,7 @@ function renderSmartView(projection) {
     </div>
   `
   bindSmartEvents(projection)
+  loadSmartHistory()
 }
 
 function readSmartFilters() {
@@ -3831,6 +3881,10 @@ function renderSettings(data) {
         <input type="checkbox" id="srcOrch" ${s.sources?.orchestrator ? 'checked' : ''} />
       </div>
       <div class="settings-row">
+        <div><strong>Smart Delegation (opt-in)</strong><div class="muted">Registra hook, piani e deleghe per chat senza prompt. Disattivare la raccolta conserva lo storico e lascia invariata la delega.</div></div>
+        <input type="checkbox" id="srcSmart" ${s.sources?.smart ? 'checked' : ''} />
+      </div>
+      <div class="settings-row">
         <div><strong>Codex nativo (opt-in)</strong><div class="muted">Lettura in sola lettura di state_5.sqlite e rollout JSONL (allowlist chiusa, zero prompt).</div></div>
         <input type="checkbox" id="srcCodex" ${s.sources?.codexNative ? 'checked' : ''} />
       </div>
@@ -3866,6 +3920,7 @@ function renderSettings(data) {
         enabled: el('setEnabled').checked,
         sources: {
           orchestrator: el('srcOrch').checked,
+          smart: el('srcSmart').checked,
           codexNative: el('srcCodex').checked,
           codexRouter: el('srcRouter').checked,
         },

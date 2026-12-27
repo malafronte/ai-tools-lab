@@ -1288,6 +1288,9 @@ test('SD-11 · CLI e HTTP condividono filtri, JSON, CSV, export e protezioni', a
     assert.equal(demoHttp.status, 200)
     assert.deepEqual(demoHttp.json.smart, buildSmartDemo())
 
+    assert.equal((await requestHttp(srv, '/api/analytics/smart?days=today')).status, 200)
+    assert.equal((await requestHttp(srv, '/api/analytics/smart/history?days=today')).status, 200)
+    assert.equal((await requestHttp(srv, '/api/analytics/smart/history?offset=-1')).status, 400)
     assert.equal((await requestHttp(srv, '/api/analytics/smart?days=bad')).status, 400)
     assert.equal((await requestHttp(
       srv,

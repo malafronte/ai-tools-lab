@@ -4,7 +4,7 @@ Questa risorsa completa `orchestrate` per il flusso in chat introdotto da Smart 
 
 ## 1. Confini del flusso
 
-1. La chat interpreta la richiesta e prepara solo i metadati della decisione. `smart plan` è deterministico e non scrive, non prenota e non avvia worker. Un esito `direct`, `blocked` o `plan_only` non crea worker né run fittizi.
+1. La chat interpreta la richiesta e prepara solo i metadati della decisione. `smart plan` senza `--trace` è in sola lettura. Con il trace registra solo metadati analytics se autorizzati. Non prenota e non avvia worker. Un esito `direct`, `blocked` o `plan_only` non crea worker né run fittizi.
 2. Smart Delegation decide se delegare. La prenotazione Smart registra il budget del worker prima di ogni avvio e comprende anche i sostituti. Una risposta `HELP` nello stesso worker non è un nuovo avvio.
 3. Quando esiste una campagna `review-loop`, il run deve avere anche la normale prenotazione della campagna. Il responso deve avere `delegate === true`. Se una delle due prenotazioni manca o non è verificabile, non avviare il worker.
 4. Il budget della review è separato e usa sempre `budgetBucket: "review"`. Un worker o un revisore Smart non consuma il limite `maxWorkersPerRequest` della richiesta. Una prenotazione Smart non sostituisce mai quella della campagna e viceversa.

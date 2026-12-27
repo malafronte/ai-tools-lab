@@ -146,7 +146,7 @@ function decisionExcluded(db, projectKey, requestGroupId, decisionId) {
     || isExcluded(db, 'smart_decision', smartDecisionKey(projectKey, decisionId))
 }
 
-function denialReason(settings, projectKey, rootHash, at, db) {
+export function denialReason(settings, projectKey, rootHash, at, db) {
   if (isTimestampDisabled(at, settings)) return 'disabled'
   if (isTimestampDisabled(at, { disabledIntervals: settings.smartDisabledIntervals || [] })) {
     return 'smart_disabled'

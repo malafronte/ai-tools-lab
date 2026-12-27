@@ -59,7 +59,7 @@ const ROW_FIELDS = new Set(['model', 'effort', 'cost', 'external', 'externalEffo
 const POLICY_PATCH_FIELDS = new Set(['mode', 'openaiOnly', 'allowedModels', 'maxExternalRisk'])
 const SMART_FIELDS = new Set([
   'enabled', 'activation', 'minNetContextTokens', 'maxReportTokens',
-  'maxWorkersPerRequest', 'maxDispatchWaves', 'preferCurrentSupervisor',
+  'maxWorkersPerRequest', 'maxDispatchWaves', 'preferCurrentSupervisor', 'chatIndicator',
 ])
 const LOOP_FIELDS = new Set(['enabled', 'maxCorrections', 'maxAttempts', 'maxEvents'])
 const PRESET_ROOT_FIELDS = new Set([

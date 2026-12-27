@@ -1,3 +1,6 @@
+import { saveSettings, loadSettings } from './plugins/codex-orchestrator/analytics/settings.mjs'
+import { openAnalyticsDb, deleteByFilter } from './plugins/codex-orchestrator/analytics/storage/db.mjs'
+import { smartHistory } from './plugins/codex-orchestrator/analytics/smart-history.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -349,7 +352,7 @@ test('T06/T11/T16 · --plan non sostituisce la decisione ricalcolata', t => {
   assert.deepEqual(existsSync(runs) ? readdirSync(runs).sort() : [], runsBefore)
 })
 
-test('ciclo reale: prenotazione, start idempotente, identità alla consegna, completamento ed eventi', t => {
+test('ciclo reale: prenotazione, start idempotente, identità alla consegna, completamento ed eventi', async t => {
   const f = fixture(t)
   f.run('setup', 'apply', 'project', 'daily')
   const host = dailyHost()
@@ -360,7 +363,11 @@ test('ciclo reale: prenotazione, start idempotente, identità alla consegna, com
     'smart', 'start', `--input=${wrapper}`,
     '--request=req_cycle', '--decision=dec_cycle', `--run=${runRef}`, '--unit=unit_cycle',
   ]
+  saveSettings({sources:{smart:true}},f.home)
   const started = f.run(...startArgs)
+  const spawnArgs = ['smart','spawned','--request=req_cycle','--run='+runRef]
+  assert.equal(f.run(...spawnArgs).recorded,true)
+  assert.equal(f.run(...spawnArgs).recorded,true)
   assert.equal(started.started, true)
   assert.equal(started.run.run, runRef)
   assert.deepEqual(started.run.current, { model: flashModel, effort: 'high' })
@@ -368,6 +375,10 @@ test('ciclo reale: prenotazione, start idempotente, identità alla consegna, com
   assert.equal(started.budget.used.startedWorkers, 1)
   assert.equal(started.budget.used.activeWorkers, 1)
 
+  const db = await openAnalyticsDb(join(f.home,'orchestrator','analytics'))
+  try {
+    assert.deepEqual(smartHistory(db,loadSettings(f.home),{}).rows.map(r=>r.kind),['spawned','worker_linked'])
+  } finally { db.close() }
   const replay = f.run(...startArgs)
   assert.equal(replay.replayed.decided, true)
   assert.equal(replay.replayed.reservation, true)
@@ -552,4 +563,38 @@ test('CLI e hook Smart: consenso globale permanente, esclusioni e revoca tra pro
   assert.doesNotMatch(hook('third'), /Smart Delegation/)
   f.run('smart', 'clear-activation', '--scope=global')
   assert.equal(status(other).active, false)
+})
+
+test('3.2.3 · indicatore e storico Smart per chat senza testo privato', async t => {
+  const f = fixture(t)
+  f.run('set','global','smartDelegation.enabled','true')
+  f.run('set','global','smartDelegation.activation','auto')
+  f.run('smart','activate','auto','--scope','global','--permanent')
+  const hook = turn_id => f.hook({hook_event_name:'UserPromptSubmit',session_id:'synthetic-chat',
+    prompt:'TESTO_PRIVATO',turn_id}).hookSpecificOutput?.additionalContext
+  assert.match(hook('private0'),/indicatore Smart/)
+  const settings = saveSettings({sources:{smart:true}},f.home)
+  const trace = hook('private1').match(/--trace=[a-f0-9]{16}/)[0]
+  assert.equal(hook('private1'),undefined)
+  f.run('set','project','smartDelegation.chatIndicator','false')
+  assert.equal(f.run('smart','status').chatIndicator,false)
+  assert.match(hook('private2'),/Indicatore Smart Delegation disattivato/)
+  const args = ['smart','plan','explore','simple','private','low','analysis','--context=100']
+  f.run(...args)
+  const plan=f.run(...args,trace)
+  f.call([...args,'--trace=manual'],{threadId:'other-chat'})
+  const db=await openAnalyticsDb(join(f.home,'orchestrator','analytics'))
+  try {
+    const history=smartHistory(db,settings,{})
+    assert.equal(history.chats.length,2)
+    const chat=history.chats.find(c=>c.total===3)
+    const {rows}=smartHistory(db,settings,{},chat.id)
+    assert.deepEqual(rows.map(r=>r.kind),['plan','hook','hook'])
+    assert.equal(rows[0].action,plan.action)
+    assert.equal(rows[0].turn,rows[2].turn)
+    assert.doesNotMatch(JSON.stringify({history,rows}),/synthetic-chat|other-chat|TESTO_PRIVATO|private1/)
+    assert.equal(smartHistory(db,settings,{project:'other'}).rows.length,0)
+    deleteByFilter(db,{source:'smart'})
+    assert.equal(smartHistory(db,settings,{}).chats.length,0)
+  } finally { db.close() }
 })

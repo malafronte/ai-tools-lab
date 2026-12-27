@@ -113,6 +113,7 @@ export const DEFAULT_SMART_CONFIG = Object.freeze({
   maxReportTokens: 600,
   maxWorkersPerRequest: 2,
   maxDispatchWaves: 1,
+  chatIndicator: true,
   preferCurrentSupervisor: true
 })
 
@@ -281,7 +282,7 @@ export function validateSmartConfig(value) {
     maxWorkersPerRequest: integer(1, 8),
     maxDispatchWaves: integer(1, 3),
     preferCurrentSupervisor: bool
-  })
+  }, { chatIndicator: bool })
   return value
 }
 

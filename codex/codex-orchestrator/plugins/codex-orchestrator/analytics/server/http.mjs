@@ -1,3 +1,4 @@
+import { smartHistory } from '../smart-history.mjs'
 import plugin from '../../plugin.json' with { type: 'json' }
 import http from 'node:http'
 import fs from 'node:fs'
@@ -226,7 +227,11 @@ export function parseSmartAnalyticsFilters(raw = {}, { now = Date.now() } = {}) 
   }
   let days = null
   let fromIso = null
-  if (raw.days !== undefined && raw.days !== null && raw.days !== '') {
+  if (raw.days === 'today') {
+    const midnight = new Date(now)
+    midnight.setHours(0,0,0,0)
+    fromIso = midnight.toISOString()
+  } else if (raw.days !== undefined && raw.days !== null && raw.days !== '') {
     const parsed = Number(raw.days)
     if (!Number.isFinite(parsed)) throw smartFilterError('Parametro days non valido')
     days = Math.max(1, Math.min(3650, Math.round(parsed)))
@@ -589,6 +594,17 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
               return sendJson(res, 200, getSavingsModes(db, savingsFilters, costCtx, { mode: rawMode }))
             } catch (err) {
               return sendJson(res, 400, { error: err?.message || 'Parametri risparmio non validi' })
+            }
+          }
+          if (pathname === '/api/analytics/smart/history' && req.method === 'GET') {
+            try {
+              const offset = Number(params.offset || 0)
+              if (!Number.isSafeInteger(offset) || offset < 0) return sendJson(res,400,{error:'Offset non valido'})
+              const filters = parseSmartAnalyticsFilters(params)
+              return sendJson(res,200,smartHistory(db,loadSettings(codexHome),filters,params.chat,offset))
+            } catch (error) {
+              if (error.code === 'INVALID_SMART_FILTER') return sendJson(res,400,{error:error.message})
+              throw error
             }
           }
           const smartExport = pathname === '/api/export/smart.csv'

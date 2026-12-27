@@ -13,6 +13,7 @@
     "maxReportTokens": 600,
     "maxWorkersPerRequest": 2,
     "maxDispatchWaves": 1,
+    "chatIndicator": true,
     "preferCurrentSupervisor": true
   },
   "feedback": {

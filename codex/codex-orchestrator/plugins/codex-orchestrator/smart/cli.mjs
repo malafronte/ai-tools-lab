@@ -72,6 +72,8 @@ function checkCode(condition, code, message) {
 
 const help = [
   'cxo smart status',
+  'cxo smart plan ... [--trace=ID_TURNO] (storico locale se autorizzato)',
+  'cxo smart spawned --request=ID --run=ID [--trace=ID_TURNO]',
   'cxo smart plan RUOLO COMPLESSITÀ RISCHIO INCERTEZZA [CATEGORIA] [--context=N] [--already=N] [--report=N] [--overhead=N] [--verify=N] [--independent] [--isolatable=true|false] [--operation=...] [--requested=...]',
   'cxo smart plan --input=JSON [--host=JSON] [--available=JSON] [--budget=JSON] [--history=JSON]',
   'Input JSON accettati: SmartInput diretto oppure {input|inputs, host, routes, availableRoutes, budget, history}.',
@@ -1745,10 +1747,30 @@ async function stateCommand(rest, ctx) {
   }
 }
 
-export async function smartCli(args, ctx) {
-  const rawArgs = Array.isArray(args) ? args : []
+export async function smartCli(inputArgs, ctx) {
+  const rawArgs = Array.isArray(inputArgs) ? inputArgs : []
   const compact = isCompactRequested(rawArgs)
-  const payload = await smartCliInternal(stripCompactFlag(rawArgs), ctx)
+  const args = stripCompactFlag(rawArgs)
+  const payload = await smartCliInternal(args, ctx)
+  const turn = args.find(a=>a.startsWith('--trace='))?.slice(8)
+  if (ctx.threadId && (args[0]==='plan' && turn || payload?.event && !payload.replayed?.linked && payload.replayed !== true)) {
+    try {
+      const {traceSmart} = await import('../analytics/smart-history.mjs')
+      const base = {codexHome:codexHomeOf(ctx),root:ctx.root || ctx.cwd || process.cwd(),
+        chat:smartChatRef(ctx.threadId),turn,threshold:ctx.c.smartDelegation.minNetContextTokens}
+      if (args[0]==='plan') {
+        for (const decision of payload.decisions ?? [payload]) {
+          if (decision.action) await traceSmart({...base,kind:'plan',decision})
+        }
+      } else {
+        const event = payload.event
+        const kind = args[0]==='spawned' ? 'spawned' : event.type
+        const saved = await traceSmart({...base,kind,event,decision:payload.decision,
+          route:kind==='spawned' ? null : event.route ?? payload.identity?.route})
+        if (kind==='spawned') payload.recorded = saved
+      }
+    } catch { /* Non bloccare l’operazione in assenza della telemetria. */ }
+  }
   return compact ? compactOutput(payload, smartKind(rawArgs)) : payload
 }
 
@@ -1769,7 +1791,17 @@ async function smartCliInternal(args, ctx) {
     check(false, 'Contesto Smart CLI non valido')
   }
   switch (action) {
-    case 'status': return statusCommand(rest, ctx)
+    case 'status': return {...await statusCommand(rest, ctx),
+      chatIndicator:ctx.c.smartDelegation.chatIndicator!==false,chatRef:smartChatRef(ctx.threadId)}
+    case 'spawned': {
+      const {values} = parseOptions(rest)
+      check(isId(values.request) && isId(values.run), 'Indicare --request e --run')
+      const state = readSmartState({...projectStateContext(ctx),requestGroupId:values.request})
+      const event = state.events.find(e=>e.type==='worker_linked' && e.runRef===values.run)
+      check(event && !state.events.some(e=>e.type==='finished' && e.runRef===values.run),
+        'Serve un run Smart collegato e ancora aperto')
+      return {event,recorded:false}
+    }
     case 'plan': {
       const { values, positional } = parseOptions(rest)
       if (values.help) return help

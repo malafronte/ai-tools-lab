@@ -91,6 +91,7 @@ test('smartDelegation fonde globale, progetto e richiesta con validazione strett
     maxReportTokens: 900,
     maxWorkersPerRequest: 3,
     maxDispatchWaves: 1,
+    chatIndicator: true,
     preferCurrentSupervisor: false
   })
   assert.deepEqual(global, {

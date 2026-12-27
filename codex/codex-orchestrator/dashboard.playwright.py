@@ -580,7 +580,7 @@ def verify_review_main(tmp_root: Path, result: dict) -> None:
             assert "Accettata" in detail_text and "accepted" in detail_text
             assert "3 / 5" in detail_text and "residui: 2" in detail_text and "su 3 ticket registrati" in detail_text
             assert "0,003" in detail_text and "€" in detail_text and ("USD" in detail_text or "$" in detail_text)
-            assert "copertura campagne: 100,0% · completa" in detail_text
+            assert "Copertura costi: 100,0% · completa" in detail_text
             assert "Nessun consumo sconosciuto" in detail_text
             assert "max 300,0 K token" in detail_text and "max costo N/D" in detail_text
             assert "http://" not in detail_text and "https://" not in detail_text
@@ -624,6 +624,8 @@ def verify_review_main(tmp_root: Path, result: dict) -> None:
             page.wait_for_function("!document.getElementById('reviewDetailDialog').open")
 
             # T37: filtri combinati e stato vuoto con azzeramento.
+            if not page.locator('#reviewFiltersPanel').is_visible():
+                page.click('#btnToggleReviewFilters')
             _act_wait_review_response(page, lambda: page.locator("#reviewProject").select_option(projs["a"]))
             _wait_review_summary(page, "3 campagne")
             assert "Progetto:" in _norm_text(page.locator("#reviewActiveScopes").inner_text())
@@ -668,6 +670,8 @@ def verify_review_main(tmp_root: Path, result: dict) -> None:
             assert page.locator("#reviewState").input_value() == "" and page.locator("#reviewRole").input_value() == ""
 
             # T37: dati mancanti / N/D e denominatori nulli.
+            if not page.locator('#reviewFiltersPanel').is_visible():
+                page.click('#btnToggleReviewFilters')
             _act_wait_review_response(page, lambda: page.locator("#reviewState").select_option("paused"))
             _wait_review_summary(page, "1 campagne")
             page.wait_for_selector(f'#reviewCampaignTable tbody tr[data-campaign-id="{ids["paused"]}"]')
@@ -716,7 +720,7 @@ def verify_review_main(tmp_root: Path, result: dict) -> None:
             _open_view(page, "chats")
             page.wait_for_selector('button[data-chat-id="th-alpha"]')
             page.locator('button[data-chat-id="th-alpha"]').click()
-            page.wait_for_selector("#chatDetail:not(.hidden)")
+            page.wait_for_selector('#chatDetail:not(.hidden):not(:has-text("Caricamento"))')
             page.wait_for_selector('#chatDetail [data-review-scope="thread"]')
             page.locator('#chatDetail [data-review-scope="thread"]').click()
             page.wait_for_selector("#reviewCampaignTable")
@@ -870,6 +874,8 @@ def verify_review_main(tmp_root: Path, result: dict) -> None:
             assert kpi_value("acceptance") == "100,0%" and "1/1 chiuse" in kpi_sub("acceptance")
             demo_cost_text = _norm_text(page.locator("#reviewCostTable").inner_text())
             assert ("USD" in demo_cost_text or "$" in demo_cost_text) and "valuta mancante" in demo_cost_text, demo_cost_text
+            if not page.locator('#reviewFiltersPanel').is_visible():
+                page.click('#btnToggleReviewFilters')
             page.locator("#reviewState").select_option("paused")
             _wait_review_summary(page, "1 campagne")
             assert page.locator('#reviewCampaignTable tbody tr[data-campaign-id="demo-open"]').count() == 1
@@ -1059,6 +1065,8 @@ def verify_review_load(tmp_root: Path, result: dict) -> None:
             _assert_no_overflow(page, "load 1440x850")
 
             ui_filter_start = time.perf_counter()
+            if not page.locator('#reviewFiltersPanel').is_visible():
+                page.click('#btnToggleReviewFilters')
             page.locator("#reviewPageSize").select_option("50")
             page.wait_for_function(
                 "(frag) => (document.querySelector('#reviewSummaryCount')?.textContent || '').includes(frag)",
@@ -1135,6 +1143,10 @@ const insertProject = db.prepare(
   'INSERT INTO projects (id,pseudonym,root_hash,display_name,kind,included,created_at,updated_at) VALUES (?,?,?,?,?,1,?,?)'
 )
 insertProject.run('proj:alpha', 'proj_alpha', pathsMod.sha256Hex('smart-alpha'), 'Alpha Test', 'folder', baseIso, updatedIso)
+const addHistory = db.prepare('INSERT INTO smart_history(id,at,project_key,chat,kind,action) VALUES (?,?,?,?,?,?)')
+const projectKey = 'project_'+pathsMod.sha256Hex('smart-alpha').slice(0,32)
+addHistory.run('h1',baseIso,projectKey,'chat_'+'a'.repeat(32),'hook',null)
+addHistory.run('h2',updatedIso,projectKey,'chat_'+'b'.repeat(32),'plan','direct')
 insertProject.run('proj:beta', 'proj_beta', pathsMod.sha256Hex('smart-beta'), 'Beta Sicurezza', 'folder', baseIso, updatedIso)
 
 const insertDecision = db.prepare(`
@@ -1591,6 +1603,13 @@ def verify_smart_main(tmp_root: Path, result: dict) -> None:
             assert _norm_text(page.locator("#breadcrumb").inner_text()) == "Globale / Smart Delegation"
             assert "Ho risparmiato con Flash sui test?" in _norm_text(page.locator("#smartAnswer").inner_text())
 
+            page.wait_for_selector('#historyChat')
+            assert page.locator('#historyChat option').count() == 2
+            assert 'direct' in page.locator('#smartHistory').inner_text()
+            page.select_option('#historyChat', index=1)
+            page.wait_for_selector('#smartHistory strong:has-text("promemoria generato")')
+            assert 'Piano valutato' not in page.locator('#smartHistory').inner_text()
+
             # Vista globale: tutte le azioni compatte.
             global_text = _norm_text(page.locator("#smartView").inner_text())
             assert "Diretta" in global_text and "Delega" in global_text
@@ -1892,6 +1911,15 @@ def verify_smart_empty(tmp_root: Path, result: dict) -> None:
             page.on("response", lambda resp: bad_responses.append(f"{resp.status} {resp.url}") if resp.status >= 400 else None)
             page.goto(url, wait_until="domcontentloaded")
             page.wait_for_selector("text=Conversazioni principali")
+            _smart_click_nav(page, "smart")
+            page.wait_for_selector('#smartEmptyState[data-empty-kind="no-data"]')
+            _smart_click_nav(page, "settings")
+            page.wait_for_selector("#srcSmart")
+            before = page.request.get(f"{url}/api/settings").json()["settings"]["sources"]
+            page.locator("#srcSmart").set_checked(not before["smart"])
+            with page.expect_response(lambda r: "/api/settings" in r.url and r.request.method == "POST") as saved:
+                page.click("#btnSaveSettings")
+            assert saved.value.json()["settings"]["sources"] == {**before, "smart": not before["smart"]}
             _smart_click_nav(page, "smart")
             page.wait_for_selector('#smartEmptyState[data-empty-kind="no-data"]')
             empty_text = _norm_text(page.locator("#smartEmptyState").inner_text())
@@ -2829,7 +2857,7 @@ def main() -> int:
                 page.locator('button[data-view="chats"]').click()
                 page.wait_for_selector('button[data-chat-id="pw-main"]')
                 page.locator('button[data-chat-id="pw-main"]').click()
-                page.wait_for_selector("#chatDetail:not(.hidden)")
+                page.wait_for_selector('#chatDetail:not(.hidden):not(:has-text("Caricamento"))')
                 det30 = page.locator("#chatDetail").inner_text()
                 assert "200 token" in det30, f"Atteso 200 token a 30gg nel dettaglio, trovato:\n{det30}"
                 assert "270 token" not in det30, f"Non deve comparire 270 a 30gg:\n{det30}"
@@ -2839,7 +2867,7 @@ def main() -> int:
                 page.wait_for_timeout(250)
                 page.wait_for_selector('button[data-chat-id="pw-main"]')
                 page.locator('button[data-chat-id="pw-main"]').click()
-                page.wait_for_selector("#chatDetail:not(.hidden)")
+                page.wait_for_selector('#chatDetail:not(.hidden):not(:has-text("Caricamento"))')
                 det_all = page.locator("#chatDetail").inner_text()
                 assert "270 token" in det_all, f"Atteso 270 token su tutto lo storico, trovato:\n{det_all}"
 

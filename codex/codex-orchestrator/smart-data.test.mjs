@@ -286,14 +286,14 @@ test('SD-06 · schema da vuoto, v5 precedente, già aggiornato e migrazione inte
   const env = sandbox(t)
   const paths = env.paths
   assert.equal(SCHEMA_VERSION, 5)
-  assert.equal(SMART_ANALYTICS_SCHEMA_VERSION, 1)
+  assert.equal(SMART_ANALYTICS_SCHEMA_VERSION, 2)
 
   let db = await openDb(env)
   assert.equal(db.prepare("SELECT value FROM schema_meta WHERE key='schema_version'").get().value, '5')
-  assert.equal(db.prepare("SELECT value FROM schema_meta WHERE key='smart_schema_version'").get().value, '1')
+  assert.equal(db.prepare("SELECT value FROM schema_meta WHERE key='smart_schema_version'").get().value, '2')
   const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name)
   for (const table of [
-    'smart_decisions', 'smart_events', 'smart_workers', 'smart_review_links',
+    'smart_history', 'smart_decisions', 'smart_events', 'smart_workers', 'smart_review_links',
     'smart_correlations', 'smart_usage_allocations',
   ]) assert.ok(tables.includes(table), `Tabella Smart mancante: ${table}`)
   const oldHash = 'b'.repeat(64)
@@ -322,9 +322,9 @@ test('SD-06 · schema da vuoto, v5 precedente, già aggiornato e migrazione inte
   raw.close()
   db = await openDb(env)
   assert.equal(db.prepare("SELECT value FROM schema_meta WHERE key='schema_version'").get().value, '5')
-  assert.equal(db.prepare("SELECT value FROM schema_meta WHERE key='smart_schema_version'").get().value, '1')
+  assert.equal(db.prepare("SELECT value FROM schema_meta WHERE key='smart_schema_version'").get().value, '2')
   assert.equal(db.prepare("SELECT display_name FROM projects WHERE id='proj:old'").get().display_name, 'Vecchio')
-  assert.equal(fs.existsSync(`${paths.db}.smart-v1.bak`), true)
+  assert.equal(fs.existsSync(`${paths.db}.smart-v2.bak`), true)
   db.close()
 
   // Simula un'interruzione: un oggetto preesistente incompatibile fa fallire
@@ -355,7 +355,7 @@ test('SD-06 · schema da vuoto, v5 precedente, già aggiornato e migrazione inte
     raw.close()
   }
   db = await openDb(env)
-  assert.equal(db.prepare("SELECT value FROM schema_meta WHERE key='smart_schema_version'").get().value, '1')
+  assert.equal(db.prepare("SELECT value FROM schema_meta WHERE key='smart_schema_version'").get().value, '2')
   assert.equal(db.prepare("SELECT display_name FROM projects WHERE id='proj:old'").get().display_name, 'Vecchio')
   db.close()
 })
