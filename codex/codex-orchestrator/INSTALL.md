@@ -4,6 +4,10 @@
 
 ---
 
+## Prima configurazione in chat
+
+Dopo l’installazione apri una nuova chat e chiedi «@Codex Orchestrator guidami nella configurazione». La [guida in chat](GUIDA-IN-CHAT.md) spiega quando cambiare il profilo, quando applicare un preset e come autorizzare Smart Delegation.
+
 ## Istruzioni per l'agente (Codex)
 
 Quando l'utente ti chiede di installare questo plugin:

@@ -1,5 +1,9 @@
 # Configurazione
 
+**Profilo** e **preset** rispondono a due esigenze diverse. Il profilo determina come vengono scelti i modelli per ogni incarico. Il preset applica più impostazioni insieme e può includere un profilo. Per esempio, `openai-only` e `daily` usano entrambi **Adaptive**, ma solo il secondo prevede anche worker esterni. **Smart Delegation** decide quando delegare e si può configurare separatamente.
+
+[Parti dalla guida in chat](../GUIDA-IN-CHAT.md) se vuoi confrontare le opzioni prima di modificare i file.
+
 Nei preset principali il profilo usa `supervisor: "follow-chat"`: a coordinare è sempre il modello della chat in uso e `recommendedSupervisor` suggerisce Astra medium soltanto a titolo informativo, senza cablarlo nel profilo. Per il comando `cxo`, il limite di avvio e i due esempi di AGENTS.md consulta la [guida operativa](../STRATEGIA.md).
 
 Il plugin funziona senza alcuna configurazione: i valori predefiniti stanno in `plugins/codex-orchestrator/defaults.json` e tutto il resto è sovrascrivibile. La configurazione automatica copre profili, livelli di effort, cicli di supervisione, apprendimento e feedback; l'utente interviene solo sulle chiavi che vuole cambiare.
@@ -223,13 +227,30 @@ cxo smart plan explore simple public low analysis --context=12000 --already=0 --
 
 Un piano da sola configurazione può indicare `unknown_identity`, `availability` ignota o `policy_denied`: non deduce il modello effettivo della chat e non sostituisce capacità, consenso e disponibilità osservate. La soglia è inclusiva: 1499 resta sotto la soglia di 1500, mentre 1500 e 1501 sono ammissibili a parità di condizioni. Un lotto di almeno cinque operazioni indipendenti può produrre `repetitive_batch` con confidenza `low` e risparmio `N/D`.
 
-L’attivazione è un consenso distinto dalla configurazione. `invoked` agisce quando la skill viene chiamata; `session` registra un consenso per progetto e `chatRef` pseudonimo con scadenza in `$CODEX_HOME/orchestrator/smart/activations.json`; `auto` richiede un opt-in esplicito e un host compatibile. Usa `cxo smart activate session`, `cxo smart activate auto` solo dopo una richiesta esplicita, `cxo smart off` per revocare e `cxo smart clear-activation` per eliminare il record. Se manca un ID chat affidabile, `cxo smart activate` segnala `chat_id_missing` e resta la sola richiesta corrente.
+L’attivazione richiede un consenso esplicito, separato dalla configurazione. Per estenderla a più chat imposta prima `smartDelegation.enabled` su `true` e `smartDelegation.activation` su `auto` nell’ambito desiderato. Per tutte le chat e tutti i progetti usa la configurazione globale. Scegli un solo comando in base all’ambito.
+
+| Ambito | Comando di esempio |
+|---|---|
+| Sessione corrente del progetto (12 ore predefinite) | `cxo smart activate auto` |
+| Tutte le chat del progetto | `cxo smart activate auto --scope project --permanent` |
+| Tutti i progetti per 24 ore | `cxo smart activate auto --scope global --ttl-hours=24` |
+| Tutti i progetti fino a revoca | `cxo smart activate auto --scope global --permanent` |
+
+Senza durata esplicita il consenso scade dopo 12 ore. Per il progetto puoi anche scegliere una durata. `--permanent` esclude le opzioni di durata ed è vietato per la singola chat. Il comando storico `cxo smart activate session` resta circoscritto alla chat. I consensi sono salvati fuori dal repository in `$CODEX_HOME/orchestrator/smart/activations.json`.
+
+`cxo smart status` mostra l’ambito effettivo in `activation.scope` e le regole registrate in `activation.grants`. Fra i consensi validi prevale quello più specifico (chat, progetto, globale). Alla scadenza torna valido il consenso più ampio. Un blocco esplicito prevale sempre.
+
+- `cxo smart off` esclude la chat corrente. Con `--scope project` esclude l’intero progetto.
+- `cxo smart off --scope global` revoca il consenso globale e blocca anche i consensi più specifici.
+- `cxo smart clear-activation --scope global` elimina solo la regola globale. Eventuali consensi locali tornano efficaci. Usa `--scope project` o ometti l’ambito per eliminare rispettivamente la regola del progetto o della chat.
+
+Il cambio di instradamento revoca i consensi di sessione interessati. Conserva i blocchi e i consensi di progetto e globali. Questi ultimi restano inattivi dove Smart è disabilitata o la modalità effettiva non è `auto`. L’hook richiede una chat identificabile e un host compatibile. Le autorizzazioni per i provider e i dati restano indipendenti.
 
 Daily abilita `smartDelegation.enabled: true`, imposta `activation: "invoked"` e `profiles.Adaptive.flashReviewLimit: 2`. Non cambia i default di fabbrica, non abilita hook o automazioni e non conserva Flash, revisore o consenso di sessione quando si passa a Solo OpenAI tramite `setup`. `cxo setup apply project daily --dry-run` mostra in anteprima il file e le deleghe autorizzate; `cxo smart status` verifica l’esito. I registri operativi stanno in `$CODEX_HOME/orchestrator/smart/`, con lock, eventi append-only e riconciliazione. La telemetria per dashboard ed export è una fonte analytics opt-in (`sources.smart: false`), separata dal budget operativo. Vedi [Dashboard e analytics](dashboard-analytics.md#smart-delegation) e [Riferimento CLI](riferimento-cli.md#smart-delegation).
 
 ## 10. Servizio di setup guidato e ripristino
 
-Oltre a `set`, `unset` e `import`, la versione 3.1.1 espone un servizio di setup unico per la skill `$orchestrator-setup`, la skill `$orchestrator-config` e la CLI. Il servizio rilegge configurazione, policy, autorizzazioni e catalogo con lo stesso risolutore del motore. Le operazioni di verifica, anteprima, esportazione e anteprima del ripristino sono in sola lettura.
+Oltre a `set`, `unset` e `import`, la versione 3.2.0 espone un servizio di setup unico per la skill `$orchestrator-setup`, la skill `$orchestrator-config` e la CLI. Il servizio rilegge configurazione, policy, autorizzazioni e catalogo con lo stesso risolutore del motore. Le operazioni di verifica, anteprima, esportazione e anteprima del ripristino sono in sola lettura.
 
 | Comando | Effetto |
 | --- | --- |

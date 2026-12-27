@@ -750,19 +750,15 @@ test('UX-05 · A01 messaggi installer, anteprima distinta e nessuna scrittura', 
   const fakeRun = (cmd, args) => {
     calls.push([cmd, ...args].join(' '))
     if (cmd === 'codex' && args[0] === '--version') return 'codex-cli synthetic\n'
-    if (cmd === 'codex' && args[0] === 'plugin' && args[1] === 'list') {
-      return JSON.stringify({ installed: [] })
-    }
     if (cmd === 'codex' && args[0] === 'plugin' && args[1] === 'marketplace'
         && args[2] === 'list') {
       return JSON.stringify({ marketplaces: [] })
     }
-    return ''
+    assert.fail('Comando inatteso con inventario locale vuoto: ' + calls.at(-1))
   }
   install(['--dry-run', '--skip-shell', '--skip-tests'], fakeRun, home)
   assert.deepEqual(calls, [
     'codex --version',
-    'codex plugin list --json',
     'codex plugin marketplace list --json',
   ])
   assert.deepEqual(fs.readdirSync(home), [])

@@ -10,7 +10,7 @@ import {fileURLToPath} from 'node:url'
 const nativeDir = dirname(fileURLToPath(import.meta.url))
 const pluginDir = join(nativeDir, 'plugins', 'codex-orchestrator')
 const windows = process.platform === 'win32'
-const expectedVersion = '3.1.1'
+const expectedVersion = '3.2.0'
 const expectedSkills = [
   'analytics',
   'orchestrate',
@@ -107,7 +107,7 @@ function assertLocalDocumentationLinks(files, root) {
   }
 }
 
-test('UX-13 · manifest 2.14.0, marketplace, hook e discovery delle sette skill', () => {
+test(`UX-13 · manifest ${expectedVersion}, marketplace, hook e discovery delle sette skill`, () => {
   const marketplace = readJson(join(nativeDir, '.agents', 'plugins', 'marketplace.json'))
   assert.equal(marketplace.name, 'orchestrator-local')
   assert.equal(Array.isArray(marketplace.plugins), true)
@@ -572,7 +572,7 @@ function freshCliEnvironment(sandbox, name) {
   }
 }
 
-test('UX-13/A01/A33 · installazione isolata, aggiornamento 2.13.0→2.14.0, dry run e rollback', t => {
+test(`UX-13/A01/A33 · installazione isolata, aggiornamento 2.13.0→${expectedVersion}, dry run e rollback`, t => {
   const sandbox = makeSandbox(t)
   setPackageVersion(sandbox, '2.13.0')
 
@@ -604,7 +604,7 @@ test('UX-13/A01/A33 · installazione isolata, aggiornamento 2.13.0→2.14.0, dry
     launchers: hashTree(sandbox.launchers),
   }
   const dryRun = installRun(sandbox, {args: ['--dry-run']})
-  assertSuccess(sandbox, 'dry run aggiornamento 2.14.0', dryRun)
+  assertSuccess(sandbox, `dry run aggiornamento ${expectedVersion}`, dryRun)
   assert.match(dryRun.stdout, /\[ANTEPRIMA\]/)
   assert.match(dryRun.stdout, /Aggiornamento simulato/)
   assert.doesNotMatch(dryRun.stdout, /Installato codex-orchestrator@orchestrator-local/)
@@ -629,13 +629,13 @@ test('UX-13/A01/A33 · installazione isolata, aggiornamento 2.13.0→2.14.0, dry
   assert.equal(Buffer.compare(fs.readFileSync(globalConfig), beforeFailedUpdate.config), 0,
     'configurazione globale non ripristinata')
   assert.equal(readInventory(sandbox)[0].version, '2.13.0', 'inventario non ripristinato a 2.13.0')
-  assert.equal(fs.existsSync(join(cacheRoot, expectedVersion)), false, 'cache 2.14.0 parziale residua')
+  assert.equal(fs.existsSync(join(cacheRoot, expectedVersion)), false, `cache ${expectedVersion} parziale residua`)
   assert.equal(fs.existsSync(join(sandbox.codexHome, '.orchestrator-install.lock')), false, 'lock residuo')
   assert.equal(fs.readdirSync(sandbox.codexHome).some(name => name.startsWith('.orchestrator-backup-')), false,
     'backup residuo dopo rollback')
 
   const updated = installRun(sandbox)
-  assertSuccess(sandbox, 'aggiornamento 2.13.0 → 2.14.0', updated)
+  assertSuccess(sandbox, `aggiornamento 2.13.0 → ${expectedVersion}`, updated)
   assert.match(updated.stdout, new RegExp(`Installato codex-orchestrator@orchestrator-local ${expectedVersion.replaceAll('.', '\\.')}`))
   assert.match(updated.stdout, /Aggiornamento completato: il setup esistente è stato conservato\./)
   assert.match(updated.stdout, /\$orchestrator-setup/)

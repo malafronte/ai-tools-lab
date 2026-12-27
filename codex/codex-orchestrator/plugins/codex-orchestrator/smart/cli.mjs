@@ -45,7 +45,7 @@ import {
   reconcileSmartState,
 } from './store.mjs'
 import {
-  readActivation,
+  smartActivationState,
   writeActivation,
   clearActivation,
 } from './activation.mjs'
@@ -80,7 +80,8 @@ const help = [
   'cxo smart link --request=ID --decision=ID --run=ID [--unit=ID] [--reservation=ID] [--review-link=JSON]',
   'cxo smart complete --request=ID --run=ID --outcome=verified [--model=ID --effort=EFFORT | --delivered=RouteJSON] [--report-tokens=N] [--evidence=0..5] [--external-tokens=N] [--reasons=a,b] [--coverage=none|partial|complete]',
   'cxo smart state|reconcile --request=ID',
-  'cxo smart activate [session|auto] [--ttl-ms=N | --ttl-hours=N] | off | clear-activation',
+  'cxo smart activate [session|auto] [--scope session|project|global] [--ttl-ms=N | --ttl-hours=N | --permanent]',
+  'cxo smart off | clear-activation [--scope session|project|global]',
   'La CLI non lancia agenti. smart start prenota e usa il ciclo start solo per deleghe reali; la consegna richiede l’identità osservata del modello.',
 ]
 
@@ -95,7 +96,7 @@ const booleanOptions = new Set([
   'readonly', 'sensitive', 'help',
   'can-delegate', 'can-read', 'can-write', 'can-isolate', 'can-review',
   'external-send', 'supervisor-approved', 'sensitive-trusted',
-  'session-consent', 'automation-allowed',
+  'session-consent', 'automation-allowed', 'permanent',
 ])
 
 const optionAliases = {
@@ -403,51 +404,7 @@ function collectConfiguredRoutes(c, roles, risk = 0) {
   return result
 }
 
-function effectiveActivation(config, record) {
-  if (record?.reason === 'unavailable') {
-    return { active: false, mode: 'invoked', expiresAt: null, reason: 'unavailable' }
-  }
-  if (record?.reason === 'disabled') {
-    return { active: false, mode: 'invoked', expiresAt: null, reason: 'disabled' }
-  }
-  if (record?.reason === 'expired') {
-    return { active: false, mode: 'invoked', expiresAt: record.expiresAt, reason: 'expired' }
-  }
-  if (record?.active) {
-    return {
-      active: true,
-      mode: record.mode,
-      expiresAt: record.expiresAt,
-      reason: record.reason,
-    }
-  }
-  return {
-    active: false,
-    mode: 'invoked',
-    expiresAt: null,
-    reason: config.activation === 'auto' ? 'activation_consent_missing'
-      : config.activation === 'session' ? 'session_consent_missing' : 'invoked_only',
-  }
-}
-
-export function smartActivationState({ c, codexHome, projectKey, chatRef, now }) {
-  if (!chatRef) {
-    return {
-      active: false,
-      mode: 'invoked',
-      expiresAt: null,
-      reason: 'chat_id_missing',
-      record: null,
-    }
-  }
-  let record
-  try {
-    record = readActivation({ codexHome, projectKey, chatRef, now })
-  } catch {
-    record = { active: false, mode: null, expiresAt: null, reason: 'unavailable' }
-  }
-  return { ...effectiveActivation(c.smartDelegation, record), record }
-}
+export { smartActivationState }
 
 function limitsFrom(c, values) {
   const parallel = c.profiles[c.profile].parallel
@@ -1703,6 +1660,8 @@ async function statusCommand(rest, ctx) {
     },
     activation: {
       configured: c.smartDelegation.activation,
+      scope: activation.scope,
+      grants: activation.grants,
       active: activation.active,
       mode: activation.mode,
       expiresAt: activation.expiresAt,
@@ -1723,38 +1682,33 @@ async function activationCommand(action, rest, ctx) {
   const c = ctx.c
   const projectKey = smartProjectKey(ctx.root || ctx.cwd || process.cwd())
   const chatRef = smartChatRef(ctx.threadId)
-  if (!chatRef) {
-    return {
-      active: false,
-      mode: 'invoked',
-      expiresAt: null,
-      reason: 'chat_id_missing',
-      currentRequestOnly: true,
-    }
+  const scope = values.scope ?? 'session'
+  check(['session', 'project', 'global'].includes(scope), 'Ambito Smart non valido')
+  const target = { codexHome: codexHomeOf(ctx), projectKey, chatRef, scope }
+  if (!chatRef && scope === 'session') {
+    return { active: false, mode: 'invoked', expiresAt: null, reason: 'chat_id_missing', currentRequestOnly: true }
   }
-  if (action === 'clear-activation') {
-    check(positional.length === 0 && Object.keys(values).length === 0,
-      'Usare smart clear-activation senza opzioni')
-    return clearActivation({ codexHome: codexHomeOf(ctx), projectKey, chatRef })
-  }
-  if (action === 'off' || action === 'deactivate') {
-    check(positional.length === 0 && Object.keys(values).length === 0,
-      'Usare smart off senza argomenti')
-    return writeActivation({
-      codexHome: codexHomeOf(ctx),
-      projectKey,
-      chatRef,
-      mode: 'invoked',
-      now: Date.now(),
-    })
+  if (['off', 'deactivate', 'clear-activation'].includes(action)) {
+    check(positional.length === 0 && Object.keys(values).every(key => key === 'scope'),
+      'Indicare solo --scope session|project|global')
+    return action === 'clear-activation' ? clearActivation(target)
+      : writeActivation({ ...target, mode: 'invoked' })
   }
   check(action === 'activate', 'Azione di attivazione non valida')
-  const mode = positional[0] ?? 'session'
+  const mode = positional[0] ?? (scope === 'session' ? 'session' : 'auto')
   check(positional.length <= 1 && ['session', 'auto'].includes(mode),
     'Usare smart activate [session|auto]')
   check(c.enabled && c.smartDelegation.enabled,
     'Smart Delegation disattivata nella configurazione')
   check(!c.blockedReason, c.blockedReason)
+  if (scope !== 'session') {
+    check(mode === 'auto' && c.smartDelegation.activation === 'auto',
+      'Per progetto e globale configurare smartDelegation.activation su auto e usare smart activate auto')
+  }
+  if (Object.hasOwn(values, 'permanent')) {
+    check(values.permanent === true && scope !== 'session' && !('ttlMs' in values || 'ttlHours' in values),
+      'Usare --permanent solo con --scope project o global e senza durata')
+  }
   check(!(Object.hasOwn(values, 'ttlMs') && Object.hasOwn(values, 'ttlHours')),
     'Usare --ttl-ms oppure --ttl-hours, non entrambi')
   const ttlMs = Object.hasOwn(values, 'ttlMs')
@@ -1764,14 +1718,12 @@ async function activationCommand(action, rest, ctx) {
       : DEFAULT_TTL_MS
   check(Number.isSafeInteger(ttlMs) && ttlMs > 0, 'Durata di attivazione non valida')
   for (const key of Object.keys(values)) {
-    check(['ttlMs', 'ttlHours'].includes(key), 'Opzione non riconosciuta: ' + key)
+    check(['ttlMs', 'ttlHours', 'scope', 'permanent'].includes(key), 'Opzione non riconosciuta: ' + key)
   }
   return writeActivation({
-    codexHome: codexHomeOf(ctx),
-    projectKey,
-    chatRef,
+    ...target,
     mode,
-    ttlMs,
+    ...(values.permanent ? { permanent: true } : { ttlMs }),
     now: Date.now(),
   })
 }

@@ -44,6 +44,8 @@ Apri la cartella in Codex (app o CLI) e chiedi:
 
 Il runbook indica all'agente di eseguire l'installer, controllare il codice di uscita, verificare il plugin con `codex plugin list`, comunicare il messaggio finale e l'invito ad avviare `$orchestrator-setup` e ricordarti l'autorizzazione dell'hook. L'installer non avvia chat, hook, automazioni o chiamate remote.
 
+Dopo l’installazione apri una nuova chat nel progetto e prova con «@Codex Orchestrator guidami nel setup. Aiutami a capire se cambiare profilo o applicare un preset». La [guida in chat](../GUIDA-IN-CHAT.md) mostra le risposte possibili e come autorizzare Smart separatamente.
+
 ## 4. Installazione da terminale
 
 Dalla cartella `codex-orchestrator`:
@@ -92,7 +94,7 @@ codex plugin list --marketplace orchestrator-local --json
 
 ## 6. Autorizzare l'hook (feedback implicito)
 
-Codex richiede una fiducia esplicita per gli hook dei plugin. Senza autorizzazione manca il promemoria automatico. La skill può ancora registrare giudizi se feedback.implicit è attivo.
+Codex richiede una fiducia esplicita per gli hook dei plugin. Il promemoria per Smart Delegation usa lo stesso hook del feedback. Autorizzare l’hook e concedere il consenso Smart sono due operazioni distinte. La skill può ancora registrare giudizi se feedback.implicit è attivo.
 
 1. Apri **Settings → Hooks** nell'app desktop, oppure **Review hooks** nella barra del messaggio; nella CLI digita `/hooks`.
 2. Seleziona `codex-orchestrator → UserPromptSubmit`.

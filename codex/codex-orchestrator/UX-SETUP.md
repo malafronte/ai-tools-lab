@@ -1,6 +1,8 @@
 # UX-04 e UX-05 · Servizio di setup, guida e installazione
 
-Il servizio di setup aggiunge un unico percorso deterministico per verificare, preparare, applicare, esportare e ripristinare la configurazione di Codex Orchestrator. Riutilizza `defaults.json`, `setups/`, `engine.mjs` e la policy UX v1. Non modifica `cli.mjs`.
+**Profilo** e **preset** rispondono a due esigenze diverse. Il profilo determina come vengono scelti i modelli per ogni incarico. Il preset applica più impostazioni insieme e può includere un profilo. Per esempio, `openai-only` e `daily` usano entrambi **Adaptive**, ma solo il secondo prevede anche worker esterni. **Smart Delegation** decide quando delegare e si può configurare separatamente.
+
+[Prova il percorso in chat](GUIDA-IN-CHAT.md) con `$orchestrator-setup`. L’agente e la CLI usano lo stesso servizio per preparare, verificare e applicare le modifiche.
 
 ## Percorso breve, etichette e preset
 
@@ -167,7 +169,7 @@ Il lock impedisce due writer del servizio nello stesso ambito. La doppia protezi
 | Vincolo | Scelta | Effetto | Ripristino |
 |---|---|---|---|
 | Stato temporaneo fuori dal repository | Backup, journal e lock in `$CODEX_HOME`, preferenze guida solo in memoria | Un clone non eredita consensi o passaggi | Rimuovere la cartella dell’ambito o riapplicare una configurazione |
-| Revoca diversa dal cambio preset | Il cambio routing revoca le attivazioni Smart di sessione, senza toccare revoche policy | Nessun consenso Smart sopravvive a un routing diverso | Nuova attivazione esplicita nell’ambito |
+| Revoca diversa dal cambio preset | Il cambio routing revoca le attivazioni Smart di sessione, senza toccare revoche policy | Restano i blocchi e i consensi di progetto e globali | Controllare le regole efficaci con `cxo smart status` |
 | Disponibilità non dedotta | `available` è un input distinto dal catalogo | Un modello catalogato ma assente blocca il piano | Fornire disponibilità aggiornata e ripetere il preview |
 | Doppio writer e conferma | Lock ambito più impronta completa del diff e delle precondizioni | Conflitti e conferme obsolete vengono respinti | Rigenerare il preview e confermare l’impronta corrente |
 | Identità non osservabile | Il setup non simula il supervisore effettivo | La guida mostra il limite tramite UX-02 | Osservazione dell’host o nuova chat verificata |

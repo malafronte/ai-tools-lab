@@ -4,6 +4,19 @@ Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** pubblicate in ques
 
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [3.2.0] — 2026-12-27
+
+### Aggiunto
+
+- La [guida in chat](GUIDA-IN-CHAT.md) confronta profili e preset e mostra come configurare Smart Delegation con l’agente o dalla CLI.
+
+- Smart Delegation supporta consensi per la singola chat, per tutte le chat di un progetto e per tutti i progetti. I consensi condivisi possono avere una scadenza oppure restare validi fino alla revoca esplicita con `--permanent`.
+- `cxo smart status` mostra l’ambito effettivo e le regole registrate. Un blocco esplicito prevale sui consensi ereditati. I consensi di sessione esistenti restano compatibili.
+
+### Corretto
+
+- Il test di anteprima dell’installer verifica che, senza marketplace locali, la CLI non interroghi l’inventario dei plugin.
+
 ## [3.1.1] — 2026-12-24
 
 ### Migliorato

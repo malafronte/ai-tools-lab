@@ -9,7 +9,7 @@ import {check, resolveConfig, plan, advance, models, categories, levelCount, upg
 import {update,weigh,ratings} from './preferences.mjs'
 import {observe,recommend,summarize,observations,selectedRoutes} from './learning.mjs'
 import {isServiceMessage} from './review/outcomes.mjs'
-import {readActivation, clearProjectActivations, clearAllActivations} from './smart/activation.mjs'
+import {smartActivationState, clearProjectActivations, clearAllActivations} from './smart/activation.mjs'
 import {resolveSmartPaths} from './smart/contracts.mjs'
 import {
   readEffectivePolicy, policyConsent, readTrustStatus, trustCommandAdapter,
@@ -246,19 +246,8 @@ function change(scope,args,c) {
 }
 const feedbackReminder='Se il messaggio utente contiene un giudizio sul lavoro di Codex Orchestrator in questa chat, applica la skill orchestrator-feedback. Ignora silenzio, ambiguità, citazioni e ampliamenti del compito. Non salvare chat o dati sensibili. Rispetta eventuali richieste di non memorizzare.'
 const smartReminder='Smart Delegation è attiva in questa chat: applica la skill orchestrate per scegliere direct, delegate, split o blocked secondo la configurazione corrente. Non avviare worker senza autorizzazione e limita il rapporto a evidenze e prove essenziali.'
-function effectiveSmartActivation(config, record) {
-  if(record?.reason==='unavailable') return {active:false,mode:'invoked',expiresAt:null,reason:'unavailable'}
-  if(record?.reason==='disabled') return {active:false,mode:'invoked',expiresAt:null,reason:'disabled'}
-  if(record?.reason==='expired') return {active:false,mode:'invoked',expiresAt:record.expiresAt,reason:'expired'}
-  if(record?.active) return {active:true,mode:record.mode,expiresAt:record.expiresAt,reason:record.reason}
-  return {active:false,mode:'invoked',expiresAt:null,reason:config.activation==='auto'?'activation_consent_missing':config.activation==='session'?'session_consent_missing':'invoked_only'}
-}
-function smartActivationFor(config, chatRef, now=Date.now()) {
-  if(!chatRef) return {active:false,mode:'invoked',expiresAt:null,reason:'chat_id_missing',record:null}
-  let record
-  try {record=readActivation({codexHome,projectKey:smartProjectKey,chatRef,now})}
-  catch {record={active:false,mode:null,expiresAt:null,reason:'unavailable'}}
-  return {...effectiveSmartActivation(config,record),record}
+function smartActivationFor(c, chatRef) {
+  return smartActivationState({c, codexHome, projectKey:smartProjectKey, chatRef})
 }
 function smartTurnFile(chatRef) {
   return join(resolveSmartPaths(codexHome).smartDir,'hook-turns',chatRef+'.json')
@@ -302,7 +291,7 @@ function hook(c) {
     contexts.push(feedbackReminder)
   }
   if(c.enabled && !c.blockedReason && c.smartDelegation.enabled) {
-    const activation=smartActivationFor(c.smartDelegation,chatRef)
+    const activation=smartActivationFor(c,chatRef)
     if(activation.active && !smartTurnAlreadyDelivered(chatRef,input)) {
       contexts.push(smartReminder)
     }
@@ -383,7 +372,7 @@ function setup([action,...args]) {
     const c=resolveConfig(global,project,approval(),policyConsent(policyRead,control,{sensitive}))
     const p=c.profiles[c.profile]
     const chatRef=process.env.CODEX_THREAD_ID?'chat_'+hashRawId(process.env.CODEX_THREAD_ID).slice(0,32):null
-    const activation=smartActivationFor(c.smartDelegation,chatRef)
+    const activation=smartActivationFor(c,chatRef)
     return {globalSetup,projectSetup,source:projectSetup?'project':globalSetup?'global':'factory',
       setup:projectSetup??globalSetup??'openai-only',profile:c.profile,mode:c.mode,supervisor:p.supervisor,
       flashWorkersOnly:!!p.flashWorkersOnly,flashReviewLimit:p.flashReviewLimit??0,
@@ -393,7 +382,7 @@ function setup([action,...args]) {
       smartOrigin:Object.hasOwn(project,'smartDelegation')?'project'
         :Object.hasOwn(global,'smartDelegation')?'global':'factory',
       smartActivation:{configured:c.smartDelegation.activation,active:activation.active,
-        mode:activation.mode,expiresAt:activation.expiresAt,reason:activation.reason,
+        mode:activation.mode,scope:activation.scope,expiresAt:activation.expiresAt,reason:activation.reason,
         chatIdKnown:Boolean(chatRef)},
       paths}
   }
@@ -1052,7 +1041,7 @@ async function main(rawArgs) {
     const marker=thread && join(dir,'session-'+hash(thread))
     if(marker) rejectLink(marker)
     const chatRef=thread?'chat_'+hashRawId(thread).slice(0,32):null
-    const smartActivation=smartActivationFor(c.smartDelegation,chatRef)
+    const smartActivation=smartActivationFor(c,chatRef)
     const hook={threadKnown:Boolean(thread),started:Boolean(marker && fs.existsSync(marker)),
       lastHookAt:marker ? optional(marker)?.lastHookAt ?? null : null,
       enabled:c.enabled && c.feedback.implicit,

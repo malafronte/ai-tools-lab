@@ -95,6 +95,8 @@ cxo continuity handoff --phase closure [--model <id>]
 
 ## Smart Delegation
 
+- Per Smart automatico su più chat verifica che Smart sia abilitata in modalità `auto`. Richiedi consenso esplicito per ambito e durata prima di eseguire `cxo smart activate auto --scope project|global` con `--ttl-hours=N` o `--permanent`. Senza durata la scadenza è di 12 ore. Senza ambito vale solo la chat. Non estendere il consenso in base al preset. Verifica `cxo smart status`, inclusi `activation.scope` e `activation.grants`. `cxo smart off --scope global` revoca e blocca ovunque. `smart clear-activation` rimuove solo la regola dell’ambito specificato e può riattivare altri consensi.
+
 - Usa `smart status` per mostrare stato, origine, disponibilità, attivazione e motivo di blocco. Usa `smart plan` con gli stessi assi e categorie per una decisione deterministica. Il piano non scrive, non prenota, non consuma budget e non avvia worker. Non dedurre il modello effettivo dal solo setup.
 - Il blocco di fabbrica `smartDelegation` ha `enabled:false` e `activation:"invoked"`. Daily propone `enabled:true`. `session` lega il consenso fuori dal repository a progetto e `chatRef` pseudonimo con scadenza. `auto` richiede un opt-in esplicito compatibile con l'host. Non abilitare hook o automazioni implicite.
 - Valori: `minNetContextTokens` intero 0–100000, `maxReportTokens` intero 100–4000, `maxWorkersPerRequest` intero 1–8, `maxDispatchWaves` intero 1–3. Rifiuta valori non finiti, frazionari, campi sconosciuti e combinazioni incoerenti. I file precedenti privi del blocco restano validi con i default.

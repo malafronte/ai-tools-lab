@@ -209,7 +209,9 @@ Gli esempi non modificano `providerPolicy`, `allowedModels`, `maxExternalRisk`, 
 
 ## Smart Delegation e consenso di sessione
 
-`smartDelegation.enabled` e `activation` non sono autorizzazioni a inviare dati. Daily propone `enabled: true` con `activation: "invoked"` e richiede che il supervisore effettivo sia autorizzato come nel resto del plugin. `session` registra un consenso circoscritto a progetto e `chatRef` pseudonimo con scadenza in `$CODEX_HOME/orchestrator/smart/activations.json`; `auto` richiede opt-in esplicito e un host compatibile. Un file di repository, un clone o un import non trasferiscono questo consenso. Senza ID chat affidabile resta disponibile solo la richiesta corrente. Usa `cxo smart off` o `cxo smart clear-activation` per revocare il consenso e `cxo smart status` per verificare `origin`, `activation`, `availability`, `blockedReason` e `manualFallback`. Un cambio di setup da Daily a Solo OpenAI non conserva Flash, revisore o consenso di sessione del preset.
+[Ambiti del consenso Smart](../GUIDA-IN-CHAT.md#attivare-smart-delegation) · Il consenso di progetto o globale, anche permanente, lascia invariati i permessi di accesso ai dati.
+
+`smartDelegation.enabled` e `activation` non sono autorizzazioni a inviare dati. Daily propone `enabled: true` con `activation: "invoked"` e richiede che il supervisore effettivo sia autorizzato come nel resto del plugin. `session` registra un consenso circoscritto a progetto e `chatRef` pseudonimo con scadenza in `$CODEX_HOME/orchestrator/smart/activations.json`; `auto` richiede opt-in esplicito e un host compatibile. Un file di repository, un clone o un import non trasferiscono questo consenso. Senza ID chat affidabile resta disponibile solo la richiesta corrente. Usa `cxo smart off` per bloccare la chat, `cxo smart off --scope global` per bloccare ovunque e `cxo smart status` per verificare `origin`, `activation`, `availability`, `blockedReason` e `manualFallback`. Un cambio di setup da Daily a Solo OpenAI non conserva Flash, revisore o consenso di sessione del preset.
 
 ## Decisioni esatte, revoche e ripristino
 

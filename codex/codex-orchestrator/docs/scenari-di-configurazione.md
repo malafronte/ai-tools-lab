@@ -1,5 +1,11 @@
 # Scenari di configurazione
 
+**Profilo** e **preset** rispondono a due esigenze diverse. Il profilo determina come vengono scelti i modelli per ogni incarico. Il preset applica più impostazioni insieme e può includere un profilo. Per esempio, `openai-only` e `daily` usano entrambi **Adaptive**, ma solo il secondo prevede anche worker esterni. **Smart Delegation** decide quando delegare e si può configurare separatamente.
+
+> @Codex Orchestrator confronta il mio setup con i preset compatibili. Dimmi se basta cambiare profilo. Per ora mostra solo le differenze.
+
+[Guida in chat e conferma delle modifiche](../GUIDA-IN-CHAT.md)
+
 Questa guida raccoglie cinque scenari concreti per adattare `codex-orchestrator` (`cxo`) al tuo abbonamento o al tuo provider. Ogni scenario si usa allo stesso modo in chat, rivolgendoti a `@Codex Orchestrator`, oppure da terminale con `cxo`.
 
 Due regole valgono per tutti gli scenari:

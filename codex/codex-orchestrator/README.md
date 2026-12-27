@@ -1,10 +1,33 @@
-# codex-orchestrator (`cxo`) 3.1.1
+# codex-orchestrator (`cxo`) 3.2.0
 
 `codex-orchestrator` (`cxo`) è il plugin per Codex che trasforma una richiesta in un piano di lavoro eseguito da subagenti.
 La chat principale divide il lavoro in attività, sceglie per ciascuna modello ed effort adatti e verifica il risultato prima di dichiararlo concluso.
-Il profilo **Adaptive** dosa complessità, rischio e incertezza, impara dagli esiti precedenti e ti fa vedere costi, risparmio e avanzamento in una dashboard locale.
 
-> Vedi [CHANGELOG.md](CHANGELOG.md) per la cronologia completa delle versioni (da `1.6.0` a `3.1.1`).
+> Vedi [CHANGELOG.md](CHANGELOG.md) per la cronologia completa delle versioni (da `1.6.0` a `3.2.0`).
+
+## Che differenza c’è tra profilo e preset?
+
+Il **profilo** è la regola con cui Codex sceglie il modello e il livello di ragionamento per un incarico. **Adaptive** valuta ogni compito in base a complessità, rischio e incertezza. **Economy**, **Balanced** e **Performance** usano invece assegnazioni per ruolo, per esempio sviluppo, test o revisione.
+
+Il **preset** è un insieme di impostazioni pronte da applicare. Può scegliere il profilo, stabilire quali provider usare, indicare chi coordina la chat e impostare limiti o preferenze Smart. Applicarlo può sostituire personalizzazioni nello stesso ambito.
+
+**Un esempio concreto.** Sia `openai-only` sia `daily` usano il profilo **Adaptive**. Con il primo lavorano solo modelli OpenAI. Il secondo prevede anche DeepSeek Flash per i compiti leggeri e abilita Smart su richiesta. Passando dall’uno all’altro puoi quindi cambiare provider senza cambiare profilo. Se chiedi solo «Usa Adaptive», i provider già autorizzati restano gli stessi.
+
+**Smart Delegation** risponde a un’altra domanda. Conviene rispondere direttamente, delegare o suddividere il lavoro? Puoi attivarla anche con Solo OpenAI. Per la modalità automatica serve un consenso separato.
+
+## Inizia dalla chat
+
+Dopo l’installazione apri una nuova chat e seleziona **@Codex Orchestrator** oppure scrivi `$orchestrator-setup`. Puoi partire senza conoscere i nomi dei preset.
+
+> @Codex Orchestrator guidami nella configurazione globale. Fammi una domanda alla volta e mostrami cosa cambierebbe prima di salvare.
+
+| Se vuoi… | Puoi scrivere… |
+|---|---|
+| Cambiare solo il profilo | «Passa a Balanced solo per questo progetto. Mantieni i provider attuali.» |
+| Cambiare preset | «Voglio usare solo OpenAI in tutti i progetti. Mostrami quali personalizzazioni sostituirebbe OpenAI Only.» |
+| Configurare Smart | «Guidami nella modalità automatica. Aiutami a scegliere limiti e durata del consenso.» |
+
+L’agente controlla la configurazione, propone scelte compatibili e mostra l’anteprima. Conferma solo dopo aver verificato l’ambito. [Segui una conversazione completa, con i comandi CLI equivalenti](GUIDA-IN-CHAT.md).
 
 ## I tre vantaggi
 
@@ -14,13 +37,15 @@ Il profilo **Adaptive** dosa complessità, rischio e incertezza, impara dagli es
 
 ## Come usarlo: in chat o da terminale
 
-Le due strade sono equivalenti. In chat ti rivolgi a `@Codex Orchestrator`; da terminale usi `cxo`.
+Puoi chiedere all’agente di guidarti oppure eseguire le operazioni da terminale con `cxo`. I comandi `prepare` mostrano solo l’anteprima.
 
 | Azione | In chat | Da terminale |
 |---|---|---|
 | Vedere lo stato | «@Codex Orchestrator controlla setup, autorizzazioni e modelli» | `cxo status` |
-| Configurare il progetto | «@Codex Orchestrator configura questo progetto» | `cxo setup verify` |
-| Cambiare preset | «@Codex Orchestrator passa a flash-first» | `cxo setup apply project flash-first` |
+| Verificare il progetto | «Quale profilo e quale preset sto usando?» | `cxo setup verify` |
+| Provare un profilo | «Simula Adaptive solo qui» | `cxo setup prepare --scope project --patch '{"profile":"Adaptive"}'` |
+| Provare un preset | «Mostrami l’effetto di Solo OpenAI» | `cxo setup prepare --scope project --preset openai-only` |
+| Controllare Smart | «Quali chat ereditano il consenso globale?» | `cxo smart status` |
 | Autorizzare un provider | «@Codex Orchestrator autorizza DeepSeek fino a private» | `cxo trust allow deepseek --up-to private` |
 | Vedere il risparmio | «Quanto ho risparmiato?» | `cxo analytics savings --compact` |
 | Seguire il lavoro live e la dashboard | «A che punto è il lavoro?» | `cxo live --compact` · `cxo dashboard` |
@@ -41,21 +66,20 @@ La guida completa, con ricette per la chat e per la CLI, è in [docs/scenari-di-
 
 ## Cinque esempi pronti all'uso
 
-**1. Configura da zero.** Dalla radice del progetto:
+**1. Configura da zero.** «Guidami nel setup di questo progetto. Voglio restare su OpenAI e usare il modello della chat per coordinare.»
 
 ```sh
 cxo setup verify
-cxo setup apply project openai-only
-cxo status
+cxo setup prepare --scope project --preset openai-only
 ```
 
-**2. Passa da un preset all'altro.** Da Solo OpenAI a Flash First in questo progetto:
+**2. Cambia preset.** «Confronta Flash First con la configurazione attuale, verifica i limiti globali e mostrami l’anteprima.»
 
 ```sh
-cxo setup apply project flash-first --dry-run
-cxo setup apply project flash-first
-cxo setup current
+cxo setup prepare --scope project --preset flash-first
 ```
+
+Per entrambi gli esempi, se la modifica è compatibile, [conferma l’anteprima in chat o con la sua impronta](GUIDA-IN-CHAT.md#ripetere-il-setup-da-terminale).
 
 **3. Delega un bugfix semplice.** In chat, senza toccare la configurazione:
 
@@ -81,7 +105,7 @@ cxo live --compact
 | Preset | Modalità | Chi coordina | Chi esegue | Quando usarlo |
 |---|---|---|---|---|
 | `openai-only` | Solo OpenAI | Modello della chat | Modelli OpenAI | Vuoi restare solo su OpenAI |
-| `daily` | Ibrida | Modello della chat | Flash per il semplice, OpenAI per il difficile | Lavoro quotidiano con delega automatica |
+| `daily` | Ibrida | Modello della chat | Flash per il semplice, OpenAI per il difficile | Lavoro quotidiano con Smart su richiesta |
 | `flash-first` | Ibrida | Modello della chat | DeepSeek Flash via API diretta | Conservi la quota OpenAI per il coordinamento |
 | `external-only` | Solo Esterni | Supervisore esterno Flash max (consenso separato) | Solo modelli esterni | Vuoi usare esclusivamente modelli esterni |
 

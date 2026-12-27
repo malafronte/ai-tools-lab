@@ -2,7 +2,7 @@
 
 Dalla radice del progetto usa `codex-orchestrator` oppure `cxo`. Vedi [installazione dei comandi e PATH](../STRATEGIA.md).
 
-Questa pagina descrive la versione **3.1.1**. La retrocompatibilità con la 2.14.0 è garantita: senza i nuovi flag l'output resta identico a quello precedente, mentre i nuovi comandi sono raccolti nella sezione [Novità della 3.0.0](#novità-della-300).
+La versione **3.2.0** aggiunge ambito e durata ai comandi Smart. Senza `--scope` il consenso resta limitato alla chat. Per confrontare i comandi con le richieste in linguaggio naturale consulta la [guida in chat](../GUIDA-IN-CHAT.md).
 
 ## Setup inclusi
 
@@ -359,8 +359,8 @@ Il sottocomando `smart` governa la decisione locale, la prenotazione del budget 
 | `smart link --request=ID --decision=ID --run=ID [--unit=ID] [--reservation=ID] [--review-link=JSON]` | Collega un run alla prenotazione e, se presente, il relativo `ReviewLink` separato dal budget Smart. |
 | `smart complete --request=ID --run=ID --outcome=verified [--model=ID --effort=EFFORT \| --delivered=RouteJSON] [--report-tokens=N] [--evidence=0..5] [--external-tokens=N] [--reasons=a,b] [--coverage=none\|partial\|complete]` | Registra l’esito reale e l’identità osservata alla consegna. Gli esiti ammessi includono `verified`, `failed`, `blocked`, `takeover`, `cancelled`, `unavailable` e `incomplete`. |
 | `smart state --request=ID` / `smart reconcile --request=ID` | Legge lo stato derivato o riconcilia una prenotazione interrotta senza inventare un esito. |
-| `smart activate [session\|auto] [--ttl-ms=N \| --ttl-hours=N]` | Registra il consenso della chat in `$CODEX_HOME/orchestrator/smart/activations.json`. `session` è circoscritto a progetto e chat pseudonimo; `auto` richiede opt-in esplicito e host compatibile. |
-| `smart off` / `smart clear-activation` | Revoca l’attivazione della sessione oppure elimina il record attivo della chat. |
+| `smart activate [session\|auto] [--scope session\|project\|global] [--ttl-ms=N \| --ttl-hours=N \| --permanent]` | Registra il consenso esplicito per 12 ore se manca la durata. Solo `auto` ammette progetto e globale. Solo questi due ambiti ammettono `--permanent`. |
+| `smart off` / `smart clear-activation` con `[--scope session\|project\|global]` | Blocca l’ambito o elimina la sua regola, rispettivamente. Senza ambito si applica alla chat. Vedi [precedenza ed esempi](configurazione.md#9-smart-delegation-e-daily). |
 
 Il flag `--context` accetta un valore singolo oppure un intervallo `MIN..MAX`. `--already` è solo il dato già presente in chat e non viene sottratto due volte; il beneficio usa il limite inferiore di `--context`. Un lotto con `--repetitive` almeno 5 può ottenere `repetitive_batch` con confidenza `low` e risparmio `N/D` quando il volume è ignoto. Per una decisione reale servono `--can-delegate`, capacità dell’host, identità della chat (`--chat-model`, `--chat-effort`, `--chat-ref` o `--host`) e disponibilità osservata (`--available` o `--host`). Senza questi dati il piano espone lo stato esplicito, per esempio `unknown_identity`.
 

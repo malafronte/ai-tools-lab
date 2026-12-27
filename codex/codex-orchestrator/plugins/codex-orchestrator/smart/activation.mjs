@@ -1,7 +1,4 @@
-// Session-scoped Smart Delegation consent.
-// The repository never grants consent: records live under CODEX_HOME and are
-// keyed by opaque project and chat references only.
-
+// Consent lives outside repositories. Legacy records without scope are per chat.
 import fs from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
@@ -105,21 +102,36 @@ function pathsFor(codexHome) {
   return paths
 }
 
+function target({ scope = 'session', projectKey, chatRef }) {
+  check(['session', 'project', 'global'].includes(scope), 'INVALID_FIELD', 'Ambito Smart non valido')
+  if (scope !== 'global') safeId(projectKey, 'projectKey')
+  if (scope === 'session') safeId(chatRef, 'chatRef')
+  return {
+    projectKey: scope === 'global' ? null : projectKey,
+    chatRef: scope === 'session' ? chatRef : null,
+    ...(scope === 'session' ? {} : { scope }),
+  }
+}
+
 function normalizeEntry(entry) {
-  expectFields(entry, ['projectKey', 'chatRef', 'mode', 'updatedAt', 'expiresAt'])
-  safeId(entry.projectKey, 'projectKey')
-  safeId(entry.chatRef, 'chatRef')
+  expectFields(entry, ['projectKey', 'chatRef', 'mode', 'updatedAt', 'expiresAt'], ['scope', 'permanent'])
+  const key = target(entry)
+  check(key.projectKey === entry.projectKey && key.chatRef === entry.chatRef, 'ACTIVATION_CORRUPT')
+  if (key.scope) check(entry.mode !== 'session', 'ACTIVATION_CORRUPT')
+  if (Object.hasOwn(entry, 'permanent')) {
+    check(entry.permanent === true && key.scope && entry.mode === 'auto', 'ACTIVATION_CORRUPT')
+  }
   check(SMART_ACTIVATION_MODES.includes(entry.mode), 'ACTIVATION_CORRUPT')
   check(Number.isSafeInteger(entry.updatedAt) && entry.updatedAt >= 0, 'ACTIVATION_CORRUPT')
-  if (entry.mode === 'invoked') {
+  if (entry.mode === 'invoked' || entry.permanent) {
     check(entry.expiresAt === null, 'ACTIVATION_CORRUPT')
   } else {
     check(Number.isSafeInteger(entry.expiresAt) && entry.expiresAt > entry.updatedAt,
       'ACTIVATION_CORRUPT')
   }
   return {
-    projectKey: entry.projectKey,
-    chatRef: entry.chatRef,
+    ...key,
+    ...(entry.permanent ? { permanent: true } : {}),
     mode: entry.mode,
     updatedAt: entry.updatedAt,
     expiresAt: entry.expiresAt,
@@ -199,13 +211,10 @@ function locate(document, projectKey, chatRef) {
 }
 
 function describe(entry, now) {
-  if (!entry) {
-    return { active: false, mode: null, expiresAt: null, reason: 'missing' }
-  }
   if (entry.mode === 'invoked') {
     return { active: false, mode: 'invoked', expiresAt: null, reason: 'disabled' }
   }
-  if (entry.expiresAt <= now) {
+  if (entry.expiresAt !== null && entry.expiresAt <= now) {
     return {
       active: false,
       mode: entry.mode,
@@ -221,35 +230,61 @@ function describe(entry, now) {
   }
 }
 
+// Report stored grants even when a narrower rule masks a permanent grant.
+function activationScopes({ codexHome, projectKey, chatRef, now = Date.now() }) {
+  const document = readDocument(pathsFor(codexHome).activationsFile)
+  const scopes = {}
+  for (const scope of ['global', 'project', 'session']) {
+    if (scope === 'session' && !chatRef) continue
+    const key = target({ scope, projectKey, chatRef })
+    const entry = document.activations[locate(document, key.projectKey, key.chatRef)]
+    if (entry) scopes[scope] = { ...describe(entry, now), permanent: entry.permanent === true }
+  }
+  return scopes
+}
+
 export function readActivation(options) {
   expectFields(options, ['projectKey', 'chatRef'], ['codexHome', 'now'])
   safeId(options.projectKey, 'projectKey')
   safeId(options.chatRef, 'chatRef')
   const now = normalizeNow(options.now)
-  const paths = pathsFor(options.codexHome)
-  const document = readDocument(paths.activationsFile)
-  return describe(document.activations[locate(document, options.projectKey, options.chatRef)], now)
+  return resolveActivation(activationScopes({ ...options, now }))
+}
+
+function resolveActivation(scopes) {
+  // Explicit denials always win. Otherwise use the most specific live grant.
+  const entries = ['session', 'project', 'global'].filter(scope => scopes[scope])
+  const scope = entries.find(key => scopes[key].reason === 'disabled')
+    ?? entries.find(key => scopes[key].active)
+    ?? entries[0]
+  if (!scope) return { active: false, mode: null, expiresAt: null, reason: 'missing' }
+  const { permanent, ...state } = scopes[scope]
+  return scope === 'session' ? state : { ...state, scope }
 }
 
 export function writeActivation(options) {
-  expectFields(options, ['projectKey', 'chatRef', 'mode'], ['codexHome', 'ttlMs', 'now'])
-  safeId(options.projectKey, 'projectKey')
-  safeId(options.chatRef, 'chatRef')
+  expectFields(options, ['mode'], ['projectKey', 'chatRef', 'codexHome', 'ttlMs', 'now', 'scope', 'permanent'])
+  const key = target(options)
+  check(!key.scope || options.mode !== 'session', 'INVALID_FIELD', 'Usare auto per progetto o globale')
+  if (Object.hasOwn(options, 'permanent')) {
+    check(options.permanent === true && key.scope && options.mode === 'auto' &&
+      !Object.hasOwn(options, 'ttlMs'), 'INVALID_FIELD', 'Consenso permanente non valido')
+  }
   check(SMART_ACTIVATION_MODES.includes(options.mode), 'INVALID_FIELD',
     'Modalità di attivazione non valida')
   const now = normalizeNow(options.now)
   const ttlMs = options.ttlMs ?? DEFAULT_TTL_MS
   check(Number.isSafeInteger(ttlMs) && ttlMs > 0, 'INVALID_FIELD',
     'Durata di attivazione non valida')
-  const expiresAt = options.mode === 'invoked' ? null : now + ttlMs
+  const expiresAt = options.mode === 'invoked' || options.permanent ? null : now + ttlMs
   check(expiresAt === null || Number.isSafeInteger(expiresAt), 'INVALID_FIELD',
     'Scadenza di attivazione non valida')
   const paths = pathsFor(options.codexHome)
   return withLock(paths, () => {
     const document = readDocument(paths.activationsFile)
     const entry = {
-      projectKey: options.projectKey,
-      chatRef: options.chatRef,
+      ...key,
+      ...(options.permanent ? { permanent: true } : {}),
       mode: options.mode,
       updatedAt: now,
       expiresAt,
@@ -258,19 +293,18 @@ export function writeActivation(options) {
     if (index === -1) document.activations.push(entry)
     else document.activations[index] = entry
     atomicWrite(paths.activationsFile, normalizeDocument(document))
-    return describe(entry, now)
+    return { ...describe(entry, now), ...(key.scope ? { scope: key.scope } : {}) }
   })
 }
 
 export function clearActivation(options) {
-  expectFields(options, ['projectKey', 'chatRef'], ['codexHome'])
-  safeId(options.projectKey, 'projectKey')
-  safeId(options.chatRef, 'chatRef')
+  expectFields(options, [], ['projectKey', 'chatRef', 'codexHome', 'scope'])
+  const key = target(options)
   const paths = pathsFor(options.codexHome)
   if (!lstatSafe(paths.activationsFile)) return { cleared: false }
   return withLock(paths, () => {
     const document = readDocument(paths.activationsFile)
-    const index = locate(document, options.projectKey, options.chatRef)
+    const index = locate(document, key.projectKey, key.chatRef)
     if (index === -1) return { cleared: false }
     document.activations.splice(index, 1)
     atomicWrite(paths.activationsFile, normalizeDocument(document))
@@ -290,7 +324,7 @@ export function clearProjectActivations(options) {
     const document = readDocument(paths.activationsFile)
     const before = document.activations.length
     document.activations = document.activations.filter(entry =>
-      entry.projectKey !== options.projectKey)
+      entry.scope || entry.mode === 'invoked' || entry.projectKey !== options.projectKey)
     const cleared = before - document.activations.length
     if (cleared > 0) atomicWrite(paths.activationsFile, normalizeDocument(document))
     return { cleared }
@@ -304,10 +338,68 @@ export function clearAllActivations(options = {}) {
   const paths = pathsFor(options.codexHome)
   return withLock(paths, () => {
     const document = readDocument(paths.activationsFile)
-    const cleared = document.activations.length
+    const before = document.activations.length
+    document.activations = document.activations.filter(entry => entry.scope || entry.mode === 'invoked')
+    const cleared = before - document.activations.length
     if (cleared > 0) {
-      atomicWrite(paths.activationsFile, { schemaVersion: SCHEMA_VERSION, activations: [] })
+      atomicWrite(paths.activationsFile, normalizeDocument(document))
     }
     return { cleared }
   })
+}
+
+function effectiveActivation(config, record) {
+  if (record?.reason === 'unavailable') {
+    return { active: false, mode: 'invoked', expiresAt: null, reason: 'unavailable' }
+  }
+  if (record?.reason === 'disabled') {
+    return { active: false, mode: 'invoked', expiresAt: null, reason: 'disabled' }
+  }
+  if (record?.reason === 'expired') {
+    return { active: false, mode: 'invoked', expiresAt: record.expiresAt, reason: 'expired' }
+  }
+  if (record?.active) {
+    return {
+      active: true,
+      mode: record.mode,
+      expiresAt: record.expiresAt,
+      reason: record.reason,
+    }
+  }
+  return {
+    active: false,
+    mode: 'invoked',
+    expiresAt: null,
+    reason: config.activation === 'auto' ? 'activation_consent_missing'
+      : config.activation === 'session' ? 'session_consent_missing' : 'invoked_only',
+  }
+}
+
+export function smartActivationState({ c, codexHome, projectKey, chatRef, now }) {
+  let grants = null
+  try {
+    grants = activationScopes({ codexHome, projectKey, chatRef, now: normalizeNow(now) })
+  } catch {
+    // An unreadable registry cannot authorize automation.
+  }
+  if (!chatRef) {
+    return {
+      grants,
+      scope: null,
+      active: false,
+      mode: 'invoked',
+      expiresAt: null,
+      reason: 'chat_id_missing',
+      record: null,
+    }
+  }
+  const record = grants ? resolveActivation(grants)
+    : { active: false, mode: null, expiresAt: null, reason: 'unavailable' }
+  const scope = record.scope ?? (record.mode ? 'session' : null)
+  const state = effectiveActivation(c.smartDelegation, record)
+  if (state.active && (!c.enabled || c.blockedReason || !c.smartDelegation.enabled ||
+      (record.scope && c.smartDelegation.activation !== 'auto'))) {
+    return { ...state, active: false, mode: 'invoked', reason: 'policy_denied', scope, record, grants }
+  }
+  return { ...state, scope, record, grants }
 }

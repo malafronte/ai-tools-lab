@@ -163,6 +163,8 @@ il valore restituito da `prepare`.
 
 ## Percorso avanzato
 
+- Per Smart automatico su più chat verifica che Smart sia abilitata in modalità `auto`. Richiedi consenso esplicito per ambito e durata prima di eseguire `cxo smart activate auto --scope project|global` con `--ttl-hours=N` o `--permanent`. Senza durata la scadenza è di 12 ore. Senza ambito vale solo la chat. Non estendere il consenso in base al preset. Verifica `cxo smart status`, inclusi `activation.scope` e `activation.grants`. `cxo smart off --scope global` revoca e blocca ovunque. `smart clear-activation` rimuove solo la regola dell’ambito specificato e può riattivare altri consensi.
+
 Quando l'utente chiede dettagli o personalizzazioni, usa la stessa sequenza
 `prepare` e `apply`, una scelta per volta.
 

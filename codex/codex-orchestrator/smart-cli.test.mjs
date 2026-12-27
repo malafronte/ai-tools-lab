@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import {
-  readActivation, writeActivation, clearActivation,
+  readActivation, writeActivation, clearActivation, clearAllActivations, clearProjectActivations,
 } from './plugins/codex-orchestrator/smart/activation.mjs'
 import { validateSmartEventStream } from './plugins/codex-orchestrator/smart/contracts.mjs'
 
@@ -484,4 +484,72 @@ test('Smart non cambia la firma policy dei run esistenti e rispetta TTL/ID chat'
   const expired = f.run('smart', 'status').activation
   assert.equal(expired.active, false)
   assert.equal(expired.reason, 'expired')
+})
+
+test('consensi Smart: scadenze, precedenza, revoca e cambio di setup', t => {
+  const { home: codexHome } = fixture(t)
+  const key = { codexHome, projectKey: 'project_first', chatRef: 'chat_first' }
+  const grant = { ...key, mode: 'auto', now: 100 }
+  const read = (now, extra) => readActivation({ ...key, now, ...extra })
+  writeActivation({ ...grant, scope: 'global', ttlMs: 200 })
+  writeActivation({ ...grant, scope: 'project', ttlMs: 100 })
+  writeActivation({ ...grant, ttlMs: 50 })
+  assert.equal(read(120).expiresAt, 150)
+  assert.equal(read(120, { chatRef: 'chat_other' }).scope, 'project')
+  assert.equal(read(120, { projectKey: 'project_other' }).scope, 'global')
+  assert.equal(read(150).scope, 'project')
+  assert.equal(read(200).scope, 'global')
+  assert.equal(read(300).reason, 'expired')
+  writeActivation({ ...grant, scope: 'global', permanent: true })
+  assert.equal(read(1e14).active, true)
+  writeActivation({ ...grant, mode: 'invoked' })
+  clearProjectActivations({ codexHome, projectKey: key.projectKey })
+  clearAllActivations({ codexHome })
+  assert.equal(read(1e14).reason, 'disabled')
+  clearActivation(key)
+  assert.equal(read(1e14).scope, 'global')
+  clearActivation({ codexHome, scope: 'global' })
+  assert.equal(read(1e14).active, false)
+  assert.throws(() => writeActivation({ ...grant, permanent: true }))
+  assert.throws(() => writeActivation({ ...grant, scope: 'global', permanent: true, ttlMs: 10 }))
+})
+
+test('CLI e hook Smart: consenso globale permanente, esclusioni e revoca tra progetti', t => {
+  const f = fixture(t)
+  const other = { cwd: join(f.base, 'other'), threadId: 'other-chat' }
+  mkdirSync(join(other.cwd, '.git'), { recursive: true })
+  const status = opts => f.call(['smart', 'status'], opts).activation
+  const hook = turn_id => JSON.stringify(f.hook({
+    hook_event_name: 'UserPromptSubmit', session_id: other.threadId, turn_id, prompt: 'analisi',
+  }, other))
+  f.run('set', 'global', 'smartDelegation.enabled', 'true')
+  f.run('set', 'global', 'smartDelegation.activation', 'auto')
+  assert.equal(status(other).active, false)
+  for (const flags of [['--permanent'], ['--scope=bad'], ['--scope=global', '--permanent=false'],
+    ['--scope=global', '--ttl-hours=1', '--permanent']]) {
+    assert.throws(() => f.run('smart', 'activate', 'auto', ...flags))
+  }
+  f.run('smart', 'activate', 'auto', '--scope', 'project', '--ttl-hours=1')
+  assert.equal(status({ threadId: 'another' }).scope, 'project')
+  assert.equal(status(other).active, false)
+  f.call(['smart', 'activate', 'auto', '--scope', 'global', '--permanent'], { threadId: null })
+  assert.equal(status({ threadId: null }).grants.global.permanent, true)
+  assert.equal(status().grants.global.permanent, true)
+  assert.equal(status(other).scope, 'global')
+  assert.equal(status(other).expiresAt, null)
+  assert.match(hook('first'), /Smart Delegation/)
+  f.call(['set', 'project', 'smartDelegation.activation', 'invoked'], other)
+  assert.equal(status(other).active, false)
+  assert.doesNotMatch(hook('second'), /Smart Delegation/)
+  f.call(['unset', 'project', 'smartDelegation.activation'], other)
+  f.run('smart', 'off', '--scope=project')
+  assert.equal(status({ threadId: 'another' }).reason, 'disabled')
+  assert.equal(status(other).active, true)
+  f.run('smart', 'clear-activation', '--scope=project')
+  assert.equal(status().scope, 'global')
+  f.run('smart', 'off', '--scope', 'global')
+  assert.equal(status(other).reason, 'disabled')
+  assert.doesNotMatch(hook('third'), /Smart Delegation/)
+  f.run('smart', 'clear-activation', '--scope=global')
+  assert.equal(status(other).active, false)
 })
