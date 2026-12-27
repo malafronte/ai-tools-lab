@@ -1,0 +1,74 @@
+{
+  "colab-strata": {
+    "name": "Colab Strata",
+    "package": "@opencode/ai/providers/openai-compatible",
+    "settings": {
+      "baseURL": "http://127.0.0.1:8081/v1",
+      "apiKey": "strata-local"
+    },
+    "compatibility": {
+      "maxTokensField": "max_tokens",
+      "reasoningField": "reasoning_content"
+    },
+    "models": {
+      "active": {
+        "name": "Colab Strata (active)",
+        "capabilities": {
+          "tools": true,
+          "reasoning": {
+            "supported": true,
+            "toggle": true,
+            "effort": [
+              "off",
+              "low",
+              "high",
+              "max"
+            ]
+          },
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "variants": [
+          {
+            "id": "off",
+            "body": {
+              "reasoning_effort": "none",
+              "enable_thinking": false
+            }
+          },
+          {
+            "id": "low",
+            "body": {
+              "reasoning_effort": "low",
+              "enable_thinking": true
+            }
+          },
+          {
+            "id": "high",
+            "body": {
+              "reasoning_effort": "high",
+              "enable_thinking": true
+            }
+          },
+          {
+            "id": "max",
+            "body": {
+              "reasoning_effort": "max",
+              "enable_thinking": true
+            }
+          }
+        ],
+        "limit": {
+          "context": 131072,
+          "input": 114688,
+          "output": 16384
+        }
+      }
+    }
+  }
+}

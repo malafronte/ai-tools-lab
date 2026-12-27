@@ -1,0 +1,44 @@
+{
+  "generic_provider": {
+    "id": "colab-strata",
+    "displayName": "Colab Strata",
+    "description": "Dynamic local model served via colab-strata SSH tunnel on 127.0.0.1:8081",
+    "baseUrl": "http://127.0.0.1:8081/v1",
+    "adapter": "openai-chat",
+    "headers": {},
+    "allowPrivate": true,
+    "enabled": true
+  },
+  "user_model": {
+    "slug": "colab-strata/active",
+    "gatewayModel": "colab-strata-active",
+    "compHash": "colab-strata-active-user-v1",
+    "upstreamModel": "active",
+    "provider": "colab-strata",
+    "listed": true,
+    "displayName": "Colab Strata (active)",
+    "description": "Dynamic model served via colab-strata SSH tunnel on 127.0.0.1:8081 (default: Mistral 5 Nano NemoChonk-Nano-95B-A7B GSQ-RCO-IQ3_S 128K).",
+    "priority": 100,
+    "defaultEffort": "high",
+    "reasoningLevels": [
+      {
+        "effort": "low",
+        "description": "Brief reasoning"
+      },
+      {
+        "effort": "high",
+        "description": "Deep reasoning"
+      },
+      {
+        "effort": "max",
+        "description": "Maximum reasoning"
+      }
+    ],
+    "contextWindow": 131072,
+    "autoCompact": 111411,
+    "inputModalities": [
+      "text",
+      "image"
+    ]
+  }
+}

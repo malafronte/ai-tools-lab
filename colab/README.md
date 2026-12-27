@@ -1,6 +1,6 @@
-# Google Colab — CLI, Agenti AI e Inference MoE con Colibri
+# Google Colab — CLI, Agenti AI e Inference MoE con Colibri e Strata
 
-> Guida tecnica e toolkit pratico per usare **Google Colab** da terminale (`google-colab-cli`), integrarlo con gli agenti AI (**Antigravity**, **Codex**, **OpenCode**) e far girare modelli open-weight MoE come **Qwen4-35B-A3B** tramite **[Colibri](https://github.com/JustVugg/colibri)** su GPU **L4** o **T4 High-RAM** tramite tunnel SSH privato.
+> Guida tecnica e toolkit pratico per usare **Google Colab** da terminale (`google-colab-cli`), integrarlo con gli agenti AI (**Antigravity**, **Codex**, **OpenCode**) e far girare modelli open-weight MoE come **Qwen4-35B-A3B** tramite **[Colibri](https://github.com/JustVugg/colibri)** e **Mistral 5 Nano NemoChonk-95B-A7B (`GSQ-RCO-IQ3_S`)** tramite **[Strata](https://github.com/Niko1221/Strata)** su GPU **L4** o **T4 High-RAM** tramite tunnel SSH privato.
 
 ---
 
@@ -13,9 +13,11 @@ flowchart TD
     AG -->|"Skill"| CLI
     AG -->|"MCP"| MCP["colab-mcp (venv / uvx)"]
     U -->|"Launcher MoE"| CC["colab-colibri (.ps1 / .sh)"]
+    U -->|"Launcher MoE"| CS["colab-strata (.ps1 / .sh)"]
 
     CLI -->|"OAuth2 / ADC"| COLAB["Google Colab Backend"]
     CC -->|"exec + ssh proxy"| COLAB
+    CS -->|"exec + ssh proxy"| COLAB
     MCP -->|"Bridge browser"| COLAB
 
     subgraph VM["Runtime Colab remoto (effimero)"]
@@ -23,6 +25,7 @@ flowchart TD
         HW["CPU / GPU (T4, L4, A100, G4, H100) / TPU"]
         KER["Kernel IPython (/content)"]
         COL["Colibri CUDA (:8000 API / :8790 UI)"]
+        STR["Strata (:8081 API + UI + Monitor)"]
     end
 
     COLAB --> VM
@@ -63,6 +66,7 @@ Google Colab gestisce l'accesso alle risorse tramite **Compute Units (CU)** e li
 | [`colab-colibri/`](colab-colibri/README.md) | **Sotto-sezione dedicata**: eseguire modelli locali MoE (default **Qwen4-35B-A3B GSQ-RCO IQ3_XXS**) con **[Colibri](https://github.com/JustVugg/colibri)** su Colab `L4` o `T4 High-RAM` (con cache binaria CUDA locale di default) e collegarli a OpenCode / Claude Code / Codex / browser via tunnel SSH privato. |
 | [`colab-colibri/test-cache-cuda-l4.md`](colab-colibri/test-cache-cuda-l4.md) | **Cache binaria CUDA e test reale su `L4`**: architettura a 4 fasi, chiave deterministica e benchmark cold vs warm (`29 min 01 s` → `6 min 46 s`, `make qwen38` `up to date`). |
 | [`colab-colibri/benchmark-qwen4-colibri.md`](colab-colibri/benchmark-qwen4-colibri.md) | **Benchmark indipendente (7 prove, giudice Astra 6.3 Medium)**: protocollo replicabile, griglie di valutazione (`584/700`, media `83,43/100`), script di verifica e sorgenti di riferimento su `Qwen4-35B-A3B` via `colab-colibri`. |
+| [`colab-strata/`](colab-strata/README.md) | **Sotto-sezione dedicata**: eseguire modelli locali MoE (default **Mistral 5 Nano NemoChonk-Nano-95B-A7B GSQ-RCO-IQ3_S**) con **[Strata](https://github.com/Niko1221/Strata)** su Colab `L4` o `T4 High-RAM` (release firmate precompilate o `-SourceBuild` con cache binaria locale) via tunnel SSH privato su porta `8081`. |
 | [`scripts/`](scripts/) | Script portabili per Windows (PowerShell/CMD): [`installa-colab-mcp.ps1`](scripts/installa-colab-mcp.ps1), [`colab-opencode.ps1`](scripts/colab-opencode.ps1), [`opencode-colab.ps1`](scripts/opencode-colab.ps1). |
 
 ---
@@ -90,4 +94,19 @@ colab-colibri -Gpu T4 -HighMem   # alternativa economica su T4 High-RAM
 # Linux / macOS
 ./colab-colibri/scripts/colab-colibri.sh
 ./colab-colibri/scripts/colab-colibri.sh --gpu T4 --high-mem
+```
+
+### C) Avviare **Mistral 5 Nano NemoChonk-95B-A7B (`GSQ-RCO-IQ3_S`)** su Colab **L4** (o **T4 High-RAM**) con **Strata**
+Vedi la guida completa in [`colab-strata/README.md`](colab-strata/README.md):
+
+```powershell
+# Windows (dopo .\colab-strata\scripts\install.ps1)
+colab-strata                     # default: L4 + nemochonk / GSQ-RCO-IQ3_S (porta 8081)
+colab-strata -Gpu T4 -HighMem    # alternativa economica su T4 High-RAM
+```
+
+```bash
+# Linux / macOS
+./colab-strata/scripts/colab-strata.sh
+./colab-strata/scripts/colab-strata.sh --gpu T4 --high-mem
 ```
