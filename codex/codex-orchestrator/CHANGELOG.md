@@ -4,6 +4,13 @@ Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** pubblicate in ques
 
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [3.2.1] — 2026-12-27
+
+### Corretto
+
+- `cxo dashboard` controlla la versione e le risorse dell’interfaccia prima di riutilizzare il server. Sostituisce l’istanza obsoleta identificata anche se il controllo di stato risponde ancora.
+- Il pannello Risparmio avvisa quando il riferimento include i token di `codex-auto-review`. Il calcolo resta invariato.
+
 ## [3.2.0] — 2026-12-27
 
 ### Aggiunto

@@ -600,6 +600,9 @@ function renderSavingsPanelHtml(savings) {
   const modes = savings?.modes || null
   const efficiency = savings?.efficiency || null
   const baselineLabel = savings?.baseline?.label || savings?.baseline?.key || state.baseline || 'astra-medium'
+  const reviews = (efficiency?.byModelEffort || [])
+    .filter(row => row.model === 'codex-auto-review')
+    .reduce((n, row) => n + row.turns, 0)
   const cards = SAVINGS_MODE_ORDER.map(([key, fallbackLabel]) => {
     const mode = modes?.[key] || null
     const label = mode?.modeLabel || fallbackLabel
@@ -647,6 +650,7 @@ function renderSavingsPanelHtml(savings) {
         </div>
         <span class="badge badge-info" id="savingsBaselineBadge">baseline ${esc(baselineLabel)}</span>
       </div>
+      ${reviews ? `<p class="muted">Il periodo include ${fmtNum(reviews)} registrazioni di codex-auto-review. Il confronto rivaluta anche questi token al prezzo di riferimento. La differenza può quindi includere controlli automatici a costo zero, anche senza deleghe.</p>` : ''}
       <div class="savings-modes-grid">${cards}</div>
       <div class="savings-efficiency">
         <div class="savings-efficiency-grid">

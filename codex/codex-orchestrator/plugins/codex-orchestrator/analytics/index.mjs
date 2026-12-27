@@ -38,6 +38,7 @@ import {
   runFullSync,
   createDashboardServer,
   probeExistingServer,
+  prepareDashboardStart,
   stopExistingServer,
   buildSmartAnalyticsProjection,
 } from './server/http.mjs'
@@ -176,7 +177,7 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
     const requestedPort = portArg ? Number(portArg) : 0
 
     // Riutilizza istanza attiva se già in esecuzione
-    const existing = await probeExistingServer(codexHome)
+    const existing = await prepareDashboardStart(codexHome)
     if (existing) {
       if (!noOpen) openBrowser(existing.url)
       return { reused: true, url: existing.url, pid: existing.pid, port: existing.port }

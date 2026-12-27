@@ -1,3 +1,4 @@
+import plugin from '../../plugin.json' with { type: 'json' }
 import http from 'node:http'
 import fs from 'node:fs'
 import { join, extname, normalize, resolve, relative, isAbsolute } from 'node:path'
@@ -423,7 +424,7 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
 
       // Endpoint di health minimale (senza dati sensibili né cookie)
       if (req.method === 'GET' && pathname === '/api/health') {
-        return sendJson(res, 200, { ok: true, service: 'codex-orchestrator-dashboard', port: actualPort })
+        return sendJson(res, 200, { ok: true, service: 'codex-orchestrator-dashboard', port: actualPort, version: plugin.version, pid: process.pid })
       }
 
       // Verifica CSRF per tutte le mutazioni
@@ -802,6 +803,7 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
   })
 
   const state = {
+    version: plugin.version,
     pid: process.pid,
     port: actualPort,
     url: `http://127.0.0.1:${actualPort}`,
@@ -839,35 +841,67 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
   }
 }
 
-export async function probeExistingServer(codexHome) {
-  const paths = resolveAnalyticsPaths(codexHome)
-  const info = readJsonOptional(paths.server, null)
-  if (!info || !Number.isInteger(info.pid) || !Number.isInteger(info.port)) return null
+async function inspectDashboard(codexHome) {
+  const { server } = resolveAnalyticsPaths(codexHome)
+  const info = readJsonOptional(server, null)
+  if (!info || !Number.isSafeInteger(info.pid) || info.pid <= 1 ||
+      !Number.isInteger(info.port) || info.port < 1 || info.port > 65535) return null
+  const url = `http://127.0.0.1:${info.port}`
+  const request = (path, method = 'GET') => fetch(url + path, {
+    method, redirect: 'error', signal: AbortSignal.timeout(1500),
+  })
   try {
-    const resp = await fetch(`http://127.0.0.1:${info.port}/api/health`, {
-      signal: AbortSignal.timeout(1200),
-    })
-    if (!resp.ok) return null
-    const body = await resp.json()
-    if (body?.ok && body?.service === 'codex-orchestrator-dashboard') {
-      return { ...info, url: `http://127.0.0.1:${info.port}` }
+    const health = await request('/api/health')
+    if (!health.ok) return null
+    const body = await health.json()
+    if (!body?.ok || body.service !== 'codex-orchestrator-dashboard' || body.port !== info.port ||
+        (body.pid !== undefined && body.pid !== info.pid)) return null
+    // Older releases have no version in health. Verify the running instance
+    // against the local state before considering it for replacement.
+    const session = await request('/api/session')
+    if (!session.ok) return null
+    const { csrfToken } = await session.json()
+    if (typeof csrfToken !== 'string' || sha256(csrfToken) !== info.tokenHash) return null
+    let reusable = body.version === plugin.version && info.version === plugin.version &&
+      body.pid === info.pid
+    if (reusable) {
+      const assets = await Promise.all(['/', '/app.js', '/styles.css', '/vendor/echarts/echarts.min.js']
+        .map(path => request(path, 'HEAD')))
+      reusable = assets.every(res => res.ok) && assets[0].headers.get('content-type')?.startsWith('text/html')
     }
+    return { ...info, url, reusable }
   } catch {
     return null
   }
+}
+
+export async function probeExistingServer(codexHome) {
+  const info = await inspectDashboard(codexHome)
+  return info?.reusable ? info : null
+}
+
+// Only the start command may replace a stale instance. Status and doctor are read-only.
+export async function prepareDashboardStart(codexHome) {
+  const info = await inspectDashboard(codexHome)
+  if (!info || info.reusable) return info
+  const result = await stopExistingServer(codexHome, info)
+  if (!result.stopped) throw new Error(result.reason)
   return null
 }
 
-export async function stopExistingServer(codexHome) {
+export async function stopExistingServer(codexHome, expected = null) {
   const paths = resolveAnalyticsPaths(codexHome)
-  const info = await probeExistingServer(codexHome)
-  if (!info) {
-    try { fs.rmSync(paths.server, { force: true }) } catch {}
-    return { stopped: false, reason: 'Nessun server dashboard attivo' }
+  const info = await inspectDashboard(codexHome)
+  if (!info) return { stopped: false, reason: 'Nessun server dashboard attivo' }
+  if (info.pid === process.pid || (expected && (info.tokenHash !== expected.tokenHash ||
+      info.pid !== expected.pid || info.reusable))) {
+    return { stopped: false, reason: 'Istanza dashboard cambiata, riprovare.' }
   }
   try {
     process.kill(info.pid, 'SIGTERM')
-    try { fs.rmSync(paths.server, { force: true }) } catch {}
+    if (readJsonOptional(paths.server, null)?.tokenHash === info.tokenHash) {
+      fs.rmSync(paths.server, { force: true })
+    }
     return { stopped: true, pid: info.pid, port: info.port }
   } catch (err) {
     return { stopped: false, reason: err?.message || 'Impossibile arrestare il processo' }

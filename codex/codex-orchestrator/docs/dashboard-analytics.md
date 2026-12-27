@@ -37,7 +37,7 @@ Entrambi i prefissi `cxo` e `codex-orchestrator` supportano gli stessi comandi:
 
 | Comando | Funzione |
 | --- | --- |
-| `cxo dashboard` | Sincronizza, avvia il server locale su loopback e apre il browser (riutilizza l'istanza già attiva) |
+| `cxo dashboard` | Sincronizza, avvia il server locale su loopback e apre il browser (riutilizza solo la versione corrente con pagina, script e stili disponibili) |
 | `cxo dashboard --no-open` | Avvia senza aprire il browser |
 | `cxo dashboard stop` | Arresta solo il server della dashboard |
 | `cxo analytics status` | Stato delle fonti abilitate, conteggi nel DB e ultimo import |
@@ -299,3 +299,9 @@ Per tornare a una versione software precedente ripristina software e schema comp
 ## Skill dedicata
 
 Le skill `$orchestrator-analytics` e `$analytics` interrogano esclusivamente i comandi aggregati `cxo analytics ... --json` e l’API locale protetta, segnalando sempre copertura, denominatori e limiti senza leggere file grezzi o trascrizioni. Gli endpoint Smart sono `GET /api/analytics/smart`, `GET /api/export/smart.csv` e `GET /api/export/smart.json`. Gli endpoint di assistenza e continuità sono `GET /api/ux/assistance` e gli altri descritti in [Assistenza e continuità](#assistenza-e-continuità). Tutti mantengono i controlli locali su sessione, Host e Origin e restituiscono gli stessi risultati di CLI e dashboard.
+
+### Perché Solo OpenAI può mostrare un risparmio con Tutto Astra medium?
+
+«Oggi» comprende le richieste osservate nel perimetro selezionato, anche quelle non attribuite a un incarico. Il riferimento rivaluta gli stessi token al prezzo di Astra. Codex usa `codex-auto-review` per valutare le richieste di autorizzazione con [Approve for me](https://developers.openai.com/api/docs/guides/agents-api/sessions/approvals). Questo revisore è distinto dai worker incaricati di esaminare il codice. La voce `codex-auto-review` ha costo equivalente zero nel listino del plugin, ma i suoi token hanno un costo nel confronto con Astra. Questo può produrre una differenza positiva anche con quota OpenAI risparmiata pari a zero. La differenza non dimostra che un agente abbia delegato il lavoro né che il canone sia diminuito.
+
+Confronta `cxo analytics models --days today --json` con `cxo analytics savings --days today --mode all --baseline astra-medium --json`. Verifica i modelli, gli effort non disponibili e la copertura dei prezzi prima di interpretare il risultato.

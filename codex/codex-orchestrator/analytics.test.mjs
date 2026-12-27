@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import { join } from 'node:path'
-import { spawnSync } from 'node:child_process'
+import { once } from 'node:events'
+import { spawn, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
 
@@ -49,6 +50,8 @@ import {
 } from './plugins/codex-orchestrator/analytics/recommendations/engine.mjs'
 import {
   createDashboardServer,
+  probeExistingServer,
+  prepareDashboardStart,
   sanitizeCsvCell,
   toCsv,
   runFullSync,
@@ -5876,3 +5879,69 @@ test('REV15: le richieste senza tentativo restano osservate ma da riconciliare',
     approx(task.costs.unreconciledAttemptCost, 0.0028)
     assert.equal(getModels(db, parseFilters({}), ctx).mixedStrategies.length, 0)
   }))
+
+test('dashboard: riusa soltanto la versione corrente con pagina e asset disponibili', async t => {
+  const env = makeTempEnv()
+  t.after(() => env.cleanup())
+  const { codexHome } = env
+  const srv = await createDashboardServer({ codexHome })
+  t.after(() => srv.close())
+  srv.writeServerState()
+  const file = resolveAnalyticsPaths(codexHome).server
+  const health = await (await fetch(srv.url + '/api/health')).json()
+  assert.ok(health.version)
+  assert.equal(health.version, srv.state.version)
+  assert.equal((await prepareDashboardStart(codexHome)).port, srv.port)
+  writeJsonAtomic0600(file, { ...srv.state, version: '0.0.1' })
+  assert.equal(await probeExistingServer(codexHome), null)
+  srv.writeServerState()
+  const [handler] = srv.server.listeners('request')
+  let missing = '/'
+  srv.server.removeListener('request', handler)
+  srv.server.on('request', (req, res) => {
+    if (req.url === missing) return res.writeHead(404).end()
+    return handler(req, res)
+  })
+  for (missing of ['/', '/app.js', '/styles.css', '/vendor/echarts/echarts.min.js']) {
+    assert.equal(await probeExistingServer(codexHome), null, missing)
+  }
+  assert.equal(fs.existsSync(file), true, 'la verifica non deve cancellare lo stato')
+})
+
+test('dashboard: sostituisce un server precedente con health 200 anche senza index.html', async t => {
+  const env = makeTempEnv()
+  const { codexHome } = env
+  const child = spawn(process.execPath, ['-e', `
+    const server = require('node:http').createServer((req, res) => {
+      res.setHeader('Content-Type', 'application/json')
+      if (req.url === '/api/health') return res.end(JSON.stringify({
+        ok: true, service: 'codex-orchestrator-dashboard', port: server.address().port
+      }))
+      if (req.url === '/api/session') return res.end(JSON.stringify({ csrfToken: 'synthetic' }))
+      res.writeHead(404).end()
+    })
+    server.listen(0, '127.0.0.1', () => process.send(server.address().port))
+  `], { stdio: ['ignore', 'ignore', 'inherit', 'ipc'] })
+  t.after(() => {
+    if (child.exitCode === null && !child.signalCode) child.kill()
+    env.cleanup()
+  })
+  const [port] = await once(child, 'message', { signal: AbortSignal.timeout(5000) })
+  const file = resolveAnalyticsPaths(codexHome).server
+  const state = { pid: child.pid, port, tokenHash: sha256Hex('synthetic') }
+  writeJsonAtomic0600(file, { ...state, tokenHash: 'unrelated' })
+  assert.equal(await prepareDashboardStart(codexHome), null)
+  assert.equal(child.killed, false)
+  writeJsonAtomic0600(file, state)
+  assert.equal(await probeExistingServer(codexHome), null)
+  assert.equal((await fetch('http://127.0.0.1:' + port + '/')).status, 404)
+  const exited = once(child, 'exit', { signal: AbortSignal.timeout(5000) })
+  assert.equal(await prepareDashboardStart(codexHome), null)
+  await exited
+  assert.equal(fs.existsSync(file), false)
+  const replacement = await createDashboardServer({ codexHome, port })
+  t.after(() => replacement.close())
+  replacement.writeServerState()
+  assert.equal((await probeExistingServer(codexHome)).port, port)
+  assert.equal((await fetch(replacement.url)).status, 200)
+})
