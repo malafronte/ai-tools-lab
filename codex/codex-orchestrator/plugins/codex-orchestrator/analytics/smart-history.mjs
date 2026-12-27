@@ -35,7 +35,7 @@ export async function traceSmart({codexHome, root, chat, turn, kind, decision, t
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id,at,key,chat,token,kind,
       decision?.action ?? null,decision?.reasons.join(', ') ?? null,
       label(route ?? decision?.route) || models?.join(' / ') || null,
-      decision?.estimatedNetContextTokens ?? null,decision ? threshold : null,
+      decision?.estimatedNetContextTokens ?? decision?.diagnostics?.net ?? null,decision ? threshold : null,
       event?.outcome ?? null,worker)
     return true
   } catch { return false } finally { db?.close() }

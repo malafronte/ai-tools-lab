@@ -325,3 +325,16 @@ In **Impostazioni → Fonti e raccolta locale** seleziona **Smart Delegation** e
 Lo storico usa identificativi pseudonimi e non conserva prompt né trascrizioni. Registra gli eventi dalla 3.2.3 durante la raccolta autorizzata. I dati precedenti non consentono di ricostruire gli hook. Se la sorgente è spenta, il database non è scrivibile o manca l’identificativo della chat, l’assenza di una riga non prova che l’azione non sia avvenuta.
 
 La vista interroga `GET /api/analytics/smart/history` con `days`, `project`, `chat` e `offset`. Ogni pagina contiene fino a 50 eventi, dal più recente. La cancellazione della sorgente Smart e la retention includono queste righe. Le pianificazioni non incrementano i conteggi delle decisioni operative.
+
+### Come viene stimata la convenienza
+
+Con la 3.2.4 puoi chiedere «Analizza i file di questo modulo e dimmi se conviene delegare la verifica». La skill usa `smart plan --guided` per stimare il lavoro nuovo e controllare gli strumenti disponibili nel turno. La soglia resta **1.500 token netti**. Il piano sottrae coordinamento, rapporto e verifica dal limite inferiore della stima. Con 8.000 token nuovi e costi di 400, 600 e 500 token, il beneficio stimato è 6.500 token. È una stima del contesto risparmiato al supervisore, non un risparmio economico misurato.
+
+- **Direct** può dipendere da un beneficio sotto soglia oppure dalla necessità di mantenere il contesto nella chat.
+- **Delegate** e **Split** richiedono un modello idoneo e disponibile, identità osservata, capacità di delegare e budget. Raggiungere la soglia consente di valutare la delega, senza garantirne l’avvio.
+- **Dati insufficienti** indica che mancano elementi per stimare il volume. L’agente deve cercare i dati verificabili prima di concludere.
+- **Blocked** indica un impedimento operativo o di policy. Se mancano modelli disponibili, la CLI evita di chiedere un consenso esterno senza evidenze.
+
+L’hook trasmette solo informazioni presenti nell’evento corrente. Se Codex omette provider, modello, effort o capacità, l’agente può integrare solo dati che l’host rende verificabili. Il modello raccomandato dal profilo non certifica l’identità della chat. Il consenso globale resta distinto dalla disponibilità degli strumenti.
+
+Nello storico il piano guidato conserva il beneficio netto stimato anche se la delega è bloccata. Non salva nomi di file né contenuti.

@@ -183,3 +183,26 @@ Il rapporto resta ricevuto con le sue cinque evidenze e i rischi. Il supervisore
 ### 8.3 Output compatto
 
 `--compact` (o `CXO_COMPACT=1`) è supportato da `status`, `plan`, `review-loop next`/`submit-batch`, `analytics savings`, `analytics live`, `smart`, `setup` e dai comandi `ux`. Senza flag l'output JSON resta identico alla versione precedente; con il flag restano i soli campi operativi, con riduzione mediana dei byte ≥ 50%.
+
+### Pianificazione guidata da CLI
+
+```powershell
+cxo smart plan explore simple private low analysis --guided --paths='["README.md"]'
+cxo smart plan explore moderate private low analysis --guided --files=12 --already=2000
+cxo smart plan test simple private low coding --guided --repetitive=8
+cxo smart plan explore simple private low analysis --guided --context=8000 --overhead=400 --report=600 --verify=500
+```
+
+Gli esempi calcolano una stima senza creare worker. I percorsi partono dalla radice Git del progetto anche se esegui il comando in una sottocartella. Sostituisci il percorso di esempio con un file presente nel tuo repository. La CLI in un terminale senza le osservazioni dell’host può rispondere `blocked` anche con una stima alta.
+
+| Dato | Regola della 3.2.4 |
+|---|---|
+| `--paths` | Array JSON di 1–256 file di testo pertinenti, relativi al progetto. Usa solo dimensioni, elimina duplicati ed esclude collegamenti e percorsi esterni. Intervallo euristico da byte/5 a byte/3. Per letture parziali preferisci `--context`. |
+| `--files` e `--repetitive` | Usa il maggiore dei due conteggi. Per unità stima almeno 200, 450, 800 o 1.200 token secondo la complessità da trivial a complex. Limite superiore doppio. |
+| `--already` | Sottrae i token già presenti dalla stima lorda basata su dimensioni o conteggi. |
+| `--context=N` o `--context=MIN..MAX` | Volume nuovo esplicito, senza ulteriore sottrazione. Non combinare con `--paths`. |
+| Costi predefiniti | Coordinamento 400 token per modifiche, 250 negli altri casi. Rapporto pari a `maxReportTokens`. Verifica 450 per modifiche e revisioni, 200 altrimenti, più 100 per livello di complessità da 0 a 3. I valori espliciti hanno precedenza. |
+
+Per ogni unità riusa gli stessi parametri in `plan`, `record` e `start`. Con `--guided` il piano espone `diagnostics.status`, `source`, `estimates`, `net`, `identity`, `capabilities`, `availableRoutes` e `missing`. L’elenco indica i prerequisiti da verificare prima di delegare. Possono essere assenti anche se il lavoro diretto è conveniente. Il codice `unknown_volume` conserva l’azione prudenziale `direct` con stato `insufficient_data`. Solo `--trace` richiede la registrazione del piano nelle analytics autorizzate.
+
+L’adattatore legge dall’evento le capacità booleane `capabilities.canDelegate/canRead/canWrite/canIsolate/canReview`, `capabilities.parallel` e le rotte `available_routes` o `availableRoutes` quando presenti. Per integrare osservazioni usa `--chat-provider`, `--chat-model`, `--chat-effort`, `--available`, `--can-delegate`, `--parallel` e le capacità specifiche solo se verificate. Queste opzioni descrivono l’host, non concedono autorizzazioni. Non dedurre la disponibilità dal preset.

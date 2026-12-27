@@ -366,11 +366,16 @@ export function decideSmart(input, context) {
   }
 
   const repetitive = (input.estimates?.repetitiveOperations ?? 0) >= 5
+  const heavy = repetitive || (input.estimates?.fileCount ?? 0) >= 10
+    || (input.estimates?.newContextTokens?.low ?? 0) >= 10000
+  const automaticSplit = input.isolatable && input.complexity >= 2 && heavy
+    && (net === null || net >= threshold)
+    && input.operation !== 'modify' && input.role !== 'review'
   const requestedWorker = ['delegate', 'split'].includes(input.requestedAction)
     || input.independent
     || (net !== null && net >= threshold)
-    || repetitive
-  const externalOnly = routes.length === 0 || routes.every(route => route.provider !== 'openai')
+    || (repetitive && net === null) || automaticSplit
+  const externalOnly = routes.length > 0 && routes.every(route => route.provider !== 'openai')
   const externalDenied = !context.host.permissions.externalSend || !input.permissions.externalSend
 
   // 2. Safety, consent and policy are checked before selecting or transmitting
@@ -418,10 +423,6 @@ export function decideSmart(input, context) {
   const explicitSplit = input.requestedAction === 'split'
   const explicitDelegate = input.requestedAction === 'delegate'
   const thresholdMet = net !== null && net >= threshold
-  const heavy = repetitive || (input.estimates?.fileCount ?? 0) >= 10
-    || (input.estimates?.newContextTokens?.low ?? 0) >= 10000
-  const automaticSplit = input.isolatable && input.complexity >= 2 && heavy
-    && input.operation !== 'modify' && input.role !== 'review'
   const shouldSplit = explicitSplit || automaticSplit
   const unknownBatch = repetitive && net === null
 
@@ -455,7 +456,7 @@ export function decideSmart(input, context) {
     if (input.independent) {
       return blockedDecision(base, routes.length ? ['no_safe_route'] : ['review_route_missing'], context)
     }
-    if (explicitDelegate || explicitSplit) {
+    if (explicitDelegate || explicitSplit || (requestedWorker && !routes.length)) {
       const unavailable = routes.length === 0 && context.host.routes.length > 0
         && context.host.routes.every(route => route.status !== 'available')
       return blockedDecision(base, [unavailable ? 'unavailable' : 'no_safe_route'], context)

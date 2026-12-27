@@ -4,6 +4,12 @@ Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** pubblicate in ques
 
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [3.2.4] — 2026-12-27
+
+- Stima il contesto dai metadati dei file o dai conteggi di lavoro e mantiene la soglia inclusiva di 1.500 token.
+- Trasmette le osservazioni dell’host disponibili nel turno e segnala i prerequisiti mancanti senza assumere l’identità del supervisore.
+- Distingue l’assenza di rotte dal consenso esterno e verifica il ciclo guidato con un host sintetico.
+
 ## [3.2.3] — 2026-12-27
 
 - Introduce l’indicatore in chat configurabile con `smartDelegation.chatIndicator`.

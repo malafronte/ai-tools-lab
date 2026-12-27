@@ -1,9 +1,9 @@
-# codex-orchestrator (`cxo`) 3.2.3
+# codex-orchestrator (`cxo`) 3.2.4
 
 `codex-orchestrator` (`cxo`) è il plugin per Codex che trasforma una richiesta in un piano di lavoro eseguito da subagenti.
 La chat principale divide il lavoro in attività, sceglie per ciascuna modello ed effort adatti e verifica il risultato prima di dichiararlo concluso.
 
-> Vedi [CHANGELOG.md](CHANGELOG.md) per la cronologia completa delle versioni (da `1.6.0` a `3.2.3`).
+> Vedi [CHANGELOG.md](CHANGELOG.md) per la cronologia completa delle versioni (da `1.6.0` a `3.2.4`).
 
 ## Che differenza c’è tra profilo e preset?
 
@@ -16,6 +16,19 @@ Il **preset** è un insieme di impostazioni pronte da applicare. Può scegliere 
 **Smart Delegation** risponde a un’altra domanda. Conviene rispondere direttamente, delegare o suddividere il lavoro? Puoi attivarla anche con Solo OpenAI. Per la modalità automatica serve un consenso separato.
 
 ## Come verificare Smart Delegation
+
+### Come viene stimata la convenienza
+
+Con la 3.2.4 puoi chiedere «Analizza i file di questo modulo e dimmi se conviene delegare la verifica». La skill usa `smart plan --guided` per stimare il lavoro nuovo e controllare gli strumenti disponibili nel turno. La soglia resta **1.500 token netti**. Il piano sottrae coordinamento, rapporto e verifica dal limite inferiore della stima. Con 8.000 token nuovi e costi di 400, 600 e 500 token, il beneficio stimato è 6.500 token. È una stima del contesto risparmiato al supervisore, non un risparmio economico misurato.
+
+- **Direct** può dipendere da un beneficio sotto soglia oppure dalla necessità di mantenere il contesto nella chat.
+- **Delegate** e **Split** richiedono un modello idoneo e disponibile, identità osservata, capacità di delegare e budget. Raggiungere la soglia consente di valutare la delega, senza garantirne l’avvio.
+- **Dati insufficienti** indica che mancano elementi per stimare il volume. L’agente deve cercare i dati verificabili prima di concludere.
+- **Blocked** indica un impedimento operativo o di policy. Se mancano modelli disponibili, la CLI evita di chiedere un consenso esterno senza evidenze.
+
+L’hook trasmette solo informazioni presenti nell’evento corrente. Se Codex omette provider, modello, effort o capacità, l’agente può integrare solo dati che l’host rende verificabili. Il modello raccomandato dal profilo non certifica l’identità della chat. Il consenso globale resta distinto dalla disponibilità degli strumenti.
+
+### Indicatore e storico
 
 Con Smart attiva, il promemoria dell’hook chiede all’agente di aprire la risposta con la decisione, il motivo e il codice breve della chat. Per esempio, **Smart Delegation · Direct** può indicare che il contesto netto stimato è sotto soglia. Se il piano manca, l’agente deve indicare **Non valutata**. La riga è generata dall’agente e può mancare se l’hook non viene eseguito o il formato della risposta è vincolato.
 

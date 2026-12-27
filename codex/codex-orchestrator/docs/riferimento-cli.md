@@ -634,3 +634,37 @@ Per `cxo analytics assistance` i filtri sono `--from` e `--to` (ISO UTC, fine es
 I comandi `event` supportano inoltre i flag facoltativi `--worker-thread=<id>` e `--turn=<id>` per collegare esplicitamente un tentativo al thread del worker e al turno.
 
 Gli endpoint HTTP di review sono `GET /api/reviews` (filtri e paginazione `page`, `pageSize`), `GET /api/reviews/:id`, `GET /api/export/reviews.csv`, `GET /api/export/review-findings.csv`, `GET /api/export/reviews.json` e `GET /api/demo`. CLI, HTTP e dashboard restituiscono lo stesso schema `schemaVersion: 1` con `total`, `page`, `pageSize`, `kpis` e `campaigns`. Gli endpoint Smart sono `GET /api/analytics/smart`, `GET /api/export/smart.csv` e `GET /api/export/smart.json`, con gli stessi filtri `project`, `days`, `setup` e `category`; `/api/demo` include anche `smart`. Maggiori dettagli in [Dashboard e analytics](dashboard-analytics.md).
+
+### Come viene stimata la convenienza
+
+Con la 3.2.4 puoi chiedere «Analizza i file di questo modulo e dimmi se conviene delegare la verifica». La skill usa `smart plan --guided` per stimare il lavoro nuovo e controllare gli strumenti disponibili nel turno. La soglia resta **1.500 token netti**. Il piano sottrae coordinamento, rapporto e verifica dal limite inferiore della stima. Con 8.000 token nuovi e costi di 400, 600 e 500 token, il beneficio stimato è 6.500 token. È una stima del contesto risparmiato al supervisore, non un risparmio economico misurato.
+
+- **Direct** può dipendere da un beneficio sotto soglia oppure dalla necessità di mantenere il contesto nella chat.
+- **Delegate** e **Split** richiedono un modello idoneo e disponibile, identità osservata, capacità di delegare e budget. Raggiungere la soglia consente di valutare la delega, senza garantirne l’avvio.
+- **Dati insufficienti** indica che mancano elementi per stimare il volume. L’agente deve cercare i dati verificabili prima di concludere.
+- **Blocked** indica un impedimento operativo o di policy. Se mancano modelli disponibili, la CLI evita di chiedere un consenso esterno senza evidenze.
+
+L’hook trasmette solo informazioni presenti nell’evento corrente. Se Codex omette provider, modello, effort o capacità, l’agente può integrare solo dati che l’host rende verificabili. Il modello raccomandato dal profilo non certifica l’identità della chat. Il consenso globale resta distinto dalla disponibilità degli strumenti.
+
+### Pianificazione guidata da CLI
+
+```powershell
+cxo smart plan explore simple private low analysis --guided --paths='["codex/codex-orchestrator/README.md"]'
+cxo smart plan explore moderate private low analysis --guided --files=12 --already=2000
+cxo smart plan test simple private low coding --guided --repetitive=8
+cxo smart plan explore simple private low analysis --guided --context=8000 --overhead=400 --report=600 --verify=500
+```
+
+Gli esempi calcolano una stima senza creare worker. I percorsi partono dalla radice Git del progetto anche se esegui il comando in una sottocartella. Sostituisci il percorso di esempio con un file presente nel tuo repository. La CLI in un terminale senza le osservazioni dell’host può rispondere `blocked` anche con una stima alta.
+
+| Dato | Regola della 3.2.4 |
+|---|---|
+| `--paths` | Array JSON di 1–256 file di testo pertinenti, relativi al progetto. Usa solo dimensioni, elimina duplicati ed esclude collegamenti e percorsi esterni. Intervallo euristico da byte/5 a byte/3. Per letture parziali preferisci `--context`. |
+| `--files` e `--repetitive` | Usa il maggiore dei due conteggi. Per unità stima almeno 200, 450, 800 o 1.200 token secondo la complessità da trivial a complex. Limite superiore doppio. |
+| `--already` | Sottrae i token già presenti dalla stima lorda basata su dimensioni o conteggi. |
+| `--context=N` o `--context=MIN..MAX` | Volume nuovo esplicito, senza ulteriore sottrazione. Non combinare con `--paths`. |
+| Costi predefiniti | Coordinamento 400 token per modifiche, 250 negli altri casi. Rapporto pari a `maxReportTokens`. Verifica 450 per modifiche e revisioni, 200 altrimenti, più 100 per livello di complessità da 0 a 3. I valori espliciti hanno precedenza. |
+
+Per ogni unità riusa gli stessi parametri in `plan`, `record` e `start`. Con `--guided` il piano espone `diagnostics.status`, `source`, `estimates`, `net`, `identity`, `capabilities`, `availableRoutes` e `missing`. L’elenco indica i prerequisiti da verificare prima di delegare. Possono essere assenti anche se il lavoro diretto è conveniente. Il codice `unknown_volume` conserva l’azione prudenziale `direct` con stato `insufficient_data`. Solo `--trace` richiede la registrazione del piano nelle analytics autorizzate.
+
+L’adattatore legge dall’evento le capacità booleane `capabilities.canDelegate/canRead/canWrite/canIsolate/canReview`, `capabilities.parallel` e le rotte `available_routes` o `availableRoutes` quando presenti. Per integrare osservazioni usa `--chat-provider`, `--chat-model`, `--chat-effort`, `--available`, `--can-delegate`, `--parallel` e le capacità specifiche solo se verificate. Queste opzioni descrivono l’host, non concedono autorizzazioni. Non dedurre la disponibilità dal preset.

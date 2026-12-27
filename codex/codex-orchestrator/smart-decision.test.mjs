@@ -161,8 +161,8 @@ test('SD-04 – sicurezza, indipendenza, sola lettura e assenza di rotte', () =>
 
   const unavailable = caseInput('delegate_large')
   const noRoute = decision(unavailable, {routes: []})
-  assert.equal(noRoute.action, 'direct')
-  assert.deepEqual(noRoute.reasons, ['no_delegation_benefit'])
+  assert.equal(noRoute.action, 'blocked')
+  assert.deepEqual(noRoute.reasons, ['no_safe_route'])
 
   const explicit = clone(unavailable)
   explicit.requestedAction = 'delegate'

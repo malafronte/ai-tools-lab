@@ -1,3 +1,4 @@
+import {observedFlags} from './smart/guided.mjs'
 import {fileURLToPath} from 'node:url'
 import fs from 'node:fs'
 import {isDeepStrictEqual} from 'node:util'
@@ -295,9 +296,12 @@ async function hook(c) {
     if(activation.active && !smartTurnAlreadyDelivered(chatRef,input)) {
       const turn=randomUUID().replaceAll('-','').slice(0,16)
       const indicator=c.smartDelegation.chatIndicator!==false
+      const facts=observedFlags(input,observedFromHookPayload(input).observed)
       contexts.push(smartReminder,
-        'Valuta anche il lavoro diretto con smart plan --trace='+turn+
-        '. Riusa --trace='+turn+' per i comandi operativi Smart. Chat '+chatRef.slice(5,13)+'.',
+        'Valuta anche il lavoro diretto con smart plan --guided --trace='+turn+
+        ' con --paths, --files, --repetitive oppure --context. Verifica capacità, parallelismo, identità e modelli disponibili. '+
+        (facts ? 'Dati osservati in questo turno da riusare: '+facts : 'Nessun dato host completo disponibile dall’hook')+
+        '\nRiusa lo stesso trace per i comandi operativi Smart. Chat '+chatRef.slice(5,13)+'.',
         indicator ? 'Apri la risposta con l’indicatore Smart Delegation della skill, riportando solo la decisione osservata. Se manca, indica “non valutata”.'
           : 'Indicatore Smart Delegation disattivato. Ometti la riga di stato.')
       try {

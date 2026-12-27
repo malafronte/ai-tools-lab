@@ -1,3 +1,4 @@
+import {estimateWork, diagnostics} from './guided.mjs'
 // Smart Delegation CLI integration.
 // Planning is read-only and deterministic. Reservations and outcomes are
 // persisted only by explicit lifecycle commands under CODEX_HOME.
@@ -72,6 +73,7 @@ function checkCode(condition, code, message) {
 
 const help = [
   'cxo smart status',
+  'cxo smart plan|record|start ... --guided [--paths=JSON | --files=N | --repetitive=N | --context=N] [--already=N] [--available=JSON] [--can-delegate --parallel=N]',
   'cxo smart plan ... [--trace=ID_TURNO] (storico locale se autorizzato)',
   'cxo smart spawned --request=ID --run=ID [--trace=ID_TURNO]',
   'cxo smart plan RUOLO COMPLESSITÀ RISCHIO INCERTEZZA [CATEGORIA] [--context=N] [--already=N] [--report=N] [--overhead=N] [--verify=N] [--independent] [--isolatable=true|false] [--operation=...] [--requested=...]',
@@ -94,7 +96,7 @@ const axes = [
 ]
 
 const booleanOptions = new Set([
-  'independent', 'no-isolate', 'no-delegate', 'no-independent-review',
+  'guided', 'independent', 'no-isolate', 'no-delegate', 'no-independent-review',
   'readonly', 'sensitive', 'help',
   'can-delegate', 'can-read', 'can-write', 'can-isolate', 'can-review',
   'external-send', 'supervisor-approved', 'sensitive-trusted',
@@ -500,7 +502,7 @@ function buildHost(c, ctx, values, bundle, inputs, now) {
   if (chatRef !== null && chatRef !== undefined) {
     check(isId(chatRef), '--chat-ref deve essere un ID pseudonimo valido')
   }
-  const permissions = buildPermissions(c, values, ctx, chatRef, now)
+  const permissions = buildPermissions(c, ctx, values, chatRef, now)
   const identityNow = nowIso(now)
   const rawObservedRoute = routeFromChatFlags(values)
   const forcedIdentity = Object.hasOwn(values, 'chat-identity')
@@ -600,7 +602,7 @@ function normalizeEstimates(values) {
       estimates[key] = parseNonNegativeInteger(values[flag], '--' + flag)
     }
   }
-  if (estimates.newContextTokens) {
+  if (estimates.newContextTokens && !(values.guided !== undefined && parseBoolean(values.guided,'--guided'))) {
     if (!Object.hasOwn(estimates, 'coordinationTokens')) estimates.coordinationTokens = 0
     if (!Object.hasOwn(estimates, 'reportTokens')) estimates.reportTokens = 0
     if (!Object.hasOwn(estimates, 'verificationTokens')) estimates.verificationTokens = 0
@@ -750,6 +752,11 @@ function evaluatePlan({ c, ctx, values, positional, bundle, multi, now, configOv
     if (item !== null && multi !== null) return structuredClone(item)
     return parseInputFromFlags(values, positional, bundle.input, ctx)
   })
+  const guided = values.guided !== undefined && parseBoolean(values.guided,'--guided')
+  check(values.paths === undefined || guided,'--paths richiede --guided')
+  check(!guided || multi === null,'Usare --guided per una singola unità alla volta')
+  const estimateSource = guided ? estimateWork(inputs[0],values,ctx.root || ctx.cwd || process.cwd(),
+    configOverride ?? bundle.config ?? c.smartDelegation) : null
   inputs.forEach(validateSmartInput)
   check(inputs.every(input => SMART_ROLES.includes(input.role)), 'Ruolo Smart non valido')
 
@@ -791,6 +798,7 @@ function evaluatePlan({ c, ctx, values, positional, bundle, multi, now, configOv
   const history = historyValue === undefined ? ctx.history
     : normalizeInfoValue(historyValue, '--history', ctx)
 
+  let diagnostic
   const decisions = inputs.map(input => {
     const host = {
       ...baseHost,
@@ -827,10 +835,11 @@ function evaluatePlan({ c, ctx, values, positional, bundle, multi, now, configOv
     const level = splitLevelFor(input, history)
     const routes = routesAtLevel(c, host, input.role, input.risk, level, explicitRoutes)
     const decision = decideSmart(input, { config, host, routes, history, budget })
+    if (guided) diagnostic = diagnostics(input,host,estimateSource,decision,routes)
     return validateDecision(decision)
   })
   return {
-    inputs,
+    diagnostic, inputs,
     host: baseHost,
     config,
     budget,
@@ -944,7 +953,8 @@ function sameJson(left, right) {
 
 function plannedDecision(evaluated, value, ctx) {
   if (value === undefined) return evaluated.decision
-  const supplied = validateDecision(readJsonSource(value, '--plan', ctx))
+  const {diagnostics: ignored, ...plan} = readJsonSource(value, '--plan', ctx)
+  const supplied = validateDecision(plan)
   checkCode(sameJson(supplied, evaluated.decision), 'DECISION_PLAN_MISMATCH',
     'Il piano indicato non coincide con la decisione ricalcolata')
   return evaluated.decision
@@ -1817,7 +1827,7 @@ async function smartCliInternal(args, ctx) {
           decisions: evaluated.decisions,
         }
       }
-      return evaluated.decision
+      return evaluated.diagnostic ? {...evaluated.decision,diagnostics:evaluated.diagnostic} : evaluated.decision
     }
     case 'record':
     case 'decide':

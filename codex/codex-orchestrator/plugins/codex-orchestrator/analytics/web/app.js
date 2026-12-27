@@ -196,7 +196,7 @@ const SMART_REASON_LABELS = {
   net_context_below_threshold: 'Contesto netto sotto soglia',
   net_context_above_threshold: 'Contesto netto sopra soglia',
   benefit_meets_threshold: 'Soglia di convenienza raggiunta',
-  unknown_volume: 'Volume sconosciuto',
+  unknown_volume: 'Dati insufficienti per stimare il contesto',
   needs_full_context: 'Serve il contesto completo',
   route_matches_supervisor: 'Rotta uguale al supervisore',
   independent_review_required: 'Serve review indipendente',

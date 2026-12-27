@@ -598,3 +598,79 @@ test('3.2.3 · indicatore e storico Smart per chat senza testo privato', async t
     assert.equal(smartHistory(db,settings,{}).chats.length,0)
   } finally { db.close() }
 })
+
+test('3.2.4 · hook → piano guidato → run, storico e consegna con host sintetico', async t => {
+  const f = fixture(t)
+  f.run('setup','apply','global','openai-only')
+  f.run('set','global','smartDelegation.enabled','true')
+  f.run('set','global','smartDelegation.activation','auto')
+  f.run('smart','activate','auto','--scope','global','--permanent')
+  const settings = saveSettings({sources:{smart:true}},f.home)
+  const host = {hook_event_name:'UserPromptSubmit',session_id:'synthetic-chat',turn_id:'t324',
+    chat:supervisorRoute,capabilities:{canDelegate:true,parallel:2,canIsolate:true,canRead:true},
+    available_routes:[{provider:'openai',model:'gpt-6.2-sol',effort:'medium'},
+      {provider:'openai',model:'gpt-6.2-sol',effort:'high'}]}
+  const reminder=f.hook(host).hookSpecificOutput.additionalContext
+  const flags=reminder.match(/--(?:trace|chat-provider|chat-model|chat-effort|can-[a-z]+|parallel|available)=(?:'[^']+'|[a-zA-Z0-9._-]+)/g)
+    .map(v=>v.replaceAll("'",""))
+  assert.match(reminder,/--guided/)
+  const plan=(...args)=>f.run('smart','plan','explore','simple','private','low','analysis','--guided',...flags,...args)
+  writeFileSync(join(f.project,'large.txt'),'x'.repeat(25000))
+  const paths='--paths=["large.txt","large.txt"]'
+  const small=plan('--files=1')
+  assert.equal(small.action,'direct')
+  assert.equal(small.diagnostics.status,'below_threshold')
+  const result=plan(paths,'--request=req324')
+  assert.equal(result.action,'delegate',JSON.stringify(result))
+  assert.equal(result.diagnostics.identity,'observed')
+  assert.equal(result.diagnostics.net,3850)
+  assert.equal(result.threshold,1500)
+  assert.equal(plan(paths,'--already=2350').action,'delegate')
+  assert.equal(plan(paths,'--already=2351').action,'direct')
+  assert.equal(plan().diagnostics.status,'insufficient_data')
+  assert.throws(()=>plan('--paths=["../outside.txt"]'),/esterno/)
+  const tinyBatch=f.run('smart','plan','explore','moderate','private','low','analysis',
+    '--guided','--files=12','--repetitive=6','--already=9500')
+  assert.equal(tinyBatch.action,'direct')
+  assert.equal(tinyBatch.diagnostics.status,'below_threshold')
+  const split=f.run('smart','plan','explore','moderate','private','low','analysis','--guided',...flags,'--files=12')
+  assert.equal(split.action,'split',JSON.stringify(split))
+  const start=f.run('smart','start','explore','simple','private','low','analysis','--guided',...flags,
+    paths,'--request=req324','--plan='+JSON.stringify(result))
+  assert.equal(start.started,true)
+  const run='--run='+start.runRef
+  assert.equal(f.run('smart','spawned','--request=req324',run).recorded,true)
+  const done=f.run('smart','complete','--request=req324',run,'--outcome=verified',
+    '--model=gpt-6.2-sol','--effort=medium','--report=300','--evidence=2')
+  assert.equal(done.completed,true)
+  const db=await openAnalyticsDb(join(f.home,'orchestrator','analytics'))
+  try {
+    const {rows}=smartHistory(db,settings,{})
+    assert.deepEqual(rows.slice(0,3).map(r=>r.kind),['finished','spawned','worker_linked'])
+    assert.equal(rows.at(-1).kind,'hook')
+    assert.ok(rows.some(r=>r.action==='split' && r.turn===rows.at(-1).turn))
+    assert.doesNotMatch(JSON.stringify(rows),/large.txt/)
+  } finally {db.close()}
+  const partial=f.hook({...host,turn_id:'partial',chat:{model:'gpt-6.3-astra'},capabilities:{}}).hookSpecificOutput.additionalContext
+  assert.doesNotMatch(partial,/--chat-model=|--can-delegate=/)
+})
+
+test('3.2.4 · senza osservazioni non presume identità, disponibilità o consenso esterno', t=>{
+  const f=fixture(t)
+  f.run('set','global','smartDelegation.enabled','true')
+  const args=['smart','plan','explore','simple','private','low','analysis','--guided','--context=8000']
+  const result=f.run(...args)
+  assert.equal(result.action,'blocked')
+  assert.ok(result.reasons.includes('unknown_identity'))
+  assert.ok(!result.reasons.includes('consent_missing'))
+  assert.ok(result.diagnostics.missing.includes('canDelegate'))
+  const unavailable=f.run(...args,'--can-delegate','--parallel=2','--chat-provider=openai',
+    '--chat-model=gpt-6.3-astra','--chat-effort=medium','--available=[]')
+  assert.equal(unavailable.action,'blocked')
+  assert.ok(unavailable.reasons.includes('no_safe_route'))
+  assert.equal(unavailable.diagnostics.availableRoutes,0)
+  const batch=f.run('smart','plan','explore','moderate','private','low','analysis',
+    '--guided','--repetitive=8')
+  assert.equal(batch.action,'blocked')
+  assert.equal(batch.diagnostics.source,'work_units')
+})
