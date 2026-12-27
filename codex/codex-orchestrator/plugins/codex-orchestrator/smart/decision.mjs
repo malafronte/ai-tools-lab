@@ -248,10 +248,10 @@ function directDecision(base, reasons, net, confidence, context) {
 }
 
 function budgetFor(context, input, base) {
+  if (context.host.capabilities.parallel <= 0) {
+    return {blocked: blockedDecision(base, ['concurrency_exhausted'], context)}
+  }
   if (!context.budget) {
-    if (context.host.capabilities.parallel <= 0) {
-      return {blocked: blockedDecision(base, ['concurrency_exhausted'], context)}
-    }
     return {remaining: context.config.maxWorkersPerRequest, blocked: null}
   }
   validateBudgetSnapshot(context.budget)

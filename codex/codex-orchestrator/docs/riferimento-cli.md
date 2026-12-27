@@ -698,3 +698,35 @@ Invia la proiezione JSON su stdin con `cxo smart doctor --runtime=- --trace=ID_T
 | `catalog` | Mappa da ID modello a elenco degli effort effettivamente selezionabili. |
 
 Con `--runtime` usa parametri posizionali e non combinare `--host`, `--input`, `--permissions` o `--capabilities`. I flag dell’hook vengono confrontati con le osservazioni. Un’identità discordante interrompe il comando. Un diniego resta valido, per il parallelismo prevale il limite inferiore e per i modelli si usa l’intersezione. In `provenance`, `runtime` indica le osservazioni trasmesse dall’agente, `arguments` i parametri diretti, `intersection` il confronto fra le due fonti, `missing` un dato assente e `default` un valore predefinito.
+
+#### Diagnostica della delega nella 3.2.6
+
+Per il protocollo corrente invia un oggetto `delegation` distinto da `capabilities`. Per esempio, se lo strumento è presente, l’avvio è vietato e gli slot non sono stati rilevati, la parte corrispondente della proiezione è
+
+```json
+{
+  "delegation": { "toolAvailable": true, "authorized": false },
+  "capabilities": { "parallel": null }
+}
+```
+
+Entrambi i campi di `delegation` accettano true, false o null. Il nuovo protocollo richiede due valori positivi per consentire la delega. I client 3.2.5 che inviano soltanto `canDelegate` conservano il comportamento precedente. Un diniego esplicito conserva la precedenza anche se l’agente dichiara entrambe le condizioni soddisfatte. Il consenso automatico è verificato separatamente tramite `activation` e `automaticReady`.
+
+| Esito di Smart Doctor | Interpretazione |
+|---|---|
+| `tool_unavailable` / `tool_unknown` | Strumento assente o disponibilità non accertata. |
+| `delegation_denied` / `authorization_unknown` | Permesso negato o non verificato per il turno. |
+| `parallel_unknown` / `no_parallel_slot` | Limite non osservato oppure zero slot disponibili. Entrambi impediscono l’avvio. |
+| `supervisor_only_catalog` | Il catalogo osservato contiene soltanto il modello del supervisore e il profilo prevede altri worker. |
+| `incomplete_catalog` | Almeno un modello previsto manca dal catalogo osservato. Controlla `catalog.missingModels`. |
+
+Gli avvisi in `catalog.warnings` non escludono un worker altrimenti idoneo. Verifica gli effort in `availableRoutes`. Il piano guidato espone anche `diagnostics.delegation` e `diagnostics.catalog`.
+
+La regressione riproduce una revisione di livello 4, con Astra Medium, uno slot, consenso globale attivo e 6.500 token netti su soglia 1.500. Le osservazioni dell’host sono sintetiche.
+
+| Avvio autorizzato | Modelli disponibili | Risultato del piano |
+|---|---|---|
+| No | Astra | `blocked · policy_denied` |
+| Sì | Astra | `blocked · no_safe_route` |
+| No | Astra, Luna, Sol | `blocked · policy_denied` |
+| Sì | Astra, Luna, Sol | `delegate · GPT-6.2 Sol xhigh` |

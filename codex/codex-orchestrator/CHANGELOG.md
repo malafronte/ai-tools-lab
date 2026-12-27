@@ -4,6 +4,12 @@ Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** pubblicate in ques
 
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [3.2.6] — 2026-12-27
+
+- Richiede la delega automatica quando piano, consenso e regole dell’host la consentono.
+- Distingue strumento, autorizzazione e slot in Smart Doctor e nel piano guidato. Uno stato sconosciuto resta distinto da zero slot.
+- Segnala il catalogo limitato al supervisore e i modelli mancanti. Verifica i quattro scenari di regressione con e senza autorizzazione.
+
 ## [3.2.5] — 2026-12-27
 
 - La skill recupera i metadati della chat e il catalogo dell’host a ogni valutazione Smart.

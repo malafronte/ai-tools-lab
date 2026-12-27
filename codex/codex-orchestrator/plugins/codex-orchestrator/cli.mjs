@@ -298,7 +298,7 @@ async function hook(c) {
       const indicator=c.smartDelegation.chatIndicator!==false
       const facts=observedFlags(input,observedFromHookPayload(input).observed)
       contexts.push(smartReminder,
-        'Prima del piano esegui il protocollo host della skill orchestrate. Recupera automaticamente read_thread (solo metadati) e list_agent_models, verifica gli strumenti e usa smart doctor con --runtime=-. Non chiedere all’utente di trascrivere dati accessibili.',
+        'Prima del piano esegui il protocollo host della skill orchestrate. Recupera automaticamente read_thread (solo metadati) e list_agent_models, verifica gli strumenti e usa smart doctor con --runtime=-. Includi tutti i worker pertinenti e separa disponibilità di spawn_agent, autorizzazione e slot. Con automaticReady, piano delegate o split e permessi validi, applica la delega richiesta dalla skill.',
         'Valuta anche il lavoro diretto con smart plan --guided --trace='+turn+
         ' con --paths, --files, --repetitive oppure --context. Verifica capacità, parallelismo, identità e modelli disponibili. '+
         (facts ? 'Dati osservati in questo turno da riusare: '+facts : 'Nessun dato host completo disponibile dall’hook')+

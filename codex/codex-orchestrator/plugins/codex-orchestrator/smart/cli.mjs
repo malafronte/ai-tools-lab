@@ -1,4 +1,4 @@
-import {mergeRuntime, doctorReport} from './runtime.mjs'
+import {mergeRuntime, doctorReport, delegationReport} from './runtime.mjs'
 import {estimateWork, diagnostics} from './guided.mjs'
 // Smart Delegation CLI integration.
 // Planning is read-only and deterministic. Reservations and outcomes are
@@ -749,7 +749,7 @@ function normalizeInfoValue(value, label, ctx) {
 }
 
 function evaluatePlan({ c, ctx, values, positional, bundle, multi, now, configOverride }) {
-  if (values.runtime!==undefined) applyRuntime(values,ctx)
+  const sources = values.runtime!==undefined ? applyRuntime(values,ctx) : {}
   const rawInputs = multi ?? [bundle.input ?? null]
   const inputs = rawInputs.map(item => {
     if (item !== null && multi !== null) return structuredClone(item)
@@ -838,7 +838,12 @@ function evaluatePlan({ c, ctx, values, positional, bundle, multi, now, configOv
     const level = splitLevelFor(input, history)
     const routes = routesAtLevel(c, host, input.role, input.risk, level, explicitRoutes)
     const decision = decideSmart(input, { config, host, routes, history, budget })
-    if (guided) diagnostic = diagnostics(input,host,estimateSource,decision,routes)
+    if (guided) {
+      const flags = built.source==='host' ? {...values,host:true} : values
+      diagnostic = {...diagnostics(input,host,estimateSource,decision,routes),
+        ...delegationReport(host,flags,sources,collectConfiguredRoutes(c,[input.role],input.risk))}
+      diagnostic.capabilities={...host.capabilities,parallel:diagnostic.delegation.parallel}
+    }
     return validateDecision(decision)
   })
   return {
@@ -1650,7 +1655,7 @@ async function doctorCommand(rest,ctx) {
   const eligible=host.routes.filter(r=>r.status==='available'
     && (r.provider==='openai' || host.permissions.externalSend)
     && configured.some(c=>routesEqual(c,r)))
-  return doctorReport(status,host,values,sources,eligible,ctx.c.enabled)
+  return doctorReport(status,host,values,sources,eligible,ctx.c.enabled,configured)
 }
 
 async function statusCommand(rest, ctx) {

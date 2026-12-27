@@ -759,3 +759,81 @@ test('3.2.5 · PowerShell aggiorna il launcher originale e inoltra stdin a smart
     shellCommands({bin,target,path:bin})
     assert.equal(readFileSync(alias,'utf8'),legacy+'# personalizzato')
   })
+
+function host326(t) {
+  const f=fixture(t)
+  f.run('setup','apply','global','openai-only')
+  f.run('set','global','smartDelegation.enabled','true')
+  f.run('set','global','smartDelegation.activation','auto')
+  f.run('smart','activate','auto','--scope','global','--permanent')
+  const prompt=f.hook({hook_event_name:'UserPromptSubmit',session_id:'synthetic-chat',turn_id:'t326'})
+    .hookSpecificOutput.additionalContext
+  assert.match(prompt,/delega richiesta dalla skill/)
+  const trace=prompt.match(/--trace=([a-f0-9]{16})/)[1]
+  const runtime={threadId:'synthetic-chat',trace,model:'gpt-6.3-astra',reasoningEffort:'medium',
+    delegation:{toolAvailable:true,authorized:true},
+    capabilities:{parallel:1,canReview:true,canIsolate:true},
+    catalog:{'gpt-6.3-astra':['medium','high','xhigh']}}
+  const run=(action,...extra)=>f.call(['smart',action,'--runtime=-','--trace='+trace,...extra],
+    {input:JSON.stringify(runtime)})
+  const plan=(...flags)=>run('plan','review','moderate','private','medium','analysis','--guided',
+    '--context=8000','--overhead=400','--report=600','--verify=500',...flags)
+  return {runtime,run,plan}
+}
+
+for (const [authorized,full,expected] of [
+  [false,false,'policy_denied'],[true,false,'no_safe_route'],
+  [false,true,'policy_denied'],[true,true,'delegate'],
+]) {
+  test(`3.2.6 · delega autorizzata=${authorized}, catalogo completo=${full} → ${expected}`,t=>{
+    const {runtime,run,plan}=host326(t)
+    runtime.delegation.authorized=authorized
+    if (full) Object.assign(runtime.catalog,{'gpt-6.2-sol':['medium','high','xhigh'],'gpt-6-luna':['low','medium']})
+    const doctor=run('doctor')
+    assert.equal(doctor.activation.grants.global.permanent,true)
+    assert.equal(doctor.delegation.toolAvailable,true)
+    assert.equal(doctor.delegation.authorized,authorized)
+    assert.equal(doctor.delegation.parallel,1)
+    assert.equal(doctor.issues.includes('delegation_denied'),!authorized)
+    assert.equal(doctor.issues.includes('no_parallel_slot'),false)
+    assert.equal(doctor.catalog.warnings.includes('supervisor_only_catalog'),!full)
+    assert.equal(doctor.catalog.warnings.includes('incomplete_catalog'),!full)
+    if (!full) assert.ok(doctor.catalog.missingModels.includes('openai/gpt-6.2-sol'))
+    const result=plan()
+    assert.equal(result.threshold,1500)
+    assert.equal(result.diagnostics.net,6500)
+    assert.equal(result.diagnostics.catalog.warnings.includes('supervisor_only_catalog'),!full)
+    if (expected==='delegate') {
+      assert.equal(doctor.automaticReady,true)
+      assert.equal(result.action,'delegate')
+      assert.deepEqual(result.route,{provider:'openai',model:'gpt-6.2-sol',effort:'xhigh'})
+    } else {
+      assert.equal(result.action,'blocked')
+      assert.deepEqual(result.reasons,[expected])
+    }
+  })
+}
+
+test('3.2.6 · slot ignoti, zero, diniego esplicito, strumento assente e dati parziali',t=>{
+  const {runtime,run,plan}=host326(t)
+  runtime.catalog['gpt-6.2-sol']=['xhigh']
+  runtime.capabilities.parallel=null
+  const unknown=run('doctor')
+  assert.equal(unknown.capabilities.parallel,null)
+  assert.deepEqual(unknown.issues,['parallel_unknown'])
+  assert.equal(unknown.automaticReady,false)
+  assert.equal(plan().action,'blocked')
+  runtime.capabilities.parallel=0
+  assert.deepEqual(run('doctor').issues,['no_parallel_slot'])
+  runtime.capabilities.parallel=1
+  assert.equal(plan('--can-delegate=false').action,'blocked')
+  assert.equal(run('doctor','--can-delegate=false').automaticReady,false)
+  runtime.delegation.toolAvailable=false
+  assert.deepEqual(run('doctor').issues,['tool_unavailable'])
+  assert.equal(plan().action,'blocked')
+  runtime.delegation={toolAvailable:true}
+  assert.deepEqual(run('doctor').issues,['authorization_unknown'])
+  assert.equal(plan().action,'blocked')
+  runtime.delegation.authorized='yes'
+  assert.throws(()=>run('doctor'),/non valida/)
+})

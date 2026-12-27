@@ -1,9 +1,9 @@
-# codex-orchestrator (`cxo`) 3.2.5
+# codex-orchestrator (`cxo`) 3.2.6
 
 `codex-orchestrator` (`cxo`) è il plugin per Codex che trasforma una richiesta in un piano di lavoro eseguito da subagenti.
 La chat principale divide il lavoro in attività, sceglie per ciascuna modello ed effort adatti e verifica il risultato prima di dichiararlo concluso.
 
-> Vedi [CHANGELOG.md](CHANGELOG.md) per la cronologia completa delle versioni (da `1.6.0` a `3.2.5`).
+> Vedi [CHANGELOG.md](CHANGELOG.md) per la cronologia completa delle versioni (da `1.6.0` a `3.2.6`).
 
 ## Che differenza c’è tra profilo e preset?
 
@@ -28,6 +28,21 @@ Dal terminale puoi eseguire `cxo smart doctor`. La diagnosi è in sola lettura. 
 - **issues** e **advice** elencano gli impedimenti e le verifiche utili. Un piano specifico può restare diretto o bloccato per motivi di costo, rischio, ruolo o budget.
 
 Le osservazioni passano alla CLI nel turno corrente. Non vengono memorizzate come credenziali o permessi per le chat successive. Se le informazioni sono incomplete l’agente conserva i vincoli dell’host.
+
+### Perché una delega può restare bloccata
+
+Dalla 3.2.6 la skill richiede esplicitamente di avviare i worker selezionati quando il consenso automatico è attivo, Smart Doctor conferma i prerequisiti, il piano sceglie `delegate` o `split` e l’host consente l’operazione. Non occorre ripetere la richiesta di delega in ogni messaggio. Restano vincolanti eventuali divieti, lo stop dell’utente e i limiti dell’host.
+
+Prova a chiedere **«Controlla se puoi delegare questa analisi e dimmi quali modelli hai effettivamente a disposizione»**. Per interpretare la risposta distingui quattro elementi.
+
+| Controllo | Significato |
+|---|---|
+| Consenso Smart | La configurazione permette l’attivazione automatica. |
+| Strumento | L’host espone `spawn_agent` per creare un subagente. |
+| Autorizzazione | Le regole applicabili consentono la delega per la richiesta corrente. |
+| Slot | Un valore sconosciuto richiede verifica. Zero indica che non ci sono slot utilizzabili. |
+
+Con il profilo Adaptive e il preset Solo OpenAI, l’agente confronta il catalogo osservato con i worker previsti. Se vede soltanto Astra, ricontrolla la disponibilità di Luna e Sol con i relativi effort. Un modello mancante può dipendere dai limiti reali dell’host. Il plugin non lo aggiunge automaticamente al catalogo.
 
 ### Come viene stimata la convenienza
 

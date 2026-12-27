@@ -250,7 +250,7 @@ Daily abilita `smartDelegation.enabled: true`, imposta `activation: "invoked"` e
 
 ## 10. Servizio di setup guidato e ripristino
 
-Oltre a `set`, `unset` e `import`, la versione 3.2.5 espone un servizio di setup unico per la skill `$orchestrator-setup`, la skill `$orchestrator-config` e la CLI. Il servizio rilegge configurazione, policy, autorizzazioni e catalogo con lo stesso risolutore del motore. Le operazioni di verifica, anteprima, esportazione e anteprima del ripristino sono in sola lettura.
+Oltre a `set`, `unset` e `import`, la versione 3.2.6 espone un servizio di setup unico per la skill `$orchestrator-setup`, la skill `$orchestrator-config` e la CLI. Il servizio rilegge configurazione, policy, autorizzazioni e catalogo con lo stesso risolutore del motore. Le operazioni di verifica, anteprima, esportazione e anteprima del ripristino sono in sola lettura.
 
 | Comando | Effetto |
 | --- | --- |
@@ -382,3 +382,18 @@ Dal terminale puoi eseguire `cxo smart doctor`. La diagnosi è in sola lettura. 
 - **issues** e **advice** elencano gli impedimenti e le verifiche utili. Un piano specifico può restare diretto o bloccato per motivi di costo, rischio, ruolo o budget.
 
 Le osservazioni passano alla CLI nel turno corrente. Non vengono memorizzate come credenziali o permessi per le chat successive. Se le informazioni sono incomplete l’agente conserva i vincoli dell’host.
+
+### Perché una delega può restare bloccata
+
+Dalla 3.2.6 la skill richiede esplicitamente di avviare i worker selezionati quando il consenso automatico è attivo, Smart Doctor conferma i prerequisiti, il piano sceglie `delegate` o `split` e l’host consente l’operazione. Non occorre ripetere la richiesta di delega in ogni messaggio. Restano vincolanti eventuali divieti, lo stop dell’utente e i limiti dell’host.
+
+Prova a chiedere **«Controlla se puoi delegare questa analisi e dimmi quali modelli hai effettivamente a disposizione»**. Per interpretare la risposta distingui quattro elementi.
+
+| Controllo | Significato |
+|---|---|
+| Consenso Smart | La configurazione permette l’attivazione automatica. |
+| Strumento | L’host espone `spawn_agent` per creare un subagente. |
+| Autorizzazione | Le regole applicabili consentono la delega per la richiesta corrente. |
+| Slot | Un valore sconosciuto richiede verifica. Zero indica che non ci sono slot utilizzabili. |
+
+Con il profilo Adaptive e il preset Solo OpenAI, l’agente confronta il catalogo osservato con i worker previsti. Se vede soltanto Astra, ricontrolla la disponibilità di Luna e Sol con i relativi effort. Un modello mancante può dipendere dai limiti reali dell’host. Il plugin non lo aggiunge automaticamente al catalogo.
