@@ -5217,7 +5217,26 @@ const VIEW_LABELS = {
   settings: 'Impostazioni',
 }
 
+let hookStatus
+function displayHookTrust() {
+  const box=el('hookTrustBanner')
+  if(!box) return
+  const verified=hookStatus?.trusted===true
+  box.classList.toggle('hidden',state.demo || !hookStatus || (verified && state.view!=='settings'))
+  box.classList.toggle('verified',verified)
+  el('hookTrustLabel').textContent='Smart Delegation · '+(hookStatus?.label || 'Verifica in corso…')
+  el('hookTrustAdvice').textContent=hookStatus?.advice || ''
+}
+async function checkHookTrust() {
+  const button=el('checkHookTrust')
+  if(!button || state.demo || button.disabled) return
+  button.disabled=true
+  try { hookStatus=await apiGet('/api/hook-trust') }
+  catch { hookStatus={label:'Trust non verificato',advice:'Controlla Settings → Hooks in Codex.'} }
+  finally { button.disabled=false; displayHookTrust() }
+}
 async function loadCurrentView() {
+  displayHookTrust()
   disposeCharts()
   const reviewSeq = ++state.review.loadSeq
   const smartSeq = ++state.smart.seq
@@ -5282,6 +5301,7 @@ async function loadCurrentView() {
 }
 
 function setupEvents() {
+  el('checkHookTrust')?.addEventListener('click',checkHookTrust)
   const menuBtn = el('btnMenuToggle')
   const sidebar = el('sidebar')
   if (menuBtn && sidebar) {
@@ -5307,6 +5327,7 @@ function setupEvents() {
   })
   el('demoModeToggle').addEventListener('change', e => {
     state.demo = e.target.checked
+    if (!state.demo) checkHookTrust()
     const reviewDialog = el('reviewDetailDialog')
     if (reviewDialog && reviewDialog.open) reviewDialog.close()
     const smartDialog = el('smartDetailDialog')
@@ -5623,6 +5644,7 @@ async function init() {
     state.csrfToken = sess.csrfToken
   } catch {}
   setupEvents()
+  checkHookTrust()
   const initial = parseViewHash()
   state.view = initial.view
   if (initial.view === 'reviews' && initial.reviewScope) {

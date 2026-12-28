@@ -1,5 +1,9 @@
 # Quick start · Primi passi con Codex Orchestrator
 
+> **Dopo la prima installazione e ogni aggiornamento**, controlla **Settings → Hooks → codex-orchestrator → UserPromptSubmit** in Codex oppure digita `/hooks` nella CLI. Se Codex richiede una revisione, verifica `node "${PLUGIN_ROOT}/cli.mjs" hook` e scegli **Trust** solo se riconosci il comando. Un aggiornamento dello script può richiedere una nuova approvazione. Senza trust manca il promemoria automatico anche con consenso Smart permanente. La CLI resta utilizzabile. [Guida ufficiale agli hook](https://developers.openai.com/codex/hooks).
+
+Controlla `hookTrust` con `cxo setup verify` o `cxo smart doctor`. Nella dashboard apri **Impostazioni → Verifica di nuovo**. Se appare `unknown`, verifica direttamente in Codex prima di considerare attiva l’automazione.
+
 Tre passi per passare dall'installazione al lavoro orchestrato, in chat o da terminale. In chat ti rivolgi a `@Codex Orchestrator`; da terminale usi `cxo`.
 
 **Profilo** e **preset** rispondono a due esigenze diverse. Il profilo determina come vengono scelti i modelli per ogni incarico. Il preset applica più impostazioni insieme e può includere un profilo. Per esempio, `openai-only` e `daily` usano entrambi **Adaptive**, ma solo il secondo prevede anche worker esterni. **Smart Delegation** decide quando delegare e si può configurare separatamente.

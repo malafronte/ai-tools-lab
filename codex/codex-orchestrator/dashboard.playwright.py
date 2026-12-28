@@ -916,6 +916,12 @@ def verify_review_main(tmp_root: Path, result: dict) -> None:
             _wait_review_summary(page, "4 campagne")
             assert len(export_requests) == export_before_demo
 
+            page.wait_for_selector("#hookTrustBanner:not(.hidden)")
+            assert "non verificato" in page.locator("#hookTrustLabel").inner_text()
+            with page.expect_response(lambda response: response.url.endswith("/api/hook-trust")):
+                page.locator("#checkHookTrust").click()
+            assert "UserPromptSubmit" in page.locator("#hookTrustAdvice").inner_text()
+
             # T36: tre viewport, tutte le viste senza overflow, dettaglio e menu mobile.
             for width, height in VIEWPORTS:
                 page.set_viewport_size({"width": width, "height": height})

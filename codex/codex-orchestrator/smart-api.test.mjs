@@ -427,6 +427,11 @@ test('F5/F6 · costi canonici end-to-end in riconciliazione, HTTP e CLI', async 
 
   const srv = await createDashboardServer({ codexHome: env.home, port: 0 })
   try {
+    const trust=await requestHttp(srv,'/api/hook-trust')
+    assert.equal(trust.status,200)
+    assert.equal(trust.json.status,'unknown')
+    assert.equal(trust.json.trusted,null)
+    assert.match(trust.json.advice,/Settings → Hooks/)
     const response = await requestHttp(srv, '/api/analytics/smart?days=30')
     assert.equal(response.status, 200)
     const cliProjection = runCliJson(['analytics', 'smart', '--days=30'], {

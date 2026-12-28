@@ -31,6 +31,10 @@ export function completionMessage({version,updated=false,dryRun=false,verifyComm
     updated
       ? 'Aggiornamento completato: il setup esistente è stato conservato.'
       : 'Installazione completata: nessun setup, hook o automazione è stata attivata.',
+    'Smart Delegation automatica richiede il trust dell’hook, anche con consenso Smart permanente.',
+    'Controlla Settings → Hooks → codex-orchestrator → UserPromptSubmit oppure /hooks nella CLI.',
+    'Se Codex richiede una revisione, verifica node "${PLUGIN_ROOT}/cli.mjs" hook e scegli Trust solo se riconosci il comando.',
+    'Dopo un aggiornamento Codex può richiedere una nuova approvazione. Senza trust manca il promemoria automatico.',
     `Verifica: ${verifyCommand}`,
     'Avvia $orchestrator-setup per configurare il plugin o rivedere le tue scelte.',
   ].join('\n')

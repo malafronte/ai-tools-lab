@@ -1,5 +1,9 @@
 # Installazione, aggiornamento, rimozione
 
+> **Dopo la prima installazione e ogni aggiornamento**, controlla **Settings → Hooks → codex-orchestrator → UserPromptSubmit** in Codex oppure digita `/hooks` nella CLI. Se Codex richiede una revisione, verifica `node "${PLUGIN_ROOT}/cli.mjs" hook` e scegli **Trust** solo se riconosci il comando. Un aggiornamento dello script può richiedere una nuova approvazione. Senza trust manca il promemoria automatico anche con consenso Smart permanente. La CLI resta utilizzabile. [Guida ufficiale agli hook](https://developers.openai.com/codex/hooks).
+
+Controlla `hookTrust` con `cxo setup verify` o `cxo smart doctor`. Nella dashboard apri **Impostazioni → Verifica di nuovo**. Se appare `unknown`, verifica direttamente in Codex prima di considerare attiva l’automazione.
+
 **Solo OpenAI funziona senza Codex Router. Per i provider non OpenAI descritti in questa guida occorre Codex Router.** [Verifica i permessi necessari](../QUICKSTART.md#permessi-e-blocchi). Con i soli modelli OpenAI puoi già pianificare, delegare e verificare i ticket. Il [progetto di esempio con e senza Codex Router](../examples/progetto-router.md) confronta sei Task Unit e offre setup per OpenAI, OpenCode Go e modelli Free.
 
 ## 1. Prerequisiti
@@ -92,7 +96,7 @@ codex plugin list --marketplace orchestrator-local --json
 
 `codex plugin marketplace add` accetta anche sorgenti Git (`owner/repo`, URL HTTPS o SSH, con `--sparse`). Il percorso verificato è quello locale: per una sorgente Git il catalogo deve stare in `.agents/plugins/marketplace.json` alla radice della sorgente.
 
-## 6. Autorizzare l'hook (feedback implicito)
+## 6. Autorizzare l'hook per Smart Delegation e feedback implicito
 
 Codex richiede una fiducia esplicita per gli hook dei plugin. Il promemoria per Smart Delegation usa lo stesso hook del feedback. Autorizzare l’hook e concedere il consenso Smart sono due operazioni distinte. La skill può ancora registrare giudizi se feedback.implicit è attivo.
 
@@ -101,7 +105,7 @@ Codex richiede una fiducia esplicita per gli hook dei plugin. Il promemoria per 
 3. Verifica che il comando sia `node "${PLUGIN_ROOT}/cli.mjs" hook` (timeout 5 secondi).
 4. Scegli **Trust**. Se la voce non compare, apri una nuova chat e riprova.
 
-Dopo un aggiornamento che modifica lo script dell'hook la fiducia può essere richiesta di nuovo. In automazione già verificata esiste `--dangerously-bypass-hook-trust`, da usare solo in ambienti controllati.
+Dopo un aggiornamento che modifica lo script dell'hook la fiducia può essere richiesta di nuovo. Il comando `cxo status` da solo non prova che Codex abbia eseguito l’hook.
 
 ## 7. Verifica
 

@@ -4,6 +4,12 @@ Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** pubblicate in ques
 
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [3.2.9] — 2026-12-28
+
+- Mostra lo stato di fiducia di UserPromptSubmit in Smart Doctor, durante il setup e nella dashboard. L’installer ricorda la verifica dopo ogni aggiornamento.
+- Distingue il trust dichiarato da Codex dalla ricezione del promemoria nel turno corrente.
+- Verifica la review indipendente con Daily, Flash First, Solo DeepSeek e i quattro profili di Solo OpenAI in ambienti isolati.
+
 ## [3.2.8] — 2026-12-28
 
 - Separa le review singole in sola lettura dalle campagne esplicite del Review Loop.

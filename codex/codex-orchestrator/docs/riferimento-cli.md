@@ -4,6 +4,21 @@ Dalla radice del progetto usa `codex-orchestrator` oppure `cxo`. Vedi [installaz
 
 La versione **3.2.0** aggiunge ambito e durata ai comandi Smart. Senza `--scope` il consenso resta limitato alla chat. Per confrontare i comandi con le richieste in linguaggio naturale consulta la [guida in chat](../GUIDA-IN-CHAT.md).
 
+### Verifica dell’hook dopo l’installazione
+
+Chiedi all’agente «Controlla se Smart Delegation può partire automaticamente in questa chat». Da terminale usa `cxo setup verify` per il progetto e `cxo smart doctor` per la diagnostica. Entrambi mostrano `hookTrust`. La dashboard segnala i problemi anche se la raccolta Smart è disattivata. In **Impostazioni** puoi controllare lo stato e selezionare **Verifica di nuovo**.
+
+| Stato | Cosa fare |
+|---|---|
+| `trusted` o `managed` | L’hook è autorizzato o gestito da Codex. Verifica separatamente il consenso Smart e le capacità della chat. |
+| `untrusted` o `modified` | In **Settings → Hooks** controlla il comando di **codex-orchestrator → UserPromptSubmit** e scegli **Trust** se lo riconosci. |
+| `disabled` o `missing` | Verifica che il plugin sia installato e attivo e che l’hook sia abilitato. |
+| `unknown` | Codex non ha fornito un esito affidabile. Riprova dal terminale locale e controlla `/hooks` nella CLI di Codex. |
+
+Il controllo interroga `hooks/list` sul server locale di Codex, senza eseguire l’hook o concedere autorizzazioni. Un hash già salvato non prova che lo script corrente sia autorizzato. Se il controllo non è disponibile, Smart Doctor può riconoscere il promemoria del turno tramite il trace più recente della stessa chat, valido per un’ora. In questo caso `observedThisTurn` conferma la ricezione del promemoria e lo stato del trust resta `unknown`. Un diniego esplicito prevale sempre. La verifica manuale resta disponibile anche senza promemoria automatico.
+
+Il campo `ready` descrive i prerequisiti della richiesta manuale. Per l’attivazione automatica consulta `automaticReady` e `issues`. Un problema con l’hook genera un codice `hook_<stato>`. La dashboard legge `GET /api/hook-trust`, che restituisce solo stato, indicatore di fiducia, etichetta e istruzioni.
+
 ## Review singola dalla 3.2.8
 
 Per una verifica singola in sola lettura usa direttamente Smart. Con quattro file osservati, ad esempio, esegui `smart plan review moderate private medium analysis --guided --files=4 --independent --readonly` con i dati host e il trace del turno. Controlla `diagnostics.reviewWorkflow`. Con `standalone` e decisione `delegate`, ripeti gli stessi parametri con `smart start`. Non aprire una campagna e non inviare `snapshot_sealed` o `tests_completed`.

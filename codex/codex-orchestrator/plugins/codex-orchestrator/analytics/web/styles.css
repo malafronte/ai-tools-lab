@@ -192,6 +192,11 @@ select, input[type="text"], input[type="number"], textarea {
   font-size: 13px;
   border: 1px solid var(--border);
 }
+.hook-trust { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; line-height: 1.5; background: var(--warn-soft); border-color: var(--warn); }
+.hook-trust > div { flex: 1 1 300px; }
+.hook-trust strong { color: var(--warn); }
+.hook-trust.verified { background: var(--surface); border-color: var(--border); }
+.hook-trust.verified strong { color: inherit; }
 .banner-info { background: var(--surface); color: var(--text-muted); }
 .banner-demo { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); font-weight: 500; }
 .hidden { display: none !important; }

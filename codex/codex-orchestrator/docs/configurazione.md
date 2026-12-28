@@ -250,7 +250,7 @@ Daily abilita `smartDelegation.enabled: true`, imposta `activation: "invoked"` e
 
 ## 10. Servizio di setup guidato e ripristino
 
-Oltre a `set`, `unset` e `import`, la versione 3.2.8 espone un servizio di setup unico per la skill `$orchestrator-setup`, la skill `$orchestrator-config` e la CLI. Il servizio rilegge configurazione, policy, autorizzazioni e catalogo con lo stesso risolutore del motore. Le operazioni di verifica, anteprima, esportazione e anteprima del ripristino sono in sola lettura.
+Oltre a `set`, `unset` e `import`, la versione 3.2.9 espone un servizio di setup unico per la skill `$orchestrator-setup`, la skill `$orchestrator-config` e la CLI. Il servizio rilegge configurazione, policy, autorizzazioni e catalogo con lo stesso risolutore del motore. Le operazioni di verifica, anteprima, esportazione e anteprima del ripristino sono in sola lettura.
 
 | Comando | Effetto |
 | --- | --- |
@@ -384,6 +384,27 @@ Dal terminale puoi eseguire `cxo smart doctor`. La diagnosi è in sola lettura. 
 Le osservazioni passano alla CLI nel turno corrente. Non vengono memorizzate come credenziali o permessi per le chat successive. Se le informazioni sono incomplete l’agente conserva i vincoli dell’host.
 
 ### Perché una delega può restare bloccata
+
+### Verifica dell’hook dopo l’installazione
+
+Chiedi all’agente «Controlla se Smart Delegation può partire automaticamente in questa chat». Da terminale usa `cxo setup verify` per il progetto e `cxo smart doctor` per la diagnostica. Entrambi mostrano `hookTrust`. La dashboard segnala i problemi anche se la raccolta Smart è disattivata. In **Impostazioni** puoi controllare lo stato e selezionare **Verifica di nuovo**.
+
+| Stato | Cosa fare |
+|---|---|
+| `trusted` o `managed` | L’hook è autorizzato o gestito da Codex. Verifica separatamente il consenso Smart e le capacità della chat. |
+| `untrusted` o `modified` | In **Settings → Hooks** controlla il comando di **codex-orchestrator → UserPromptSubmit** e scegli **Trust** se lo riconosci. |
+| `disabled` o `missing` | Verifica che il plugin sia installato e attivo e che l’hook sia abilitato. |
+| `unknown` | Codex non ha fornito un esito affidabile. Riprova dal terminale locale e controlla `/hooks` nella CLI di Codex. |
+
+Il controllo interroga `hooks/list` sul server locale di Codex, senza eseguire l’hook o concedere autorizzazioni. Un hash già salvato non prova che lo script corrente sia autorizzato. Se il controllo non è disponibile, Smart Doctor può riconoscere il promemoria del turno tramite il trace più recente della stessa chat, valido per un’ora. In questo caso `observedThisTurn` conferma la ricezione del promemoria e lo stato del trust resta `unknown`. Un diniego esplicito prevale sempre. La verifica manuale resta disponibile anche senza promemoria automatico.
+
+### Prova locale di Daily, Flash First e Solo DeepSeek
+
+Dalla cartella che contiene `smart-cli.test.mjs`, esegui `node --test --test-name-pattern="3.2.9" smart-cli.test.mjs hook-trust.test.mjs`. La prova usa un ambiente temporaneo e un host simulato. Non cambia il preset della chat e non invia richieste ai provider.
+
+Per la review indipendente su quattro file sintetici, **Daily** e **Flash First** scelgono DeepSeek Flash con effort `max`. **Solo DeepSeek** (`deepseek-only`) usa Flash anche come supervisore e richiede il consenso alla condivisione del contesto del progetto. Il test copre il diniego prima del consenso e il percorso autorizzato. Con **Solo OpenAI** la prova confronta la rotta Smart con quella ordinaria per i profili Adaptive, Economy, Balanced e Performance.
+
+Per una verifica reale usa un progetto di prova con dati non sensibili. Chiedi «Applica Daily solo a questo progetto, verifica l’hook e mostrami il piano per una review indipendente senza avviare worker». Ripeti con Flash First o Solo DeepSeek. Per quest’ultimo usa una chat con il supervisore DeepSeek previsto. L’avvio effettivo richiede un provider configurato e può consumare credito. Il piano da solo non conferma lo spawn.
 
 ### Review singola o Review Loop
 

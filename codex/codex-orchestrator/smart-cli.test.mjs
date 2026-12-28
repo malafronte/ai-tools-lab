@@ -778,7 +778,7 @@ function host326(t) {
     {input:JSON.stringify(runtime)})
   const plan=(...flags)=>run('plan','review','moderate','private','medium','analysis','--guided',
     '--context=8000','--overhead=400','--report=600','--verify=500',...flags)
-  return {f,runtime,run,plan}
+  return {f,runtime,run,plan,prompt}
 }
 
 for (const [authorized,full,expected] of [
@@ -947,11 +947,9 @@ test('3.2.7 · ogni unità split usa il piano del proprio ruolo',t=>{
 
 for (const independent of [false,true]) {
   test('3.2.8 · v4 senza campagna, quattro file, indipendente='+independent,t=>{
-    const {f,run,runtime}=host326(t)
+    const {f,run,runtime,prompt:reminder}=host326(t)
     saveSettings({sources:{smart:true}},f.home)
     Object.assign(runtime.catalog,{'gpt-6.2-sol':['medium','high','xhigh'],'gpt-6-luna':['low','medium']})
-    const reminder=f.hook({hook_event_name:'UserPromptSubmit',session_id:'synthetic-chat',turn_id:'v4'})
-      .hookSpecificOutput.additionalContext
     assert.match(reminder,/smart start senza review-loop/)
     assert.equal(run('doctor').automaticReady,true)
     const args=['review','moderate','private','medium','analysis','--guided','--files=4',
@@ -992,3 +990,60 @@ test('3.2.8 · il divieto esplicito impedisce anche la review singola',t=>{
   assert.equal(result.nextAction,undefined)
   assert.equal(result.decision.action,'blocked')
 })
+
+for (const [preset,profile] of [['daily','Adaptive'],['flash-first','Adaptive'],['deepseek-only','Adaptive'],
+  ...['Economy','Balanced','Performance','Adaptive'].map(profile=>['openai-only',profile])]) {
+  test('3.2.9 · hook e review Smart con '+preset+' / '+profile,t=>{
+    const f=fixture(t)
+    const applied=f.run('setup','apply','global',preset)
+    if(preset==='deepseek-only') {
+      assert.equal(applied.projectRequirements.supervisorApprovalRequired,true)
+      assert.throws(()=>f.run('plan','review','moderate','private','medium','analysis'),/Consenso/)
+      f.run('supervisor','approve',flashModel,'--allow-context')
+    }
+    if(profile!=='Adaptive') f.run('set','global','profile',profile)
+    f.run('set','global','smartDelegation.enabled','true')
+    f.run('set','global','smartDelegation.activation','auto')
+    f.run('smart','activate','auto','--scope','global','--permanent')
+    assert.equal(f.run('setup','verify').hookTrust.status,'unknown')
+    const hook=f.hook({hook_event_name:'UserPromptSubmit',session_id:'synthetic-chat',turn_id:'t329'})
+    const trace=hook.hookSpecificOutput.additionalContext.match(/--trace=([a-f0-9]{16})/)[1]
+    const efforts=['low','medium','high','xhigh','max']
+    const runtime={threadId:'synthetic-chat',trace,model:'gpt-6.3-astra',reasoningEffort:'medium',
+      delegation:{toolAvailable:true,authorized:true},capabilities:{parallel:1,canReview:true,canIsolate:true},
+      catalog:{'gpt-6.3-astra':efforts,'gpt-6.2-sol':efforts,'gpt-6-luna':efforts,
+        [flashModel]:['low','high','max']}}
+    if(preset==='deepseek-only') {
+      runtime.model=flashModel
+      runtime.reasoningEffort='max'
+      runtime.catalog={[flashModel]:['low','high','max']}
+    }
+    const run=(action,...args)=>f.call(['smart',action,'--runtime=-','--trace='+trace,...args],
+      {input:JSON.stringify(runtime)})
+    const doctor=run('doctor')
+    assert.equal(doctor.hookTrust.trusted,null)
+    assert.equal(doctor.hookTrust.observedThisTurn,true)
+    assert.equal(doctor.automaticReady,true,JSON.stringify(doctor.issues))
+    const args=['review','moderate','private','medium','analysis','--guided','--files=4','--independent','--readonly']
+    const plan=run('plan',...args)
+    assert.equal(plan.action,'delegate',JSON.stringify(plan.reasons))
+    const started=run('start',...args,'--plan='+JSON.stringify(plan))
+    assert.equal(started.nextAction,'spawn_agent')
+    const expected=f.run('plan',...args.slice(0,5))
+    assert.equal(expected.profile,profile)
+    assert.deepEqual(started.run.current,expected.routes[0])
+    if(preset!=='openai-only') assert.deepEqual(started.run.current,{model:flashModel,effort:'max'})
+    const {model,effort}=started.run.current
+    const ref=['--request='+started.event.requestGroupId,'--run='+started.runRef]
+    saveSettings({sources:{smart:true}},f.home)
+    assert.equal(f.run('smart','spawned',...ref).recorded,true)
+    const result=f.run('smart','complete',...ref,'--outcome=verified','--model='+model,'--effort='+effort,
+      '--report=30','--evidence=1')
+    assert.equal(result.engine.action,'verified')
+    assert.equal(result.budget.used.activeWorkers,0)
+    f.hook({hook_event_name:'UserPromptSubmit',session_id:'synthetic-chat',turn_id:'next'})
+    const stale=run('doctor')
+    assert.equal(stale.hookTrust.observedThisTurn,false)
+    assert.equal(stale.automaticReady,false)
+  })
+}

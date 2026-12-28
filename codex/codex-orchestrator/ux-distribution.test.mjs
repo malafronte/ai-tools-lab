@@ -10,7 +10,7 @@ import {fileURLToPath} from 'node:url'
 const nativeDir = dirname(fileURLToPath(import.meta.url))
 const pluginDir = join(nativeDir, 'plugins', 'codex-orchestrator')
 const windows = process.platform === 'win32'
-const expectedVersion = '3.2.8'
+const expectedVersion = '3.2.9'
 const expectedSkills = [
   'analytics',
   'orchestrate',
@@ -579,6 +579,8 @@ test(`UX-13/A01/A33 · installazione isolata, aggiornamento 2.13.0→${expectedV
   const initial = installRun(sandbox)
   assertSuccess(sandbox, 'installazione isolata 2.13.0', initial)
   assert.match(initial.stdout, /Installato codex-orchestrator@orchestrator-local 2\.13\.0/)
+  assert.match(initial.stdout, /Settings → Hooks → codex-orchestrator → UserPromptSubmit/)
+  assert.match(initial.stdout, /scegli Trust/)
   let active = readInventory(sandbox)
   assert.equal(active.length, 1)
   assert.equal(active[0].pluginId, 'codex-orchestrator@orchestrator-local')
@@ -637,6 +639,9 @@ test(`UX-13/A01/A33 · installazione isolata, aggiornamento 2.13.0→${expectedV
   const updated = installRun(sandbox)
   assertSuccess(sandbox, `aggiornamento 2.13.0 → ${expectedVersion}`, updated)
   assert.match(updated.stdout, new RegExp(`Installato codex-orchestrator@orchestrator-local ${expectedVersion.replaceAll('.', '\\.')}`))
+  assert.match(updated.stdout, /UserPromptSubmit/)
+  assert.match(updated.stdout, /nuova approvazione/)
+  assert.doesNotMatch(dryRun.stdout, /scegli Trust/)
   assert.match(updated.stdout, /Aggiornamento completato: il setup esistente è stato conservato\./)
   assert.match(updated.stdout, /\$orchestrator-setup/)
   assert.equal(Buffer.compare(fs.readFileSync(globalConfig), sentinel), 0, 'configurazione persa durante l’aggiornamento')

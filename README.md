@@ -489,7 +489,7 @@ Pacchetto esportabile e cross-platform (licenza MIT) di due plugin per **Google 
 
 ### codex — plugin orchestratore per Codex (effort adattivo, apprendimento, feedback)
 
-**[Codex Orchestrator 3.2.8](codex/codex-orchestrator/README.md)** coordina i subagenti di Codex. Dopo l’installazione apri una chat e prova a chiedere:
+**[Codex Orchestrator 3.2.9](codex/codex-orchestrator/README.md)** coordina i subagenti di Codex. Dopo l’installazione apri una chat e prova a chiedere:
 
 > @Codex Orchestrator guidami nella configurazione. Fammi una domanda alla volta e mostrami l’anteprima prima di salvare.
 

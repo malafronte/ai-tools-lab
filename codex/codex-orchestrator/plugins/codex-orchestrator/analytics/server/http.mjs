@@ -1,3 +1,4 @@
+import {inspectHookTrust} from '../../smart/hook-trust.mjs'
 import { smartHistory } from '../smart-history.mjs'
 import plugin from '../../plugin.json' with { type: 'json' }
 import http from 'node:http'
@@ -414,6 +415,7 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
 
   let actualPort = port
 
+  let hookCheck
   const server = http.createServer(async (req, res) => {
     try {
       const host = req.headers.host || ''
@@ -448,6 +450,11 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
           return sendJson(res, 200, { ok: true, csrfToken: sessionToken }, {
             'Set-Cookie': `cxo_session=${encodeURIComponent(sessionToken)}; HttpOnly; SameSite=Strict; Path=/`,
           })
+        }
+
+        if (pathname === '/api/hook-trust' && req.method === 'GET') {
+          hookCheck ??= inspectHookTrust(codexHome,liveProjectRoot).finally(()=>{ hookCheck=null })
+          return sendJson(res,200,await hookCheck,{'Cache-Control':'no-store'})
         }
 
         if (pathname === '/api/demo' && req.method === 'GET') {

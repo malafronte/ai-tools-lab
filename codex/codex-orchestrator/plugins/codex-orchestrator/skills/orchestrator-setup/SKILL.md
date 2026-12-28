@@ -5,6 +5,10 @@ description: "Configurazione guidata di Codex Orchestrator: aiutami a configurar
 
 # Orchestrator Setup
 
+## Trust dell’hook
+
+Dopo installazione, aggiornamento o cambio di preset esegui `cxo setup verify` e leggi `hookTrust`. Mostra etichetta e istruzioni se richieste. Se il trust è sconosciuto riprova con `cxo smart doctor` dal terminale di Codex. Non dichiarare l’automazione pronta sulla sola base del consenso Smart. In Settings → Hooks → codex-orchestrator → UserPromptSubmit (CLI `/hooks`) l’utente può controllare il comando e scegliere Trust se richiesto. Non accordare fiducia al suo posto.
+
 ## Ingresso e confine
 
 Usa questa skill per configurare il plugin, modificare una scelta, passare da una

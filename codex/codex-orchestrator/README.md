@@ -1,9 +1,11 @@
-# codex-orchestrator (`cxo`) 3.2.8
+# codex-orchestrator (`cxo`) 3.2.9
+
+> **Dopo la prima installazione e ogni aggiornamento**, controlla **Settings → Hooks → codex-orchestrator → UserPromptSubmit** in Codex oppure digita `/hooks` nella CLI. Se Codex richiede una revisione, verifica `node "${PLUGIN_ROOT}/cli.mjs" hook` e scegli **Trust** solo se riconosci il comando. Un aggiornamento dello script può richiedere una nuova approvazione. Senza trust manca il promemoria automatico anche con consenso Smart permanente. La CLI resta utilizzabile. [Guida ufficiale agli hook](https://developers.openai.com/codex/hooks).
 
 `codex-orchestrator` (`cxo`) è il plugin per Codex che trasforma una richiesta in un piano di lavoro eseguito da subagenti.
 La chat principale divide il lavoro in attività, sceglie per ciascuna modello ed effort adatti e verifica il risultato prima di dichiararlo concluso.
 
-> Vedi [CHANGELOG.md](CHANGELOG.md) per la cronologia completa delle versioni (da `1.6.0` a `3.2.8`).
+> Vedi [CHANGELOG.md](CHANGELOG.md) per la cronologia completa delle versioni (da `1.6.0` a `3.2.9`).
 
 ## Che differenza c’è tra profilo e preset?
 
@@ -28,6 +30,27 @@ Dal terminale puoi eseguire `cxo smart doctor`. La diagnosi è in sola lettura. 
 - **issues** e **advice** elencano gli impedimenti e le verifiche utili. Un piano specifico può restare diretto o bloccato per motivi di costo, rischio, ruolo o budget.
 
 Le osservazioni passano alla CLI nel turno corrente. Non vengono memorizzate come credenziali o permessi per le chat successive. Se le informazioni sono incomplete l’agente conserva i vincoli dell’host.
+
+### Verifica dell’hook dopo l’installazione
+
+Chiedi all’agente «Controlla se Smart Delegation può partire automaticamente in questa chat». Da terminale usa `cxo setup verify` per il progetto e `cxo smart doctor` per la diagnostica. Entrambi mostrano `hookTrust`. La dashboard segnala i problemi anche se la raccolta Smart è disattivata. In **Impostazioni** puoi controllare lo stato e selezionare **Verifica di nuovo**.
+
+| Stato | Cosa fare |
+|---|---|
+| `trusted` o `managed` | L’hook è autorizzato o gestito da Codex. Verifica separatamente il consenso Smart e le capacità della chat. |
+| `untrusted` o `modified` | In **Settings → Hooks** controlla il comando di **codex-orchestrator → UserPromptSubmit** e scegli **Trust** se lo riconosci. |
+| `disabled` o `missing` | Verifica che il plugin sia installato e attivo e che l’hook sia abilitato. |
+| `unknown` | Codex non ha fornito un esito affidabile. Riprova dal terminale locale e controlla `/hooks` nella CLI di Codex. |
+
+Il controllo interroga `hooks/list` sul server locale di Codex, senza eseguire l’hook o concedere autorizzazioni. Un hash già salvato non prova che lo script corrente sia autorizzato. Se il controllo non è disponibile, Smart Doctor può riconoscere il promemoria del turno tramite il trace più recente della stessa chat, valido per un’ora. In questo caso `observedThisTurn` conferma la ricezione del promemoria e lo stato del trust resta `unknown`. Un diniego esplicito prevale sempre. La verifica manuale resta disponibile anche senza promemoria automatico.
+
+### Prova locale di Daily, Flash First e Solo DeepSeek
+
+Dalla cartella che contiene `smart-cli.test.mjs`, esegui `node --test --test-name-pattern="3.2.9" smart-cli.test.mjs hook-trust.test.mjs`. La prova usa un ambiente temporaneo e un host simulato. Non cambia il preset della chat e non invia richieste ai provider.
+
+Per la review indipendente su quattro file sintetici, **Daily** e **Flash First** scelgono DeepSeek Flash con effort `max`. **Solo DeepSeek** (`deepseek-only`) usa Flash anche come supervisore e richiede il consenso alla condivisione del contesto del progetto. Il test copre il diniego prima del consenso e il percorso autorizzato. Con **Solo OpenAI** la prova confronta la rotta Smart con quella ordinaria per i profili Adaptive, Economy, Balanced e Performance.
+
+Per una verifica reale usa un progetto di prova con dati non sensibili. Chiedi «Applica Daily solo a questo progetto, verifica l’hook e mostrami il piano per una review indipendente senza avviare worker». Ripeti con Flash First o Solo DeepSeek. Per quest’ultimo usa una chat con il supervisore DeepSeek previsto. L’avvio effettivo richiede un provider configurato e può consumare credito. Il piano da solo non conferma lo spawn.
 
 ### Review singola o Review Loop
 

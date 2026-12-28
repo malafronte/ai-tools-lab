@@ -1,3 +1,4 @@
+import {inspectHookTrust} from './smart/hook-trust.mjs'
 import {observedFlags} from './smart/guided.mjs'
 import {fileURLToPath} from 'node:url'
 import fs from 'node:fs'
@@ -253,13 +254,24 @@ function smartActivationFor(c, chatRef) {
 function smartTurnFile(chatRef) {
   return join(resolveSmartPaths(codexHome).smartDir,'hook-turns',chatRef+'.json')
 }
-function smartTurnAlreadyDelivered(chatRef, input) {
+function observedHook(chatRef,trace) {
+  if(!chatRef || !/^[a-f0-9]{16}$/.test(trace??'')) return false
+  try {
+    const file=smartTurnFile(chatRef)
+    rejectLink(dirname(file))
+    rejectLink(file)
+    const {traceHash,updatedAt}=read(file)
+    const age=Date.now()-updatedAt
+    return age>=0 && age<3600000 && traceHash===hashRawId(trace)
+  } catch { return false }
+}
+function smartTurnAlreadyDelivered(chatRef, input, trace) {
   const rel=relative(resolve(root),resolve(codexHome))
   if(!(isAbsolute(rel)||/^\.\.(?:[\\/]|$)/.test(rel))) return false
   const raw=input.turn_id ?? input.turnId ?? input.message_id ?? input.messageId
     ?? input.prompt_id ?? input.promptId ?? input.event_id ?? input.eventId
-  if(raw===undefined || raw===null || String(raw).trim()==='') return false
-  const turnHash=hashRawId(String(raw)).slice(0,32)
+  // Anche gli host privi di ID turno possono confermare il trace appena emesso.
+  const turnHash=hashRawId(String(raw??'').trim() || trace).slice(0,32)
   const file=smartTurnFile(chatRef)
   try {
     rejectLink(dirname(file))
@@ -271,8 +283,8 @@ function smartTurnAlreadyDelivered(chatRef, input) {
     if(recent.includes(turnHash)) return true
     fs.mkdirSync(dirname(file),{recursive:true, mode:0o700})
     rejectLink(dirname(file))
-    // Soltanto l'impronta dell'ID turno viene conservata, mai il prompt.
-    save(file,{schemaVersion:1,lastTurnHash:turnHash,
+    // Solo impronte del turno e del trace, mai il prompt.
+    save(file,{schemaVersion:1,lastTurnHash:turnHash,traceHash:hashRawId(trace),
       recentTurnHashes:[turnHash,...recent.filter(item=>item!==turnHash)].slice(0,8),
       updatedAt:Date.now()})
   } catch {}
@@ -293,8 +305,8 @@ async function hook(c) {
   }
   if(c.enabled && !c.blockedReason && c.smartDelegation.enabled) {
     const activation=smartActivationFor(c,chatRef)
-    if(activation.active && !smartTurnAlreadyDelivered(chatRef,input)) {
-      const turn=randomUUID().replaceAll('-','').slice(0,16)
+    const turn=randomUUID().replaceAll('-','').slice(0,16)
+    if(activation.active && !smartTurnAlreadyDelivered(chatRef,input,turn)) {
       const indicator=c.smartDelegation.chatIndicator!==false
       const facts=observedFlags(input,observedFromHookPayload(input).observed)
       contexts.push(smartReminder,
@@ -480,7 +492,9 @@ function isSetupServiceCommand(args) {
   return false
 }
 async function setupDispatch(args, compact = false) {
-  const result=await executeSetup(args,compact)
+  let result=await executeSetup(args,compact)
+  if(['verify','apply'].includes(args[0]) && !result?.dryRun && result && !Array.isArray(result) && typeof result==='object')
+    result={...result,hookTrust:await inspectHookTrust(codexHome,root)}
   if(args[0]!=='apply' || result?.dryRun || !result || typeof result!=='object') return result
   // Il salvataggio è già concluso. Mostra subito i requisiti del progetto effettivo.
   let current
@@ -1033,7 +1047,7 @@ async function main(rawArgs) {
     const smartArgs=args.length?args:['status']
     return await smartCli(compactRequested?[...smartArgs,'--compact']:smartArgs,{
       c,global,project:optional(paths.project),cwd:root,root,codexHome,
-      threadId:process.env.CODEX_THREAD_ID,paths,dir,setupInfo,projectKey:smartProjectKey,
+      threadId:process.env.CODEX_THREAD_ID,observedHook,paths,dir,setupInfo,projectKey:smartProjectKey,
       history:{local:localRows,global:globalRows,minSamples:c.learning.minSamples},
       nativePlan:task=>planOrStart('plan',[task.role,String(task.complexity),String(task.risk),
         String(task.uncertainty),task.category],{c,global,stats}),

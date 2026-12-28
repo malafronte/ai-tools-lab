@@ -1,3 +1,4 @@
+import {inspectHookTrust,withHookTrust} from './hook-trust.mjs'
 import {mergeRuntime, doctorReport, delegationReport} from './runtime.mjs'
 import {estimateWork, diagnostics} from './guided.mjs'
 // Smart Delegation CLI integration.
@@ -1647,7 +1648,10 @@ async function doctorCommand(rest,ctx) {
   const eligible=host.routes.filter(r=>r.status==='available'
     && (r.provider==='openai' || host.permissions.externalSend)
     && configured.some(c=>routesEqual(c,r)))
-  return doctorReport(status,host,values,sources,eligible,ctx.c.enabled,configured)
+  const diagnostic=doctorReport(status,host,values,sources,eligible,ctx.c.enabled,configured)
+  const hookTrust=await inspectHookTrust(codexHomeOf(ctx),ctx.root)
+  return withHookTrust(diagnostic,hookTrust,
+    Boolean(ctx.observedHook?.(smartChatRef(ctx.threadId),values.trace)))
 }
 
 async function statusCommand(rest, ctx) {
