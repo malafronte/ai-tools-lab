@@ -833,21 +833,9 @@ finally:
 PYEOF
 }
 
-record_usage_event() {
-  local event_name="$1"
-  local sess_name="$2"
-  local gpu_label="${3:-}"
-  local model_label="${4:-}"
-  STRATA_LOG_PATH="$USAGE_LOG_PATH" \
-  STRATA_EV="$event_name" \
-  STRATA_SESS="$sess_name" \
-  STRATA_GPU="$gpu_label" \
-  STRATA_MODEL="$model_label" \
+capture_usage_snapshot() {
   python3 - <<'PYEOF' || true
-import datetime, json, os, re, subprocess
-from pathlib import Path
-
-log_path = Path(os.environ["STRATA_LOG_PATH"])
+import re, subprocess
 try:
     res = subprocess.run(["colab", "usage"], capture_output=True, text=True, timeout=20)
     if res.returncode != 0:
@@ -859,6 +847,51 @@ try:
     m_rate = re.search(r"Usage rate:\s*([0-9]+(?:\.[0-9]+)?)/hr", out, re.I)
     m_act = re.search(r"Active assignments:\s*([0-9]+)", out, re.I)
     bal = round(float(m_bal.group(1)), 4)
+    rate = round(float(m_rate.group(1)), 4) if m_rate else 0.0
+    active = int(m_act.group(1)) if m_act else 0
+    print(f"{bal:.4f}|{rate:.4f}|{active}")
+except Exception:
+    pass
+PYEOF
+}
+
+record_usage_event() {
+  local event_name="$1"
+  local sess_name="$2"
+  local gpu_label="${3:-}"
+  local model_label="${4:-}"
+  local pre_snap="${5:-}"
+  STRATA_LOG_PATH="$USAGE_LOG_PATH" \
+  STRATA_EV="$event_name" \
+  STRATA_SESS="$sess_name" \
+  STRATA_GPU="$gpu_label" \
+  STRATA_MODEL="$model_label" \
+  STRATA_PRE_SNAP="$pre_snap" \
+  python3 - <<'PYEOF' || true
+import datetime, json, os, re, subprocess
+from pathlib import Path
+
+log_path = Path(os.environ["STRATA_LOG_PATH"])
+pre_snap = os.environ.get("STRATA_PRE_SNAP", "").strip()
+try:
+    if pre_snap and "|" in pre_snap:
+        b_s, r_s, a_s = pre_snap.split("|", 2)
+        bal = round(float(b_s), 4)
+        rate = round(float(r_s), 4)
+        active = int(a_s)
+    else:
+        res = subprocess.run(["colab", "usage"], capture_output=True, text=True, timeout=20)
+        if res.returncode != 0:
+            raise RuntimeError("colab usage failed")
+        out = (res.stdout or "") + "\n" + (res.stderr or "")
+        m_bal = re.search(r"Current balance:\s*([0-9]+(?:\.[0-9]+)?)\s*compute units", out, re.I)
+        if not m_bal:
+            raise RuntimeError("balance not found")
+        m_rate = re.search(r"Usage rate:\s*([0-9]+(?:\.[0-9]+)?)/hr", out, re.I)
+        m_act = re.search(r"Active assignments:\s*([0-9]+)", out, re.I)
+        bal = round(float(m_bal.group(1)), 4)
+        rate = round(float(m_rate.group(1)), 4) if m_rate else 0.0
+        active = int(m_act.group(1)) if m_act else 0
     now = datetime.datetime.now().astimezone()
     entry = {
         "ts": now.isoformat(timespec="seconds"),
@@ -868,8 +901,8 @@ try:
         "gpu": os.environ["STRATA_GPU"],
         "model": os.environ["STRATA_MODEL"],
         "balance": bal,
-        "rate_hr": round(float(m_rate.group(1)), 4) if m_rate else 0.0,
-        "active": int(m_act.group(1)) if m_act else 0,
+        "rate_hr": rate,
+        "active": active,
     }
     log_path.parent.mkdir(parents=True, exist_ok=True)
     with log_path.open("a", encoding="utf-8") as f:
@@ -1466,38 +1499,83 @@ PYEOF
     fi
 
     START_MODEL_LABEL="${HF_REPO:-${FAMILY}/${MODEL}}"
-    START_HW_LABEL="$GPU"
-    if [[ -n "$TPU" ]]; then
-      START_HW_LABEL="TPU-${TPU}"
-    elif [[ "$HIGH_MEM" -eq 1 && "$GPU" != "L4" ]]; then
-      START_HW_LABEL="${GPU}-HighMem"
-    fi
-    START_BAL_RES=$(record_usage_event "start" "$SESSION" "$START_HW_LABEL" "$START_MODEL_LABEL" || true)
-    START_BAL=""
-    [[ "$START_BAL_RES" == BAL:* ]] && START_BAL="${START_BAL_RES#BAL:}"
+    ACTUAL_GPU="$GPU"
+    ACTUAL_TPU="$TPU"
+    ACTUAL_HIGH_MEM="$HIGH_MEM"
+    CREATED_FRESH_VM=0
+    SETUP_COMPLETED=0
+
+    PRE_START_SNAP=$(capture_usage_snapshot || true)
 
     if [[ "$ATTACH" -eq 1 ]]; then
       attach_colab_session
     elif [[ "$REUSE_SESSION" -eq 0 ]]; then
-      if ! allocate_colab_with_retry "$GPU" "$TPU" "$HIGH_MEM"; then
-        if [[ -n "$FALLBACK_GPU" && "$FALLBACK_GPU" != "$GPU" && -z "$TPU" ]]; then
-          FB_HM=$FALLBACK_HIGH_MEM
-          [[ "$FALLBACK_GPU" == "T4" ]] && FB_HM=1
-          echo "[colab-strata] ${GPU} non disponibile. Avvio fallback automatico su ${FALLBACK_GPU}..."
-          allocate_colab_with_retry "$FALLBACK_GPU" "" "$FB_HM" || { echo "Allocazione VM fallita." >&2; exit 1; }
+      if allocate_colab_with_retry "$GPU" "$TPU" "$HIGH_MEM"; then
+        CREATED_FRESH_VM=1
+      elif [[ -n "$FALLBACK_GPU" && "$FALLBACK_GPU" != "$GPU" && -z "$TPU" ]]; then
+        FB_HM=$FALLBACK_HIGH_MEM
+        [[ "$FALLBACK_GPU" == "T4" ]] && FB_HM=1
+        echo "[colab-strata] ${GPU} non disponibile. Avvio fallback automatico su ${FALLBACK_GPU}..."
+        if allocate_colab_with_retry "$FALLBACK_GPU" "" "$FB_HM"; then
+          ACTUAL_GPU="$FALLBACK_GPU"
+          ACTUAL_TPU=""
+          ACTUAL_HIGH_MEM="$FB_HM"
+          CREATED_FRESH_VM=1
         else
-          echo "Allocazione VM fallita dopo tutti i tentativi configurati." >&2
+          echo "Allocazione VM fallita." >&2
           exit 1
         fi
+      else
+        echo "Allocazione VM fallita dopo tutti i tentativi configurati." >&2
+        exit 1
       fi
     fi
+
+    START_HW_LABEL="$ACTUAL_GPU"
+    if [[ -n "$ACTUAL_TPU" ]]; then
+      START_HW_LABEL="TPU-${ACTUAL_TPU}"
+    elif [[ "$ACTUAL_HIGH_MEM" -eq 1 && "$ACTUAL_GPU" != "L4" ]]; then
+      START_HW_LABEL="${ACTUAL_GPU}-HighMem"
+    fi
+    START_BAL_RES=$(record_usage_event "start" "$SESSION" "$START_HW_LABEL" "$START_MODEL_LABEL" "$PRE_START_SNAP" || true)
+    START_BAL=""
+    [[ "$START_BAL_RES" == BAL:* ]] && START_BAL="${START_BAL_RES#BAL:}"
 
     TMP_PROBE=""
     TMP_PY=$(mktemp /tmp/colab-strata-setup-XXXXXX.py)
     TMP_PROBE_LOG=$(mktemp /tmp/colab-strata-probe-log-XXXXXX.txt)
     TMP_SETUP_LOG=$(mktemp /tmp/colab-strata-setup-log-XXXXXX.txt)
     cleanup_tmp() { rm -f "$TMP_PY" "$TMP_PROBE" "$TMP_PROBE_LOG" "$TMP_SETUP_LOG"; }
-    trap cleanup_tmp EXIT
+    cleanup_on_setup_exit() {
+      local rc=$?
+      cleanup_tmp
+      if [[ "$SETUP_COMPLETED" -eq 0 && "$rc" -ne 0 ]]; then
+        if [[ "$CREATED_FRESH_VM" -eq 1 && "$KEEP_ON_EXIT" -eq 0 ]]; then
+          echo ""
+          echo "[colab-strata] Setup fallito su VM '${SESSION}' appena creata: arresto automatico per evitare consumi inutili..." >&2
+          if colab stop -s "$SESSION"; then
+            STOP_RES=$(record_usage_event "stop" "$SESSION" "$START_HW_LABEL" "$START_MODEL_LABEL" || true)
+            if [[ "$STOP_RES" == BAL:* && -n "$START_BAL" ]]; then
+              STOP_BAL="${STOP_RES#BAL:}"
+              python3 - "$SESSION" "$START_BAL" "$STOP_BAL" <<'PYEOF'
+import sys
+sess, sb, eb = sys.argv[1], float(sys.argv[2]), float(sys.argv[3])
+print(f"[colab-strata] Consumo sessione '{sess}': {max(0.0, sb - eb):.2f} CU (saldo residuo: {eb:.2f} CU)")
+PYEOF
+            fi
+          else
+            echo "[colab-strata] ATTENZIONE: arresto automatico di '${SESSION}' non riuscito. Fermala manualmente con:" >&2
+            echo "  $0 stop --session $SESSION" >&2
+          fi
+        else
+          echo ""
+          echo "[colab-strata] Setup fallito: la VM '${SESSION}' è stata lasciata ACCESA." >&2
+          echo "  Per fermarla : $0 stop --session $SESSION" >&2
+          echo "  Per riprovare: $0 --reuse-session --session $SESSION" >&2
+        fi
+      fi
+    }
+    trap cleanup_on_setup_exit EXIT
 
     CACHE_KEY=""
     TARGET_TAG="nemochonk"
@@ -1771,6 +1849,7 @@ PYEOF
     if [[ -n "$SAVED_CACHE_JSON" ]]; then
       download_build_cache_from_vm "$SAVED_CACHE_JSON"
     fi
+    SETUP_COMPLETED=1
 
     if [[ "$SYNC_CODEX_ROUTER" -eq 1 ]]; then
       sync_codex_router_config

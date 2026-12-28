@@ -433,9 +433,10 @@ function Add-ColabUsageLogEntry {
         [string]$EventName,
         [string]$SessionName = $Session,
         [string]$TargetGpu = '',
-        [string]$TargetModel = ''
+        [string]$TargetModel = '',
+        [psobject]$Snapshot = $null
     )
-    $snap = Get-ColabUsageSnapshot -ColabExe $ColabExe
+    $snap = if ($Snapshot) { $Snapshot } else { Get-ColabUsageSnapshot -ColabExe $ColabExe }
     if (-not $snap) {
         return $null
     }
@@ -2415,166 +2416,211 @@ switch ($Action) {
         }
 
         $startModelLabel = if ($HfRepo) { $HfRepo } else { $Model }
-        $startHwLabel = if ($Tpu) { "TPU-$Tpu" } elseif ($HighMem -and $Gpu -ne 'L4') { "$Gpu-HighMem" } else { $Gpu }
-        $startUsageEntry = Add-ColabUsageLogEntry -ColabExe $colabExe -EventName 'start' -SessionName $Session -TargetGpu $startHwLabel -TargetModel $startModelLabel
+        $actualGpu = $Gpu
+        $actualTpu = $Tpu
+        $actualHighMem = $HighMem.IsPresent
+        $createdFreshVm = $false
+
+        $preStartSnap = Get-ColabUsageSnapshot -ColabExe $colabExe
 
         if ($Attach) {
             Attach-ColabSession -ColabExe $colabExe
         } elseif (-not $ReuseSession) {
             $allocated = Invoke-ColabNewWithRetry -ColabExe $colabExe -TargetGpu $Gpu -TargetTpu $Tpu -UseHighMem $HighMem.IsPresent
-            if (-not $allocated -and $FallbackGpu -and $FallbackGpu -ne $Gpu -and -not $Tpu) {
+            if ($allocated) {
+                $createdFreshVm = $true
+            } elseif ($FallbackGpu -and $FallbackGpu -ne $Gpu -and -not $Tpu) {
                 $fbHighMem = $FallbackHighMem.IsPresent -or ($FallbackGpu -eq 'T4')
                 $fbNote = if ($fbHighMem) { ' (--high-mem attivo)' } else { '' }
                 Write-Host "[colab-colibri] $Gpu non disponibile dopo $($AllocRetries + 1) tentativi. Avvio fallback automatico su $FallbackGpu$fbNote..." -ForegroundColor Yellow
                 $allocated = Invoke-ColabNewWithRetry -ColabExe $colabExe -TargetGpu $FallbackGpu -TargetTpu '' -UseHighMem $fbHighMem
+                if ($allocated) {
+                    $actualGpu = $FallbackGpu
+                    $actualTpu = ''
+                    $actualHighMem = $fbHighMem
+                    $createdFreshVm = $true
+                }
             }
             if (-not $allocated) {
                 throw "Allocazione VM fallita dopo tutti i tentativi configurati."
             }
         }
 
+        $startHwLabel = if ($actualTpu) { "TPU-$actualTpu" } elseif ($actualHighMem -and $actualGpu -ne 'L4') { "$actualGpu-HighMem" } else { $actualGpu }
+        $startUsageEntry = Add-ColabUsageLogEntry -ColabExe $colabExe -EventName 'start' -SessionName $Session -TargetGpu $startHwLabel -TargetModel $startModelLabel -Snapshot $preStartSnap
+
         $probeInfo = $null
         $uploadRes = $null
         $savedCacheInfo = $null
 
-        if (-not $NoBuildCache) {
-            $probePy = New-ColibriProbeScript
-            try {
-                $probeArgs = New-Object System.Collections.Generic.List[string]
-                [void]$probeArgs.Add('exec')
-                [void]$probeArgs.Add('-s')
-                [void]$probeArgs.Add($Session)
-                [void]$probeArgs.Add('--timeout')
-                [void]$probeArgs.Add('0')
-                [void]$probeArgs.Add('--env')
-                [void]$probeArgs.Add("COLIBRI_MODEL=$Model")
-                [void]$probeArgs.Add('--env')
-                [void]$probeArgs.Add("COLIBRI_BACKEND=$Backend")
-                if ($HfRepo -and $HfFile) {
+        try {
+            if (-not $NoBuildCache) {
+                $probePy = New-ColibriProbeScript
+                try {
+                    $probeArgs = New-Object System.Collections.Generic.List[string]
+                    [void]$probeArgs.Add('exec')
+                    [void]$probeArgs.Add('-s')
+                    [void]$probeArgs.Add($Session)
+                    [void]$probeArgs.Add('--timeout')
+                    [void]$probeArgs.Add('0')
                     [void]$probeArgs.Add('--env')
-                    [void]$probeArgs.Add("COLIBRI_HF_REPO=$HfRepo")
-                }
-                [void]$probeArgs.Add('-f')
-                [void]$probeArgs.Add($probePy)
+                    [void]$probeArgs.Add("COLIBRI_MODEL=$Model")
+                    [void]$probeArgs.Add('--env')
+                    [void]$probeArgs.Add("COLIBRI_BACKEND=$Backend")
+                    if ($HfRepo -and $HfFile) {
+                        [void]$probeArgs.Add('--env')
+                        [void]$probeArgs.Add("COLIBRI_HF_REPO=$HfRepo")
+                    }
+                    [void]$probeArgs.Add('-f')
+                    [void]$probeArgs.Add($probePy)
 
-                Write-Host "[colab-colibri] Analisi ambiente VM e verifica build cache CUDA..." -ForegroundColor Cyan
-                $probeArray = $probeArgs.ToArray()
+                    Write-Host "[colab-colibri] Analisi ambiente VM e verifica build cache CUDA..." -ForegroundColor Cyan
+                    $probeArray = $probeArgs.ToArray()
+                    $prevEap = $ErrorActionPreference
+                    $ErrorActionPreference = 'Continue'
+                    try {
+                        & $colabExe @probeArray 2>&1 | ForEach-Object {
+                            $line = $_.ToString()
+                            if ($line.StartsWith('COLIBRI_PROBE_JSON:')) {
+                                $jsonText = $line.Substring('COLIBRI_PROBE_JSON:'.Length).Trim()
+                                $probeInfo = $jsonText | ConvertFrom-Json
+                            } else {
+                                Write-Host $line
+                            }
+                        }
+                        $probeExit = $LASTEXITCODE
+                    } finally {
+                        $ErrorActionPreference = $prevEap
+                    }
+                    if ($probeExit -ne 0) {
+                        throw "Analisi ambiente VM fallita (exit code $probeExit)."
+                    }
+                } finally {
+                    if (Test-Path -LiteralPath $probePy) {
+                        Remove-Item -LiteralPath $probePy -Force -ErrorAction SilentlyContinue
+                    }
+                }
+
+                if ($probeInfo -and $probeInfo.cache_key) {
+                    $localArchive = Join-Path $BuildCacheDir ($probeInfo.cache_key + '.tar.xz')
+                    if ($probeInfo.already_built) {
+                        Write-Host "[colab-colibri] Binario CUDA già presente sulla VM ($($probeInfo.cache_key))." -ForegroundColor Green
+                    } elseif (-not $RebuildCache -and (Test-Path -LiteralPath $localArchive)) {
+                        $uploadRes = Send-BuildCacheToVm -ColabExe $colabExe -LocalArchivePath $localArchive
+                    } elseif ($RebuildCache) {
+                        Write-Host "[colab-colibri] -RebuildCache attivo: compilazione pulita e aggiornamento cache ($($probeInfo.cache_key))." -ForegroundColor Cyan
+                    } else {
+                        Write-Host "[colab-colibri] Cache miss ($($probeInfo.cache_key)): compilazione sulla VM e salvataggio locale al termine." -ForegroundColor Cyan
+                    }
+                }
+            }
+
+            $tempPy = New-ColibriSetupScript
+            try {
+                $execArgs = New-Object System.Collections.Generic.List[string]
+                [void]$execArgs.Add('exec')
+                [void]$execArgs.Add('-s')
+                [void]$execArgs.Add($Session)
+                [void]$execArgs.Add('--timeout')
+                [void]$execArgs.Add('0')
+                [void]$execArgs.Add('--env')
+                [void]$execArgs.Add("COLIBRI_MODEL=$Model")
+                [void]$execArgs.Add('--env')
+                [void]$execArgs.Add("COLIBRI_BACKEND=$Backend")
+                [void]$execArgs.Add('--env')
+                [void]$execArgs.Add("COLIBRI_CTX=$Ctx")
+                [void]$execArgs.Add('--env')
+                [void]$execArgs.Add("COLIBRI_REMOTE_PORT=$RemotePort")
+                [void]$execArgs.Add('--env')
+                [void]$execArgs.Add("COLIBRI_SERVE_MODEL_ID=$ServeModelId")
+                if (-not $NoBuildCache -and $probeInfo -and $probeInfo.cache_key) {
+                    [void]$execArgs.Add('--env')
+                    [void]$execArgs.Add('COLIBRI_SKIP_PREP=1')
+                    [void]$execArgs.Add('--env')
+                    [void]$execArgs.Add("COLIBRI_CACHE_KEY=$($probeInfo.cache_key)")
+                    if ($uploadRes -and $uploadRes.Ok) {
+                        [void]$execArgs.Add('--env')
+                        [void]$execArgs.Add("COLIBRI_RESTORE_CACHE=$($uploadRes.RemotePath)")
+                        [void]$execArgs.Add('--env')
+                        [void]$execArgs.Add("COLIBRI_RESTORE_PARTS=$($uploadRes.Parts)")
+                        [void]$execArgs.Add('--env')
+                        [void]$execArgs.Add("COLIBRI_RESTORE_SHA256=$($uploadRes.Sha256)")
+                    } elseif (-not $probeInfo.already_built) {
+                        [void]$execArgs.Add('--env')
+                        [void]$execArgs.Add('COLIBRI_SAVE_CACHE=1')
+                    }
+                }
+                if ($HfRepo -and $HfFile) {
+                    [void]$execArgs.Add('--env')
+                    [void]$execArgs.Add("COLIBRI_HF_REPO=$HfRepo")
+                    [void]$execArgs.Add('--env')
+                    [void]$execArgs.Add("COLIBRI_HF_FILE=$HfFile")
+                }
+                if ($HfToken) {
+                    [void]$execArgs.Add('--env')
+                    [void]$execArgs.Add("HF_TOKEN=$HfToken")
+                }
+                [void]$execArgs.Add('-f')
+                [void]$execArgs.Add($tempPy)
+
+                Write-Host "[colab-colibri] Setup e avvio di Colibri sulla VM..." -ForegroundColor Cyan
+                $execArray = $execArgs.ToArray()
                 $prevEap = $ErrorActionPreference
                 $ErrorActionPreference = 'Continue'
                 try {
-                    & $colabExe @probeArray 2>&1 | ForEach-Object {
+                    & $colabExe @execArray 2>&1 | ForEach-Object {
                         $line = $_.ToString()
-                        if ($line.StartsWith('COLIBRI_PROBE_JSON:')) {
-                            $jsonText = $line.Substring('COLIBRI_PROBE_JSON:'.Length).Trim()
-                            $probeInfo = $jsonText | ConvertFrom-Json
+                        if ($line.StartsWith('COLIBRI_CACHE_SAVED_JSON:')) {
+                            $jsonText = $line.Substring('COLIBRI_CACHE_SAVED_JSON:'.Length).Trim()
+                            $savedCacheInfo = $jsonText | ConvertFrom-Json
                         } else {
                             Write-Host $line
                         }
                     }
-                    $probeExit = $LASTEXITCODE
+                    $setupExit = $LASTEXITCODE
                 } finally {
                     $ErrorActionPreference = $prevEap
                 }
-                if ($probeExit -ne 0) {
-                    throw "Analisi ambiente VM fallita (exit code $probeExit)."
+                if ($setupExit -ne 0) {
+                    throw "Setup Colibri fallito (exit code $setupExit)."
                 }
             } finally {
-                if (Test-Path -LiteralPath $probePy) {
-                    Remove-Item -LiteralPath $probePy -Force -ErrorAction SilentlyContinue
+                if (Test-Path -LiteralPath $tempPy) {
+                    Remove-Item -LiteralPath $tempPy -Force -ErrorAction SilentlyContinue
                 }
             }
 
-            if ($probeInfo -and $probeInfo.cache_key) {
-                $localArchive = Join-Path $BuildCacheDir ($probeInfo.cache_key + '.tar.xz')
-                if ($probeInfo.already_built) {
-                    Write-Host "[colab-colibri] Binario CUDA già presente sulla VM ($($probeInfo.cache_key))." -ForegroundColor Green
-                } elseif (-not $RebuildCache -and (Test-Path -LiteralPath $localArchive)) {
-                    $uploadRes = Send-BuildCacheToVm -ColabExe $colabExe -LocalArchivePath $localArchive
-                } elseif ($RebuildCache) {
-                    Write-Host "[colab-colibri] -RebuildCache attivo: compilazione pulita e aggiornamento cache ($($probeInfo.cache_key))." -ForegroundColor Cyan
+            if ($savedCacheInfo) {
+                Receive-BuildCacheFromVm -ColabExe $colabExe -SavedInfo $savedCacheInfo
+            }
+        } catch {
+            if ($createdFreshVm -and -not $KeepOnExit) {
+                Write-Host ""
+                Write-Host "[colab-colibri] Setup fallito su VM '$Session' appena creata: arresto automatico per evitare consumi inutili..." -ForegroundColor Yellow
+                $stopFailed = $false
+                try {
+                    & $colabExe stop -s $Session
+                    if ($LASTEXITCODE -ne 0) { $stopFailed = $true }
+                } catch {
+                    $stopFailed = $true
+                }
+                if ($stopFailed) {
+                    Write-Host "[colab-colibri] ATTENZIONE: arresto automatico di '$Session' non riuscito. Fermala manualmente con:" -ForegroundColor Red
+                    Write-Host "  colab-colibri stop -Session $Session" -ForegroundColor Red
                 } else {
-                    Write-Host "[colab-colibri] Cache miss ($($probeInfo.cache_key)): compilazione sulla VM e salvataggio locale al termine." -ForegroundColor Cyan
-                }
-            }
-        }
-
-        $tempPy = New-ColibriSetupScript
-        try {
-            $execArgs = New-Object System.Collections.Generic.List[string]
-            [void]$execArgs.Add('exec')
-            [void]$execArgs.Add('-s')
-            [void]$execArgs.Add($Session)
-            [void]$execArgs.Add('--timeout')
-            [void]$execArgs.Add('0')
-            [void]$execArgs.Add('--env')
-            [void]$execArgs.Add("COLIBRI_MODEL=$Model")
-            [void]$execArgs.Add('--env')
-            [void]$execArgs.Add("COLIBRI_BACKEND=$Backend")
-            [void]$execArgs.Add('--env')
-            [void]$execArgs.Add("COLIBRI_CTX=$Ctx")
-            [void]$execArgs.Add('--env')
-            [void]$execArgs.Add("COLIBRI_REMOTE_PORT=$RemotePort")
-            [void]$execArgs.Add('--env')
-            [void]$execArgs.Add("COLIBRI_SERVE_MODEL_ID=$ServeModelId")
-            if (-not $NoBuildCache -and $probeInfo -and $probeInfo.cache_key) {
-                [void]$execArgs.Add('--env')
-                [void]$execArgs.Add('COLIBRI_SKIP_PREP=1')
-                [void]$execArgs.Add('--env')
-                [void]$execArgs.Add("COLIBRI_CACHE_KEY=$($probeInfo.cache_key)")
-                if ($uploadRes -and $uploadRes.Ok) {
-                    [void]$execArgs.Add('--env')
-                    [void]$execArgs.Add("COLIBRI_RESTORE_CACHE=$($uploadRes.RemotePath)")
-                    [void]$execArgs.Add('--env')
-                    [void]$execArgs.Add("COLIBRI_RESTORE_PARTS=$($uploadRes.Parts)")
-                    [void]$execArgs.Add('--env')
-                    [void]$execArgs.Add("COLIBRI_RESTORE_SHA256=$($uploadRes.Sha256)")
-                } elseif (-not $probeInfo.already_built) {
-                    [void]$execArgs.Add('--env')
-                    [void]$execArgs.Add('COLIBRI_SAVE_CACHE=1')
-                }
-            }
-            if ($HfRepo -and $HfFile) {
-                [void]$execArgs.Add('--env')
-                [void]$execArgs.Add("COLIBRI_HF_REPO=$HfRepo")
-                [void]$execArgs.Add('--env')
-                [void]$execArgs.Add("COLIBRI_HF_FILE=$HfFile")
-            }
-            if ($HfToken) {
-                [void]$execArgs.Add('--env')
-                [void]$execArgs.Add("HF_TOKEN=$HfToken")
-            }
-            [void]$execArgs.Add('-f')
-            [void]$execArgs.Add($tempPy)
-
-            Write-Host "[colab-colibri] Setup e avvio di Colibri sulla VM..." -ForegroundColor Cyan
-            $execArray = $execArgs.ToArray()
-            $prevEap = $ErrorActionPreference
-            $ErrorActionPreference = 'Continue'
-            try {
-                & $colabExe @execArray 2>&1 | ForEach-Object {
-                    $line = $_.ToString()
-                    if ($line.StartsWith('COLIBRI_CACHE_SAVED_JSON:')) {
-                        $jsonText = $line.Substring('COLIBRI_CACHE_SAVED_JSON:'.Length).Trim()
-                        $savedCacheInfo = $jsonText | ConvertFrom-Json
-                    } else {
-                        Write-Host $line
+                    $stopUsageEntry = Add-ColabUsageLogEntry -ColabExe $colabExe -EventName 'stop' -SessionName $Session -TargetGpu $startHwLabel -TargetModel $startModelLabel
+                    if ($stopUsageEntry -and $startUsageEntry) {
+                        $sessCu = [Math]::Max(0.0, $startUsageEntry.balance - $stopUsageEntry.balance)
+                        Write-Host ("[colab-colibri] Consumo sessione '{0}': {1:F2} CU (saldo residuo: {2:F2} CU)" -f $Session, $sessCu, $stopUsageEntry.balance) -ForegroundColor Green
                     }
                 }
-                $setupExit = $LASTEXITCODE
-            } finally {
-                $ErrorActionPreference = $prevEap
+            } else {
+                Write-Host ""
+                Write-Host "[colab-colibri] Setup fallito: la VM '$Session' è stata lasciata ACCESA." -ForegroundColor Yellow
+                Write-Host "  Per fermarla : colab-colibri stop -Session $Session" -ForegroundColor Yellow
+                Write-Host "  Per riprovare: colab-colibri -ReuseSession -Session $Session" -ForegroundColor Yellow
             }
-            if ($setupExit -ne 0) {
-                throw "Setup Colibri fallito (exit code $setupExit)."
-            }
-        } finally {
-            if (Test-Path -LiteralPath $tempPy) {
-                Remove-Item -LiteralPath $tempPy -Force -ErrorAction SilentlyContinue
-            }
-        }
-
-        if ($savedCacheInfo) {
-            Receive-BuildCacheFromVm -ColabExe $colabExe -SavedInfo $savedCacheInfo
+            throw
         }
 
         if ($SyncOpenCode) {

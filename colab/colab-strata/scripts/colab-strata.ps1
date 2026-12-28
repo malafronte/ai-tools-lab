@@ -481,9 +481,10 @@ function Add-ColabUsageLogEntry {
         [string]$EventName,
         [string]$SessionName = $Session,
         [string]$TargetGpu = '',
-        [string]$TargetModel = ''
+        [string]$TargetModel = '',
+        [psobject]$Snapshot = $null
     )
-    $snap = Get-ColabUsageSnapshot -ColabExe $ColabExe
+    $snap = if ($Snapshot) { $Snapshot } else { Get-ColabUsageSnapshot -ColabExe $ColabExe }
     if (-not $snap) {
         return $null
     }
@@ -2470,182 +2471,227 @@ sys.exit(subprocess.call(['bash', '-lc', f'export PATH="\$HOME/.local/bin:\$PATH
         }
 
         $startModelLabel = if ($HfRepo) { $HfRepo } else { "$Family/$Model" }
-        $startHwLabel = if ($Tpu) { "TPU-$Tpu" } elseif ($HighMem -and $Gpu -ne 'L4') { "$Gpu-HighMem" } else { $Gpu }
-        $startUsageEntry = Add-ColabUsageLogEntry -ColabExe $colabExe -EventName 'start' -SessionName $Session -TargetGpu $startHwLabel -TargetModel $startModelLabel
+        $actualGpu = $Gpu
+        $actualTpu = $Tpu
+        $actualHighMem = $HighMem.IsPresent
+        $createdFreshVm = $false
+
+        $preStartSnap = Get-ColabUsageSnapshot -ColabExe $colabExe
 
         if ($Attach) {
             Attach-ColabSession -ColabExe $colabExe
         } elseif (-not $ReuseSession) {
             $allocated = Invoke-ColabNewWithRetry -ColabExe $colabExe -TargetGpu $Gpu -TargetTpu $Tpu -UseHighMem $HighMem.IsPresent
-            if (-not $allocated -and $FallbackGpu -and $FallbackGpu -ne $Gpu -and -not $Tpu) {
+            if ($allocated) {
+                $createdFreshVm = $true
+            } elseif ($FallbackGpu -and $FallbackGpu -ne $Gpu -and -not $Tpu) {
                 $fbHighMem = $FallbackHighMem.IsPresent -or ($FallbackGpu -eq 'T4')
                 $fbNote = if ($fbHighMem) { ' (--high-mem attivo)' } else { '' }
                 Write-Host "[colab-strata] $Gpu non disponibile dopo $($AllocRetries + 1) tentativi. Avvio fallback automatico su $FallbackGpu$fbNote..." -ForegroundColor Yellow
                 $allocated = Invoke-ColabNewWithRetry -ColabExe $colabExe -TargetGpu $FallbackGpu -TargetTpu '' -UseHighMem $fbHighMem
+                if ($allocated) {
+                    $actualGpu = $FallbackGpu
+                    $actualTpu = ''
+                    $actualHighMem = $fbHighMem
+                    $createdFreshVm = $true
+                }
             }
             if (-not $allocated) {
                 throw "Allocazione VM fallita dopo tutti i tentativi configurati."
             }
         }
 
+        $startHwLabel = if ($actualTpu) { "TPU-$actualTpu" } elseif ($actualHighMem -and $actualGpu -ne 'L4') { "$actualGpu-HighMem" } else { $actualGpu }
+        $startUsageEntry = Add-ColabUsageLogEntry -ColabExe $colabExe -EventName 'start' -SessionName $Session -TargetGpu $startHwLabel -TargetModel $startModelLabel -Snapshot $preStartSnap
+
         $probeInfo = $null
         $uploadRes = $null
         $savedCacheInfo = $null
 
-        if ($SourceBuild -and -not $NoBuildCache) {
-            $probePy = New-StrataProbeScript
-            try {
-                $probeArgs = New-Object System.Collections.Generic.List[string]
-                [void]$probeArgs.Add('exec')
-                [void]$probeArgs.Add('-s')
-                [void]$probeArgs.Add($Session)
-                [void]$probeArgs.Add('--timeout')
-                [void]$probeArgs.Add('0')
-                [void]$probeArgs.Add('--env')
-                [void]$probeArgs.Add("STRATA_FAMILY=$Family")
-                [void]$probeArgs.Add('--env')
-                [void]$probeArgs.Add("STRATA_MODEL=$Model")
-                [void]$probeArgs.Add('--env')
-                [void]$probeArgs.Add("STRATA_BACKEND=$Backend")
-                [void]$probeArgs.Add('-f')
-                [void]$probeArgs.Add($probePy)
+        try {
+            if ($SourceBuild -and -not $NoBuildCache) {
+                $probePy = New-StrataProbeScript
+                try {
+                    $probeArgs = New-Object System.Collections.Generic.List[string]
+                    [void]$probeArgs.Add('exec')
+                    [void]$probeArgs.Add('-s')
+                    [void]$probeArgs.Add($Session)
+                    [void]$probeArgs.Add('--timeout')
+                    [void]$probeArgs.Add('0')
+                    [void]$probeArgs.Add('--env')
+                    [void]$probeArgs.Add("STRATA_FAMILY=$Family")
+                    [void]$probeArgs.Add('--env')
+                    [void]$probeArgs.Add("STRATA_MODEL=$Model")
+                    [void]$probeArgs.Add('--env')
+                    [void]$probeArgs.Add("STRATA_BACKEND=$Backend")
+                    [void]$probeArgs.Add('-f')
+                    [void]$probeArgs.Add($probePy)
 
-                Write-Host "[colab-strata] Analisi ambiente VM e verifica build cache CUDA (-SourceBuild)..." -ForegroundColor Cyan
-                $probeArray = $probeArgs.ToArray()
+                    Write-Host "[colab-strata] Analisi ambiente VM e verifica build cache CUDA (-SourceBuild)..." -ForegroundColor Cyan
+                    $probeArray = $probeArgs.ToArray()
+                    $prevEap = $ErrorActionPreference
+                    $ErrorActionPreference = 'Continue'
+                    try {
+                        & $colabExe @probeArray 2>&1 | ForEach-Object {
+                            $line = $_.ToString()
+                            if ($line.StartsWith('STRATA_PROBE_JSON:')) {
+                                $jsonText = $line.Substring('STRATA_PROBE_JSON:'.Length).Trim()
+                                $probeInfo = $jsonText | ConvertFrom-Json
+                            } else {
+                                Write-Host $line
+                            }
+                        }
+                        $probeExit = $LASTEXITCODE
+                    } finally {
+                        $ErrorActionPreference = $prevEap
+                    }
+                    if ($probeExit -ne 0) {
+                        throw "Analisi ambiente VM fallita (exit code $probeExit)."
+                    }
+                } finally {
+                    if (Test-Path -LiteralPath $probePy) {
+                        Remove-Item -LiteralPath $probePy -Force -ErrorAction SilentlyContinue
+                    }
+                }
+
+                if ($probeInfo -and $probeInfo.cache_key) {
+                    $localArchive = Join-Path $BuildCacheDir ($probeInfo.cache_key + '.tar.xz')
+                    if ($probeInfo.already_built) {
+                        Write-Host "[colab-strata] Binario CUDA già presente sulla VM ($($probeInfo.cache_key))." -ForegroundColor Green
+                    } elseif (-not $RebuildCache -and (Test-Path -LiteralPath $localArchive)) {
+                        $uploadRes = Send-BuildCacheToVm -ColabExe $colabExe -LocalArchivePath $localArchive
+                    } elseif ($RebuildCache) {
+                        Write-Host "[colab-strata] -RebuildCache attivo: compilazione pulita e aggiornamento cache ($($probeInfo.cache_key))." -ForegroundColor Cyan
+                    } else {
+                        Write-Host "[colab-strata] Cache miss ($($probeInfo.cache_key)): compilazione sulla VM e salvataggio locale al termine." -ForegroundColor Cyan
+                    }
+                }
+            }
+
+            $tempPy = New-StrataSetupScript
+            try {
+                $execArgs = New-Object System.Collections.Generic.List[string]
+                [void]$execArgs.Add('exec')
+                [void]$execArgs.Add('-s')
+                [void]$execArgs.Add($Session)
+                [void]$execArgs.Add('--timeout')
+                [void]$execArgs.Add('0')
+                [void]$execArgs.Add('--env')
+                [void]$execArgs.Add("STRATA_FAMILY=$Family")
+                [void]$execArgs.Add('--env')
+                [void]$execArgs.Add("STRATA_MODEL=$Model")
+                [void]$execArgs.Add('--env')
+                [void]$execArgs.Add("STRATA_BACKEND=$Backend")
+                [void]$execArgs.Add('--env')
+                [void]$execArgs.Add("STRATA_VISION=$Vision")
+                [void]$execArgs.Add('--env')
+                [void]$execArgs.Add("STRATA_MTP=$Mtp")
+                [void]$execArgs.Add('--env')
+                [void]$execArgs.Add("STRATA_KV=$Kv")
+                [void]$execArgs.Add('--env')
+                [void]$execArgs.Add("STRATA_PARALLEL=$Parallel")
+                [void]$execArgs.Add('--env')
+                [void]$execArgs.Add("STRATA_CTX=$Ctx")
+                [void]$execArgs.Add('--env')
+                [void]$execArgs.Add("STRATA_REMOTE_PORT=$RemotePort")
+                [void]$execArgs.Add('--env')
+                [void]$execArgs.Add("STRATA_SERVE_MODEL_ID=$ServeModelId")
+                [void]$execArgs.Add('--env')
+                [void]$execArgs.Add("STRATA_SESSION=$Session")
+                if ($SourceBuild) {
+                    [void]$execArgs.Add('--env')
+                    [void]$execArgs.Add('STRATA_SOURCE_BUILD=1')
+                }
+                if ($SourceBuild -and -not $NoBuildCache -and $probeInfo -and $probeInfo.cache_key) {
+                    [void]$execArgs.Add('--env')
+                    [void]$execArgs.Add('STRATA_SKIP_PREP=1')
+                    [void]$execArgs.Add('--env')
+                    [void]$execArgs.Add("STRATA_CACHE_KEY=$($probeInfo.cache_key)")
+                    [void]$execArgs.Add('--env')
+                    [void]$execArgs.Add("STRATA_TARGET_TAG=$($probeInfo.target_tag)")
+                    if ($uploadRes -and $uploadRes.Ok) {
+                        [void]$execArgs.Add('--env')
+                        [void]$execArgs.Add("STRATA_RESTORE_CACHE=$($uploadRes.RemotePath)")
+                        [void]$execArgs.Add('--env')
+                        [void]$execArgs.Add("STRATA_RESTORE_PARTS=$($uploadRes.Parts)")
+                        [void]$execArgs.Add('--env')
+                        [void]$execArgs.Add("STRATA_RESTORE_SHA256=$($uploadRes.Sha256)")
+                    } elseif (-not $probeInfo.already_built) {
+                        [void]$execArgs.Add('--env')
+                        [void]$execArgs.Add('STRATA_SAVE_CACHE=1')
+                    }
+                }
+                if ($HfRepo -and $HfFile) {
+                    [void]$execArgs.Add('--env')
+                    [void]$execArgs.Add("STRATA_HF_REPO=$HfRepo")
+                    [void]$execArgs.Add('--env')
+                    [void]$execArgs.Add("STRATA_HF_FILE=$HfFile")
+                }
+                if ($HfToken) {
+                    [void]$execArgs.Add('--env')
+                    [void]$execArgs.Add("HF_TOKEN=$HfToken")
+                }
+                [void]$execArgs.Add('-f')
+                [void]$execArgs.Add($tempPy)
+
+                Write-Host "[colab-strata] Setup e avvio di Strata sulla VM..." -ForegroundColor Cyan
+                $execArray = $execArgs.ToArray()
                 $prevEap = $ErrorActionPreference
                 $ErrorActionPreference = 'Continue'
                 try {
-                    & $colabExe @probeArray 2>&1 | ForEach-Object {
+                    & $colabExe @execArray 2>&1 | ForEach-Object {
                         $line = $_.ToString()
-                        if ($line.StartsWith('STRATA_PROBE_JSON:')) {
-                            $jsonText = $line.Substring('STRATA_PROBE_JSON:'.Length).Trim()
-                            $probeInfo = $jsonText | ConvertFrom-Json
+                        if ($line.StartsWith('STRATA_CACHE_SAVED_JSON:')) {
+                            $jsonText = $line.Substring('STRATA_CACHE_SAVED_JSON:'.Length).Trim()
+                            $savedCacheInfo = $jsonText | ConvertFrom-Json
                         } else {
                             Write-Host $line
                         }
                     }
-                    $probeExit = $LASTEXITCODE
+                    $setupExit = $LASTEXITCODE
                 } finally {
                     $ErrorActionPreference = $prevEap
                 }
-                if ($probeExit -ne 0) {
-                    throw "Analisi ambiente VM fallita (exit code $probeExit)."
+                if ($setupExit -ne 0) {
+                    throw "Setup Strata fallito (exit code $setupExit)."
                 }
             } finally {
-                if (Test-Path -LiteralPath $probePy) {
-                    Remove-Item -LiteralPath $probePy -Force -ErrorAction SilentlyContinue
+                if (Test-Path -LiteralPath $tempPy) {
+                    Remove-Item -LiteralPath $tempPy -Force -ErrorAction SilentlyContinue
                 }
             }
 
-            if ($probeInfo -and $probeInfo.cache_key) {
-                $localArchive = Join-Path $BuildCacheDir ($probeInfo.cache_key + '.tar.xz')
-                if ($probeInfo.already_built) {
-                    Write-Host "[colab-strata] Binario CUDA già presente sulla VM ($($probeInfo.cache_key))." -ForegroundColor Green
-                } elseif (-not $RebuildCache -and (Test-Path -LiteralPath $localArchive)) {
-                    $uploadRes = Send-BuildCacheToVm -ColabExe $colabExe -LocalArchivePath $localArchive
-                } elseif ($RebuildCache) {
-                    Write-Host "[colab-strata] -RebuildCache attivo: compilazione pulita e aggiornamento cache ($($probeInfo.cache_key))." -ForegroundColor Cyan
+            if ($savedCacheInfo) {
+                Receive-BuildCacheFromVm -ColabExe $colabExe -SavedInfo $savedCacheInfo
+            }
+        } catch {
+            if ($createdFreshVm -and -not $KeepOnExit) {
+                Write-Host ""
+                Write-Host "[colab-strata] Setup fallito su VM '$Session' appena creata: arresto automatico per evitare consumi inutili..." -ForegroundColor Yellow
+                $stopFailed = $false
+                try {
+                    & $colabExe stop -s $Session
+                    if ($LASTEXITCODE -ne 0) { $stopFailed = $true }
+                } catch {
+                    $stopFailed = $true
+                }
+                if ($stopFailed) {
+                    Write-Host "[colab-strata] ATTENZIONE: arresto automatico di '$Session' non riuscito. Fermala manualmente con:" -ForegroundColor Red
+                    Write-Host "  colab-strata stop -Session $Session" -ForegroundColor Red
                 } else {
-                    Write-Host "[colab-strata] Cache miss ($($probeInfo.cache_key)): compilazione sulla VM e salvataggio locale al termine." -ForegroundColor Cyan
-                }
-            }
-        }
-
-        $tempPy = New-StrataSetupScript
-        try {
-            $execArgs = New-Object System.Collections.Generic.List[string]
-            [void]$execArgs.Add('exec')
-            [void]$execArgs.Add('-s')
-            [void]$execArgs.Add($Session)
-            [void]$execArgs.Add('--timeout')
-            [void]$execArgs.Add('0')
-            [void]$execArgs.Add('--env')
-            [void]$execArgs.Add("STRATA_FAMILY=$Family")
-            [void]$execArgs.Add('--env')
-            [void]$execArgs.Add("STRATA_MODEL=$Model")
-            [void]$execArgs.Add('--env')
-            [void]$execArgs.Add("STRATA_BACKEND=$Backend")
-            [void]$execArgs.Add('--env')
-            [void]$execArgs.Add("STRATA_VISION=$Vision")
-            [void]$execArgs.Add('--env')
-            [void]$execArgs.Add("STRATA_MTP=$Mtp")
-            [void]$execArgs.Add('--env')
-            [void]$execArgs.Add("STRATA_KV=$Kv")
-            [void]$execArgs.Add('--env')
-            [void]$execArgs.Add("STRATA_PARALLEL=$Parallel")
-            [void]$execArgs.Add('--env')
-            [void]$execArgs.Add("STRATA_CTX=$Ctx")
-            [void]$execArgs.Add('--env')
-            [void]$execArgs.Add("STRATA_REMOTE_PORT=$RemotePort")
-            [void]$execArgs.Add('--env')
-            [void]$execArgs.Add("STRATA_SERVE_MODEL_ID=$ServeModelId")
-            [void]$execArgs.Add('--env')
-            [void]$execArgs.Add("STRATA_SESSION=$Session")
-            if ($SourceBuild) {
-                [void]$execArgs.Add('--env')
-                [void]$execArgs.Add('STRATA_SOURCE_BUILD=1')
-            }
-            if ($SourceBuild -and -not $NoBuildCache -and $probeInfo -and $probeInfo.cache_key) {
-                [void]$execArgs.Add('--env')
-                [void]$execArgs.Add('STRATA_SKIP_PREP=1')
-                [void]$execArgs.Add('--env')
-                [void]$execArgs.Add("STRATA_CACHE_KEY=$($probeInfo.cache_key)")
-                [void]$execArgs.Add('--env')
-                [void]$execArgs.Add("STRATA_TARGET_TAG=$($probeInfo.target_tag)")
-                if ($uploadRes -and $uploadRes.Ok) {
-                    [void]$execArgs.Add('--env')
-                    [void]$execArgs.Add("STRATA_RESTORE_CACHE=$($uploadRes.RemotePath)")
-                    [void]$execArgs.Add('--env')
-                    [void]$execArgs.Add("STRATA_RESTORE_PARTS=$($uploadRes.Parts)")
-                    [void]$execArgs.Add('--env')
-                    [void]$execArgs.Add("STRATA_RESTORE_SHA256=$($uploadRes.Sha256)")
-                } elseif (-not $probeInfo.already_built) {
-                    [void]$execArgs.Add('--env')
-                    [void]$execArgs.Add('STRATA_SAVE_CACHE=1')
-                }
-            }
-            if ($HfRepo -and $HfFile) {
-                [void]$execArgs.Add('--env')
-                [void]$execArgs.Add("STRATA_HF_REPO=$HfRepo")
-                [void]$execArgs.Add('--env')
-                [void]$execArgs.Add("STRATA_HF_FILE=$HfFile")
-            }
-            if ($HfToken) {
-                [void]$execArgs.Add('--env')
-                [void]$execArgs.Add("HF_TOKEN=$HfToken")
-            }
-            [void]$execArgs.Add('-f')
-            [void]$execArgs.Add($tempPy)
-
-            Write-Host "[colab-strata] Setup e avvio di Strata sulla VM..." -ForegroundColor Cyan
-            $execArray = $execArgs.ToArray()
-            $prevEap = $ErrorActionPreference
-            $ErrorActionPreference = 'Continue'
-            try {
-                & $colabExe @execArray 2>&1 | ForEach-Object {
-                    $line = $_.ToString()
-                    if ($line.StartsWith('STRATA_CACHE_SAVED_JSON:')) {
-                        $jsonText = $line.Substring('STRATA_CACHE_SAVED_JSON:'.Length).Trim()
-                        $savedCacheInfo = $jsonText | ConvertFrom-Json
-                    } else {
-                        Write-Host $line
+                    $stopUsageEntry = Add-ColabUsageLogEntry -ColabExe $colabExe -EventName 'stop' -SessionName $Session -TargetGpu $startHwLabel -TargetModel $startModelLabel
+                    if ($stopUsageEntry -and $startUsageEntry) {
+                        $sessCu = [Math]::Max(0.0, $startUsageEntry.balance - $stopUsageEntry.balance)
+                        Write-Host ("[colab-strata] Consumo sessione '{0}': {1:F2} CU (saldo residuo: {2:F2} CU)" -f $Session, $sessCu, $stopUsageEntry.balance) -ForegroundColor Green
                     }
                 }
-                $setupExit = $LASTEXITCODE
-            } finally {
-                $ErrorActionPreference = $prevEap
+            } else {
+                Write-Host ""
+                Write-Host "[colab-strata] Setup fallito: la VM '$Session' è stata lasciata ACCESA." -ForegroundColor Yellow
+                Write-Host "  Per fermarla : colab-strata stop -Session $Session" -ForegroundColor Yellow
+                Write-Host "  Per riprovare: colab-strata -ReuseSession -Session $Session" -ForegroundColor Yellow
             }
-            if ($setupExit -ne 0) {
-                throw "Setup Strata fallito (exit code $setupExit)."
-            }
-        } finally {
-            if (Test-Path -LiteralPath $tempPy) {
-                Remove-Item -LiteralPath $tempPy -Force -ErrorAction SilentlyContinue
-            }
-        }
-
-        if ($savedCacheInfo) {
-            Receive-BuildCacheFromVm -ColabExe $colabExe -SavedInfo $savedCacheInfo
+            throw
         }
 
         if ($SyncOpenCode) {
