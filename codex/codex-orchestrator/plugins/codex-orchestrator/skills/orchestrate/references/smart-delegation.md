@@ -15,6 +15,8 @@ A ogni promemoria Smart o richiesta di diagnostica, prima di pianificare, esegui
 
 ## Review singola dalla 3.2.8
 
+Riusa lo stesso `--trace` dell’hook per `smart plan`, `smart record` e `smart start`. La CLI ricava automaticamente la richiesta da chat e turno. Per `spawned` e `complete` riusa `event.requestGroupId` e `runRef` restituiti da `start`. Con `nextAction: replay` non avviare un altro worker. Per richieste manuali distinte senza trace del turno, scegli un `--request` diverso per ciascuna e mantienilo nei tentativi successivi. Gli ID espliciti hanno precedenza. Non occorre cancellare lo storico.
+
 Per una verifica singola in sola lettura usa direttamente Smart. Con quattro file osservati, ad esempio, esegui `smart plan review moderate private medium analysis --guided --files=4 --independent --readonly` con i dati host e il trace del turno. Controlla `diagnostics.reviewWorkflow`. Con `standalone` e decisione `delegate`, ripeti gli stessi parametri con `smart start`. Non aprire una campagna e non inviare `snapshot_sealed` o `tests_completed`.
 
 Con `started: true`, `nextAction: spawn_agent` e permessi validi, avvia il revisore con contesto pulito e sola lettura. Rispetta il perimetro del brief. Se è richiesta solo la conferma di modello ed effort, fermati dopo la conferma. Registra `smart spawned` solo dopo l’avvio confermato dall’host, poi `smart complete` con l’identità osservata. Un replay non autorizza un altro avvio.

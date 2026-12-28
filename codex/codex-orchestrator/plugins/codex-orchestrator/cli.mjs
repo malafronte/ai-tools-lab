@@ -650,7 +650,7 @@ function planOrStart(cmd, rawArgs, {c,global,stats,identity}) {
 }
 
 // Solo piani appena calcolati in memoria. Nessun piano fornito dall'utente viene eseguito.
-function startPlanned({preferences,identity:identityView,...s},{c,global,fixedRun,smart}) {
+function startPlanned({preferences,identity:identityView,...s},{c,global,fixedRun,smart,standaloneReview}) {
   prepareDir()
   ensureSessionMarker()
   const now = Date.now()
@@ -698,26 +698,28 @@ function startPlanned({preferences,identity:identityView,...s},{c,global,fixedRu
   }
   const flashReviewLimit=c.profile==='Adaptive' ? c.profiles[c.profile].flashReviewLimit : 0
   if(s.role==='review' && flashReviewLimit) {
-    const thread=hashRawId(process.env.CODEX_THREAD_ID)
-    check(thread,'Review Flash First: avvia il lavoro nella chat Codex con CODEX_THREAD_ID')
+    const chat=hashRawId(process.env.CODEX_THREAD_ID)
+    check(chat,'Review Flash First: avvia il lavoro nella chat Codex con CODEX_THREAD_ID')
+    // Le verifiche Smart indipendenti non sono round della stessa campagna.
+    const scope=standaloneReview ? hashRawId(JSON.stringify([chat,smart.requestGroupId])) : chat
     // Una prenotazione esclusiva per round, anche con due start simultanei.
     // Conta anche le review registrate prima dell'aggiornamento della chat.
     let round=1
-    for(const entry of fs.readdirSync(dir,{withFileTypes:true})) {
+    for(const entry of standaloneReview ? [] : fs.readdirSync(dir,{withFileTypes:true})) {
       if(!entry.isFile() || !/^[0-9a-f-]{36}\.json$/.test(entry.name)) continue
       const prior=read(join(dir,entry.name))
-      if(prior.role==='review' && prior.threadIdHash===thread && !prior.reviewRound) round++
+      if(prior.role==='review' && prior.threadIdHash===chat && !prior.reviewRound) round++
     }
     for(;round<=flashReviewLimit;round++) {
-      const slot=join(dir,'flash-review-'+thread+'-'+round)
+      const slot=join(dir,'flash-review-'+scope+'-'+round)
       try {fs.writeFileSync(slot,run,{flag:'wx',mode:0o600}); break}
       catch(e) {if(e.code!=='EEXIST') throw e}
     }
-    check(round<=flashReviewLimit,'Limite review Flash First raggiunto per questa chat e progetto')
+    check(round<=flashReviewLimit,'Limite review Flash First raggiunto per '+(standaloneReview?'questa richiesta':'questa chat e progetto'))
     state.reviewRound=round
     state.reviewRoundLimit=flashReviewLimit
     try {save(join(dir,run+'.json'),state)}
-    catch(e) {fs.unlinkSync(join(dir,'flash-review-'+thread+'-'+round)); throw e}
+    catch(e) {fs.unlinkSync(join(dir,'flash-review-'+scope+'-'+round)); throw e}
   } else save(join(dir,run+'.json'),state)
   appendRunEvent(run,{rev:0,type:'start',attempt:1,action:state.action,at:now})
   registerProjectFast()
@@ -1053,7 +1055,7 @@ async function main(rawArgs) {
         String(task.uncertainty),task.category],{c,global,stats}),
       startDelegated:async options => {
         return startPlanned(options.nativePlan,{
-          c,global,fixedRun:options.runRef,
+          c,global,fixedRun:options.runRef,standaloneReview:options.standaloneReview,
           smart:{requestGroupId:options.requestGroupId,decisionId:options.decisionId,
             unitId:options.unitId,reservationId:options.reservationId,
             attempt:options.attempt,wave:options.wave,

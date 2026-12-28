@@ -679,7 +679,8 @@ function parseInputFromFlags(values, positional, bundleInput, ctx) {
   const input = {
     schemaVersion: 1,
     unitId: values.unit ?? 'unit_plan',
-    requestGroupId: values.request ?? 'request_plan',
+    // Il trace resta stabile tra plan, record, start e i tentativi dello stesso turno.
+    requestGroupId: values.request ?? defaultRequestId(ctx.threadId, values.trace),
     role,
     category,
     complexity,
@@ -872,6 +873,11 @@ function estimateCoverage(estimates) {
   const present = keys.filter(key => estimates[key] !== null).length
   if (present === keys.length) return 'complete'
   return present > 0 ? 'partial' : 'none'
+}
+
+function defaultRequestId(threadId, trace) {
+  if (!threadId && !trace) return 'request_plan'
+  return 'req_' + hashText(JSON.stringify([smartChatRef(threadId), trace ?? 'manual']), 32)
 }
 
 function defaultDecisionId(input, decision) {
@@ -1209,6 +1215,7 @@ async function startCommand(rest, ctx) {
   let engineRun
   try {
     engineRun = await ctx.startDelegated({
+      standaloneReview: workflow === 'standalone',
       runRef,
       nativePlan: evaluated.nativePlans.get(choice.unit?.unitId ?? input.unitId),
       reportTokenLimit: choice.reportTokenLimit,
@@ -1656,8 +1663,8 @@ async function doctorCommand(rest,ctx) {
 
 async function statusCommand(rest, ctx) {
   const { values, positional } = parseOptions(rest)
-  check(positional.length === 0 && Object.keys(values).length === 0,
-    'smart status non accetta opzioni')
+  check(positional.length === 0 && Object.keys(values).every(key => key === 'trace'),
+    'smart status accetta solo --trace')
   const c = ctx.c
   const projectKey = smartProjectKey(ctx.root || ctx.cwd || process.cwd())
   const chatRef = smartChatRef(ctx.threadId)

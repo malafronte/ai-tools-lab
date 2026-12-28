@@ -4,6 +4,12 @@ Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** pubblicate in ques
 
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [3.2.10] — 2026-12-28
+
+- Accetta il trace del turno anche in `smart status`.
+- Corregge `DECISION_CONFLICT` tra chat e turni diversi mantenendo il riuso della stessa prenotazione nei tentativi ripetuti.
+- Separa i round delle revisioni Smart indipendenti e verifica tutti i preset sullo stesso archivio temporaneo.
+
 ## [3.2.9] — 2026-12-28
 
 - Mostra lo stato di fiducia di UserPromptSubmit in Smart Doctor, durante il setup e nella dashboard. L’installer ricorda la verifica dopo ogni aggiornamento.

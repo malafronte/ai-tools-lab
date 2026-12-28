@@ -1047,3 +1047,85 @@ for (const [preset,profile] of [['daily','Adaptive'],['flash-first','Adaptive'],
     assert.equal(stale.automaticReady,false)
   })
 }
+
+test('3.2.10 · tutti i preset sullo stesso archivio, turni distinti e replay',async t=>{
+  const f=fixture(t)
+  const presets=f.run('setup','presets').presets
+  // Catalogo sintetico per gli esempi con provider opzionali o aziendali.
+  for(const id of ['opencode-free/deepseek-v4.1-flash-free','opencode-go/glm-5.3-flash',
+    'opencode-go/kimi-k3','azienda/worker']) f.run('model','add',id,'low,high,max')
+  const first=['openai-only','daily','flash-first','deepseek-only']
+  const order=[...first,...presets.map(p=>p.name).filter(name=>!first.includes(name))]
+  const requests=new Set(), runs=new Set()
+  saveSettings({sources:{smart:true}},f.home)
+  for(const [index,name] of order.entries()) await t.test(name,()=>{
+    const risk=index<4?'private':'public'
+    const args=['review','moderate',risk,'medium','analysis','--guided','--files=4','--independent','--readonly']
+    const preset=presets.find(p=>p.name===name)
+    const supervisor=preset.supervisor==='follow-chat'?supervisorRoute:preset.supervisor
+    f.run('setup','apply','global',name)
+    if(supervisor.model.includes('/')) f.run('supervisor','approve',supervisor.model,'--allow-context')
+    f.run('set','global','smartDelegation.enabled','true')
+    f.run('set','global','smartDelegation.activation','auto')
+    if(!index) f.run('smart','activate','auto','--scope','global','--permanent')
+    const threadId=index===0?'chat-sol':'chat-daily'
+    const call=(cmd,input)=>f.call(cmd,{threadId,input})
+    const hook=f.hook({hook_event_name:'UserPromptSubmit',session_id:threadId,turn_id:'t'+index},{threadId})
+    const trace=hook.hookSpecificOutput.additionalContext.match(/--trace=([a-f0-9]{16})/)[1]
+    const models=['gpt-6.3-astra','gpt-6.2-sol','gpt-6-luna',...preset.externalModels]
+    const runtime={threadId,trace,model:supervisor.model,reasoningEffort:supervisor.effort,
+      delegation:{toolAvailable:true,authorized:true},capabilities:{parallel:1,canReview:true,canIsolate:true},
+      catalog:Object.fromEntries(models.map(m=>[m,m.includes('/')?['low','high','max']:['low','medium','high','xhigh','max']]))}
+    const smart=(action,...flags)=>call(['smart',action,'--runtime=-','--trace='+trace,...flags],JSON.stringify(runtime))
+    const doctor=smart('doctor')
+    assert.equal(doctor.automaticReady,true,JSON.stringify(doctor.issues))
+    const plan=smart('plan',...args)
+    assert.equal(plan.action,'delegate',JSON.stringify(plan.reasons))
+    const start=()=>smart('start',...args)
+    const started=start()
+    assert.equal(started.nextAction,'spawn_agent')
+    const {requestGroupId,decisionId}=started.event
+    assert.ok(!requests.has(requestGroupId) && !runs.has(started.runRef))
+    requests.add(requestGroupId)
+    runs.add(started.runRef)
+    const {model,effort}=started.run.current
+    assert.deepEqual(started.run.current,call(['plan',...args.slice(0,5)]).routes[0])
+    if(index===0) assert.equal(model,'gpt-6.2-sol')
+    if(index>0 && index<4) assert.equal(model,flashModel)
+    if(index<4) {
+      const replay=start()
+      assert.equal(replay.nextAction,'replay')
+      assert.equal(replay.runRef,started.runRef)
+      assert.equal(replay.event.decisionId,decisionId)
+      assert.deepEqual(replay.budget.used,started.budget.used)
+    }
+    const ref=['--request='+requestGroupId,'--run='+started.runRef,'--trace='+trace]
+    assert.equal(call(['smart','spawned',...ref]).recorded,true)
+    const done=call(['smart','complete',...ref,'--outcome=verified','--model='+model,'--effort='+effort,
+      '--report=30','--evidence=1'])
+    assert.equal(done.engine.action,'verified')
+    assert.equal(done.budget.used.activeWorkers,0)
+  })
+  assert.equal(requests.size,presets.length)
+})
+
+test('3.2.10 · stessa traccia in chat diverse, richiesta esplicita e archivio precedente',t=>{
+  const f=fixture(t)
+  f.run('setup','apply','global','openai-only')
+  f.run('set','global','smartDelegation.enabled','true')
+  const record=(threadId,trace,...extra)=>f.call(['smart','record','explore','simple','private','low',
+    'analysis','--guided','--context=400','--trace='+trace,...extra],{threadId})
+  const trace='1234567890abcdef'
+  assert.equal(f.run('smart','status','--trace='+trace).enabled,true)
+  assert.throws(()=>f.run('smart','status','--unexpected=1'),/--trace/)
+  const legacy=record('one',trace,'--request=request_plan')
+  assert.equal(legacy.event.requestGroupId,'request_plan')
+  const a=record('one',trace)
+  const b=record('two',trace)
+  const c=record('one','1234567890abcdee')
+  for(const key of ['requestGroupId','decisionId','eventId']) {
+    assert.equal(new Set([legacy,a,b,c].map(x=>x.event[key])).size,4)
+  }
+  assert.equal(record('one',trace).replayed,true)
+  assert.equal(record('one',trace,'--request=request_plan').replayed,true)
+})
