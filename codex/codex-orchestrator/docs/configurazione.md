@@ -186,7 +186,7 @@ Con `enabled` a `false` la skill `$orchestrate` lo dichiara e, se consentito, la
 
 La [guida operativa](../README.md) mostra come usare assign per convalidare insieme modello ed effort. I limiti di esplorazione del progetto possono solo restringere quelli globali.
 
-Con `profiles.Adaptive.reviewAndEscalation` attivo, Solo OpenAI di fabbrica, [Astra Only](../examples/README.md#come-scegliere-astra-only), la variante [Flash First via OpenRouter](../examples/flash-first-openrouter.json) e [Astra First](../examples/README.md#come-lavora-astra-first) assegnano le revisioni e il primo recupero da L0–L4 a L5. La scelta vale anche con Flash escluso. In Adaptive Solo OpenAI il valore predefinito è attivo. Gli override espliciti del progetto prevalgono su quelli globali. Con [Flash First API diretta](../examples/flash-first.json), `flashWorkersOnly` prevale sul recupero e i ruoli worker restano DeepSeek Flash max da L3 a L7. La review usa Flash max a L4 e il limite delle due review riduce il ciclo a due round.
+Con Smart inattiva e `profiles.Adaptive.reviewAndEscalation` attivo, Solo OpenAI di fabbrica, [Astra Only](../examples/README.md#come-scegliere-astra-only), la variante [Flash First via OpenRouter](../examples/flash-first-openrouter.json) e [Astra First](../examples/README.md#come-lavora-astra-first) assegnano le revisioni e il primo recupero da L0–L4 a L5. La scelta vale anche con Flash escluso. In Adaptive Solo OpenAI il valore predefinito è attivo. Gli override espliciti del progetto prevalgono su quelli globali. Con [Flash First API diretta](../examples/flash-first.json), `flashWorkersOnly` prevale sul recupero e i ruoli worker restano DeepSeek Flash max da L3 a L7. La review usa Flash max a L4 e il limite delle due review riduce il ciclo a due round.
 
 Con [Daily](../examples/README.md#come-lavora-daily), `flashWorkersOnly` resta falso: L0–L4 usano soltanto Flash esterno, L5–L7 restano Astra medium, high e xhigh, e la review usa Flash max a L4. Il campo nativo dei livelli L0–L4 non diventa un ripiego su Astra quando Flash manca o non è autorizzato.
 
@@ -250,7 +250,7 @@ Daily abilita `smartDelegation.enabled: true`, imposta `activation: "invoked"` e
 
 ## 10. Servizio di setup guidato e ripristino
 
-Oltre a `set`, `unset` e `import`, la versione 3.2.6 espone un servizio di setup unico per la skill `$orchestrator-setup`, la skill `$orchestrator-config` e la CLI. Il servizio rilegge configurazione, policy, autorizzazioni e catalogo con lo stesso risolutore del motore. Le operazioni di verifica, anteprima, esportazione e anteprima del ripristino sono in sola lettura.
+Oltre a `set`, `unset` e `import`, la versione 3.2.7 espone un servizio di setup unico per la skill `$orchestrator-setup`, la skill `$orchestrator-config` e la CLI. Il servizio rilegge configurazione, policy, autorizzazioni e catalogo con lo stesso risolutore del motore. Le operazioni di verifica, anteprima, esportazione e anteprima del ripristino sono in sola lettura.
 
 | Comando | Effetto |
 | --- | --- |
@@ -384,6 +384,14 @@ Dal terminale puoi eseguire `cxo smart doctor`. La diagnosi è in sola lettura. 
 Le osservazioni passano alla CLI nel turno corrente. Non vengono memorizzate come credenziali o permessi per le chat successive. Se le informazioni sono incomplete l’agente conserva i vincoli dell’host.
 
 ### Perché una delega può restare bloccata
+
+### Un solo piano per la delega
+
+Dalla 3.2.7 puoi chiedere all’agente «Usa il preset attivo e verifica questa modifica». Il profilo stabilisce come scegliere il modello. Il preset configura i modelli, gli effort e le regole del profilo. A parità di incarico e configurazione, `cxo plan` e Smart usano lo stesso motore. Smart valuta se conviene delegare. Quando avvia un run, usa direttamente il piano appena calcolato, anche per ciascuna unità di uno split.
+
+Con Smart attiva e profilo Adaptive, la review parte da L4 e sale a L5 per punteggi da 5 in su. Restano valide le review fissate su Flash L4. Con Solo OpenAI, una review moderata, privata e con incertezza media usa Sol xhigh. Senza Smart resta la regola ordinaria del preset.
+
+Nello storico di una campagna, `run_linked` con `delegate: false` significa che il run è collegato. Solo una nuova prenotazione `worker_reserved` può restituire `delegate: true`. La prova dell’avvio del worker è l’evento `spawned` registrato dopo la conferma dell’host.
 
 Dalla 3.2.6 la skill richiede esplicitamente di avviare i worker selezionati quando il consenso automatico è attivo, Smart Doctor conferma i prerequisiti, il piano sceglie `delegate` o `split` e l’host consente l’operazione. Non occorre ripetere la richiesta di delega in ogni messaggio. Restano vincolanti eventuali divieti, lo stop dell’utente e i limiti dell’host.
 

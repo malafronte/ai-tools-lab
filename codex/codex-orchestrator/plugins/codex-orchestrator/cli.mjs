@@ -479,6 +479,21 @@ function isSetupServiceCommand(args) {
   return false
 }
 async function setupDispatch(args, compact = false) {
+  const result=await executeSetup(args,compact)
+  if(args[0]!=='apply' || result?.dryRun || !result || typeof result!=='object') return result
+  // Il salvataggio è già concluso. Mostra subito i requisiti del progetto effettivo.
+  let current
+  try { current=setup(['current']) }
+  catch { return {...result,notice:'Setup salvato. Stato del progetto non disponibile, verificare con cxo setup current.'} }
+  const {providerApprovalRequired,supervisorApprovalRequired,blockedReason,supervisor}=current
+  if(!providerApprovalRequired && !supervisorApprovalRequired && !blockedReason) return result
+  return {...result,projectRequirements:{providerApprovalRequired,supervisorApprovalRequired,
+    blockedReason,supervisor:supervisor.model,
+    notice:supervisorApprovalRequired
+      ? 'Il supervisore esterno richiede il consenso alla condivisione del contesto di questo progetto.'
+      : blockedReason || 'Verificare i provider autorizzati per questo progetto con cxo setup current.'}}
+}
+async function executeSetup(args, compact) {
   if(!isSetupServiceCommand(args)) return setup(args)
   const {runSetupCli}=await import('./ux/setup-cli.mjs')
   // Come worktree/plan-run: il servizio riceve sempre `--compact` quando è
@@ -559,7 +574,7 @@ function registerProjectFast() {
     save(projectsFile,{projects:list})
   } catch {}
 }
-async function planOrStart(cmd, rawArgs, {c,global,stats,fixedRun,expectedRoute,smart,identity}) {
+function planOrStart(cmd, rawArgs, {c,global,stats,identity}) {
   let args=[...rawArgs]
   const sensitive=c.sensitive || args.includes('--sensitive') || args.includes('-s')
   args=args.filter(a=>a!=='--sensitive' && a!=='-s')
@@ -569,7 +584,9 @@ async function planOrStart(cmd, rawArgs, {c,global,stats,fixedRun,expectedRoute,
   args=args.filter(a=>!a.startsWith('--level'))
   check(args.length===4 || args.length===5,'Indicare ruolo, complessità, rischio, incertezza e categoria facoltativa')
   const [complexity,risk,uncertainty]=args.slice(1,4).map(taskValue)
-  let s=plan(c,args[0],complexity,sensitive?2:risk,uncertainty,args[4],requestedLevel)
+  const smartReview=args[0]==='review' && c.profile==='Adaptive' && requestedLevel===undefined
+    && smartActivationFor(c,chatRefForSession(process.env.CODEX_THREAD_ID)).active
+  let s=plan(c,args[0],complexity,sensitive?2:risk,uncertainty,args[4],requestedLevel,{smartReview})
   if(identity?.info?.observedKnown && !identity.policy.allowed && cmd==='start') {
     const error=new Error(identityBlockedMessage(identity.info,identity.policy) ?? supervisorPolicyMessage(identity.policy))
     error.code=identity.policy.reason ?? 'POLICY_DENIED'
@@ -579,7 +596,7 @@ async function planOrStart(cmd, rawArgs, {c,global,stats,fixedRun,expectedRoute,
   const prefs=weigh([...entries('project'),...entries('global')],c)
     .filter(e=>e.category===s.category && e.weight>0)
   const preferences=prefs.filter(e=>e.summary).slice(0,5).map(({summary,dimension,source})=>({summary,dimension,source}))
-  if (c.learning.enabled && c.profile === 'Adaptive') {
+  if (c.learning.enabled && c.profile === 'Adaptive' && !smartReview) {
     let globalRows
     const getGlobal = () => {
       try { return globalRows ??= stats(true) }
@@ -592,7 +609,7 @@ async function planOrStart(cmd, rawArgs, {c,global,stats,fixedRun,expectedRoute,
     const rate=c.learning.explorationPct
     const budget=c.learning.explorationBudget
     let explore=false
-    if(cmd==='start' && !expectedRoute && s.risk===0 && rate && budget && Math.random()*100<rate) {
+    if(cmd==='start' && s.risk===0 && rate && budget && Math.random()*100<rate) {
       prepareDir()
       const file=join(dir,'exploration.json')
       rejectLink(file)
@@ -613,14 +630,12 @@ async function planOrStart(cmd, rawArgs, {c,global,stats,fixedRun,expectedRoute,
     }
     if(!explore) s=recommend(c,s,local,getGlobal,ratings(prefs))
   }
-  if(cmd==='plan') return {...s,preferences,...(identityView?{identity:identityView}:{})}
-  if(expectedRoute) {
-    const model=expectedRoute.provider==='openai'?expectedRoute.model
-      :expectedRoute.provider+'/'+expectedRoute.model
-    const first=s.routes?.[0]
-    check(first && first.model===model && first.effort===expectedRoute.effort,
-      'SMART_ROUTE_MISMATCH','La rotta Smart non coincide con il piano del motore')
-  }
+  const prepared={...s,preferences,...(smartReview?{smartReview:true}:{}),...(identityView?{identity:identityView}:{})}
+  return cmd==='plan' ? prepared : startPlanned(prepared,{c,global})
+}
+
+// Solo piani appena calcolati in memoria. Nessun piano fornito dall'utente viene eseguito.
+function startPlanned({preferences,identity:identityView,...s},{c,global,fixedRun,smart}) {
   prepareDir()
   ensureSessionMarker()
   const now = Date.now()
@@ -636,10 +651,8 @@ async function planOrStart(cmd, rawArgs, {c,global,stats,fixedRun,expectedRoute,
         && existing.smart?.reservationId===smart.reservationId)),
     'RUN_CONFLICT','Run già esistente con identità diversa')
     const current=existing.routes?.[existing.attempt-1]
-    if(expectedRoute) {
-      const model=expectedRoute.provider==='openai'?expectedRoute.model
-        :expectedRoute.provider+'/'+expectedRoute.model
-      check(current?.model===model && current?.effort===expectedRoute.effort,
+    if(smart) {
+      check(current?.model===s.routes[0].model && current?.effort===s.routes[0].effort,
         'SMART_ROUTE_MISMATCH','Run esistente con rotta diversa')
     }
     return {...output(existing),preferences,replayed:true}
@@ -743,7 +756,7 @@ async function runEventCommand(args, {c,global,cmd}) {
     if(!(cmd==='event' && event==='stop' && s.run===run)) {
       check(s.run === run && s.policy === policyHash(c,s.role),'Configurazione cambiata. Riesaminare il task.')
       // Congela la scelta iniziale anche se altri worker terminano nel frattempo.
-      const baseline = plan(c,s.role,s.complexity,s.risk,s.uncertainty,s.category,s.requestedLevel)
+      const baseline = plan(c,s.role,s.complexity,s.risk,s.uncertainty,s.category,s.requestedLevel,{smartReview:s.smartReview===true})
       const {score} = baseline
       const level = s.feedback?.level ?? baseline.initialLevel ?? score
       check(score===s.score && Number.isInteger(level) && level>=0 && level<levelCount &&
@@ -885,6 +898,7 @@ async function main(rawArgs) {
   if(cmd==='review-loop') {
     const {reviewCli}=await import('./review/cli.mjs')
     return reviewCli(compactRequested ? [...args,'--compact'] : args,{c,global,project:optional(paths.project),cwd,home:dirname(dirname(paths.global)),
+      smartActive:smartActivationFor(c,chatRefForSession(process.env.CODEX_THREAD_ID)).active,
       projectKey:smartProjectKey,
       dir,prepareDir,save,read,rejectLink,appendRunEvent,registerProjectFast,hashRawId,policyHash,
       isAnalyticsCollectionEnabled,publish,recordExcludedGlobalSampleIfNeeded,ensureSessionMarker})
@@ -1020,11 +1034,11 @@ async function main(rawArgs) {
       c,global,project:optional(paths.project),cwd:root,root,codexHome,
       threadId:process.env.CODEX_THREAD_ID,paths,dir,setupInfo,projectKey:smartProjectKey,
       history:{local:localRows,global:globalRows,minSamples:c.learning.minSamples},
+      nativePlan:task=>planOrStart('plan',[task.role,String(task.complexity),String(task.risk),
+        String(task.uncertainty),task.category],{c,global,stats}),
       startDelegated:async options => {
-        const taskArgs=[options.role,String(options.complexity),String(options.risk),
-          String(options.uncertainty),options.category]
-        return await planOrStart('start',taskArgs,{
-          c,global,stats,fixedRun:options.runRef,expectedRoute:options.route,
+        return startPlanned(options.nativePlan,{
+          c,global,fixedRun:options.runRef,
           smart:{requestGroupId:options.requestGroupId,decisionId:options.decisionId,
             unitId:options.unitId,reservationId:options.reservationId,
             attempt:options.attempt,wave:options.wave,

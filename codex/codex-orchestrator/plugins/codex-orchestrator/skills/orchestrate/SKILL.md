@@ -52,7 +52,7 @@ Prompt breve: «@Codex Orchestrator implementa questo progetto con review automa
 1. Il supervisore è l'unico writer del registro; i worker non eseguono mai `start`, `submit`, `pause`, `resume` o `stop`.
 2. Prima di agire leggi lo stato reale (`review-loop next ID --available=<JSON>`, `status`, `report`) e usa un `commandId` stabile con il `campaignRev` corrente.
 3. Passa sempre la disponibilità del host con `--available=<JSON>` (o `CODEX_ORCHESTRATOR_AVAILABLE`); non inventare modelli.
-4. Dopo `worker_reserved` delega solo se la risposta ha `delegate === true`; `replayed:true` o `delegate:false` non autorizzano un avvio.
+4. `run_linked` restituisce `delegate:false` dopo il collegamento. Usa ID distinti per i run della campagna e di Smart, stesso task e rotta. Prosegui con `smart start` e `worker_reserved`. Dopo `worker_reserved` delega solo se la risposta ha `delegate === true`; `replayed:true` o `delegate:false` non autorizzano un avvio.
 5. La review indipendente usa contesto pulito (`fork_turns="none"`), sola lettura e `workerThread` distinto. Senza questa capacità dichiara `reducedVerification`.
 6. Un solo writer per insieme di file (`fileIds`); al worker passa solo criteri congelati, diff, file, prove e prossimi ID `H`.
 7. Nessun segreto, percorso personale o trascrizione nei log o nei `proofRef`.

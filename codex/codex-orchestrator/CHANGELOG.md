@@ -4,6 +4,13 @@ Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** pubblicate in ques
 
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [3.2.7] — 2026-12-28
+
+- Unifica la scelta della rotta fra CLI, Smart e review Adaptive. L’avvio riusa il piano interno per evitare `SMART_ROUTE_MISMATCH` su un nuovo run.
+- Segnala già in `setup apply` gli eventuali permessi mancanti nel progetto corrente.
+- Calcola il piano di ogni unità split e mantiene stabile l’identificativo del padre.
+- Riproduce l’audit v3 con host simulato e verifica prenotazione, replay, avvio e chiusura. Estende le prove a Daily, Flash First, Astra Only e DeepSeek Only.
+
 ## [3.2.6] — 2026-12-27
 
 - Richiede la delega automatica quando piano, consenso e regole dell’host la consentono.

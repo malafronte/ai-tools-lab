@@ -307,6 +307,16 @@ function splitDecision(base, input, context, routes, net, remaining) {
       estimatedNetContextTokens: verifyNet
     })
   }
+  if (context.resolveWorker) {
+    for (const unit of units) {
+      const resolved = context.resolveWorker(unit)
+      const [route] = reliableRoutes(context, unit, resolved.routes, resolved.level)
+      if (!route) return blockedDecision(base,['no_safe_route'],context)
+      if (route.provider !== 'openai' && (!input.permissions.externalSend || !context.host.permissions.externalSend))
+        return blockedDecision(base,['consent_missing'],context)
+      unit.route = {...route}
+    }
+  }
   units.push({
     unitId: synthesisId,
     kind: 'synthesis',
@@ -451,6 +461,7 @@ export function decideSmart(input, context) {
   if (level > 5) level = 5
   if (input.role === 'review' && input.operation === 'review') level = Math.max(level, 4)
 
+  level = context.nativeLevel ?? level
   const usable = reliableRoutes(context, input, routes, level)
   if (!usable.length) {
     if (input.independent) {

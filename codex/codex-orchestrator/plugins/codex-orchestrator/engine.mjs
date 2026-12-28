@@ -543,7 +543,7 @@ export function minimumLevel(c,role,score) {
   if(reviewRoute(c,role)) return automaticCeiling
   return c.profiles.Adaptive.reviewAndEscalation && score>=2 ? 2 : 0
 }
-export function plan(c, role, complexity, risk, uncertainty, category='general',requestedLevel) {
+export function plan(c, role, complexity, risk, uncertainty, category='general',requestedLevel,{smartReview=false}={}) {
   check(c.enabled, 'Orchestrazione disattivata')
   check(Object.hasOwn(defaults.profiles.Economy.roles,role), 'Ruolo non valido')
   check(categories.includes(category),'Categoria non valida. Usare ' + categories.join(', '))
@@ -559,7 +559,10 @@ export function plan(c, role, complexity, risk, uncertainty, category='general',
     'Solo Adaptive accetta --level=6 o --level=7 su richiesta esplicita')
   const pinned=flashReview(c,role)
   check(!pinned || requestedLevel===undefined,'Review riservata a DeepSeek Flash L4')
-  const initialLevel=pinned ? 4 : adaptive ? requestedLevel ?? Math.max(minimumLevel(c,role,score),Math.min(score,automaticCeiling)) : undefined
+  // La review Smart parte da L4, mantenendo L5 per i task più complessi.
+  const smartLevel=smartReview && role==='review' && adaptive
+    && requestedLevel===undefined ? Math.min(automaticCeiling,Math.max(4,score)) : undefined
+  const initialLevel=pinned ? 4 : smartLevel ?? (adaptive ? requestedLevel ?? Math.max(minimumLevel(c,role,score),Math.min(score,automaticCeiling)) : undefined)
   const routes = routesAt(c,role,risk,initialLevel ?? score)
   check(routes.length,flashWorkers(c) || dailyRouting(c)
     ? 'Delega sospesa: DeepSeek Flash non autorizzato per questo rischio o livello'

@@ -288,7 +288,7 @@ export function describe({ model, effort }, level) {
 export function routing(c, available = models(c), task = { complexity:1, risk:0, uncertainty:0, category:'coding' }) {
   const plans = {}, routes = {}, allowed = []
   for (const role of new Set(Object.values(roles))) {
-    const p = plans[role] = plan(c, role, task.complexity, task.risk, task.uncertainty, task.category)
+    const p = plans[role] = plan(c, role, task.complexity, task.risk, task.uncertainty, task.category, undefined, {smartReview:task.smartReview})
     const level = p.initialLevel ?? Math.min(p.score,5)
     // Higher levels remain candidates only for demonstrated difficulty. The
     // finding policy and reducer separately gate every actual promotion.

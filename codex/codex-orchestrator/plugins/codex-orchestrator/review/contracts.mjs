@@ -123,7 +123,7 @@ const rules = {
     { audit: bool, criterionIds: v => ids(v) && v.length > 0, policyRef: isId, settings, origins },
     { predecessorId: isId, fileIds: ids, requested: v => fields(v, settingFields),
       routes, available: routes, sensitive: bool, baseline: settings, roots: rootSpecs,
-      task: v => fields(v,{ complexity: integer(0,3), risk: integer(0,2), uncertainty: integer(0,2), category: isId }) }],
+      task: v => fields(v,{ complexity: integer(0,3), risk: integer(0,2), uncertainty: integer(0,2), category: isId },{ smartReview: bool }) }],
   run_linked: [active, null, link, { workerThread: isId, turn: isId, route, fileIds: ids, smartReviewLink }],
   run_closed: [live, null, {
     runId: isId, outcome: oneOf(['verified', 'review_rejected', 'blocked', 'takeover', 'cancelled', 'unavailable']),

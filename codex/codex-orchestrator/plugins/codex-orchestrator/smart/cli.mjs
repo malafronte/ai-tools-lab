@@ -705,44 +705,6 @@ function parseInputFromFlags(values, positional, bundleInput, ctx) {
   return input
 }
 
-function routesAtLevel(c, host, role, risk, level, explicit) {
-  let rows = []
-  try {
-    rows = smartRoutesAt(c, role, risk, level, host.routes)
-  } catch {
-    rows = []
-  }
-  if (!explicit) return rows.map(route => ({ ...route }))
-  const allowed = new Set(explicit.map(route =>
-    `${route.provider}/${route.model}/${route.effort}`))
-  return rows
-    .map(route => ({ ...route }))
-    .filter(route => allowed.has(`${route.provider}/${route.model}/${route.effort}`))
-}
-
-function netTokensUnknown(input) {
-  const estimates = input.estimates
-  if (!estimates?.newContextTokens || estimates.newContextTokens.low === null) return true
-  return ![estimates.coordinationTokens, estimates.reportTokens,
-    estimates.verificationTokens].every(Number.isSafeInteger)
-}
-
-function splitLevelFor(input, history) {
-  const score = Math.max(
-    input.complexity + input.risk + input.uncertainty,
-    input.risk === 2 ? 4 : 0,
-  )
-  const recommended = history?.recommendedLevel ?? history?.feedback?.level ?? history?.level
-  let level = Number.isInteger(recommended) && recommended >= 0 && recommended <= 7
-    ? recommended : Math.min(score, 5)
-  const repetitive = (input.estimates?.repetitiveOperations ?? 0) >= 5
-  if (!Number.isInteger(recommended) && repetitive && netTokensUnknown(input)
-      && input.risk === 0) level = Math.min(level, 1)
-  if (level > 5) level = 5
-  if (input.role === 'review' && input.operation === 'review') level = Math.max(level, 4)
-  return level
-}
-
 function normalizeInfoValue(value, label, ctx) {
   if (value === undefined || value === null) return undefined
   return typeof value === 'string' ? readJsonSource(value, label, ctx) : value
@@ -753,7 +715,16 @@ function evaluatePlan({ c, ctx, values, positional, bundle, multi, now, configOv
   const rawInputs = multi ?? [bundle.input ?? null]
   const inputs = rawInputs.map(item => {
     if (item !== null && multi !== null) return structuredClone(item)
-    return parseInputFromFlags(values, positional, bundle.input, ctx)
+    // --unit seleziona un figlio dello split senza rinominare la richiesta padre.
+    const flags = {...values}
+    if (values.plan && values.unit) {
+      const supplied = readJsonSource(values.plan,'--plan',ctx)
+      if (supplied.action==='split') {
+        delete flags.unit
+        if (!bundle.input) flags.unit=values.unit.replace(/_(collect|verify)$/,'')
+      }
+    }
+    return parseInputFromFlags(flags, positional, bundle.input, ctx)
   })
   const guided = values.guided !== undefined && parseBoolean(values.guided,'--guided')
   check(values.paths === undefined || guided,'--paths richiede --guided')
@@ -801,6 +772,7 @@ function evaluatePlan({ c, ctx, values, positional, bundle, multi, now, configOv
   const history = historyValue === undefined ? ctx.history
     : normalizeInfoValue(historyValue, '--history', ctx)
 
+  const nativePlans = new Map()
   let diagnostic
   const decisions = inputs.map(input => {
     const host = {
@@ -835,9 +807,23 @@ function evaluatePlan({ c, ctx, values, positional, bundle, multi, now, configOv
       }
       validateHostInput(host)
     }
-    const level = splitLevelFor(input, history)
-    const routes = routesAtLevel(c, host, input.role, input.risk, level, explicitRoutes)
-    const decision = decideSmart(input, { config, host, routes, history, budget })
+    // La CLI usa lo stesso piano di start, anche per ciascun worker di uno split.
+    // La disponibilità può escludere la prima rotta, mai promuovere un ripiego.
+    const resolveWorker = task => {
+      let native
+      try { native = ctx.nativePlan(task) }
+      catch { return {routes:[]} }
+      nativePlans.set(task.unitId,native)
+      const level = native.feedback?.level ?? native.initialLevel ?? Math.min(native.score,5)
+      const first = native.routes[0]
+      const route = routeFromModelId(first.model,first.effort)
+      const available = host.routes.some(r=>r.status==='available' && routesEqual(r,route))
+      const allowed = !explicitRoutes || explicitRoutes.some(r=>routesEqual(r,route))
+      return {level,routes:available && allowed ? [route] : []}
+    }
+    const {level,routes} = resolveWorker(input)
+    const decision = decideSmart(input, { config, host, routes, history, budget,
+      nativeLevel:level, resolveWorker })
     if (guided) {
       const flags = built.source==='host' ? {...values,host:true} : values
       diagnostic = {...diagnostics(input,host,estimateSource,decision,routes),
@@ -847,7 +833,7 @@ function evaluatePlan({ c, ctx, values, positional, bundle, multi, now, configOv
     return validateDecision(decision)
   })
   return {
-    diagnostic, inputs,
+    diagnostic, inputs, nativePlans,
     host: baseHost,
     config,
     budget,
@@ -1215,12 +1201,7 @@ async function startCommand(rest, ctx) {
   try {
     engineRun = await ctx.startDelegated({
       runRef,
-      role: choice.role,
-      complexity: choice.unit?.complexity ?? input.complexity,
-      risk: choice.unit?.risk ?? input.risk,
-      uncertainty: choice.unit?.uncertainty ?? input.uncertainty,
-      category: choice.unit?.category ?? input.category,
-      route: choice.route,
+      nativePlan: evaluated.nativePlans.get(choice.unit?.unitId ?? input.unitId),
       reportTokenLimit: choice.reportTokenLimit,
       requestGroupId,
       decisionId,

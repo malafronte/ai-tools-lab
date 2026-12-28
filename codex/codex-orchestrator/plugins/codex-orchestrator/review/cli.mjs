@@ -552,7 +552,8 @@ function reviewCliInternal(args,ctx,compact) {
       ...(ctx.c.profile !== 'Adaptive' ? { mode:'fixed' } : {})
     },ctx.c.profiles[ctx.c.profile].flashReviewLimit)
     const { complexity=1, risk=1, uncertainty=0, category='coding' } = values
-    const task = { complexity, risk:ctx.c.sensitive ? 2 : risk, uncertainty, category }
+    const task = { complexity, risk:ctx.c.sensitive ? 2 : risk, uncertainty, category,
+      ...(ctx.smartActive && ctx.c.profile==='Adaptive' ? {smartReview:true} : {}) }
     policy = routing(ctx.c,available,task)
     command = { type:'campaign_started', commandId:'start', expectedRev:0, schemaVersion:1, campaignId,
       criterionIds:values.criteria, audit, sensitive:ctx.c.sensitive, settings:config.effective,

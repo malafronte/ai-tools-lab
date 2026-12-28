@@ -13,6 +13,16 @@ A ogni promemoria Smart o richiesta di diagnostica, prima di pianificare, esegui
 5. Se manca uno strumento usa soltanto dati verificabili del turno, inclusi quelli espliciti dell’hook. Senza ID esegui `smart doctor` senza runtime. Spiega i dati mancanti senza inventare identità o capacità. Esegui comunque il piano per distinguere il lavoro diretto da un blocco. Non avviare worker se il controllo operativo fallisce. Con attivazione automatica richiedi anche automaticReady. Il consenso non sostituisce le autorizzazioni dell’host.
 6. Dopo un avvio reale verifica modello ed effort con i metadati della chat figlia, usando il suo identificativo, prima di registrare un esito verificato. Se il riferimento non è accessibile chiedi al worker di effettuare lo stesso controllo sui propri metadati. Non dichiarare verificata l’identità deducendola dal piano.
 
+## Avvio coordinato dalla 3.2.7
+
+1. Per un audit passa a `review-loop start` le stesse dimensioni di `smart plan`. Per `review moderate private medium analysis` usa `--audit --complexity=2 --risk=1 --uncertainty=1 --category=analysis`. Mantieni lo stesso catalogo osservato in tutti i passaggi.
+2. Dopo `run_linked`, leggi la rotta della campagna e confrontala con il piano. Il valore `delegate: false` è normale. Usa due UUID distinti per il run della campagna e il run Smart, con la stessa unità. Ogni run ha un proprio file di stato.
+3. Esegui `smart start` con gli stessi parametri del piano. Per uno split passa `--plan` e seleziona il figlio con `--unit`. Ogni figlio usa il proprio ruolo, rischio e complessità. La CLI ricalcola il piano corrente e avvia direttamente quello in memoria. Un piano fornito da fuori serve solo a rilevare cambiamenti.
+4. Verifica `started: true` e la rotta in `run.current`. Invia `worker_reserved` alla campagna con la stima e la disponibilità corrente. Avvia il worker una sola volta, dopo `delegate: true`. Un replay non autorizza una seconda delega. Registra `smart spawned` solo dopo la conferma dell’host.
+5. Registra separatamente l’esito nella campagna e in `smart complete`. Un ID già associato a una rotta diversa resta protetto da `SMART_ROUTE_MISMATCH`. Non riutilizzare i run di prove precedenti.
+
+Il consenso Smart permanente resta valido fino a revoca. Dopo `setup apply`, la sezione `projectRequirements` segnala subito eventuali permessi mancanti o blocchi nel progetto corrente. Per un supervisore esterno, `cxo setup current` indica in `supervisorApprovalRequired` se manca il consenso all’invio del contesto del progetto. Un divieto dell’host, un modello assente o un diniego esplicito restano vincolanti.
+
 ## 1. Confini del flusso
 
 1. La chat interpreta la richiesta e prepara solo i metadati della decisione. `smart plan` senza `--trace` è in sola lettura. Con il trace registra solo metadati analytics se autorizzati. Non prenota e non avvia worker. Un esito `direct`, `blocked` o `plan_only` non crea worker né run fittizi.

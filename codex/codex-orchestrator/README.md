@@ -1,9 +1,9 @@
-# codex-orchestrator (`cxo`) 3.2.6
+# codex-orchestrator (`cxo`) 3.2.7
 
 `codex-orchestrator` (`cxo`) è il plugin per Codex che trasforma una richiesta in un piano di lavoro eseguito da subagenti.
 La chat principale divide il lavoro in attività, sceglie per ciascuna modello ed effort adatti e verifica il risultato prima di dichiararlo concluso.
 
-> Vedi [CHANGELOG.md](CHANGELOG.md) per la cronologia completa delle versioni (da `1.6.0` a `3.2.6`).
+> Vedi [CHANGELOG.md](CHANGELOG.md) per la cronologia completa delle versioni (da `1.6.0` a `3.2.7`).
 
 ## Che differenza c’è tra profilo e preset?
 
@@ -28,6 +28,14 @@ Dal terminale puoi eseguire `cxo smart doctor`. La diagnosi è in sola lettura. 
 - **issues** e **advice** elencano gli impedimenti e le verifiche utili. Un piano specifico può restare diretto o bloccato per motivi di costo, rischio, ruolo o budget.
 
 Le osservazioni passano alla CLI nel turno corrente. Non vengono memorizzate come credenziali o permessi per le chat successive. Se le informazioni sono incomplete l’agente conserva i vincoli dell’host.
+
+### Un solo piano per la delega
+
+Dalla 3.2.7 puoi chiedere all’agente «Usa il preset attivo e verifica questa modifica». Il profilo stabilisce come scegliere il modello. Il preset configura i modelli, gli effort e le regole del profilo. A parità di incarico e configurazione, `cxo plan` e Smart usano lo stesso motore. Smart valuta se conviene delegare. Quando avvia un run, usa direttamente il piano appena calcolato, anche per ciascuna unità di uno split.
+
+Con Smart attiva e profilo Adaptive, la review parte da L4 e sale a L5 per punteggi da 5 in su. Restano valide le review fissate su Flash L4. Con Solo OpenAI, una review moderata, privata e con incertezza media usa Sol xhigh. Senza Smart resta la regola ordinaria del preset.
+
+Nello storico di una campagna, `run_linked` con `delegate: false` significa che il run è collegato. Solo una nuova prenotazione `worker_reserved` può restituire `delegate: true`. La prova dell’avvio del worker è l’evento `spawned` registrato dopo la conferma dell’host.
 
 ### Perché una delega può restare bloccata
 

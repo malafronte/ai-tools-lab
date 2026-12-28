@@ -4,6 +4,16 @@ Dalla radice del progetto usa `codex-orchestrator` oppure `cxo`. Vedi [installaz
 
 La versione **3.2.0** aggiunge ambito e durata ai comandi Smart. Senza `--scope` il consenso resta limitato alla chat. Per confrontare i comandi con le richieste in linguaggio naturale consulta la [guida in chat](../GUIDA-IN-CHAT.md).
 
+## Avvio coordinato dalla 3.2.7
+
+1. Per un audit passa a `review-loop start` le stesse dimensioni di `smart plan`. Per `review moderate private medium analysis` usa `--audit --complexity=2 --risk=1 --uncertainty=1 --category=analysis`. Mantieni lo stesso catalogo osservato in tutti i passaggi.
+2. Dopo `run_linked`, leggi la rotta della campagna e confrontala con il piano. Il valore `delegate: false` è normale. Usa due UUID distinti per il run della campagna e il run Smart, con la stessa unità. Ogni run ha un proprio file di stato.
+3. Esegui `smart start` con gli stessi parametri del piano. Per uno split passa `--plan` e seleziona il figlio con `--unit`. Ogni figlio usa il proprio ruolo, rischio e complessità. La CLI ricalcola il piano corrente e avvia direttamente quello in memoria. Un piano fornito da fuori serve solo a rilevare cambiamenti.
+4. Verifica `started: true` e la rotta in `run.current`. Invia `worker_reserved` alla campagna con la stima e la disponibilità corrente. Avvia il worker una sola volta, dopo `delegate: true`. Un replay non autorizza una seconda delega. Registra `smart spawned` solo dopo la conferma dell’host.
+5. Registra separatamente l’esito nella campagna e in `smart complete`. Un ID già associato a una rotta diversa resta protetto da `SMART_ROUTE_MISMATCH`. Non riutilizzare i run di prove precedenti.
+
+Il consenso Smart permanente resta valido fino a revoca. Dopo `setup apply`, la sezione `projectRequirements` segnala subito eventuali permessi mancanti o blocchi nel progetto corrente. Per un supervisore esterno, `cxo setup current` indica in `supervisorApprovalRequired` se manca il consenso all’invio del contesto del progetto. Un divieto dell’host, un modello assente o un diniego esplicito restano vincolanti.
+
 ## Setup inclusi
 
 | Comando | Risultato |

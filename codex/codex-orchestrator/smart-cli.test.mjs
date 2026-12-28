@@ -778,7 +778,7 @@ function host326(t) {
     {input:JSON.stringify(runtime)})
   const plan=(...flags)=>run('plan','review','moderate','private','medium','analysis','--guided',
     '--context=8000','--overhead=400','--report=600','--verify=500',...flags)
-  return {runtime,run,plan}
+  return {f,runtime,run,plan}
 }
 
 for (const [authorized,full,expected] of [
@@ -836,4 +836,109 @@ test('3.2.6 · slot ignoti, zero, diniego esplicito, strumento assente e dati pa
   assert.equal(plan().action,'blocked')
   runtime.delegation.authorized='yes'
   assert.throws(()=>run('doctor'),/non valida/)
+})
+
+test('3.2.7 · v3 offline, dalla decisione al run nativo e alla chiusura dell’audit',t=>{
+  const {f,runtime,run}=host326(t)
+  Object.assign(runtime.catalog,{'gpt-6.2-sol':['medium','high','xhigh'],'gpt-6-luna':['low','medium']})
+  const task=['review','moderate','private','medium','analysis']
+  const args=[...task,'--guided','--files=10','--request=req327','--unit=U1']
+  assert.equal(run('doctor').automaticReady,true)
+  const plan=run('plan',...args)
+  assert.equal(plan.action,'delegate')
+  assert.equal(plan.diagnostics.net,6500)
+  assert.deepEqual(plan.route,{provider:'openai',model:'gpt-6.2-sol',effort:'xhigh'})
+  saveSettings({sources:{smart:true}},f.home)
+  assert.equal(f.run('plan',...task).initialLevel,4)
+  const review=(action,body,...extra)=>f.call(['review-loop',action,'audit327',...extra],
+    {input:JSON.stringify(body)})
+  let s=review('start',undefined,'--criteria=ECON','--audit').snapshot
+  const send=(type,data={})=>{
+    const result=review('submit',{type,commandId:'cmd'+s.campaignRev,expectedRev:s.campaignRev,...data},
+      '--available='+JSON.stringify(runtime.catalog))
+    s=result.snapshot
+    return result
+  }
+  const reviewedVersion=send('snapshot_sealed').snapshot.version
+  send('tests_completed',{version:reviewedVersion,round:1,proofRef:'synthetic'})
+  const runId='11111111-1111-4111-8111-111111111111'
+  const link={runId,unitId:'U1',phase:'review',round:1,fixPass:0,findingIds:[]}
+  assert.equal(send('run_linked',link).delegate,false)
+  assert.equal(review('next').actions[0].type,'worker_reserved')
+  const startArgs=[...args,'--run=22222222-2222-4222-8222-222222222222','--plan='+JSON.stringify(plan)]
+  const start=run('start',...startArgs)
+  assert.equal(start.started,true)
+  const state=f.run('state',start.runRef)
+  assert.equal(state.initialLevel,4)
+  assert.deepEqual(state.current,{model:plan.route.model,effort:plan.route.effort})
+  assert.deepEqual(s.runs[0].route,{...plan.route,level:4})
+  const usage={kind:'measured',tokens:100,currency:'EUR',cost:0}
+  const reservationId='res327'
+  const reserve={...link,reservationId,estimate:usage,expectedRev:s.campaignRev,commandId:'reserve327'}
+  assert.equal(send('worker_reserved',reserve).delegate,true)
+  assert.equal(send('worker_reserved',reserve).delegate,false)
+  assert.equal(run('start',...startArgs).replayed.run,true)
+  const ref='--run='+start.runRef
+  assert.equal(f.run('smart','spawned','--request=req327',ref).recorded,true)
+  send('worker_finished',{runId,reservationId,usage,outcome:'delivered',workerThread:'synthetic-reviewer'})
+  send('review_submitted',{reviewRunId:runId,round:1,reviewedVersion,findingIds:[],
+    coverage:[{cellId:'ECON',status:'pass',proofRef:'synthetic'}]})
+  send('run_closed',{runId,outcome:'verified',findingIds:[]})
+  assert.equal(f.run('state',runId).action,'verified')
+  const completed=f.run('smart','complete','--request=req327',ref,'--outcome=verified',
+    '--model=gpt-6.2-sol','--effort=xhigh','--report=300','--evidence=2')
+  assert.equal(completed.engine.action,'verified')
+  assert.equal(completed.budget.used.activeWorkers,0)
+  send('triaged',{reviewedVersion,findingIds:[]})
+  send('final_checked',{reviewedVersion,passed:true,proofRef:'synthetic'})
+  send('closed',{reviewedVersion,outcome:'accepted',reason:'complete'})
+  assert.equal(review('report').snapshot.state,'accepted')
+})
+
+for (const setup of ['daily','flash-first','astra-only','deepseek-only']) {
+  test('3.2.7 · piano ordinario, Smart e stato coincidono con '+setup,t=>{
+    const f=fixture(t)
+    const applied=f.run('setup','apply','global',setup)
+    if(setup==='deepseek-only') {
+      assert.equal(applied.projectRequirements.supervisorApprovalRequired,true)
+      assert.equal(applied.projectRequirements.supervisor,flashModel)
+      f.run('supervisor','approve',flashModel,'--allow-context')
+      assert.equal(f.run('setup','current').supervisorApprovalRequired,false)
+    } else assert.equal(applied.projectRequirements?.supervisorApprovalRequired ?? false,false)
+    f.run('set','global','smartDelegation.enabled','true')
+    f.run('set','global','smartDelegation.activation','auto')
+    f.run('smart','activate','auto','--scope','global','--permanent')
+    const host=dailyHost()
+    if(setup==='deepseek-only') host.chat.route=host.chat.configuredRoute={provider:'deepseek',model:'deepseek-v4.1-flash',effort:'max'}
+    for(const effort of ['medium','high','xhigh'])
+      host.routes.push({provider:'openai',model:supervisorRoute.model,effort,status:'available'})
+    const input=smartInput({role:'review',operation:'review',independent:true,category:'analysis',
+      complexity:2,uncertainty:1})
+    const native=f.run('plan','review','2','1','1','analysis').routes[0]
+    const args=['--input='+JSON.stringify({input,host})]
+    const plan=f.run('smart','plan',...args)
+    assert.equal(plan.action,'delegate',JSON.stringify(plan.reasons))
+    const result=f.run('smart','start',...args,'--plan='+JSON.stringify(plan))
+    assert.equal(result.started,true)
+    assert.deepEqual(f.run('state',result.runRef).current,native)
+    assert.equal(native.model,plan.route.provider==='openai'?plan.route.model:plan.route.provider+'/'+plan.route.model)
+    assert.equal(native.effort,plan.route.effort)
+  })
+}
+
+test('3.2.7 · ogni unità split usa il piano del proprio ruolo',t=>{
+  const f=fixture(t)
+  f.run('setup','apply','project','daily')
+  const input=smartInput({role:'explore',complexity:3,requestedAction:'split'})
+  const args=['--input='+JSON.stringify({input,host:dailyHost()})]
+  const plan=f.run('smart','plan',...args)
+  assert.equal(plan.action,'split')
+  const workers=plan.units.filter(u=>u.kind==='worker')
+  assert.equal(workers.length,2)
+  for(const u of workers) {
+    const native=f.run('plan',u.role,String(u.complexity),String(u.risk),String(u.uncertainty),u.category)
+    const result=f.run('smart','start',...args,'--unit='+u.unitId,'--plan='+JSON.stringify(plan))
+    assert.deepEqual(result.run.current,native.routes[0])
+    assert.equal(result.run.current.effort,u.route.effort)
+  }
 })
