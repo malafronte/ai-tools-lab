@@ -13,7 +13,15 @@ A ogni promemoria Smart o richiesta di diagnostica, prima di pianificare, esegui
 5. Se manca uno strumento usa soltanto dati verificabili del turno, inclusi quelli espliciti dell’hook. Senza ID esegui `smart doctor` senza runtime. Spiega i dati mancanti senza inventare identità o capacità. Esegui comunque il piano per distinguere il lavoro diretto da un blocco. Non avviare worker se il controllo operativo fallisce. Con attivazione automatica richiedi anche automaticReady. Il consenso non sostituisce le autorizzazioni dell’host.
 6. Dopo un avvio reale verifica modello ed effort con i metadati della chat figlia, usando il suo identificativo, prima di registrare un esito verificato. Se il riferimento non è accessibile chiedi al worker di effettuare lo stesso controllo sui propri metadati. Non dichiarare verificata l’identità deducendola dal piano.
 
-## Avvio coordinato dalla 3.2.7
+## Review singola dalla 3.2.8
+
+Per una verifica singola in sola lettura usa direttamente Smart. Con quattro file osservati, ad esempio, esegui `smart plan review moderate private medium analysis --guided --files=4 --independent --readonly` con i dati host e il trace del turno. Controlla `diagnostics.reviewWorkflow`. Con `standalone` e decisione `delegate`, ripeti gli stessi parametri con `smart start`. Non aprire una campagna e non inviare `snapshot_sealed` o `tests_completed`.
+
+Con `started: true`, `nextAction: spawn_agent` e permessi validi, avvia il revisore con contesto pulito e sola lettura. Rispetta il perimetro del brief. Se è richiesta solo la conferma di modello ed effort, fermati dopo la conferma. Registra `smart spawned` solo dopo l’avvio confermato dall’host, poi `smart complete` con l’identità osservata. Un replay non autorizza un altro avvio.
+
+## Campagna strutturata richiesta esplicitamente
+
+Solo in questo percorso aggiungi `--review-loop` ai comandi Smart di pianificazione e avvio. Il flag indica il flusso della campagna, senza crearla. Un collegamento `--review-link` implica lo stesso percorso. Con `nextAction: worker_reserved` attendi la prenotazione della campagna prima dello spawn. Non passare alla review singola per aggirare un blocco di una campagna richiesta.
 
 1. Per un audit passa a `review-loop start` le stesse dimensioni di `smart plan`. Per `review moderate private medium analysis` usa `--audit --complexity=2 --risk=1 --uncertainty=1 --category=analysis`. Mantieni lo stesso catalogo osservato in tutti i passaggi.
 2. Dopo `run_linked`, leggi la rotta della campagna e confrontala con il piano. Il valore `delegate: false` è normale. Usa due UUID distinti per il run della campagna e il run Smart, con la stessa unità. Ogni run ha un proprio file di stato.
@@ -27,8 +35,8 @@ Il consenso Smart permanente resta valido fino a revoca. Dopo `setup apply`, la 
 
 1. La chat interpreta la richiesta e prepara solo i metadati della decisione. `smart plan` senza `--trace` è in sola lettura. Con il trace registra solo metadati analytics se autorizzati. Non prenota e non avvia worker. Un esito `direct`, `blocked` o `plan_only` non crea worker né run fittizi.
 2. Smart Delegation decide se delegare. La prenotazione Smart registra il budget del worker prima di ogni avvio e comprende anche i sostituti. Una risposta `HELP` nello stesso worker non è un nuovo avvio.
-3. Quando esiste una campagna `review-loop`, il run deve avere anche la normale prenotazione della campagna. Il responso deve avere `delegate === true`. Se una delle due prenotazioni manca o non è verificabile, non avviare il worker.
-4. Il budget della review è separato e usa sempre `budgetBucket: "review"`. Un worker o un revisore Smart non consuma il limite `maxWorkersPerRequest` della richiesta. Una prenotazione Smart non sostituisce mai quella della campagna e viceversa.
+3. Solo se il run appartiene alla campagna `review-loop` richiesta esplicitamente, il run deve avere anche la normale prenotazione della campagna. Il responso deve avere `delegate === true`. Se una delle due prenotazioni manca o non è verificabile, non avviare il worker.
+4. La review singola usa il budget Smart della richiesta (`maxWorkersPerRequest`). Solo la campagna ha anche il budget separato `budgetBucket: "review"`. Una prenotazione Smart non sostituisce mai quella della campagna e viceversa.
 5. Il supervisore è l'unico writer dei registri Smart e `review-loop`. I worker non avviano subagenti, sessioni, altri worker o comandi che modificano i registri. Restituiscono solo artefatti, prove e osservazioni.
 6. Un report o un'osservazione del revisore non modifica direttamente lo storico dell'esecutore. Un nuovo rilievo resta un'osservazione tecnica finché non è valutato e attribuito come difetto non risolto dell'assegnazione. I run del revisore restano registrati con ruolo `review`.
 
@@ -91,7 +99,7 @@ Se manca una prova essenziale, il supervisore formula una sola richiesta mirata 
 
 ## 5. Review nativa e `review-loop`
 
-`createReviewLink` costruisce un contratto `ReviewLink` valido per entrambi i percorsi. I campi fissi non sono negoziabili:
+`createReviewLink` costruisce un contratto `ReviewLink` per le revisioni collegate. Una review singola non lo richiede. I campi fissi non sono negoziabili:
 
 - `readOnly: true`
 - `budgetBucket: "review"`

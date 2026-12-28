@@ -33,7 +33,11 @@ Consegna un unico report consolidato con copertura e prove. Non modificare
 i file, non avviare sviluppatori o correzioni e non delegare.
 ```
 
-Il supervisore avvia `review-loop start <ID> --criteria=<AC1,AC2> --audit`. Non crea run di sviluppo o correzione. Se emergono difetti bloccanti, il ciclo resta in pausa con `audit_read_only` e non esegue scritture.
+Questo esempio vieta la delega. Il supervisore produce il report direttamente, senza aprire una campagna. Per una review indipendente delegabile usa Smart in sola lettura.
+
+### Campagna di audit esplicita
+
+Se l’utente chiede un Review Loop di sola lettura, il supervisore avvia `review-loop start <ID> --criteria=<AC1,AC2> --audit`. Non crea run di sviluppo o correzione. Se emergono difetti bloccanti, il ciclo resta in pausa con `audit_read_only` e non esegue scritture.
 
 ### Review automatica con correzioni
 

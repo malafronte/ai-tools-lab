@@ -2,6 +2,8 @@
 
 Questa risorsa accompagna la skill `orchestrate`. Descrive il protocollo operativo della CLI corrente. Tutti gli esempi usano dati sintetici e identificativi relativi. Non copiare percorsi personali, segreti o trascrizioni nei comandi o nei riferimenti `proofRef`.
 
+Questo protocollo si applica solo alle campagne richieste esplicitamente. Per una review singola usa il [percorso Smart](smart-delegation.md) senza campagna.
+
 ## 1. Confini e responsabilità
 
 - Il supervisore è l'unico writer del registro. Esegue i comandi `review-loop` che modificano lo stato e la proiezione dei run.

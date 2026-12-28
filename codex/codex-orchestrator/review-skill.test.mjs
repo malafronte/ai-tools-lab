@@ -151,6 +151,9 @@ test('le skill espongono prompt, protocollo, disponibilità e soli percorsi rela
   assert.match(orchestrate, /REPLY H1/)
   assert.match(orchestrate, /Solo pianificazione/)
   assert.match(orchestrate, /Solo review o audit/)
+  assert.match(orchestrate, /Usa Smart senza campagna/)
+  assert.match(orchestrate, /Solo per un ciclo strutturato esplicito/)
+  assert.doesNotMatch(orchestrate, /Solo review o audit.*review-loop start/)
   assert.match(orchestrate, /--audit/)
   assert.match(orchestrate, /Stop dell'utente/)
 

@@ -44,11 +44,11 @@ In delega rispetta `parallel` come massimo di worker attivi, assegna un solo aut
 Prompt breve: «@Codex Orchestrator implementa questo progetto con review automatica e correzioni fino alla convergenza.»
 
 - **Solo pianificazione.** Usa `review-loop plan|list|status|next|report`; non scrivere file e non delegare.
-- **Solo review o audit.** Con «review», «audit» o «senza modificare i file» usa `review-loop start ID --criteria=… --audit`: sola lettura, nessun run di sviluppo o correzione.
-- **Review automatica con correzioni.** Solo se richiesta per il lavoro corrente; `review-loop start` abilita la campagna senza cambiare la configurazione persistente.
+- **Solo review o audit.** «Review», «audit» o «senza modificare i file» indicano sola lettura. Usa Smart senza campagna. Per una review indipendente usa `fork_turns="none"` e `--independent --readonly`. Con delegate usa `smart start`, poi spawn solo su `nextAction: spawn_agent`. Niente test preliminari.
+- **Review automatica con correzioni.** Solo per un ciclo strutturato esplicito usa `review-loop start` (`--audit` se senza correzioni) e `--review-loop` nei comandi Smart.
 - **Stop dell'utente.** Interrompi le nuove deleghe, ferma i worker, registra gli esiti reali e chiudi i run aperti prima della campagna. Non riprendere dopo uno stop.
 
-### Regole del ciclo
+### Solo per campagne esplicite
 1. Il supervisore è l'unico writer del registro; i worker non eseguono mai `start`, `submit`, `pause`, `resume` o `stop`.
 2. Prima di agire leggi lo stato reale (`review-loop next ID --available=<JSON>`, `status`, `report`) e usa un `commandId` stabile con il `campaignRev` corrente.
 3. Passa sempre la disponibilità del host con `--available=<JSON>` (o `CODEX_ORCHESTRATOR_AVAILABLE`); non inventare modelli.
@@ -73,7 +73,7 @@ Per modifiche autorizzate usa `--can-write` solo se puoi scrivere nel progetto. 
 Se chatIndicator è attivo, apri con **Smart Delegation · azione**, motivo, modello previsto, stima netta, soglia e codice chat se disponibili. Se il piano manca scrivi **Smart Delegation · Non valutata** con il motivo. Se disattivato ometti la riga. Distingui sempre i worker previsti da quelli avviati.
 Solo dopo conferma dello spawn da parte dell’host esegui `smart spawned --request=ID --run=ID` con lo stesso trace per ciascun run collegato. Non farlo per prenotazioni, errori o simulazioni. Concludi con smart complete e identità osservata.
 
-Con Smart Delegation attivo leggi `smart status` e usa `smart plan` prima di avviare worker: senza trace è deterministico e non crea worker, run fittizi o directory. Con trace può scrivere i soli metadati dello storico autorizzato. Ogni avvio richiede una prenotazione Smart registrata prima dello spawn, con `reportTokenLimit`/`maxReportTokens`; con una campagna `review-loop` servono anche la prenotazione della campagna e `delegate === true`. Il budget della review usa `budgetBucket: "review"` ed è separato da `maxWorkersPerRequest`.
+Leggi `smart status`. Senza trace il piano non crea worker, run fittizi o directory. Prima dello spawn registra la prenotazione Smart con `smart start` e rispetta `reportTokenLimit`/`maxReportTokens`. Solo una campagna richiede anche `worker_reserved` e `delegate === true`. Il suo `budgetBucket: "review"` è separato da `maxWorkersPerRequest`.
 
 Il brief breve contiene obiettivo, file, vincoli, prove attese, `maxReportTokens`, prossimo ID `H` e divieto di delegare. Il worker riporta esito, massimo cinque evidenze, test, incertezze, errori, rischi e stima dichiarata dei token. Un rapporto oltre il limite produce `report_too_long`, non genera risparmi retroattivi e non avvia un riassuntore. Il canale `HELP Hn` / `REPLY Hn` resta una richiesta pendente per run: `HELP H1`, `HELP H2` e successivi si rispondono con `REPLY H1` applicata una sola volta e verificata, senza polling o reinvio; allo stop `HELP` non autorizza la ripresa. Una nuova osservazione del revisore non penalizza l'esecutore e non promuove la rotta. Con Flash First la review usa due round e un passaggio di correzione, un tentativo per difetto e zero retry.
 

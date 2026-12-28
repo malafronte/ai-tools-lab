@@ -842,7 +842,7 @@ test('3.2.7 · v3 offline, dalla decisione al run nativo e alla chiusura dell’
   const {f,runtime,run}=host326(t)
   Object.assign(runtime.catalog,{'gpt-6.2-sol':['medium','high','xhigh'],'gpt-6-luna':['low','medium']})
   const task=['review','moderate','private','medium','analysis']
-  const args=[...task,'--guided','--files=10','--request=req327','--unit=U1']
+  const args=[...task,'--guided','--files=10','--request=req327','--unit=U1','--review-loop']
   assert.equal(run('doctor').automaticReady,true)
   const plan=run('plan',...args)
   assert.equal(plan.action,'delegate')
@@ -868,6 +868,8 @@ test('3.2.7 · v3 offline, dalla decisione al run nativo e alla chiusura dell’
   const startArgs=[...args,'--run=22222222-2222-4222-8222-222222222222','--plan='+JSON.stringify(plan)]
   const start=run('start',...startArgs)
   assert.equal(start.started,true)
+  assert.equal(start.nextAction,'worker_reserved')
+  assert.equal(plan.diagnostics.reviewWorkflow,'review-loop')
   const state=f.run('state',start.runRef)
   assert.equal(state.initialLevel,4)
   assert.deepEqual(state.current,{model:plan.route.model,effort:plan.route.effort})
@@ -941,4 +943,52 @@ test('3.2.7 · ogni unità split usa il piano del proprio ruolo',t=>{
     assert.deepEqual(result.run.current,native.routes[0])
     assert.equal(result.run.current.effort,u.route.effort)
   }
+})
+
+for (const independent of [false,true]) {
+  test('3.2.8 · v4 senza campagna, quattro file, indipendente='+independent,t=>{
+    const {f,run,runtime}=host326(t)
+    saveSettings({sources:{smart:true}},f.home)
+    Object.assign(runtime.catalog,{'gpt-6.2-sol':['medium','high','xhigh'],'gpt-6-luna':['low','medium']})
+    const reminder=f.hook({hook_event_name:'UserPromptSubmit',session_id:'synthetic-chat',turn_id:'v4'})
+      .hookSpecificOutput.additionalContext
+    assert.match(reminder,/smart start senza review-loop/)
+    assert.equal(run('doctor').automaticReady,true)
+    const args=['review','moderate','private','medium','analysis','--guided','--files=4',
+      ...(independent?['--independent','--readonly']:[])]
+    const plan=run('plan',...args)
+    assert.equal(plan.action,'delegate')
+    assert.equal(plan.diagnostics.reviewWorkflow,'standalone')
+    assert.equal(plan.diagnostics.net,1700)
+    assert.equal(plan.threshold,1500)
+    assert.deepEqual(plan.route,{provider:'openai',model:'gpt-6.2-sol',effort:'xhigh'})
+    const start=()=>run('start',...args,'--plan='+JSON.stringify(plan))
+    const result=start()
+    assert.equal(result.started,true)
+    assert.equal(result.reviewWorkflow,'standalone')
+    assert.equal(result.nextAction,'spawn_agent')
+    assert.equal(result.budget.used.activeWorkers,1)
+    assert.equal(result.run.reviewLink,undefined)
+    assert.deepEqual(result.run.current,{model:'gpt-6.2-sol',effort:'xhigh'})
+    assert.equal(start().nextAction,'replay')
+    // Conferma dell’host simulata nel solo CODEX_HOME temporaneo.
+    const ref=['--request='+result.event.requestGroupId,'--run='+result.runRef]
+    assert.equal(f.run('smart','spawned',...ref).recorded,true)
+    const done=f.run('smart','complete',...ref,'--outcome=verified','--model=gpt-6.2-sol',
+      '--effort=xhigh','--report=20','--evidence=1')
+    assert.equal(done.engine.action,'verified')
+    assert.equal(done.budget.used.activeWorkers,0)
+    assert.equal(existsSync(join(f.home,'orchestrator','review-loops')),false)
+    assert.deepEqual(f.run('review-loop','list'),[])
+  })
+}
+
+test('3.2.8 · il divieto esplicito impedisce anche la review singola',t=>{
+  const {runtime,run}=host326(t)
+  runtime.catalog['gpt-6.2-sol']=['xhigh']
+  const result=run('start','review','moderate','private','medium','analysis','--guided',
+    '--files=4','--independent','--readonly','--no-delegate')
+  assert.equal(result.started,false)
+  assert.equal(result.nextAction,undefined)
+  assert.equal(result.decision.action,'blocked')
 })

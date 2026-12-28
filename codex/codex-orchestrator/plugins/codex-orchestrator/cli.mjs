@@ -298,6 +298,7 @@ async function hook(c) {
       const indicator=c.smartDelegation.chatIndicator!==false
       const facts=observedFlags(input,observedFromHookPayload(input).observed)
       contexts.push(smartReminder,
+        'Review o audit singolo in sola lettura: usa smart plan e smart start senza review-loop. Solo per una campagna strutturata richiesta esplicitamente usa il Review Loop.',
         'Prima del piano esegui il protocollo host della skill orchestrate. Recupera automaticamente read_thread (solo metadati) e list_agent_models, verifica gli strumenti e usa smart doctor con --runtime=-. Includi tutti i worker pertinenti e separa disponibilità di spawn_agent, autorizzazione e slot. Con automaticReady, piano delegate o split e permessi validi, applica la delega richiesta dalla skill.',
         'Valuta anche il lavoro diretto con smart plan --guided --trace='+turn+
         ' con --paths, --files, --repetitive oppure --context. Verifica capacità, parallelismo, identità e modelli disponibili. '+

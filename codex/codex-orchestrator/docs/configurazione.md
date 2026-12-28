@@ -250,7 +250,7 @@ Daily abilita `smartDelegation.enabled: true`, imposta `activation: "invoked"` e
 
 ## 10. Servizio di setup guidato e ripristino
 
-Oltre a `set`, `unset` e `import`, la versione 3.2.7 espone un servizio di setup unico per la skill `$orchestrator-setup`, la skill `$orchestrator-config` e la CLI. Il servizio rilegge configurazione, policy, autorizzazioni e catalogo con lo stesso risolutore del motore. Le operazioni di verifica, anteprima, esportazione e anteprima del ripristino sono in sola lettura.
+Oltre a `set`, `unset` e `import`, la versione 3.2.8 espone un servizio di setup unico per la skill `$orchestrator-setup`, la skill `$orchestrator-config` e la CLI. Il servizio rilegge configurazione, policy, autorizzazioni e catalogo con lo stesso risolutore del motore. Le operazioni di verifica, anteprima, esportazione e anteprima del ripristino sono in sola lettura.
 
 | Comando | Effetto |
 | --- | --- |
@@ -384,6 +384,12 @@ Dal terminale puoi eseguire `cxo smart doctor`. La diagnosi è in sola lettura. 
 Le osservazioni passano alla CLI nel turno corrente. Non vengono memorizzate come credenziali o permessi per le chat successive. Se le informazioni sono incomplete l’agente conserva i vincoli dell’host.
 
 ### Perché una delega può restare bloccata
+
+### Review singola o Review Loop
+
+«Verifica il diff in sola lettura» richiede una review singola. Anche «audit» e «review indipendente» seguono questo percorso. Smart valuta la delega e, se conviene ed è autorizzata, avvia il revisore senza aprire una campagna o richiedere test preliminari. Il revisore indipendente riceve un contesto pulito.
+
+«Avvia un Review Loop con test, correzioni e nuova verifica» richiede una campagna strutturata. Per una campagna senza correzioni chiedi esplicitamente «Avvia un Review Loop in modalità audit». Solo le campagne richiedono il registro, le prove dei test e la prenotazione aggiuntiva del worker.
 
 ### Un solo piano per la delega
 

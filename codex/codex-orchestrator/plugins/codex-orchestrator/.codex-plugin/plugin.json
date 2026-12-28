@@ -1,6 +1,6 @@
 {
   "name": "codex-orchestrator",
-  "version": "3.2.7",
+  "version": "3.2.8",
   "hooks": "./hooks/hooks.json",
   "description": "Delega con effort adattivo, supervisore follow-chat, risparmio misurato nelle 3 modalità, vista live e worktree paralleli.",
   "skills": "./skills/",

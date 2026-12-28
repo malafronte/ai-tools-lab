@@ -110,7 +110,7 @@ cxo continuity handoff --phase closure [--model <id>]
 
 ## Review automatica
 
-`status` mostra anche il blocco effettivo `reviewLoop`. I valori di fabbrica hanno `enabled:false`: non attivare la review automatica in modo persistente per una richiesta occasionale o per un semplice «fai una review». Una campagna avviata con `review-loop start` abilita solo quella campagna. Per un audit in sola lettura usa `review-loop start <ID> --criteria=... --audit`, che non modifica i file e non avvia sviluppatori o correzioni. Per mostrare il piano senza scrivere usa soltanto `review-loop plan`.
+`status` mostra anche il blocco effettivo `reviewLoop`. I valori di fabbrica hanno `enabled:false`: non attivare la review automatica in modo persistente per una richiesta occasionale o per un semplice «fai una review». Una campagna avviata con `review-loop start` abilita solo quella campagna. Per una review singola usa Smart senza campagna. Solo per un Review Loop esplicito in sola lettura usa `review-loop start <ID> --criteria=... --audit`, che non modifica i file e non avvia sviluppatori o correzioni. Per mostrare il piano senza scrivere usa soltanto `review-loop plan`.
 
 Configura i valori persistenti solo su richiesta esplicita dell'utente:
 

@@ -1,9 +1,9 @@
-# codex-orchestrator (`cxo`) 3.2.7
+# codex-orchestrator (`cxo`) 3.2.8
 
 `codex-orchestrator` (`cxo`) è il plugin per Codex che trasforma una richiesta in un piano di lavoro eseguito da subagenti.
 La chat principale divide il lavoro in attività, sceglie per ciascuna modello ed effort adatti e verifica il risultato prima di dichiararlo concluso.
 
-> Vedi [CHANGELOG.md](CHANGELOG.md) per la cronologia completa delle versioni (da `1.6.0` a `3.2.7`).
+> Vedi [CHANGELOG.md](CHANGELOG.md) per la cronologia completa delle versioni (da `1.6.0` a `3.2.8`).
 
 ## Che differenza c’è tra profilo e preset?
 
@@ -28,6 +28,12 @@ Dal terminale puoi eseguire `cxo smart doctor`. La diagnosi è in sola lettura. 
 - **issues** e **advice** elencano gli impedimenti e le verifiche utili. Un piano specifico può restare diretto o bloccato per motivi di costo, rischio, ruolo o budget.
 
 Le osservazioni passano alla CLI nel turno corrente. Non vengono memorizzate come credenziali o permessi per le chat successive. Se le informazioni sono incomplete l’agente conserva i vincoli dell’host.
+
+### Review singola o Review Loop
+
+«Verifica il diff in sola lettura» richiede una review singola. Anche «audit» e «review indipendente» seguono questo percorso. Smart valuta la delega e, se conviene ed è autorizzata, avvia il revisore senza aprire una campagna o richiedere test preliminari. Il revisore indipendente riceve un contesto pulito.
+
+«Avvia un Review Loop con test, correzioni e nuova verifica» richiede una campagna strutturata. Per una campagna senza correzioni chiedi esplicitamente «Avvia un Review Loop in modalità audit». Solo le campagne richiedono il registro, le prove dei test e la prenotazione aggiuntiva del worker.
 
 ### Un solo piano per la delega
 

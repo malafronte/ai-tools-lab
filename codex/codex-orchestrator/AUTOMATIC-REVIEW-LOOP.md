@@ -21,7 +21,7 @@ brief e criteri
   -> accettazione oppure limite esplicito
 ```
 
-Il ciclo parte dalla richiesta esplicita dell’utente. Nei valori di fabbrica `reviewLoop.enabled` è `false`. Un semplice «fai una review» abilita un audit senza scritture. La frase target attiva la review automatica soltanto per la campagna corrente, senza cambiare la configurazione persistente.
+Il ciclo parte dalla richiesta esplicita dell’utente. Nei valori di fabbrica `reviewLoop.enabled` è `false`. Una review singola in sola lettura usa Smart senza aprire una campagna. Per un audit strutturato richiedi esplicitamente il Review Loop con `--audit`. La frase target attiva la review automatica soltanto per la campagna corrente, senza cambiare la configurazione persistente.
 
 ### Vantaggi
 
@@ -134,7 +134,8 @@ Se il criterio fallisce, correggi e riprova entro i limiti. Non usare dati reali
 
 ### Varianti brevi obbligatorie
 
-- **Solo audit** — «@Codex Orchestrator fai una review completa del diff. Un solo report consolidato, senza modificare i file.»
+- **Review singola** — «@Codex Orchestrator fai una review completa del diff. Un solo report consolidato, senza modificare i file.»
+- **Campagna di audit** — «Avvia un Review Loop in modalità audit, con criteri di accettazione e test, senza correzioni.»
 - **Solo OpenAI** — «@Codex Orchestrator implementa il ticket con review automatica usando esclusivamente modelli OpenAI per tutti i ruoli e i recuperi.»
 - **Hybrid facoltativo** — «@Codex Orchestrator usa il setup Hybrid già autorizzato. Delega a DeepSeek i ticket pubblici compatibili, mantieni il supervisore e il reviewer configurati e verifica la disponibilità prima di inviare il contesto.»
 - **External Only** — «@Codex Orchestrator applica la configurazione External Only già autorizzata, inclusi supervisore e revisore. Se non esiste una rotta ammessa, sospendi il lavoro.»

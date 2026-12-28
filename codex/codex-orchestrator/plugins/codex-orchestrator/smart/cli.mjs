@@ -78,7 +78,7 @@ const help = [
   'cxo smart plan|record|start ... --guided [--paths=JSON | --files=N | --repetitive=N | --context=N] [--already=N] [--available=JSON] [--can-delegate --parallel=N]',
   'cxo smart plan ... [--trace=ID_TURNO] (storico locale se autorizzato)',
   'cxo smart spawned --request=ID --run=ID [--trace=ID_TURNO]',
-  'cxo smart plan RUOLO COMPLESSITÀ RISCHIO INCERTEZZA [CATEGORIA] [--context=N] [--already=N] [--report=N] [--overhead=N] [--verify=N] [--independent] [--isolatable=true|false] [--operation=...] [--requested=...]',
+  'cxo smart plan RUOLO COMPLESSITÀ RISCHIO INCERTEZZA [CATEGORIA] [--context=N] [--already=N] [--report=N] [--overhead=N] [--verify=N] [--independent] [--review-loop] [--isolatable=true|false] [--operation=...] [--requested=...]',
   'cxo smart plan --input=JSON [--host=JSON] [--available=JSON] [--budget=JSON] [--history=JSON]',
   'Input JSON accettati: SmartInput diretto oppure {input|inputs, host, routes, availableRoutes, budget, history}.',
   'cxo smart record|start [stessi input di plan] [--request=ID] [--decision=ID] [--run=UUID] [--unit=ID] [--wave=1] [--attempt=1]',
@@ -98,7 +98,7 @@ const axes = [
 ]
 
 const booleanOptions = new Set([
-  'guided', 'independent', 'no-isolate', 'no-delegate', 'no-independent-review',
+  'guided', 'review-loop', 'independent', 'no-isolate', 'no-delegate', 'no-independent-review',
   'readonly', 'sensitive', 'help',
   'can-delegate', 'can-read', 'can-write', 'can-isolate', 'can-review',
   'external-send', 'supervisor-approved', 'sensitive-trusted',
@@ -710,6 +710,12 @@ function normalizeInfoValue(value, label, ctx) {
   return typeof value === 'string' ? readJsonSource(value, label, ctx) : value
 }
 
+// Il ruolo review non implica una campagna. Il collegamento esplicito ha precedenza.
+function reviewWorkflow(values) {
+  return values.reviewLink !== undefined || parseBoolean(values['review-loop'] ?? false,'--review-loop')
+    ? 'review-loop' : 'standalone'
+}
+
 function evaluatePlan({ c, ctx, values, positional, bundle, multi, now, configOverride }) {
   const sources = values.runtime!==undefined ? applyRuntime(values,ctx) : {}
   const rawInputs = multi ?? [bundle.input ?? null]
@@ -828,6 +834,7 @@ function evaluatePlan({ c, ctx, values, positional, bundle, multi, now, configOv
       const flags = built.source==='host' ? {...values,host:true} : values
       diagnostic = {...diagnostics(input,host,estimateSource,decision,routes),
         ...delegationReport(host,flags,sources,collectConfiguredRoutes(c,[input.role],input.risk))}
+      if (input.role==='review') diagnostic.reviewWorkflow=reviewWorkflow(values)
       diagnostic.capabilities={...host.capabilities,parallel:diagnostic.delegation.parallel}
     }
     return validateDecision(decision)
@@ -1170,6 +1177,7 @@ async function startCommand(rest, ctx) {
   const seed = `${requestGroupId}:${decisionId}:${choice.unitId}`
   const runRef = values.run ?? stableUuid(seed)
   check(isId(runRef), 'ID run non valido')
+  const workflow = choice.role==='review' ? reviewWorkflow(values) : null
   const reviewLink = authorizeSmartReviewLink(
     chooseReviewLink(values.reviewLink, ctx, decisionId, runRef),
     { runRef, role: choice.role, route: choice.route, independent: input.independent },
@@ -1265,6 +1273,9 @@ async function startCommand(rest, ctx) {
   return {
     decision,
     started: true,
+    ...(workflow ? {reviewWorkflow:workflow,
+      nextAction:linkedReplayed || engineRun.replayed ? 'replay'
+        : workflow==='review-loop' ? 'worker_reserved' : 'spawn_agent'} : {}),
     run: engineRun,
     runRef,
     reservation: reserved.reservation,

@@ -4,6 +4,12 @@ Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** pubblicate in ques
 
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [3.2.8] — 2026-12-28
+
+- Separa le review singole in sola lettura dalle campagne esplicite del Review Loop.
+- Indica il percorso in `diagnostics.reviewWorkflow` e la prossima azione in `smart start`. Un replay non richiede un altro avvio.
+- Riproduce il caso v4 con quattro file, host simulato, verifica di identità e chiusura senza campagna. Copre anche il divieto di delega e il ciclo strutturato.
+
 ## [3.2.7] — 2026-12-28
 
 - Unifica la scelta della rotta fra CLI, Smart e review Adaptive. L’avvio riusa il piano interno per evitare `SMART_ROUTE_MISMATCH` su un nuovo run.

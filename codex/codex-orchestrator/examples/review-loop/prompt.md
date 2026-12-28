@@ -88,6 +88,8 @@ Se il criterio fallisce, correggi e riprova entro i limiti. Non usare dati reali
 @Codex Orchestrator fai una review completa del diff. Un solo report consolidato, senza modificare i file.
 ```
 
+Questo esempio usa Smart senza campagna. Per un audit strutturato chiedi «Avvia un Review Loop in modalità audit, con test e criteri di accettazione, senza correzioni».
+
 ### Solo OpenAI
 
 ```text

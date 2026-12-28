@@ -4,7 +4,15 @@ Dalla radice del progetto usa `codex-orchestrator` oppure `cxo`. Vedi [installaz
 
 La versione **3.2.0** aggiunge ambito e durata ai comandi Smart. Senza `--scope` il consenso resta limitato alla chat. Per confrontare i comandi con le richieste in linguaggio naturale consulta la [guida in chat](../GUIDA-IN-CHAT.md).
 
-## Avvio coordinato dalla 3.2.7
+## Review singola dalla 3.2.8
+
+Per una verifica singola in sola lettura usa direttamente Smart. Con quattro file osservati, ad esempio, esegui `smart plan review moderate private medium analysis --guided --files=4 --independent --readonly` con i dati host e il trace del turno. Controlla `diagnostics.reviewWorkflow`. Con `standalone` e decisione `delegate`, ripeti gli stessi parametri con `smart start`. Non aprire una campagna e non inviare `snapshot_sealed` o `tests_completed`.
+
+Con `started: true`, `nextAction: spawn_agent` e permessi validi, avvia il revisore con contesto pulito e sola lettura. Rispetta il perimetro del brief. Se è richiesta solo la conferma di modello ed effort, fermati dopo la conferma. Registra `smart spawned` solo dopo l’avvio confermato dall’host, poi `smart complete` con l’identità osservata. Un replay non autorizza un altro avvio.
+
+## Campagna strutturata richiesta esplicitamente
+
+Solo in questo percorso aggiungi `--review-loop` ai comandi Smart di pianificazione e avvio. Il flag indica il flusso della campagna, senza crearla. Un collegamento `--review-link` implica lo stesso percorso. Con `nextAction: worker_reserved` attendi la prenotazione della campagna prima dello spawn. Non passare alla review singola per aggirare un blocco di una campagna richiesta.
 
 1. Per un audit passa a `review-loop start` le stesse dimensioni di `smart plan`. Per `review moderate private medium analysis` usa `--audit --complexity=2 --risk=1 --uncertainty=1 --category=analysis`. Mantieni lo stesso catalogo osservato in tutti i passaggi.
 2. Dopo `run_linked`, leggi la rotta della campagna e confrontala con il piano. Il valore `delegate: false` è normale. Usa due UUID distinti per il run della campagna e il run Smart, con la stessa unità. Ogni run ha un proprio file di stato.
