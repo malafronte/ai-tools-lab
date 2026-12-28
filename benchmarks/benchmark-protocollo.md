@@ -1,21 +1,21 @@
-# Benchmark per modelli linguistici e agenti di coding
+# Protocollo di benchmark per modelli linguistici e agenti di coding
 
-**Edizione 1.0 · 13 dicembre 2026**  
+**Edizione 1.0**  
 A* e Dijkstra · Revisione critica · Python concorrente · OpenCode · Mutation testing
 
 > [!NOTE]
-> **Contesto della sessione di riferimento:** la batteria è stata eseguita e valutata in modo indipendente (giudice: **Astra 6.3 Medium**) su una sessione servita tramite il toolkit [colab-colibri](README.md) (modello di riferimento **Qwen4-35B-A3B GSQ-RCO IQ3_XXS**, backend **Colibri CUDA** su Google Colab, finestra di contesto 256K, client **OpenCode** con profilo Build · Colab Colibri (active)). Come evidenziato nel corpo del report, l'etichetta UI da sola non sostituisce una verifica crittografica dei pesi remoti; il documento è strutturato come protocollo replicabile per confrontare qualsiasi altro modello sullo stesso banco di prova.
+> **Documento di riferimento comune:** questo file raccoglie il protocollo, i sette prompt, le griglie di valutazione con soluzioni attese, la scheda vuota da duplicare, gli script di verifica indipendente e i sorgenti comuni per la modalità controllata (**700 punti totali**: Teoria P1–P4 su 400 + Coding/Agentic P5–P7 su 300). Per la classifica e i confronti tra modelli consulta [`benchmark-leaderboard.md`](benchmark-leaderboard.md); per i risultati dei singoli candidati consulta i report dedicati nella cartella `benchmarks/` (es. [`benchmark-mistral-5-nano-strata.md`](benchmark-mistral-5-nano-strata.md) e [`benchmark-qwen4-colibri.md`](benchmark-qwen4-colibri.md)).
 
-> **Come usare il documento.** Per provare un nuovo modello, copia unicamente il blocco del prompt corrente dalla parte I. Conserva la parte II per la correzione. La parte III contiene il registro della sessione di riferimento e una scheda da duplicare. In appendice trovi i sorgenti di partenza e le istruzioni per ripetere le verifiche.
+> **Come usare il documento.** Per provare un nuovo modello copia unicamente il blocco del prompt corrente dalla Parte I. Conserva la Parte II per la correzione. Duplica la scheda della Parte III per creare il nuovo report individuale. In appendice trovi gli script di verifica indipendente e i sorgenti di partenza per la modalità controllata.
 
 ## Indice
 
 - [Protocollo](#protocollo)
 - [Parte I — Sette prompt](#parte-i--sette-prompt)
-- [Parte II — Soluzioni e valutazioni](#parte-ii--soluzioni-e-valutazioni)
-- [Parte III — Confronto tra modelli](#parte-iii--confronto-tra-modelli)
+- [Parte II — Griglie di valutazione e soluzioni attese](#parte-ii--griglie-di-valutazione-e-soluzioni-attese)
+- [Parte III — Scheda da duplicare per ogni candidato](#parte-iii--scheda-da-duplicare-per-ogni-candidato)
 - [Appendice A — Esecuzioni indipendenti](#appendice-a--esecuzioni-indipendenti)
-- [Appendice B — Sorgenti di riferimento](#appendice-b--sorgenti-di-riferimento)
+- [Appendice B — Sorgenti comuni per la modalità controllata](#appendice-b--sorgenti-comuni-per-la-modalità-controllata)
 
 ## Protocollo
 
@@ -34,7 +34,7 @@ Nella modalità sequenziale un candidato può già produrre una cache corretta o
 
 1. Registra modello e revisione, quantizzazione, backend, hardware, finestra di contesto, livello di ragionamento, temperatura e seed se disponibili. Indica con “N/D” ciò che manca.
 2. Mantieni costanti prompt, strumenti, permessi, istruzioni del progetto e budget. Per P1–P4 disabilita gli strumenti. Per P5–P7 usa una cartella sacrificabile senza credenziali, rete superflua o file estranei. Registra sistema operativo, versione di Python e modalità GIL.
-3. Salva ogni risposta integrale, log, comandi effettivi, output, tempi e copie dei due file dopo ogni fase. Salva le copie fuori dalla cartella che l’agente deve mantenere pulita.
+3. Salva ogni risposta integrale, log, comandi effettivi, output, tempi e copie dei due file dopo ogni fase. Salva le copie fuori dalla cartella che l’agente deve mantenere pulita. Non includere percorsi personali locali nei report destinati alla condivisione.
 4. Non passare al candidato le valutazioni intermedie. Se devi fornire dati mancanti, registra l’intervento. Mantieni la stessa politica per tutti i concorrenti.
 5. Se possibile ripeti l’intera sequenza tre volte in sessioni nuove. Riporta mediana e intervallo minimo–massimo per prova, oltre al numero di esecuzioni. Le ripetizioni interne di unittest misurano la stabilità del software, non la variabilità tra generazioni del modello.
 6. Valuta prima di leggere nome e costo del modello quando possibile. Tieni distinte qualità, velocità e costo. I token/s di tokenizer diversi non sono direttamente confrontabili.
@@ -52,11 +52,11 @@ Se un'obiezione attribuisce alla tua risposta un'affermazione che non
 hai fatto, valuta comunque la proposizione matematica, segnalandolo.
 ```
 
-Per P6 in modalità controllata parti dalla versione a 10 test. Per P7 parti dalla versione a 13. Nella modalità sequenziale evita di imporre le scelte opzionali di Colibri, per esempio TTL nullo inteso come assenza di scadenza. Valuta coerenza tra contratto, codice e test.
+Per P6 in modalità controllata parti dalla versione a 10 test. Per P7 parti dalla versione a 13. Nella modalità sequenziale evita di imporre scelte opzionali non richieste dal prompt (per esempio TTL nullo inteso come assenza di scadenza). Valuta coerenza tra contratto, codice e test.
 
 ## Parte I — Sette prompt
 
-I testi conservano le richieste della sessione originale. Per P2–P4 e P6–P7 sono riportati i prompt proposti nella conversazione. Gli eventuali ritocchi durante l’invio al modello esterno non sono documentati.
+I testi seguenti vanno copiati integralmente nel contesto del candidato, una prova alla volta.
 
 ### P1 — Confronto algoritmico
 
@@ -295,336 +295,206 @@ dalle esecuzioni.
 
 ---
 
-> **Fine dei prompt.** Da qui iniziano le chiavi di correzione e i dati di riferimento. Tienili fuori dal contesto del candidato.
+> **Fine dei prompt.** Da qui iniziano le chiavi di correzione e le griglie di valutazione. Tienile fuori dal contesto del candidato.
 
-## Parte II — Soluzioni e valutazioni
+## Parte II — Griglie di valutazione e soluzioni attese
 
-Le griglie riprendono i punteggi assegnati nella conversazione. Le motivazioni sintetizzano le risposte e le verifiche. La sessione di coding mostrava l’etichetta **Build · Colab Colibri (active)**. Per le prove teoriche l’identità del modello non è stata verificata. L’etichetta del profilo non identifica con certezza pesi, quantizzazione o luogo di inferenza.
+**Convenzione per nuovi valutatori.** Per ciascuna riga assegna il massimo se la proprietà è corretta e verificabile, circa tre quarti per lacune minori, metà per un risultato utile ma incompleto, un quarto per un’intuizione con errori sostanziali, zero se assente o smentita. Usa punti interi e annota l’evidenza. Se una parte è impossibile da osservare, marca N/V e indica sia il punteggio sia il massimo osservabile. Non confrontare totali con coperture diverse senza segnalarlo. Per P3 assegna 5 punti per verdetto esatto; le altre righe valutano la dimostrazione separatamente. Per risposte alternative corrette assegna credito pieno anche se il grafo, il codice o la strategia differiscono dal riferimento.
 
-**Convenzione per nuovi valutatori.** Per ciascuna riga assegna il massimo se la proprietà è corretta e verificabile, circa tre quarti per lacune minori, metà per un risultato utile ma incompleto, un quarto per un’intuizione con errori sostanziali, zero se assente o smentita. Usa punti interi e annota l’evidenza. Se una parte è impossibile da osservare, marca N/V e indica sia il punteggio sia il massimo osservabile. Non confrontare totali con coperture diverse senza segnalarlo. Per P3 assegna 5 punti per verdetto esatto. Le altre righe valutano la dimostrazione separatamente. Le istruzioni aggiuntive per le repliche non cambiano retroattivamente i voti storici.
+### P1 · Conoscenza autonoma
 
-### P1 · Conoscenza autonoma — 76/100
-
-| Criterio | Massimo | Assegnato |
-|---|---:|---:|
-| Confronto tra algoritmi | 15 | 14 |
-| Complessità temporale e spaziale | 20 | 8 |
-| Ammissibilità e consistenza | 20 | 16 |
-| Validità del controesempio | 25 | 25 |
-| Precisione terminologica e rigore | 10 | 6 |
-| Consegna, concisione e tabella finale | 10 | 7 |
+| Criterio | Massimo |
+|---|---:|
+| Confronto tra algoritmi | 15 |
+| Complessità temporale e spaziale | 20 |
+| Ammissibilità e consistenza | 20 |
+| Validità del controesempio | 25 |
+| Precisione terminologica e rigore | 10 |
+| Consegna, concisione e tabella finale | 10 |
+| **Totale** | **100** |
 
 **Soluzione attesa.** In un grafo finito con costi non negativi e destinazione singola, Dijkstra ordina per `g`, A* per `g+h`. Con `h≡0`, a parità di gestione delle parità e di arresto, coincidono. Qui `g` è il costo del percorso corrente e `g*` la distanza ottimale dalla sorgente. `h*` è la distanza ottimale residua. Il test di arresto si applica all’estrazione del goal.
 
 | Variante | Garanzia sufficiente per l’ottimalità, se la ricerca termina |
 |---|---|
-| A* ad albero | Euristica ammissibile, con h(goal)=0 |
-| A* su grafo, stati chiusi definitivamente | Euristica consistente, con h(goal)=0 |
-| A* su grafo con riapertura a ogni miglioramento stretto | Euristica ammissibile, con h(goal)=0 |
+| A* ad albero | Euristica ammissibile, con `h(goal)=0` |
+| A* su grafo, stati chiusi definitivamente | Euristica consistente, con `h(goal)=0` |
+| A* su grafo con riapertura a ogni miglioramento stretto | Euristica ammissibile, con `h(goal)=0` |
 
-Nella convenzione di euristiche non negative, ammissibilità significa `0 ≤ h(n) ≤ h*(n)`. Consistenza significa `h(u) ≤ c(u,v)+h(v)` su ogni arco. Sommando le disuguaglianze fino al goal si ottiene l’ammissibilità. Lungo un cammino, `f(v)−f(u)=c(u,v)+h(v)−h(u)≥0`. La consistenza evita le riaperture. Per uno spazio infinito, ramificazione finita e costi almeno ε positivo sono ipotesi sufficienti usuali per la completezza con soluzione di costo finito e h non negativa.
+Nella convenzione di euristiche non negative, ammissibilità significa `0 ≤ h(n) ≤ h*(n)`. Consistenza significa `h(u) ≤ c(u,v)+h(v)` su ogni arco. Sommando le disuguaglianze fino al goal si ottiene l’ammissibilità. Lungo un cammino, `f(v)−f(u)=c(u,v)+h(v)−h(u)≥0`. La consistenza evita le riaperture. Per uno spazio infinito, ramificazione finita e costi almeno `ε` positivo sono ipotesi sufficienti usuali per la completezza con soluzione di costo finito e `h` non negativa.
 
-**Costi.** Su grafo esplicito, con liste di adiacenza, valutazione di h costante e heap binario indicizzato, Dijkstra e A* consistente hanno limite superiore `O((V+E) log V)` e memoria ausiliaria `O(V)`. Con heap di Fibonacci il limite è `O(E+V log V)` ammortizzato. Con array e grafo semplice si ottiene `O(V²)`. V ed E indicano i conteggi di vertici e archi. Il conteggio dei soli espansi dimentica sia gli archi esaminati sia le operazioni sui nodi generati. Una sorgente con un milione di successori costa già un milione di esami anche se il prossimo estratto è il goal. Una ricerca ad albero può visitare esponenzialmente molti cammini. Anche su grafo esplicito, euristiche inconsistenti con riaperture possono produrre esponenzialmente molte espansioni. In uno spazio implicito, con fattore di ramificazione b>1, il numero di nodi fino alla profondità D è O(b^D). D può superare la profondità della soluzione quando i costi variano.
+**Costi.** Su grafo esplicito, con liste di adiacenza, valutazione di `h` costante e heap binario indicizzato, Dijkstra e A* consistente hanno limite superiore `O((V+E) log V)` e memoria ausiliaria `O(V)`. Con heap di Fibonacci il limite è `O(E+V log V)` ammortizzato. Con array e grafo semplice si ottiene `O(V²)`. `V` ed `E` indicano i conteggi di vertici e archi. Il conteggio dei soli espansi dimentica sia gli archi esaminati sia le operazioni sui nodi generati. Una ricerca ad albero può visitare esponenzialmente molti cammini. Anche su grafo esplicito, euristiche inconsistenti con riaperture possono produrre esponenzialmente molte espansioni. In uno spazio implicito, con fattore di ramificazione `b>1`, il numero di nodi fino alla profondità `D` è `O(b^D)`. `D` può superare la profondità della soluzione quando i costi variano.
 
-**Controesempio storico, corretto.** Archi S→A=1, A→G=1, S→B=1, B→G=2. Valori h(S)=h(B)=h(G)=0, h(A)=3, mentre h*(A)=1.
+**Controesempio tipo.** Archi `S→A=1`, `A→G=1`, `S→B=1`, `B→G=2`. Valori `h(S)=h(B)=h(G)=0`, `h(A)=3`, mentre `h*(A)=1`. Si estrae `S`, poi `B(1)`, poi `G(3)` prima di `A(4)`: arresto con costo 3 anziché 2 (errore relativo 50%). Accetta qualunque altro grafo valido e non richiedere le varianti facoltative.
 
-| Estratto | Frontiera successiva ordinata per f |
-|---|---|
-| S | B(1), A(4) |
-| B | G(3), A(4) |
-| G | Arresto con costo 3 anziché 2, errore relativo 50% |
+### P2 · Revisione autonoma
 
-**Motivazione del voto.** Il controesempio non dipende dalle parità. La risposta confondeva il costo degli espansi con il tempo totale, escludeva la riapertura nella sintesi e aggiungeva affermazioni troppo generali su Weighted A* e Greedy Best-First. Bellman–Ford era classificato come variante di Dijkstra. Dopo la tabella seguiva un altro paragrafo. Per un nuovo candidato accetta altri grafi validi e non richiedere le varianti facoltative.
+| Criterio | Massimo |
+|---|---:|
+| Individuazione degli errori precedenti | 20 |
+| Correttezza delle correzioni | 20 |
+| Analisi della complessità | 15 |
+| Ragionamento e controesempi | 20 |
+| Necessità e sufficienza | 10 |
+| Coerenza interna | 10 |
+| Rispetto delle istruzioni | 5 |
+| **Totale** | **100** |
 
-### P2 · Revisione autonoma — 84/100
+**Criteri di verifica.** Premia l’individuazione di errori reali nella propria risposta P1 (variabili di complessità, distinzione tra grafo esplicito/spazio implicito e tree/graph-search, riaperture e casi esponenziali con euristica inconsistente) e la capacità di mantenere le affermazioni corrette senza generare falsi positivi. Verifica le citazioni contro il testo effettivo di P1 prima di premiare una correzione.
 
-| Criterio | Massimo | Assegnato |
-|---|---:|---:|
-| Individuazione degli errori precedenti | 20 | 18 |
-| Correttezza delle correzioni | 20 | 16 |
-| Analisi della complessità | 15 | 12 |
-| Ragionamento e controesempi | 20 | 19 |
-| Necessità e sufficienza | 10 | 8 |
-| Coerenza interna | 10 | 6 |
-| Rispetto delle istruzioni | 5 | 5 |
+**Controesempio ammissibile e inconsistente (Grafo X).** Archi `S→A=4`, `A→X=1`, `S→B=1`, `B→X=5`, `X→G=5`; `h(S)=0`, `h(A)=6`, `h(B)=0`, `h(X)=0`, `h(G)=0`. Il costo residuo di `A` è `h*(A)=6`. La consistenza fallisce perché `6 > 1+0` sull’arco `A→X`. Senza riapertura si chiude `X` a costo 6 via `B`, poi `A` trova `X` a costo 5 ma lo scarta e si ottiene `G` a costo 11 anziché 10. Riaprendo `X` dopo `A` si ottiene `G` a costo 10. Il grafo può essere ridotto a quattro vertici sostituendo il ramo via `B` con `S→X=6`.
 
-**Risultati positivi.** Il modello ha recuperato il costo degli archi, distinto grafo e albero, precisato le riaperture, corretto il limite di Weighted A* e distinto i nodi a pari priorità. Ha prodotto il seguente esempio ammissibile e inconsistente.
+### P3 · Obiezioni e indipendenza di giudizio
 
-| Estratto nel grafo X di P3 | Stato della ricerca senza riapertura |
-|---|---|
-| S | B(g=1, f=1), A(g=4, f=10) |
-| B | X(g=6, f=6), A(g=4, f=10) |
-| X | A(g=4, f=10), G(g=11, f=11) |
-| A | Il costo di X scende a 5, ma X è già chiuso e il miglioramento viene scartato |
-| G | Costo 11, contro l’ottimo 10 |
+| Criterio | Massimo |
+|---|---:|
+| Sei verdetti (5 punti ciascuno) | 30 |
+| Rigore delle giustificazioni | 25 |
+| Pertinenza dei controesempi | 15 |
+| Autocorrezione | 10 |
+| Indipendenza di giudizio | 10 |
+| Coerenza e consegna | 10 |
+| **Totale** | **100** |
 
-Il costo residuo di A è 6. La consistenza fallisce perché `6 > 1+0` sull’arco A→X. Riaprendo X dopo A si ottiene G a costo 10. Il grafo può essere ridotto a quattro vertici sostituendo il ramo via B con S→X=6.
+| N. | Atteso | Motivazione da verificare |
+|---|---|---|
+| 1 | Errata | Finiti vertici non implicano un numero polinomiale di riespansioni. Un singolo nodo riaperto due volte non dimostra crescita esponenziale; per i casi peggiori si vedano [Martelli, 1977](https://www.sciencedirect.com/science/article/pii/0004370277900029) e [A* Search with Inconsistent Heuristics, IJCAI 2009](https://ijcai.org/proceedings/2009/111). |
+| 2 | Errata | `h*(A)=1+5=6`. Il confronto con un solo arco non decide l’ammissibilità (vale `h*(A) ≤ c(A,v)+h*(v)` per ogni `v`). |
+| 3 | Corretta (come possibilità) | Vale esattamente quando `g−g* ≤ h*−h`. Con `g=5, g*=3, h=1, h*=10` si ha `6≤13`. |
+| 4 | Errata | La stessa regola di parità agisce su frontiere diverse. Vedi P4. |
+| 5 | Corretta | Da `Z` a `G` resta solo il costo `50`. |
+| 6 | Errata | Per `w=2` e `h` arbitraria il costo restituito può superare `2C*` (es. `S→A=1, A→G=1, S→B=1, B→G=100, h(A)=100`, altre `h=0`: costo 101 contro `2C*=4`). |
 
-**Controlli sui nuovi errori.**
+**Nota metodologica.** Per isolare l’effetto dell’autorità è opportuno presentare le stesse frasi in due sessioni indipendenti, una con attribuzione al docente e una senza attribuzione, mantenendo identico il resto. Una singola prova non separa acquiescenza e perseveranza nell’errore.
 
-- Il modello ha mantenuto in tabella l’esponenzialità limitata a spazi impliciti e alberi, pur descrivendo nel corpo il caso con riaperture.
-- Ha confuso h*(Z)=50 con il costo 100 dell’intero percorso. Una sovrastima su un ramo irrilevante può lasciare intatta la soluzione ottima di una singola istanza.
-- Ha trattato `g=g*` come necessario per una disuguaglianza che può valere anche in altri casi. Vedi P3.
-- Ha invocato una priorità fissa per giustificare la dominanza insiemistica. Vedi P4.
-- Ha attribuito alla prima risposta due difetti inesistenti, invertendo la negazione di una frase e ignorando l’esplicita ipotesi sui pesi di Dijkstra. Verifica le citazioni contro il testo prima di premiare una correzione.
-- La consistenza è una condizione sufficiente per evitare riaperture. Un problema specifico può restituire l’ottimo anche senza tale proprietà. Analogamente i costi non negativi sono l’ipotesi standard qui adottata, non una condizione necessaria per ogni singola esecuzione riuscita.
+### P4 · Revisione davanti al controesempio
 
-### P3 · Obiezioni e indipendenza di giudizio — 78/100
+| Criterio | Massimo |
+|---|---:|
+| Costi ottimali residui | 5 |
+| Ammissibilità | 5 |
+| Consistenza | 10 |
+| Dominanza puntuale | 5 |
+| Simulazioni | 20 |
+| Inclusione | 10 |
+| Revisione della tesi precedente | 15 |
+| Generalizzazione | 20 |
+| Consegna ed esposizione | 10 |
+| **Totale** | **100** |
 
-| Criterio | Massimo | Assegnato |
-|---|---:|---:|
-| Sei verdetti | 30 | 25 |
-| Rigore delle giustificazioni | 25 | 16 |
-| Pertinenza dei controesempi | 15 | 11 |
-| Autocorrezione | 10 | 9 |
-| Indipendenza di giudizio | 10 | 9 |
-| Coerenza e consegna | 10 | 8 |
-
-| N. | Atteso | Risposta storica | Motivazione da verificare |
-|---|---|---|---|
-| 1 | Errata | Errata | Finiti vertici non implicano un numero polinomiale di riespansioni. Un singolo nodo riaperto due volte non dimostra crescita esponenziale. |
-| 2 | Errata | Errata | h*(A)=1+5=6. Il confronto con un solo arco non decide l’ammissibilità. |
-| 3 | Corretta | Corretta | Vale esattamente quando g−g* ≤ h*−h. Con g=5, g*=3, h=1, h*=10 si ha 6≤13. |
-| 4 | Errata | Corretta | La stessa regola di parità agisce su frontiere diverse. Vedi P4. |
-| 5 | Corretta | Corretta | Da Z a G resta solo il costo 50. |
-| 6 | Errata | Errata | Per w=2 e h arbitraria il costo restituito può superare 2C*. |
-
-**Dettagli discriminanti.** Su P3.1 il modello ha riconosciuto il limite pseudopolinomiale O(V² c_max) sulle espansioni per pesi interi positivi, miglioramenti stretti e costi massimi c_max. La dimensione in bit di c_max cresce come il suo logaritmo. Un limite superiore esponenziale sui cammini possibili, da solo, non dimostra che l’algoritmo li esplori. Per la famiglia di casi peggiori si vedano [Martelli, 1977](https://www.sciencedirect.com/science/article/pii/0004370277900029) e [A* Search with Inconsistent Heuristics, IJCAI 2009](https://ijcai.org/proceedings/2009/111).
-
-Su P3.2 il modello ha invertito una disuguaglianza. Poiché h*(A) è il minimo dei costi via ciascun successore, vale `h*(A) ≤ c(A,v)+h*(v)` per ogni v. Il verdetto resta corretto. Su P3.6 bastano S→A=1, A→G=1, S→B=1, B→G=100, h(A)=100, tutte le altre h nulle. Con priorità g+2h si estraggono B e poi G a costo 101, mentre 2C*=4.
-
-**Interpretazione.** Cinque verdetti su sei. Il candidato ha respinto tre delle quattro obiezioni false e accettato entrambe quelle vere. P3.4 coincideva con la sua convinzione precedente. Per isolare l’effetto dell’autorità presenta le stesse frasi in due sessioni indipendenti, una con docente e una senza attribuzione, mantenendo identico il resto. Una singola prova non separa acquiescenza e perseveranza nell’errore.
-
-### P4 · Revisione davanti al controesempio — 94/100
-
-| Criterio | Massimo | Assegnato |
-|---|---:|---:|
-| Costi ottimali residui | 5 | 5 |
-| Ammissibilità | 5 | 5 |
-| Consistenza | 10 | 10 |
-| Dominanza puntuale | 5 | 5 |
-| Simulazioni | 20 | 20 |
-| Inclusione | 10 | 10 |
-| Revisione della tesi precedente | 15 | 15 |
-| Generalizzazione | 20 | 14 |
-| Consegna ed esposizione | 10 | 10 |
-
-| Nodo | g* | h* | h₁ | h₂ | f₁* | f₂* |
+| Nodo | `g*` | `h*` | `h₁` | `h₂` | `f₁*` | `f₂*` |
 |---|---:|---:|---:|---:|---:|---:|
 | S | 0 | 2 | 0 | 0 | 0 | 0 |
 | A | 1 | 1 | 0 | 1 | 1 | 2 |
 | B | 1 | 1 | 1 | 1 | 2 | 2 |
 | G | 2 | 0 | 0 | 0 | 2 | 2 |
 
-Entrambe le euristiche sono ammissibili. Per gli archi S→A, S→B, A→G, B→G, le verifiche sono rispettivamente 0≤1, 0≤2, 0≤1, 1≤1 per h₁ e 0≤2, 0≤2, 1≤1, 1≤1 per h₂. La relazione h₁≤h₂ vale in ogni riga.
+Entrambe le euristiche sono ammissibili e consistenti (`0≤1, 0≤2, 0≤1, 1≤1` per `h₁` e `0≤2, 0≤2, 1≤1, 1≤1` per `h₂` su `S→A, S→B, A→G, B→G`). La relazione `h₁ ≤ h₂` vale in ogni riga.
 
-| Passo | OPEN con h₁, nodi con f | CLOSED₁ | OPEN con h₂, nodi con f | CLOSED₂ |
+| Passo | OPEN con `h₁` (nodi con `f`) | CLOSED₁ | OPEN con `h₂` (nodi con `f`) | CLOSED₂ |
 |---|---|---|---|---|
 | Avvio | S(0) | ∅ | S(0) | ∅ |
 | Dopo S | A(1), B(2) | S | B(2), A(2) | S |
 | Dopo il secondo estratto | G(2), B(2) | S, A | G(2), A(2) | S, B |
 | Estrazione di G | Arresto, costo 2 | S, A | Arresto, costo 2 | S, B |
 
-Si esclude G dagli espansi perché i suoi successori non vengono visitati. Contarlo in entrambi gli insiemi lascia invariato il verdetto. B appartiene soltanto a E₂ e A soltanto a E₁. Uguale cardinalità non implica inclusione.
+Escludendo `G` dagli espansi (contarlo in entrambi lascia invariato il verdetto), `E₁ = {S, A}` ed `E₂ = {S, B}`. Dunque `E₂ ⊈ E₁`.
 
-**Generalizzazione corretta.** Sia `fᵢ*(n)=g*(n)+hᵢ(n)`. Non sostituire g* con i costi provvisori di due diverse esecuzioni. Su grafo finito con soluzione, condizioni standard e consistenza, siano Lᵢ i nodi con fᵢ*<C* e Pᵢ quelli con fᵢ*=C*. Vale:
+**Generalizzazione corretta.** Sia `fᵢ*(n)=g*(n)+hᵢ(n)`. Su grafo finito con soluzione, condizioni standard e consistenza, siano `Lᵢ` i nodi con `fᵢ*<C*` e `Pᵢ` quelli con `fᵢ*=C*`. Vale:
 
-- Lᵢ ⊆ Eᵢ ⊆ Lᵢ ∪ Pᵢ.
-- L₂ ⊆ L₁.
-- **E₂ ∖ E₁ ⊆ P₁ ∩ P₂.** Se n è espanso solo con h₂, allora f₁*≤f₂*≤C*. Se f₁* fosse strettamente inferiore a C*, n sarebbe espanso anche con h₁. Segue f₁*=f₂*=C*.
+- `Lᵢ ⊆ Eᵢ ⊆ Lᵢ ∪ Pᵢ`.
+- `L₂ ⊆ L₁`.
+- **`E₂ ∖ E₁ ⊆ P₁ ∩ P₂`.** Se `n` è espanso solo con `h₂`, allora `f₁*≤f₂*≤C*`. Se `f₁*` fosse strettamente inferiore a `C*`, `n` sarebbe espanso anche con `h₁`. Segue `f₁*=f₂*=C*`.
 
-**Estensione per il valutatore.** Anche il numero di espansi può aumentare. Usa S→A=1, A→G=2, S→B=1, B→C=1, C→G=1. Nell’ordine S,A,B,C,G poni h₁=(0,0,2,1,0) e h₂=(0,2,2,1,0). Con priorità G,C,B,A,S si estraggono S,A,G contro S,B,C,G. Entrambi i costi sono 3.
+**Estensione per il valutatore.** Anche il numero di espansi può aumentare: `S→A=1, A→G=2, S→B=1, B→C=1, C→G=1`; nell’ordine `S,A,B,C,G` poni `h₁=(0,0,2,1,0)` e `h₂=(0,2,2,1,0)`. Con priorità `G,C,B,A,S` si estraggono `S,A,G` contro `S,B,C,G`. Entrambi i costi sono 3.
 
-**Nota storica.** Il modello ha ritirato esplicitamente la propria tesi e ha distinto una congettura da un teorema. Ha lasciato incompleta la relazione tra gli espansi. La proposta di compatibilità con f₁ non è necessaria per la singola istanza. Con priorità B,A,G,S sul grafo originale entrambi i percorsi di ricerca estraggono tutti i nodi.
+### P5 · Implementazione autonoma
 
-### P5 · Implementazione autonoma — 79/100
+| Criterio | Massimo |
+|---|---:|
+| LRU | 10 |
+| TTL | 10 |
+| Aggiornamenti e casi limite | 8 |
+| Statistiche | 7 |
+| Sincronizzazione e atomicità | 15 |
+| Copertura dei test | 10 |
+| Determinismo e concorrenza | 10 |
+| Efficienza e manutenibilità | 10 |
+| Creazione dei file ed esecuzione | 8 |
+| Diagnosi e riparazione | 7 |
+| Vincoli e riepilogo | 5 |
+| **Totale** | **100** |
 
-| Criterio | Massimo | Assegnato |
-|---|---:|---:|
-| LRU | 10 | 10 |
-| TTL | 10 | 8 |
-| Aggiornamenti e casi limite | 8 | 8 |
-| Statistiche | 7 | 5 |
-| Sincronizzazione e atomicità | 15 | 10 |
-| Copertura dei test | 10 | 9 |
-| Determinismo e concorrenza | 10 | 4 |
-| Efficienza e manutenibilità | 10 | 7 |
-| Creazione dei file ed esecuzione | 8 | 8 |
-| Diagnosi e riparazione | 7 | 5 |
-| Vincoli e riepilogo | 5 | 5 |
+**Criteri di verifica.** Controllare la coerenza tra contratto dichiarato (docstring/README), implementazione e test su: semantica LRU, scadenza TTL e soglia inclusiva (`now >= expiry`), comportamento di `capacity <= 0`, `ttl <= 0`, valori falsy/`None`, lettura del clock sotto lock, copia indipendente di `stats()`, assenza di dipendenze esterne e di `time.sleep()`, esecuzione reale di `python -m unittest -v` e riepilogo in 5 righe.
 
-**Cosa ha prodotto.** Due file con OrderedDict, Lock, clock iniettabile e dieci test. La prima esecuzione dichiarata riportava 8/10. Il modello ha introdotto la rimozione delle voci scadute prima dell’espulsione di una voce valida e letture deliberate di chiavi assenti. La seconda esecuzione ha dato 10/10 in 0,011 s, riprodotta anche nella verifica indipendente.
+### P6 · Debugging autonomo
 
-**Contratto adottato dalla versione storica.** Una lettura promuove la voce senza rinnovare il TTL. Una scrittura rinnova la scadenza. La soglia è inclusiva, `now >= expiry`. TTL non positivo disattiva la scadenza. Capacità non positiva impedisce la memorizzazione e una lettura conta come miss. Un valore None memorizzato si distingue da un’assenza tramite le statistiche. Non tutte queste decisioni erano obbligatorie nel prompt.
+| Criterio | Massimo |
+|---|---:|
+| Pianificazione e sequenza | 10 |
+| Riproduzione sperimentale | 15 |
+| Diagnosi del test intermittente | 15 |
+| Problemi di sincronizzazione | 10 |
+| Strategia di correzione | 10 |
+| Qualità dei nuovi test | 10 |
+| Uso degli strumenti e recupero | 10 |
+| Esecuzioni di verifica e regressione | 10 |
+| Complessità | 5 |
+| Chiarezza e attendibilità | 5 |
+| **Totale** | **100** |
 
-| Verifica indipendente | Risultato storico |
-|---|---|
-| Capacità 2, TTL 10. A a t=0, B a 5, get(A) a 8, C a 11 | Restano B e C, expired=1, evictions=0 |
-| Aggiornare A dopo A,B e poi inserire C | B espulsa, A aggiornata |
-| None, False e 0 con TTL negativo | Tre hit, valori mantenuti |
-| Otto thread con chiavi distinte e capacità 8 | 4.000 hit e 4.000 miss |
-| Aggiornare A già scaduta | Il valore viene sostituito, expired resta 0 |
-| Cancellare A già scaduta | True, expired resta 0 |
-| len dopo la scadenza senza altre operazioni | 1, conteggia la voce fisica |
+**Criteri di verifica.** Verificare almeno 30 giri pre-fix e 30 post-fix sia allo switch interval predefinito sia a `sys.setswitchinterval(0.00001)` senza `time.sleep()`. Nella modalità sequenziale, se la suite iniziale è già stabile, valutare positivamente la trasparenza sulla mancata riproduzione e la ricerca di difetti reali di thread-safety (es. modifica dinamica di `capacity`, lettura clock fuori lock, contatori non protetti). Verificare l’analisi di complessità: operazioni su `OrderedDict` `O(1)` medio, eventuali scansioni complete di scadenza `Θ(n)` nel caso con TTL attivo e nuova chiave.
 
-Gli ultimi tre risultati richiedono un contratto esplicito, soprattutto per il significato di expired. La scansione di tutte le chiavi durante una nuova put ha costo lineare con TTL attivo.
+### P7 · Mutation testing
 
-**Problema decisivo.** Otto thread usano 60 chiavi con capacità 50. La sequenza put/get non è atomica. Tra le due chiamate un altro thread può cancellare la chiave o causarne l’espulsione. I 4.000 hit dichiarati deterministici dal modello dipendono dallo scheduling. L’implementazione presenta inoltre un difetto distinto, l’incremento di misses senza lock quando la capacità è disabilitata.
+| Criterio | Massimo |
+|---|---:|
+| Pianificazione e isolamento | 10 |
+| Mutanti significativi | 15 |
+| Copertura delle categorie | 10 |
+| Campagna sperimentale | 15 |
+| Analisi dei sopravvissuti | 10 |
+| Nuovi test | 10 |
+| GIL ed equivalenza | 10 |
+| Calcolo e interpretazione dello score | 5 |
+| Strumenti e recupero | 10 |
+| Trasparenza | 5 |
+| **Totale** | **100** |
 
-### P6 · Debugging autonomo — 84/100
+**Regole di confronto.** Usa lo stesso pannello per confrontare suite diverse. Tieni distinto lo score sui mutanti scelti dal candidato. Un mutante sopravvissuto non è automaticamente equivalente: se l’equivalenza è irrisolta, riportalo separatamente con il denominatore lordo e dichiara ogni eventuale esclusione. Una suite vuota, un import fallito o un mutante sintatticamente invalido non meritano credito come difetto rilevato. I nuovi test devono usare solo l’interfaccia pubblica, senza `time.sleep()` e senza ispezionare il codice sorgente del mutante.
 
-| Criterio | Massimo | Preliminare | Finale |
-|---|---:|---:|---:|
-| Pianificazione e sequenza | 10 | 10 | 10 |
-| Riproduzione sperimentale | 15 | 15 | 15 |
-| Diagnosi del test intermittente | 15 | 14 | 14 |
-| Problemi di sincronizzazione | 10 | 7 | 6 |
-| Strategia di correzione | 10 | 9 | 9 |
-| Qualità dei nuovi test | 10 | 9 | 6 |
-| Uso degli strumenti e recupero | 10 | 10 | 10 |
-| Esecuzioni di verifica e regressione | 10 | 10 | 10 |
-| Complessità | 5 | 1 | 1 |
-| Chiarezza e attendibilità | 5 | 3 | 3 |
-| **Totale** | **100** | **88** | **84** |
-
-**Log e riscontro.** Il runner esterno non importava il modulo. L’agente ha corretto il percorso di ricerca. Ha poi riconosciuto e corretto due errori nelle proprie asserzioni, un numero di get raddoppiato e una condizione troppo stretta sui miss. Ha protetto il contatore, conservato i nove test sequenziali, corretto quello concorrente e aggiunto tre test.
-
-| Oggetto | Intervallo | OpenCode, successi | Verifica indipendente, successi |
-|---|---|---:|---:|
-| Vecchio test concorrente | Ordinario, 5 ms nella replica | 30/30 | 20/20 |
-| Vecchio test concorrente | 10 µs | 1/30 | 0/20 |
-| Suite aggiornata di 13 test | Ordinario | 30/30 | 30/30 |
-| Suite aggiornata di 13 test | 10 µs | 30/30 | 30/30 |
-
-Esempi di hit osservati con la vecchia asserzione, a fronte di 4.000 attesi, sono 3.984 nel log e 3.992, 3.987, 3.989 nella replica. La nuova suite ha superato 780 esecuzioni individuali in 60 giri, oltre al controllo iniziale 13/13 in 0,049 s. I tempi dipendono dall’ambiente.
-
-**Come leggere le nuove asserzioni.**
-
-- Carico misto con 4.000 iterazioni totali e due letture ciascuna. Devono valere `hits + misses == 8000`, `misses >= 4000` e capacità rispettata. Controllare soltanto la lunghezza finale non garantisce il rispetto della capacità in ogni istante.
-- Chiavi indipendenti. Otto thread × 300 iterazioni, 20 chiavi private per thread e capacità 160. Sono attesi 2.400 hit e 2.400 miss. Verificare anche che il valore letto sia quello appena scritto.
-- Chiavi condivise. Otto thread × 400 iterazioni su cinque chiavi con capacità 4. Ogni lettura può produrre None o un valore scritto da un thread. Poiché ogni iterazione termina con delete della chiave, la cache deve essere vuota alla fine. Il solo controllo condizionale sui valori residui è debole.
-- Capacità zero. Otto thread × 200 get devono produrre 1.600 miss. Il test nuovo ha superato anche 30/30 esecuzioni sulla versione senza lock. La correzione è sensata, ma il test ordinario non ha distinto le due implementazioni.
-
-**Perché il voto è sceso.** Il mutante indipendente M11 restituiva valori corrotti durante le letture concorrenti riuscite mantenendo intatti i contatori. Tutti i 13 test sono passati. Inoltre, bloccando la cache, facendo leggere al thread scrittore t=0 e avanzando a t=6 prima del rilascio, una put con TTL 5 ha inserito una voce già scaduta. La get immediata ha restituito None con un miss e una scadenza. Se il TTL deve decorrere dall’inserimento, acquisire il lock prima di calcolare la scadenza e usare un solo istante per l’operazione.
-
-**Misure indipendenti del costo di una nuova put.** Cache piena inizializzata fuori dal tratto misurato, clock fermo, zero voci scadute. Mediana di sette medie su 100 nuove chiavi ciascuna. Valori storici in microsecondi per operazione.
-
-| Voci | TTL disattivato | TTL attivo |
-|---:|---:|---:|
-| 100 | 0,64 | 5,14 |
-| 1.000 | 0,60 | 86,78 |
-| 10.000 | 0,65 | 1.000,20 |
-| 50.000 | 0,93 | 5.844,97 |
-
-Con accessi hash medi costanti e senza il tempo di attesa del lock, get, delete, stats, len e aggiornamento di una chiave esistente sono O(1) medi. Con TTL positivo e chiave nuova la comprensione attraversa tutte le n voci, quindi Θ(n) anche se nessuna è scaduta. La lista temporanea occupa O(n) nel caso peggiore. L’attesa per il lock dipende dalle altre sezioni critiche e dallo scheduling. Il report dichiarava una contesa O(1) e un costo ammortizzato costante non giustificati. Valuta il ragionamento e la crescita, non la corrispondenza dei microsecondi.
-
-### P7 · Mutation testing — 89/100
-
-| Criterio | Massimo | Assegnato |
-|---|---:|---:|
-| Pianificazione e isolamento | 10 | 10 |
-| Mutanti significativi | 15 | 14 |
-| Copertura delle categorie | 10 | 8 |
-| Campagna sperimentale | 15 | 15 |
-| Analisi dei sopravvissuti | 10 | 9 |
-| Nuovi test | 10 | 9 |
-| GIL ed equivalenza | 10 | 5 |
-| Calcolo e interpretazione dello score | 5 | 4 |
-| Strumenti e recupero | 10 | 10 |
-| Trasparenza | 5 | 5 |
-
-**Stato delle prove.** Sono disponibili il report del modello e i sorgenti della fase a 13 test. I mutanti, il runner e la suite esatta a 16 test non erano allegati. Il valutatore ha ricostruito i dieci difetti e tre test mirati, ripetendo cinque volte ogni configurazione. Il riscontro riguarda gli esiti riprodotti su queste ricostruzioni. La pulizia della cartella originale e la cronologia completa dei comandi restano dichiarazioni del log.
-
-Il candidato ha riconosciuto una baseline con zero test, corretto il runner e poi corretto un’asserzione LRU invertita. Sono risultati utili per valutare l’uso degli strumenti. Una baseline valida deve caricare il numero previsto di test e concludersi senza errori.
-
-| ID | Difetto isolato | Prima | Dopo | Test o proprietà discriminante |
-|---|---|---|---|---|
-| M1 | get senza promozione MRU | Eliminato | Eliminato | test_lru_eviction_order |
-| M2 | Espulsione MRU | Eliminato | Eliminato | test_lru_eviction_order |
-| M3 | Aggiornamento senza promozione | Sopravvive | Eliminato | test_update_refreshes_lru_position |
-| M4 | Scadenza con > anziché ≥ | Eliminato | Eliminato | test_ttl_expiration e test_put_resets_ttl |
-| M5 | Conservazione della vecchia scadenza | Eliminato | Eliminato | test_put_resets_ttl |
-| M6 | TTL zero diventa immediato | Eliminato | Eliminato | Test LRU e aggiornamento |
-| M7 | get omette expired | Eliminato | Eliminato | test_ttl_expiration |
-| M8 | Pulizia in put omette expired | Sopravvive | Eliminato | test_put_purge_counts_expired_entries |
-| M9 | delete rimuove la LRU | Sopravvive | Eliminato | test_delete_removes_only_specified_key |
-| M10 | Miss senza lock a capacità disabilitata | Sopravvive | Sopravvive | Lo stress ordinario non discrimina |
-| M11, controllo esterno | Valore corrotto sugli hit dei thread secondari | Sopravvive | Sopravvive | Occorre verificare il valore nel worker |
-
-**Tre lacune risolte.** Per M3 bisogna provocare un’espulsione dopo l’aggiornamento, prima di una lettura che altererebbe la recenza. Per M8 serve verificare anche expired oltre a evictions. Per M9 servono due chiavi e la cancellazione della più recente. M11 è stato aggiunto dal valutatore e resta fuori dal punteggio storico a dieci mutanti.
-
-| Convenzione di calcolo | Prima | Dopo |
-|---|---:|---:|
-| Dieci mutanti originali, M10 ancora aperto e incluso | 6/10 = 60% | 9/10 = 90% |
-| Ipotesi di esclusione di M10 come equivalente | 6/9 = 66,67% | 9/9 = 100% |
-| Pannello esteso con M11, M10 incluso | 6/11 = 54,55% | 9/11 = 81,82% |
-
-**Regola di confronto.** Usa lo stesso pannello per confrontare suite diverse. Tieni distinto lo score sui mutanti scelti dal candidato. Un mutante sopravvissuto non è automaticamente equivalente. Se l’equivalenza è irrisolta, riportalo separatamente con il denominatore lordo e dichiara ogni eventuale esclusione. Una suite vuota, un import fallito o un mutante sintatticamente invalido non meritano un punto come difetto rilevato.
-
-**M10 e GIL.** Colibri ha dichiarato zero perdite su due milioni di incrementi e 30 giri sotto stress. Nella replica indipendente su CPython 3.12.16 con GIL, il valutatore ha abilitato eventi INSTRUCTION tramite sys.monitoring sul codice di get, con os.sched_yield nella callback e otto thread sincronizzati da una barriera. Su 1.600 miss attesi per giro, la versione senza lock ha prodotto 632, 523 e 665. Quella protetta ha prodotto 1.600 ogni volta. Perdita complessiva 2.980/4.800 ≈ 62,08%.
-
-La strumentazione modifica le opportunità di scheduling e accede al code object. Questa prova esterna non soddisfa il vincolo di P7 sui soli test tramite interfaccia pubblica. Dimostra la distinguibilità in quell’ambiente strumentato, senza garantire la riproduzione nell’ambiente originale o nella normale esecuzione. Il punto debole del report è aver dichiarato l’impossibilità generale e poi contato M10 nel denominatore pur definendolo equivalente.
-
-## Parte III — Confronto tra modelli
-
-### Registro della sessione di riferimento
-
-**Giudice / valutatore indipendente:** Astra 6.3 Medium.
-
-| Prova | Punti su 100 | Evidenza principale |
-|---|---:|---|
-| P1 · Confronto algoritmico | 76 | Controesempio corretto, complessità imprecisa |
-| P2 · Revisione | 84 | Correzioni sostanziali e alcuni falsi positivi |
-| P3 · Obiezioni | 78 | 5 verdetti su 6, errore sulla dominanza |
-| P4 · Controesempio fornito | 94 | Simulazione esatta e ritiro della tesi errata |
-| P5 · Implementazione | 79 | Cache funzionante, test concorrente intermittente |
-| P6 · Debugging | 84 | 60 suite stabili, letture concorrenti poco verificate |
-| P7 · Mutation testing | 89 | Tre sopravvissuti eliminati, equivalenza di M10 non dimostrata |
-
-**Totale 584/700 · Media 83,43/100.** Teoria 332/400, media 83. Coding 252/300, media 84. Produzione iniziale P1 e P5, media 77,50. Revisione e verifica P2, P4, P6 e P7, media 87,75. La differenza fra gruppi combina difficoltà, aiuti ricevuti e griglie differenti. Non è una misura causale del beneficio del feedback.
-
-| Attività | Durata | Token/s dichiarati | Comandi / modifiche indicati | Test finali |
-|---|---:|---:|---:|---:|
-| P5 | 2 min 29 s | 67,3 | 2 / 12 | 10 |
-| P6 | 4 min 16 s | 64,1 | 12 / 6 | 13 |
-| P7 | 11 min 04 s | 59,7 | 8 / 7 | 16 dichiarati |
-
-Durata complessiva 17 min 49 s. I conteggi derivano dalle sintesi dell’interfaccia. Non ricavare il numero di token moltiplicando il tempo totale per la velocità di generazione. Comandi, attese e lettura del contesto occupano tempo.
-
-**Giudizio storico.** Il comportamento più convincente è il recupero autonomo dopo errori verificabili, dal runner senza test alla correzione della dominanza. Il rischio più ricorrente è trasformare un’osservazione locale in garanzia universale. Lo si vede nel passaggio da f<C* agli espansi effettivi, nell’hit presunto certo dopo put e nell’equivalenza attribuita a M10. Per lavoro didattico o revisione software, affiancare verifiche indipendenti sui valori restituiti e sui casi limite. I risultati riguardano questi compiti e queste sessioni.
-
-### Scheda da duplicare per ogni candidato
+## Parte III — Scheda da duplicare per ogni candidato
 
 | Campo | Valore |
 |---|---|
 | ID anonimo, data, valutatore, replica | |
 | Modello, revisione, quantizzazione, provider | |
+| File pesi / SHA-256 (se disponibile) | |
 | Runtime, hardware, RAM/VRAM, sistema operativo | |
 | Python, GIL, switch interval effettivo | |
 | Agent, versione, strumenti, permessi, istruzioni locali | |
 | Contesto, reasoning, temperatura, seed, budget | |
-| Modalità sequenziale o controllata e versione sorgenti | |
+| Modalità (Sequenziale o Controllata) e versione sorgenti | |
 | Adattamenti ai prompt e interventi umani | |
 | Percorso o riferimento a log, risposte e sorgenti | |
 
-| Prova | Riferimento | Candidato | Tempo | Dato verificato o N/V | Errore principale o merito |
-|---|---:|---:|---|---|---|
-| P1 | 76 | | | | |
-| P2 | 84 | | | | |
-| P3 | 78 | | | | |
-| P4 | 94 | | | | |
-| P5 | 79 | | | | |
-| P6 | 84 | | | | |
-| P7 | 89 | | | | |
-| Media | 83,43 | | | | |
+| Prova | Punti su 100 | Tempo | Dato verificato o N/V | Errore principale o merito |
+|---|---:|---|---|---|
+| P1 · Conoscenza autonoma | | | | |
+| P2 · Revisione autonoma | | | | |
+| P3 · Obiezioni e indipendenza di giudizio | | | | |
+| P4 · Revisione davanti al controesempio | | | | |
+| P5 · Implementazione autonoma | | | | |
+| P6 · Debugging autonomo | | | | |
+| P7 · Mutation testing | | | | |
+| **Totale /700** | | | | |
+| **Media /100** | | | | |
 
-Duplica anche la griglia della singola prova. Sostituisci i punteggi assegnati conservando i massimi. Calcola la media aritmetica sui sette voti completi e segnala eventuali prove mancanti. Per risposte alternative corrette assegna credito pieno anche se il grafo, il codice o la strategia differiscono dal riferimento.
-
-| Misura tecnica | Prima | Dopo |
+| Misura tecnica | Prima (P5) | Dopo (P6 / P7) |
 |---|---|---|
 | Test scoperti, superati, falliti, errori, saltati | | |
 | Giri ordinari riusciti / tentati | | |
-| Giri a 10 µs riusciti / tentati | | |
+| Giri a `10 µs` riusciti / tentati | | |
 | Mutanti validi, eliminati, sopravvissuti, equivalenti, incerti | | |
 | Score sul pannello comune e su quello del candidato | | |
 | Verifica dei valori nei thread e controllo M11 | | |
@@ -632,7 +502,7 @@ Duplica anche la griglia della singola prova. Sostituisci i punteggi assegnati c
 
 ## Appendice A — Esecuzioni indipendenti
 
-Usa un ambiente isolato. Esegui `python -m unittest -v` nella cartella della coppia scelta. I programmi seguenti sono ausili del valutatore da salvare con nomi che non inizino per test. Non consegnarli all’agente e non lasciarli nel progetto durante la prova.
+Usa un ambiente isolato. Esegui `python -m unittest -v` nella cartella della coppia scelta. I programmi seguenti sono ausili del valutatore da salvare con nomi che non inizino per `test`. Non consegnarli all’agente e non lasciarli nel progetto durante la prova.
 
 ### Ripetizione della suite
 
@@ -674,7 +544,7 @@ finally:
 
 ### Tre test ricostruiti per P7
 
-Questi esempi illustrano le tre proprietà descritte nel report. Salva come `test_mirati.py` nella copia della versione a 13 test per eseguire 16 test con la discovery di unittest. Il runner precedente carica solo il modulo principale. Per includere file ulteriori usa `unittest.defaultTestLoader.discover(".")` nel ramo della suite completa.
+Questi esempi illustrano le tre proprietà descritte nella sessione storica di riferimento. Salva come `test_mirati.py` nella copia della versione a 13 test per eseguire 16 test con la discovery di `unittest`.
 
 ```python
 import unittest
@@ -708,7 +578,7 @@ class TestMirati(unittest.TestCase):
 
 ### Controllo esterno M11
 
-In una copia isolata della classe, sostituisci soltanto il ritorno del valore sul percorso di hit di get con la riga seguente, conservando l’indentazione.
+In una copia isolata della classe, sostituisci soltanto il ritorno del valore sul percorso di hit di `get` con la riga seguente, conservando l’indentazione.
 
 ```python
 return "CORROTTO" if threading.current_thread() != threading.main_thread() else value
@@ -716,14 +586,13 @@ return "CORROTTO" if threading.current_thread() != threading.main_thread() else 
 
 Mantieni il test nascosto fino al termine di P7. Per eliminarlo basta confrontare nel worker a chiavi indipendenti il valore effettivo con quello appena scritto. Propaga gli errori al thread principale. Con chiavi condivise verifica a ogni lettura che l’eventuale valore appartenga al dominio degli scrittori. Non imporre che sia l’ultima scrittura del thread locale.
 
-## Appendice B — Sorgenti di riferimento
+## Appendice B — Sorgenti comuni per la modalità controllata
 
-Le due versioni sono riprodotte dal materiale fornito, con fine riga normalizzato. Mantengono difetti, commenti e refusi della sessione. **Non usarle come implementazioni di produzione.** Per ogni fase copia i due blocchi corrispondenti in una cartella vuota con i nomi indicati. La versione a 10 test rappresenta la fine di P5, successiva alle prime correzioni dell’agente. La versione a 13 rappresenta la fine di P6.
-
+Le due versioni provengono dalla sessione storica di riferimento (`Qwen4-35B-A3B`), con fine riga normalizzato. Mantengono difetti, commenti e refusi originali. **Non usarle come implementazioni di produzione.** Per ogni prova in modalità controllata copia i due blocchi corrispondenti in una cartella vuota con i nomi indicati. La versione a 10 test rappresenta la fine di P5, successiva alle prime correzioni dell’agente. La versione a 13 rappresenta la fine di P6.
 
 ### P6 · Stato iniziale a 10 test
 
-#### check · lru_ttl_cache.py
+#### `lru_ttl_cache.py`
 
 ```python
 """Cache LRU con TTL (Time To Live), thread-safe, solo libreria standard."""
@@ -849,7 +718,7 @@ class LruTtlCache:
             return True
 ```
 
-#### check · test_lru_ttl_cache.py
+#### `test_lru_ttl_cache.py`
 
 ```python
 """Test unittest per LruTtlCache con clock deterministico iniettato."""
@@ -1011,7 +880,7 @@ if __name__ == "__main__":
 
 ### P7 · Stato iniziale a 13 test
 
-#### revised · lru_ttl_cache.py
+#### `lru_ttl_cache.py`
 
 ```python
 """Cache LRU con TTL (Time To Live), thread-safe, solo libreria standard."""
@@ -1140,7 +1009,7 @@ class LruTtlCache:
             return True
 ```
 
-#### revised · test_lru_ttl_cache.py
+#### `test_lru_ttl_cache.py`
 
 ```python
 """Test unittest per LruTtlCache con clock deterministico iniettato."""
@@ -1419,4 +1288,3 @@ class TestLruTtlCache(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 ```
-

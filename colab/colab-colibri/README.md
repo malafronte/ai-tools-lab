@@ -204,9 +204,9 @@ chmod +x ./colab-colibri/scripts/colab-colibri.sh
 
 ## 9. Benchmark indipendente (protocollo a 7 prove)
 
-La valutazione completa della sessione servita tramite `colab-colibri` (`Qwen4-35B-A3B GSQ-RCO IQ3_XXS` su Colibri CUDA, 256K context in OpenCode, giudice indipendente **Astra 6.3 Medium**) è raccolta in **[`benchmark-qwen4-colibri.md`](benchmark-qwen4-colibri.md)**:
+La valutazione completa della sessione servita tramite `colab-colibri` (`Qwen4-35B-A3B GSQ-RCO IQ3_XXS` su Colibri CUDA, 256K context in OpenCode, giudice indipendente **Astra 6.3 Medium**) è raccolta in **[`benchmarks/benchmark-qwen4-colibri.md`](../../benchmarks/benchmark-qwen4-colibri.md)**:
 
 - **Risultato complessivo**: **`584/700` (`83,43/100`)** — **Teoria `332/400`** (`83,00/100`: A* vs Dijkstra, revisione autonoma, 6 obiezioni matematiche, verifica formale di dominanza) e **Coding `252/300`** (`84,00/100`: cache `LruTtlCache` thread-safe in Python stdlib, debugging test concorrente flaky a `10 µs`, mutation testing manuale su 10 mutanti in `17 min 49 s` complessivi per P5–P7).
-- **Replicabilità**: il documento include il protocollo (modalità sequenziale e controllata), gli script indipendenti di verifica (`ripeti.py`, `test_mirati.py`, controllo `M11`) e i sorgenti verbatim dell'Appendice B per confrontare qualsiasi altro modello sullo stesso banco di prova.
+- **Replicabilità e classifica**: il protocollo completo (modalità sequenziale e controllata, 7 prompt, griglie, script di verifica `ripeti.py`, `test_mirati.py`, controllo `M11` e sorgenti comuni) è in [`benchmark-protocollo.md`](../../benchmarks/benchmark-protocollo.md); i confronti con gli altri modelli sono in [`benchmark-leaderboard.md`](../../benchmarks/benchmark-leaderboard.md).
 
 Per esempi completi passo-passo vedi [`casi-d-uso.md`](casi-d-uso.md).
