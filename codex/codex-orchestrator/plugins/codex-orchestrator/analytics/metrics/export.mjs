@@ -320,37 +320,22 @@ export function exportStrategiesCsv(modelsData) {
   return exportModelsCsv(modelsData)
 }
 
-// REV14-01: esportazione distinta per le metriche individuali dei modelli
-// (performance e consumi individuali, senza aggregazione per strategia).
+// Esportazione v4 delle metriche reali per modello/effort.
 export const MODEL_METRICS_CSV_COLUMNS = [
   { key: 'provider', label: 'provider' },
   { key: 'model', label: 'model' },
   { key: 'effort', label: 'effort' },
-  { key: 'stage', label: 'stage' },
-  { key: 'attempts', label: 'attempts' },
-  { key: 'autonomous', label: 'autonomous' },
-  { key: 'assisted', label: 'assisted' },
-  { key: 'failed', label: 'failed' },
-  { key: 'verified_attempts', label: 'verified_attempts' },
-  { key: 'costed_verified_attempts', label: 'costed_verified_attempts' },
-  { key: 'unavailable_attempts', label: 'unavailable_attempts' },
-  { key: 'unknown_attempts', label: 'unknown_attempts' },
-  { key: 'mixed_attempts', label: 'mixed_attempts' },
-  { key: 'mixed_model_attempts', label: 'mixed_model_attempts' },
-  { key: 'mixed_effort_attempts', label: 'mixed_effort_attempts' },
-  { key: 'cost_coverage_pct', label: 'cost_coverage_pct' },
   { key: 'usage_calls', label: 'usage_calls' },
   { key: 'tokens', label: 'tokens' },
+  { key: 'mean_tokens', label: 'mean_tokens' },
+  { key: 'cache_hit_pct', label: 'cache_hit_pct' },
+  { key: 'latency_p50_ms', label: 'latency_p50_ms' },
+  { key: 'latency_p95_ms', label: 'latency_p95_ms' },
+  { key: 'error_count', label: 'error_count' },
+  { key: 'retry_count', label: 'retry_count' },
   { key: 'currency', label: 'currency' },
-  { key: 'mixed_currencies', label: 'mixed_currencies' },
   { key: 'api_equivalent', label: 'api_equivalent' },
-  { key: 'by_currency', label: 'by_currency' },
-  { key: 'observed_cost_per_success', label: 'observed_cost_per_success' },
-  { key: 'effective_cost_per_success', label: 'effective_cost_per_success' },
-  { key: 'observed_cost_per_success_by_currency', label: 'observed_cost_per_success_by_currency' },
-  { key: 'effective_cost_per_success_by_currency', label: 'effective_cost_per_success_by_currency' },
-  { key: 'satisfaction', label: 'satisfaction' },
-  { key: 'satisfaction_samples', label: 'satisfaction_samples' },
+  { key: 'is_auto_review', label: 'is_auto_review' },
 ]
 
 export function buildModelMetricsCsvRows(modelsData) {
@@ -363,31 +348,17 @@ export function buildModelMetricsCsvRows(modelsData) {
       provider: item.provider || 'unknown',
       model: item.model || 'unknown',
       effort: item.effort || 'N/D',
-      stage: item.stage || 'all',
-      attempts: item.attempts ?? null,
-      autonomous: item.autonomous ?? null,
-      assisted: item.assisted ?? null,
-      failed: item.failed ?? null,
-      verified_attempts: item.verifiedAttempts ?? null,
-      costed_verified_attempts: item.costedVerifiedAttempts ?? null,
-      unavailable_attempts: item.unavailableAttempts ?? null,
-      unknown_attempts: item.unknownAttempts ?? null,
-      mixed_attempts: item.mixedAttempts ?? null,
-      mixed_model_attempts: item.mixedModelAttempts ?? null,
-      mixed_effort_attempts: item.mixedEffortAttempts ?? null,
-      cost_coverage_pct: item.costCoveragePct ?? null,
-      usage_calls: item.usageCalls ?? null,
-      tokens: item.tokens ?? null,
+      usage_calls: item.usageCalls ?? 0,
+      tokens: item.tokens ?? 0,
+      mean_tokens: item.meanTokens ?? (item.usageCalls > 0 ? Math.round((item.tokens ?? 0) / item.usageCalls) : null),
+      cache_hit_pct: item.cacheHitPct ?? null,
+      latency_p50_ms: item.latency?.p50 ?? null,
+      latency_p95_ms: item.latency?.p95 ?? null,
+      error_count: item.errorCount ?? 0,
+      retry_count: item.retryCount ?? 0,
       currency: item.currency || null,
-      mixed_currencies: item.mixedCurrencies ?? null,
       api_equivalent: item.apiEquivalent ?? null,
-      by_currency: jsonMap(item.byCurrency),
-      observed_cost_per_success: item.observedCostPerSuccess ?? item.costPerSuccess ?? null,
-      effective_cost_per_success: item.effectiveCostPerSuccess ?? null,
-      observed_cost_per_success_by_currency: jsonMap(item.observedCostPerSuccessByCurrency),
-      effective_cost_per_success_by_currency: jsonMap(item.effectiveCostPerSuccessByCurrency),
-      satisfaction: item.satisfaction ?? null,
-      satisfaction_samples: item.satisfactionSamples ?? null,
+      is_auto_review: item.isAutoReview ? 'true' : 'false',
     })
   }
   return rows
@@ -395,6 +366,48 @@ export function buildModelMetricsCsvRows(modelsData) {
 
 export function exportModelMetricsCsv(modelsData) {
   return toCsv(buildModelMetricsCsvRows(modelsData), MODEL_METRICS_CSV_COLUMNS)
+}
+
+// Esportazione v4 delle conversazioni (chat principali, subagenti, token e costi).
+export const CHATS_CSV_COLUMNS = [
+  { key: 'pseudonym', label: 'pseudonym' },
+  { key: 'project_name', label: 'project_name' },
+  { key: 'is_orchestrated', label: 'is_orchestrated' },
+  { key: 'subagent_count', label: 'subagent_count' },
+  { key: 'models', label: 'models' },
+  { key: 'root_tokens', label: 'root_tokens' },
+  { key: 'subagent_tokens', label: 'subagent_tokens' },
+  { key: 'total_tokens', label: 'total_tokens' },
+  { key: 'usage_calls', label: 'usage_calls' },
+  { key: 'currency', label: 'currency' },
+  { key: 'api_equivalent', label: 'api_equivalent' },
+  { key: 'savings_pct', label: 'savings_pct' },
+  { key: 'started_at', label: 'started_at' },
+  { key: 'updated_at', label: 'updated_at' },
+]
+
+export function buildChatsCsvRows(chatsData) {
+  const items = Array.isArray(chatsData?.items) ? chatsData.items : []
+  return items.map(item => ({
+    pseudonym: item.pseudonym || item.id || '',
+    project_name: item.projectName || 'N/D',
+    is_orchestrated: item.isOrchestrated ? 'true' : 'false',
+    subagent_count: item.subagentCount ?? 0,
+    models: Array.isArray(item.models) ? item.models.join(' | ') : '',
+    root_tokens: item.supervisorTokens ?? 0,
+    subagent_tokens: item.workerTokens ?? 0,
+    total_tokens: item.tokens ?? 0,
+    usage_calls: item.usageCount ?? 0,
+    currency: item.currency || null,
+    api_equivalent: item.apiEquivalent ?? null,
+    savings_pct: item.savingsPct ?? null,
+    started_at: item.startedAt || '',
+    updated_at: item.updatedAt || '',
+  }))
+}
+
+export function exportChatsCsv(chatsData) {
+  return toCsv(buildChatsCsvRows(chatsData), CHATS_CSV_COLUMNS)
 }
 
 // SD-10: esportazione CSV della proiezione Smart Delegation.

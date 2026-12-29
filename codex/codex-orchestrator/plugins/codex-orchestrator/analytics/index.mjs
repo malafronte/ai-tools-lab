@@ -23,16 +23,20 @@ import { serializeReviews } from './metrics/export.mjs'
 import {
   parseFilters,
   getOverview,
+  getChats,
+  getProjects,
   getModels,
   getCostsView,
+  getSavingsModes,
 } from './metrics/queries.mjs'
 import {
   exportModelsCsv,
   exportStrategiesCsv,
   exportModelMetricsCsv,
+  exportChatsCsv,
   exportSmartCsv,
 } from './metrics/export.mjs'
-export { exportModelsCsv, exportStrategiesCsv, exportModelMetricsCsv }
+export { exportModelsCsv, exportStrategiesCsv, exportModelMetricsCsv, exportChatsCsv }
 import { generateRecommendations } from './recommendations/engine.mjs'
 import {
   runFullSync,
@@ -264,6 +268,16 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
           db.close()
         }
       }
+      try {
+        const { loadConfigWithMeta } = await import('../config.mjs')
+        const cfgMeta = loadConfigWithMeta(codexHome || undefined, ctx.root || undefined)
+        for (const entry of Object.values(cfgMeta.config?.tiers || {})) {
+          if (entry?.model) {
+            const prov = entry.model.includes('/') ? entry.model.split('/')[0] : 'openai'
+            observedModels.push({ provider: prov, model: entry.model })
+          }
+        }
+      } catch {}
       const existingPricing = loadPricingConfig(codexHome)
       const patch = buildOpenRouterPricingPatch(openRouterModels, {
         observedModels,
@@ -462,23 +476,42 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
         projectId: filters.projectId,
         scope: filters.scope,
         mode: recMode,
+        codexHome,
+        costCtx,
+        projectRoot: ctx.root || null,
       })
     }
     if (sub === 'export') {
       const exportKind = rest[0] || 'json'
       const format = exportKind === 'json' ? 'json' : 'csv'
       const modelMetrics = exportKind === 'models.csv' || exportKind === 'models'
+      const chatsExport = exportKind === 'chats.csv' || exportKind === 'chats'
       const outPath = flagValue(rest, 'out')
       let payload
       if (format === 'csv') {
-        const modelsData = getModels(db, filters, costCtx)
-        payload = modelMetrics ? exportModelMetricsCsv(modelsData) : exportStrategiesCsv(modelsData)
+        if (chatsExport) {
+          payload = exportChatsCsv(getChats(db, filters, costCtx))
+        } else {
+          const modelsData = getModels(db, filters, costCtx)
+          payload = modelMetrics ? exportModelMetricsCsv(modelsData) : exportStrategiesCsv(modelsData)
+        }
       } else {
         payload = JSON.stringify({
           exportedAt: new Date().toISOString(),
           overview: getOverview(db, filters, costCtx),
+          savings: getSavingsModes(db, filters, costCtx, { mode: 'all' }),
           models: getModels(db, filters, costCtx),
-          smart: buildSmartAnalyticsProjection(db, smartFilterArgs(rest, ctx, db), { costCtx }),
+          projects: getProjects(db, filters, costCtx),
+          chats: getChats(db, filters, costCtx),
+          recommendations: generateRecommendations(db, {
+            minSamples: settings.minSamples,
+            days: filters.days,
+            projectId: filters.projectId,
+            scope: filters.scope,
+            codexHome,
+            costCtx,
+            projectRoot: ctx.root || null,
+          }),
         }, null, 2)
       }
       if (outPath) {

@@ -829,9 +829,14 @@ function deleteProjectDataInTx(db, projectId) {
   db.prepare('DELETE FROM feedback_summary WHERE project_id = ?').run(projectId)
   db.prepare('DELETE FROM usage WHERE project_id = ?').run(projectId)
   db.prepare('DELETE FROM runs WHERE project_id = ?').run(projectId)
+  const projThreads = db.prepare('SELECT id FROM threads WHERE project_id = ?').all(projectId)
+  for (const t of projThreads) {
+    db.prepare("DELETE FROM links WHERE (from_type = 'thread' AND from_id = ?) OR (to_type = 'thread' AND to_id = ?)").run(t.id, t.id)
+  }
+  db.prepare('DELETE FROM threads WHERE project_id = ?').run(projectId)
   db.prepare('DELETE FROM projects WHERE id = ?').run(projectId)
   addExclusion(db, 'project', proj.root_hash, 'project_deleted')
-  return { deleted: true, runsRemoved: runs.length, smartDecisionsRemoved }
+  return { deleted: true, runsRemoved: runs.length, threadsRemoved: projThreads.length, smartDecisionsRemoved }
 }
 
 export function deleteProjectData(db, projectId) {

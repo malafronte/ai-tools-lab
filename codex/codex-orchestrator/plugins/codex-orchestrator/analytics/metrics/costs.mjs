@@ -53,6 +53,7 @@ export function loadPricingConfig(codexHome) {
     currency: typeof raw.currency === 'string' && /^[A-Z]{3}$/.test(raw.currency) ? raw.currency : 'USD',
     versions: raw.versions,
     note: raw.note || '',
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : null,
   }
 }
 
@@ -250,6 +251,12 @@ export function buildCostContext(db, codexHome) {
 
 function buildDynamicBaselines(pricingConfig = null) {
   const out = {}
+  const pricingFlags = modelId => {
+    const rule = pricingConfig ? findPricingRule(pricingConfig, { model: modelId }) : null
+    const hasPricing = Boolean(rule)
+    const isFree = Boolean(rule && (rule.input_per_m === 0 || rule.input_per_m === null) && (rule.output_per_m === 0 || rule.output_per_m === null))
+    return { hasPricing, isFree }
+  }
   const shortOf = id => {
     if (id.includes('astra')) return 'astra'
     if (id.includes('sol')) return 'sol'
@@ -258,6 +265,7 @@ function buildDynamicBaselines(pricingConfig = null) {
   }
   for (const [modelId, efforts] of Object.entries(ENGINE_CATALOG)) {
     const base = shortOf(modelId)
+    const flags = pricingFlags(modelId)
     for (const effort of efforts) {
       const key = `${base}-${effort}`
       if (!out[key]) {
@@ -266,6 +274,7 @@ function buildDynamicBaselines(pricingConfig = null) {
           model: modelId,
           effort,
           label: `Tutto ${base[0].toUpperCase()}${base.slice(1)} ${effort}`,
+          ...flags,
         }
       }
     }
@@ -274,11 +283,14 @@ function buildDynamicBaselines(pricingConfig = null) {
     if (!rule.model) continue
     const key = `${rule.provider || 'custom'}-${rule.model}`.replace(/[^a-z0-9-]+/gi, '-').toLowerCase()
     if (!out[key]) {
+      const isFree = (rule.input_per_m === 0 || rule.input_per_m === null) && (rule.output_per_m === 0 || rule.output_per_m === null)
       out[key] = {
         provider: rule.provider || 'custom',
         model: rule.model,
         effort: null,
         label: `Listino ${rule.model}`,
+        hasPricing: true,
+        isFree,
       }
     }
   }
@@ -1255,7 +1267,28 @@ const OPENROUTER_ALIAS_MAP = Object.freeze({
   'deepseek-flash-latest': 'deepseek/deepseek-v4.1-flash-1214',
   'deepseek-pro-latest': 'deepseek/deepseek-v4-pro-0813',
   'gemini-4-argon-contributor': 'google/gemini-4-argon',
+  'step-5-preview': 'stepfun/step-5',
 })
+
+function normalizeAnthropicVersion(name) {
+  return String(name || '').replace(/^(claude-[a-z]+-\d+)-(\d+)$/i, '$1.$2')
+}
+
+function inferVendorModelId(name) {
+  const n = String(name || '').trim()
+  if (!n) return null
+  if (OPENROUTER_ALIAS_MAP[n]) return OPENROUTER_ALIAS_MAP[n]
+  if (n.startsWith('deepseek-')) return `deepseek/${n}`
+  if (n.startsWith('glm-')) return `z-ai/${n}`
+  if (n.startsWith('kimi-')) return `moonshotai/${n}`
+  if (n.startsWith('minimax-')) return `minimax/${n}`
+  if (n.startsWith('mimo-')) return `xiaomi/${n}`
+  if (n.startsWith('step-')) return `stepfun/${n}`
+  if (n.startsWith('claude-')) return `anthropic/${normalizeAnthropicVersion(n)}`
+  if (n.startsWith('gemini-')) return `google/${n}`
+  if (/^(gpt-|o1|o3|o4)/i.test(n)) return `openai/${n}`
+  return null
+}
 
 function roundPrice6(value) {
   const n = Number(value)
@@ -1279,27 +1312,21 @@ export function mapModelToOpenRouterId(model, provider = null) {
   if (!raw) return null
   if (raw.startsWith('openrouter/')) {
     const rest = raw.slice('openrouter/'.length)
-    return OPENROUTER_ALIAS_MAP[rest] || rest
+    if (OPENROUTER_ALIAS_MAP[rest]) return OPENROUTER_ALIAS_MAP[rest]
+    if (rest.includes('/')) return rest
+    return inferVendorModelId(rest) || rest
   }
   if (raw.startsWith('zai-coding/')) {
     return `z-ai/${raw.slice('zai-coding/'.length)}`
   }
   if (raw.startsWith('opencode-go-messages/')) {
-    return `anthropic/${raw.slice('opencode-go-messages/'.length)}`
+    return `anthropic/${normalizeAnthropicVersion(raw.slice('opencode-go-messages/'.length))}`
   }
   if (raw.startsWith('opencode-go-responses/')) {
     return `openai/${raw.slice('opencode-go-responses/'.length)}`
   }
   if (raw.startsWith('opencode-go/')) {
-    const name = raw.slice('opencode-go/'.length)
-    if (OPENROUTER_ALIAS_MAP[name]) return OPENROUTER_ALIAS_MAP[name]
-    if (name.startsWith('deepseek-')) return `deepseek/${name}`
-    if (name.startsWith('glm-')) return `z-ai/${name}`
-    if (name.startsWith('kimi-')) return `moonshotai/${name}`
-    if (name.startsWith('minimax-')) return `minimax/${name}`
-    if (name.startsWith('mimo-')) return `xiaomi/${name}`
-    if (name.startsWith('step-')) return `stepfun/${name}`
-    return null
+    return inferVendorModelId(raw.slice('opencode-go/'.length))
   }
   if (raw.includes('/')) {
     const [head, tail] = raw.split('/', 2)
@@ -1307,6 +1334,9 @@ export function mapModelToOpenRouterId(model, provider = null) {
       return OPENROUTER_ALIAS_MAP[tail]
     }
     return head && tail ? raw : null
+  }
+  if (raw.startsWith('claude-')) {
+    return `anthropic/${normalizeAnthropicVersion(raw)}`
   }
   if (/^(gpt-|o1|o3|o4)/i.test(raw)) {
     return `openai/${raw}`
@@ -1321,6 +1351,7 @@ function pricingRuleProviderFor(model, provider) {
   }
   if (m.startsWith('opencode-free/') || provider === 'opencode-free') return 'opencode-free'
   if (m.startsWith('colab-colibri/') || provider === 'colab-colibri') return 'colab-colibri'
+  if (m.startsWith('github-copilot/') || provider === 'github-copilot') return 'github-copilot'
   return '*'
 }
 
@@ -1371,8 +1402,22 @@ export function buildOpenRouterPricingPatch(
   const unmatchedModels = []
   let updatedCount = 0
 
+  const hasManualRuleForModel = modelId => {
+    for (const r of merged.values()) {
+      if (r && r.model === modelId) return true
+    }
+    return false
+  }
+  const samePrice = (prev, next) => Boolean(
+    prev &&
+    (prev.input_per_m ?? null) === (next.input_per_m ?? null) &&
+    (prev.cache_per_m ?? null) === (next.cache_per_m ?? null) &&
+    (prev.output_per_m ?? null) === (next.output_per_m ?? null)
+  )
+
   for (const [key, target] of targets.entries()) {
     const { provider, model, observedProvider } = target
+    const prev = merged.get(key) || null
     if (isZeroCostModel(model, observedProvider)) {
       const rule = {
         id: `price:${sha256Hex([provider, model, 'api', fromIso]).slice(0, 12)}`,
@@ -1389,14 +1434,22 @@ export function buildOpenRouterPricingPatch(
         valid_to: null,
         source_note: `Gratuito/locale/sistema (${dateTag})`,
       }
+      const changed = !samePrice(prev, rule)
       merged.set(key, rule)
-      matchedModels.push({ provider, model, source: 'zero-cost' })
+      matchedModels.push({ provider, model, source: 'zero-cost', input_per_m: 0, cache_per_m: 0, output_per_m: 0, changed })
       updatedCount++
       continue
     }
 
-    const orId = mapModelToOpenRouterId(model, observedProvider)
-    const entry = orId ? catalogById.get(orId) : null
+    let orId = mapModelToOpenRouterId(model, observedProvider)
+    let entry = orId ? catalogById.get(orId) : null
+    if (!entry && orId && orId.endsWith('-preview')) {
+      const altId = orId.slice(0, -'-preview'.length)
+      if (catalogById.has(altId)) {
+        orId = altId
+        entry = catalogById.get(altId)
+      }
+    }
     if (entry) {
       const rule = {
         id: `price:${sha256Hex([provider, model, 'api', fromIso]).slice(0, 12)}`,
@@ -1413,10 +1466,11 @@ export function buildOpenRouterPricingPatch(
         valid_to: null,
         source_note: `OpenRouter ${orId} (sync ${dateTag})`,
       }
+      const changed = !samePrice(prev, rule)
       merged.set(key, rule)
-      matchedModels.push({ provider, model, openRouterId: orId, input_per_m: entry.inputPerM, cache_per_m: entry.cachePerM, output_per_m: entry.outputPerM })
+      matchedModels.push({ provider, model, openRouterId: orId, input_per_m: entry.inputPerM, cache_per_m: entry.cachePerM, output_per_m: entry.outputPerM, changed })
       updatedCount++
-    } else if (!merged.has(key)) {
+    } else if (!merged.has(key) && !hasManualRuleForModel(model)) {
       unmatchedModels.push({ provider, model, mappedId: orId })
     }
   }

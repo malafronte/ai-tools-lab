@@ -503,16 +503,69 @@ export function getOverview(db, filters, costCtx) {
   let totalTokens = 0
   let cacheInTotal = 0
   let cacheHitTotal = 0
+  let rootTokens = 0
+  let subagentTokens = 0
+  let externalTokens = 0
+  let attributedTokensForRatio = 0
+  let autoReviewCalls = 0
+  let autoReviewTokens = 0
+  const activeModelSet = new Set()
   const byDayTokens = new Map()
+  const byDayByRole = new Map()
   const byDayOutcomes = new Map()
+  const workByModel = new Map()
   for (const u of effectiveUsageRows) {
-    totalTokens += u.total_tokens || 0
+    const tok = u.total_tokens || 0
+    totalTokens += tok
+    if (isAutoReview(u)) {
+      autoReviewCalls++
+      autoReviewTokens += tok
+    }
     if (Number.isFinite(u.input_tokens) && u.input_tokens > 0 && Number.isFinite(u.cached_input_tokens)) {
       cacheInTotal += u.input_tokens
       cacheHitTotal += Math.min(u.cached_input_tokens, u.input_tokens)
     }
     const day = (u.at || '').slice(0, 10) || 'sconosciuto'
-    byDayTokens.set(day, (byDayTokens.get(day) || 0) + (u.total_tokens || 0))
+    byDayTokens.set(day, (byDayTokens.get(day) || 0) + tok)
+
+    const roleBucket = byDayByRole.get(day) || { day, rootTokens: 0, subagentTokens: 0, routerOnlyTokens: 0 }
+    if (u.thread_id) {
+      const isSub = Boolean(knownParentMap.get(u.thread_id)) || workerThreadSet.has(u.thread_id) || ambigWorkers.has(u.thread_id)
+      attributedTokensForRatio += tok
+      if (isSub) {
+        subagentTokens += tok
+        roleBucket.subagentTokens += tok
+      } else {
+        rootTokens += tok
+        roleBucket.rootTokens += tok
+      }
+    } else {
+      roleBucket.routerOnlyTokens += tok
+    }
+    byDayByRole.set(day, roleBucket)
+
+    if (!isAutoReview(u)) {
+      const modelKey = u.model || 'sconosciuto'
+      activeModelSet.add(modelKey)
+      const prov = (u.provider || (modelKey.includes('/') ? modelKey.split('/')[0] : 'openai')).toLowerCase()
+      if (prov !== 'openai' && prov !== 'codex-router') externalTokens += tok
+      const wm = workByModel.get(modelKey) || { provider: prov, model: modelKey, calls: 0, tokens: 0, apiEquivNano: 0, priced: 0 }
+      wm.calls++
+      wm.tokens += tok
+      const p = costCtx.priceUsage(u)
+      if (p.nano !== null) {
+        wm.apiEquivNano += p.nano
+        wm.priced++
+      }
+      workByModel.set(modelKey, wm)
+    }
+  }
+
+  const delegatedChatIds = new Set()
+  for (const r of runs) if (r.thread_id && mainThreadIds.has(r.thread_id)) delegatedChatIds.add(r.thread_id)
+  for (const tid of subagentThreadIds) {
+    const rootId = rootMap.get(tid)
+    if (rootId && rootId !== tid && mainThreadIds.has(rootId)) delegatedChatIds.add(rootId)
   }
 
   const levelCounts = Array.from({ length: 8 }, (_, lvl) => ({ level: `L${lvl}`, count: 0 }))
@@ -542,24 +595,39 @@ export function getOverview(db, filters, costCtx) {
     toIso: filters.to,
   })
 
-  const costByModelMap = new Map(costSummary.byModel.map(m => [m.model, m.apiEquiv]))
-  const workVsCost = [...workShareMap.entries()].map(([model, count]) => ({
-    model,
-    assignments: count,
-    workPct: attempts.length > 0 ? Math.round((count / attempts.length) * 1000) / 10 : 0,
-    apiEquiv: costByModelMap.get(model) ?? null,
-  })).sort((a, b) => b.assignments - a.assignments)
+  const nonReviewCalls = [...workByModel.values()].reduce((s, w) => s + w.calls, 0)
+  const nonReviewTokens = [...workByModel.values()].reduce((s, w) => s + w.tokens, 0)
+  const workVsCost = [...workByModel.values()].map(w => ({
+    provider: w.provider,
+    model: w.model,
+    assignments: w.calls,
+    calls: w.calls,
+    tokens: w.tokens,
+    workPct: nonReviewCalls > 0 ? Math.round((w.calls / nonReviewCalls) * 1000) / 10 : 0,
+    tokenSharePct: nonReviewTokens > 0 ? Math.round((w.tokens / nonReviewTokens) * 1000) / 10 : 0,
+    apiEquiv: w.priced > 0 ? nanoToUnits(w.apiEquivNano) : null,
+  })).sort((a, b) => b.tokens - a.tokens || b.calls - a.calls)
 
   return {
     filters,
     kpis: {
       chatsObserved: mainThreadIds.size,
       mainChatsObserved: mainThreadIds.size,
+      delegatedChats: delegatedChatIds.size,
+      delegatedChatsPct: mainThreadIds.size > 0 ? Math.round((delegatedChatIds.size / mainThreadIds.size) * 1000) / 10 : null,
       subagentThreadsObserved: subagentThreadIds.size,
       totalThreadsObserved,
+      rootTokens,
+      subagentTokens,
+      delegatedTokensPct: attributedTokensForRatio > 0 ? Math.round((subagentTokens / attributedTokensForRatio) * 1000) / 10 : null,
+      externalTokens,
+      externalTokensPct: nonReviewTokens > 0 ? Math.round((externalTokens / nonReviewTokens) * 1000) / 10 : null,
+      activeModelsCount: activeModelSet.size,
       taskUnitsTotal: runs.length,
       taskUnitsCompleted: completedUnits,
       modelCalls: effectiveUsageRows.length,
+      autoReviewCalls,
+      autoReviewTokens,
       totalTokens,
       apiEquivalent: costSummary.panels.apiEquivalent.amount,
       savingsAbsolute: savings.savingsAbsolute,
@@ -591,6 +659,7 @@ export function getOverview(db, filters, costCtx) {
     },
     series: {
       dailyTokens: [...byDayTokens.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([day, tokens]) => ({ day, tokens })),
+      dailyByRole: [...byDayByRole.values()].sort((a, b) => a.day.localeCompare(b.day)),
       dailyOutcomes: [...byDayOutcomes.values()].sort((a, b) => a.day.localeCompare(b.day)).map(d => {
         const tot = d.autonomous + d.assisted + d.failed
         return { ...d, verifiedPct: tot > 0 ? Math.round(((d.autonomous + d.assisted) / tot) * 1000) / 10 : null }
@@ -655,6 +724,13 @@ export function getChats(db, filters, costCtx) {
     usageByRoot.get(rootId).push(u)
   }
 
+  const descendantsByRoot = new Map()
+  for (const [tid, rid] of rootMap.entries()) {
+    if (tid === rid || ambigWorkers.has(tid)) continue
+    if (!descendantsByRoot.has(rid)) descendantsByRoot.set(rid, [])
+    descendantsByRoot.get(rid).push(tid)
+  }
+
   const items = []
   for (const t of threads) {
     if (ambigWorkers.has(t.id)) continue
@@ -663,6 +739,8 @@ export function getChats(db, filters, costCtx) {
     const tUsage = usageByRoot.get(t.id) || []
     if (filters.from && (t.updated_at || t.started_at || '') < filters.from && !tRuns.length && !tUsage.length) continue
 
+    const subagentCount = (descendantsByRoot.get(t.id) || []).length
+    const models = [...new Set(tUsage.filter(u => !isAutoReview(u) && u.model).map(u => u.model))]
     const supRows = tUsage.filter(u => u.thread_id === t.id)
     const workerRows = tUsage.filter(u => u.thread_id !== t.id)
     const recoveryRows = workerRows.filter(u => (u.attempt || 1) > 1)
@@ -680,7 +758,9 @@ export function getChats(db, filters, costCtx) {
       projectId: t.project_id,
       projectName: t.project_name || 'N/D',
       source: t.source,
-      isOrchestrated: Boolean(t.is_orchestrated || tRuns.length > 0),
+      isOrchestrated: Boolean(t.is_orchestrated || tRuns.length > 0 || subagentCount > 0),
+      subagentCount,
+      models,
       taskCount: tRuns.length,
       usageCount: tUsage.length,
       supervisorTokens,
@@ -852,6 +932,78 @@ export function getChatDetail(db, threadId, costCtx, { filters = null, staleTime
     }
   })
 
+  const threadMetaMap = new Map([[thread.id, thread], ...childThreads.map(c => [c.id, c])])
+  const childrenByParent = new Map()
+  for (const c of childThreads) {
+    const pid = c.parent_thread_id && threadMetaMap.has(c.parent_thread_id) ? c.parent_thread_id : thread.id
+    if (!childrenByParent.has(pid)) childrenByParent.set(pid, [])
+    childrenByParent.get(pid).push(c.id)
+  }
+  const usageByThreadId = new Map()
+  for (const u of allUsage) {
+    if (!u.thread_id) continue
+    if (!usageByThreadId.has(u.thread_id)) usageByThreadId.set(u.thread_id, [])
+    usageByThreadId.get(u.thread_id).push(u)
+  }
+  const buildSubagentNode = (tid, depth = 0, visited = new Set()) => {
+    if (visited.has(tid)) return null
+    visited.add(tid)
+    const meta = threadMetaMap.get(tid)
+    const tRows = (usageByThreadId.get(tid) || []).filter(u => !isAutoReview(u))
+    const byModel = new Map()
+    let calls = 0
+    let tokens = 0
+    let apiNano = 0
+    let priced = 0
+    let cur = costCtx.pricing.currency || 'USD'
+    for (const u of tRows) {
+      calls++
+      tokens += u.total_tokens || 0
+      const p = costCtx.priceUsage(u)
+      if (p.nano !== null) {
+        apiNano += p.nano
+        priced++
+        cur = p.currency || cur
+      }
+      const mk = `${u.provider || 'unknown'}|${u.model || 'unknown'}|${u.effort || 'N/D'}`
+      const m = byModel.get(mk) || { provider: u.provider || 'unknown', model: u.model || 'unknown', effort: u.effort || 'N/D', calls: 0, tokens: 0, apiNano: 0, priced: 0 }
+      m.calls++
+      m.tokens += u.total_tokens || 0
+      if (p.nano !== null) { m.apiNano += p.nano; m.priced++ }
+      byModel.set(mk, m)
+    }
+    const childIds = (childrenByParent.get(tid) || []).sort((a, b) => {
+      const ta = threadMetaMap.get(a)?.started_at || ''
+      const tb = threadMetaMap.get(b)?.started_at || ''
+      return ta.localeCompare(tb)
+    })
+    const children = depth < 4 ? childIds.map(cid => buildSubagentNode(cid, depth + 1, visited)).filter(Boolean) : []
+    const roleLabel = depth === 0 ? 'Root' : (depth === 1 ? (children.length ? 'Coordinatore' : 'Subagente') : 'Worker')
+    return {
+      id: tid,
+      pseudonym: meta?.pseudonym || tid.slice(0, 16),
+      parentId: depth === 0 ? null : (meta?.parent_thread_id || thread.id),
+      depth,
+      roleLabel,
+      calls,
+      tokens,
+      apiEquivalent: priced > 0 ? nanoToUnits(apiNano) : null,
+      currency: cur,
+      startedAt: meta?.started_at || null,
+      updatedAt: meta?.updated_at || null,
+      models: [...byModel.values()].map(m => ({
+        provider: m.provider,
+        model: m.model,
+        effort: m.effort,
+        calls: m.calls,
+        tokens: m.tokens,
+        apiEquivalent: m.priced > 0 ? nanoToUnits(m.apiNano) : null,
+      })).sort((a, b) => b.tokens - a.tokens || b.calls - a.calls),
+      children,
+    }
+  }
+  const subagentTree = buildSubagentNode(thread.id, 0)
+
   const supCost = computeCostSummary(supervisorUsage, costCtx)
   const workCost = computeCostSummary(workerUsage, costCtx)
   const recCost = computeCostSummary(workerRecoveryUsage, costCtx)
@@ -860,6 +1012,7 @@ export function getChatDetail(db, threadId, costCtx, { filters = null, staleTime
   return {
     thread,
     children: childThreads.map(c => ({ id: c.id, pseudonym: c.pseudonym, source: c.source, startedAt: c.started_at })),
+    subagentTree,
     supervisorTotals: {
       calls: supervisorUsage.length,
       tokens: supervisorUsage.reduce((a, u) => a + (u.total_tokens || 0), 0),
@@ -928,7 +1081,12 @@ export function getProjects(db, filters, costCtx) {
       for (const cur of Object.keys(costSum.byCurrency || {})) distinctCurrencies.add(cur)
     }
     const setups = [...new Set(runs.map(r => r.setup_name || r.profile).filter(Boolean))]
-    const modelsUsed = [...new Set(attempts.map(a => a.observed_model || a.planned_model).filter(Boolean))]
+    const modelsFromUsage = effectiveUsage.filter(u => !isAutoReview(u) && u.model).map(u => u.model)
+    const modelsUsed = [...new Set([...modelsFromUsage, ...attempts.map(a => a.observed_model || a.planned_model).filter(Boolean)])]
+    const timeCond = filters.from ? ' AND COALESCE(updated_at, started_at) >= ?' : ''
+    const timeArgs = filters.from ? [p.id, filters.from] : [p.id]
+    const chatCount = db.prepare(`SELECT COUNT(*) AS c FROM threads WHERE project_id = ? AND parent_thread_id IS NULL${timeCond}`).get(...timeArgs).c
+    const subagentCount = db.prepare(`SELECT COUNT(*) AS c FROM threads WHERE project_id = ? AND parent_thread_id IS NOT NULL${timeCond}`).get(...timeArgs).c
     items.push({
       id: p.id,
       pseudonym: p.pseudonym,
@@ -937,6 +1095,9 @@ export function getProjects(db, filters, costCtx) {
       kind: p.kind,
       included: Boolean(p.included),
       worktreeGroup: p.worktree_group,
+      chatCount,
+      subagentCount,
+      modelCalls: effectiveUsage.length,
       taskCount: runs.length,
       attemptCount: attempts.length,
       verifiedSuccess: wilson95(verified, evalAtt.length),
@@ -951,6 +1112,7 @@ export function getProjects(db, filters, costCtx) {
       updatedAt: p.updated_at,
     })
   }
+  items.sort((a, b) => (b.tokens - a.tokens) || (b.chatCount - a.chatCount) || String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))
   const topCurrency = distinctCurrencies.size > 1
     ? 'MIXED'
     : ([...distinctCurrencies][0] || costCtx.pricing.currency || 'USD')
@@ -1011,7 +1173,11 @@ export function getModels(db, filters, costCtx) {
     durations: [],
     ttfts: [],
     tokens: 0,
+    inputTokens: 0,
+    cachedInputTokens: 0,
     reasoningTokens: 0,
+    errorCount: 0,
+    retryCount: 0,
     usageCalls: 0,
     apiEquivNano: 0,
     byCurrencyNano: new Map(),
@@ -1171,7 +1337,15 @@ export function getModels(db, filters, costCtx) {
     const row = map.get(k)
     row.usageCalls++
     row.tokens += u.total_tokens || 0
+    if (Number.isFinite(u.input_tokens) && u.input_tokens > 0) {
+      row.inputTokens += u.input_tokens
+      if (Number.isFinite(u.cached_input_tokens)) {
+        row.cachedInputTokens += Math.min(u.cached_input_tokens, u.input_tokens)
+      }
+    }
     row.reasoningTokens += u.reasoning_tokens || 0
+    if ((Number.isFinite(u.http_status) && u.http_status >= 400) || u.stream_aborted === 1) row.errorCount++
+    if (Number.isFinite(u.retries) && u.retries > 0) row.retryCount += u.retries
     if (Number.isFinite(u.duration_ms)) row.durations.push(u.duration_ms)
     if (Number.isFinite(u.first_token_ms)) row.ttfts.push(u.first_token_ms)
     const p = costCtx.priceUsage(u)
@@ -1738,7 +1912,11 @@ export function getModels(db, filters, costCtx) {
     s.durations.push(...r.durations)
     s.ttfts.push(...r.ttfts)
     s.tokens += r.tokens
+    s.inputTokens += r.inputTokens
+    s.cachedInputTokens += r.cachedInputTokens
     s.reasoningTokens += r.reasoningTokens
+    s.errorCount += r.errorCount
+    s.retryCount += r.retryCount
     s.usageCalls += r.usageCalls
     s.apiEquivNano += r.apiEquivNano
     s.pricedCalls += r.pricedCalls
@@ -1782,6 +1960,12 @@ export function getModels(db, filters, costCtx) {
       costCoveragePct: verified > 0 ? Math.round((r.costedVerifiedAttempts / verified) * 1000) / 10 : null,
       usageCalls: r.usageCalls,
       tokens: r.tokens,
+      meanTokens: r.usageCalls > 0 ? Math.round(r.tokens / r.usageCalls) : null,
+      cacheHitPct: r.inputTokens > 0 ? Math.round((r.cachedInputTokens / r.inputTokens) * 1000) / 10 : null,
+      latency: percentiles(r.durations),
+      errorCount: r.errorCount,
+      retryCount: r.retryCount,
+      isAutoReview: isAutoReview({ model: r.model }),
       currency: rowCurrency,
       mixedCurrencies: rowMixed,
       byCurrency,
@@ -2059,7 +2243,7 @@ export function getOrchestration(db, filters, costCtx) {
  * supervisore, estraneo); la complessità arriva dal run quando disponibile.
  * Le righe originali restano intatte per il prezzo esatto via `costCtx`.
  */
-function buildSavingsTurnRecords({ econ, attempts }) {
+function buildSavingsTurnRecords({ econ, attempts, threadParentMap = new Map() }) {
   const runMeta = new Map()
   for (const attempt of attempts) {
     if (!attempt?.run_id || runMeta.has(attempt.run_id)) continue
@@ -2080,12 +2264,18 @@ function buildSavingsTurnRecords({ econ, attempts }) {
       at: row.at ?? null,
     }
   }
+  const classifyUnrelated = row => {
+    if (row.thread_id && threadParentMap.has(row.thread_id)) {
+      return threadParentMap.get(row.thread_id) ? 'worker' : 'supervisor'
+    }
+    return 'unrelated'
+  }
   return [
     ...econ.workerInitialRows.map(row => make(row, { role: 'worker' })),
     ...econ.workerRecoveryRows.map(row => make(row, { role: 'worker', recovery: true })),
     ...econ.supervisorRows.map(row => make(row, { role: 'supervisor' })),
     ...econ.sharedSupervisorRows.map(row => make(row, { role: 'supervisor' })),
-    ...econ.unrelatedRows.map(row => make(row, { role: 'unrelated' })),
+    ...econ.unrelatedRows.map(row => make(row, { role: classifyUnrelated(row) })),
   ]
 }
 
@@ -2127,7 +2317,9 @@ export function getSavingsModes(db, filters, costCtx, context = {}) {
     if (!catalogBaseline) throw new Error(`Baseline sconosciuta: ${baselineKey}`)
     baselineOverride = { key: baselineKey, ...catalogBaseline }
   }
-  const records = buildSavingsTurnRecords({ econ, attempts })
+  const threadParentRows = db.prepare('SELECT id, parent_thread_id FROM threads').all()
+  const threadParentMap = new Map(threadParentRows.map(r => [r.id, r.parent_thread_id]))
+  const records = buildSavingsTurnRecords({ econ, attempts, threadParentMap })
   return computeSavingsSummary(records, {
     mode,
     baselineKey,
@@ -2235,11 +2427,23 @@ export function getCostsView(db, filters, costCtx) {
     costedVerifiedUsageRows: econ.costedVerifiedAllocatedUsageRows,
   }
 
-  // REV3-09: include baseline selezionata, 5 standard presenti e tutte le baseline personalizzate da pricing.json
+  // REV3-09: include baseline selezionata e le 5 standard; in constant_tokens deduplica le varianti
+  // effort identiche ed esclude codex-auto-review e modelli a costo 0.
   const standardKeys = ['astra-medium', 'astra-high', 'sol-medium', 'sol-high', 'luna-medium'].filter(k => baselines[k])
+  const observedModels = new Set(effectiveUsageRows.filter(u => !isAutoReview(u) && u.model).map(u => u.model))
+  const seenCustomModels = new Set()
   const customKeys = Object.keys(baselines).filter(k => {
     const b = baselines[k]
-    return b && !['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6-luna'].includes(b.model)
+    if (!b || !b.model || ['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6-luna'].includes(b.model)) return false
+    if (isAutoReview({ model: b.model })) return false
+    const rule = findPricingRule(costCtx.pricing, { provider: b.provider, model: b.model })
+    if (rule && (rule.input_per_m === 0 || rule.input_per_m === null) && (rule.output_per_m === 0 || rule.output_per_m === null)) return false
+    if (simMode === 'constant_tokens') {
+      if (!observedModels.has(b.model) && k !== filters.baseline) return false
+      if (seenCustomModels.has(b.model)) return false
+      seenCustomModels.add(b.model)
+    }
+    return true
   })
   const comparisonKeys = [...new Set([filters.baseline, ...standardKeys, ...customKeys].filter(k => k && baselines[k]))]
   // Only rebuild the comparison. Raw usage and the observed ledger include approvals.

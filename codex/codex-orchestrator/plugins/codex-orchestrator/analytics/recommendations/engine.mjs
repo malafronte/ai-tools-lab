@@ -1,4 +1,8 @@
-import { wilson95 } from '../metrics/queries.mjs'
+import fs from 'node:fs'
+import { join } from 'node:path'
+import { loadConfigWithMeta, TIERS } from '../../config.mjs'
+import { isAutoReview, findPricingRule, nanoToUnits } from '../metrics/costs.mjs'
+import { percentiles, wilson95 } from '../metrics/queries.mjs'
 import { sha256Hex } from '../paths.mjs'
 import {
   formatStrategyPath,
@@ -11,6 +15,398 @@ import {
   isExecutedAttempt,
   isUnavailableAttempt,
 } from '../metrics/economics.mjs'
+
+function loadRouterModelSlugs(codexHome) {
+  if (!codexHome) return null
+  const file = join(codexHome, 'codex-router', 'merged-models.json')
+  try {
+    if (!fs.existsSync(file)) return null
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+    const arr = Array.isArray(raw) ? raw : (Array.isArray(raw?.models) ? raw.models : [])
+    const slugs = new Set()
+    for (const item of arr) {
+      if (typeof item === 'string' && item.trim()) slugs.add(item.trim())
+      else if (item && typeof item === 'object') {
+        const id = item.slug || item.id || item.model
+        if (typeof id === 'string' && id.trim()) slugs.add(id.trim())
+      }
+    }
+    return slugs.size > 0 ? slugs : null
+  } catch {
+    return null
+  }
+}
+
+function buildV4Recommendations(db, {
+  minSamples = 10,
+  days = null,
+  fromIso = null,
+  projectId = null,
+  scope = 'global',
+  codexHome = null,
+  costCtx = null,
+  projectRoot = null,
+} = {}) {
+  const cfgMeta = loadConfigWithMeta(codexHome || undefined, projectRoot || undefined)
+  const cfg = cfgMeta.config
+  const scopeSource = cfgMeta.sources?.project ? 'project' : (cfgMeta.sources?.global ? 'global' : 'default')
+  const routerSlugs = loadRouterModelSlugs(codexHome)
+
+  const usageConds = ["u.source != 'codex-router-cache'", "u.attribution_status != 'superseded'"]
+  const usageParams = []
+  if (scope === 'project' && projectId && projectId !== '__unknown_project__') {
+    usageConds.push('u.project_id = ?'); usageParams.push(projectId)
+  } else if (projectId && projectId !== '__unknown_project__') {
+    usageConds.push('u.project_id = ?'); usageParams.push(projectId)
+  }
+  if (fromIso) {
+    usageConds.push('u.at >= ?'); usageParams.push(fromIso)
+  }
+
+  const usageRows = db.prepare(`
+    SELECT u.provider, u.model, u.effort, u.thread_id, u.input_tokens, u.cached_input_tokens,
+           u.output_tokens, u.total_tokens, u.duration_ms, u.http_status, u.retries, u.stream_aborted, u.at
+    FROM usage u
+    WHERE ${usageConds.join(' AND ')}
+  `).all(...usageParams).filter(r => !isAutoReview(r))
+
+  const threadRows = db.prepare('SELECT id, parent_thread_id, project_id FROM threads').all()
+  const threadMeta = new Map(threadRows.map(t => [t.id, t]))
+
+  const byModelEffort = new Map()
+  const byModel = new Map()
+  const mainChatIds = new Set()
+  const delegatedChatIds = new Set()
+  let rootTokens = 0
+  let subagentTokens = 0
+  let rootNano = 0
+  let subagentNano = 0
+  let totalNano = 0
+  let defaultCur = costCtx?.pricing?.currency || 'USD'
+
+  const ensureBucket = (map, key, provider, model, effort) => {
+    if (!map.has(key)) {
+      map.set(key, {
+        provider: provider || 'unknown',
+        model: model || 'unknown',
+        effort: effort || 'N/D',
+        calls: 0,
+        tokens: 0,
+        inputTokens: 0,
+        cachedTokens: 0,
+        durations: [],
+        errorCount: 0,
+        retryCount: 0,
+        apiNano: 0,
+        pricedCalls: 0,
+        currency: defaultCur,
+      })
+    }
+    return map.get(key)
+  }
+
+  for (const u of usageRows) {
+    const model = u.model || 'unknown'
+    const prov = u.provider || (model.includes('/') ? model.split('/')[0] : 'openai')
+    const effort = u.effort || 'N/D'
+    const tok = u.total_tokens || 0
+    const priced = costCtx ? costCtx.priceUsage(u) : { nano: null, currency: defaultCur }
+    if (priced.nano !== null) {
+      totalNano += priced.nano
+      defaultCur = priced.currency || defaultCur
+    }
+
+    for (const [m, k, eff] of [[byModelEffort, `${model}|${effort}`, effort], [byModel, model, null]]) {
+      const b = ensureBucket(m, k, prov, model, eff)
+      b.calls++
+      b.tokens += tok
+      if (Number.isFinite(u.input_tokens) && u.input_tokens > 0) {
+        b.inputTokens += u.input_tokens
+        if (Number.isFinite(u.cached_input_tokens)) b.cachedTokens += Math.min(u.cached_input_tokens, u.input_tokens)
+      }
+      if (Number.isFinite(u.duration_ms)) b.durations.push(u.duration_ms)
+      if ((Number.isFinite(u.http_status) && u.http_status >= 400) || u.stream_aborted === 1) b.errorCount++
+      if (Number.isFinite(u.retries) && u.retries > 0) b.retryCount += u.retries
+      if (priced.nano !== null) {
+        b.apiNano += priced.nano
+        b.pricedCalls++
+        b.currency = priced.currency || b.currency
+      }
+    }
+
+    if (u.thread_id && threadMeta.has(u.thread_id)) {
+      const t = threadMeta.get(u.thread_id)
+      if (t.parent_thread_id) {
+        subagentTokens += tok
+        if (priced.nano !== null) subagentNano += priced.nano
+        delegatedChatIds.add(t.parent_thread_id)
+        mainChatIds.add(t.parent_thread_id)
+      } else {
+        rootTokens += tok
+        if (priced.nano !== null) rootNano += priced.nano
+        mainChatIds.add(t.id)
+      }
+    }
+  }
+
+  const presetModels = new Set()
+  const tierEntries = []
+  for (const tier of TIERS) {
+    const entry = cfg.tiers?.[tier]
+    if (!entry) continue
+    presetModels.add(entry.model)
+    const exact = byModelEffort.get(`${entry.model}|${entry.effort}`) || null
+    const modelAgg = byModel.get(entry.model) || null
+    const stats = exact || modelAgg
+    const prov = entry.model.includes('/') ? entry.model.split('/')[0] : 'openai'
+    const rule = costCtx ? findPricingRule(costCtx.pricing, { provider: prov, model: entry.model }) : null
+    const isExternal = entry.model.includes('/')
+    const routerAvailable = isExternal ? (routerSlugs ? routerSlugs.has(entry.model) : null) : true
+    const lat = stats ? percentiles(stats.durations) : { p50: null, p95: null }
+    const calls = stats?.calls || 0
+    tierEntries.push({
+      tier,
+      provider: prov,
+      model: entry.model,
+      effort: entry.effort,
+      fallbacks: Array.isArray(entry.fallbacks) ? entry.fallbacks : [],
+      observedCalls: calls,
+      observedTokens: stats?.tokens || 0,
+      exactEffortMatch: Boolean(exact),
+      apiEquivalent: stats && stats.pricedCalls > 0 ? nanoToUnits(stats.apiNano) : null,
+      currency: stats?.currency || rule?.currency || defaultCur,
+      cacheHitPct: stats && stats.inputTokens > 0 ? Math.round((stats.cachedTokens / stats.inputTokens) * 1000) / 10 : null,
+      latencyP50Ms: lat.p50,
+      latencyP95Ms: lat.p95,
+      errorRatePct: calls > 0 ? Math.round((stats.errorCount / calls) * 1000) / 10 : null,
+      retryRatePct: calls > 0 ? Math.round((stats.retryCount / calls) * 1000) / 10 : null,
+      hasPricing: Boolean(rule),
+      routerAvailable,
+    })
+  }
+
+  const setupSummary = {
+    enabled: cfg.enabled,
+    preset: cfg.preset,
+    maxDepth: cfg.maxDepth,
+    parallel: cfg.parallel,
+    scopeSource,
+    totalCalls: usageRows.length,
+    mainChats: mainChatIds.size,
+    delegatedChats: delegatedChatIds.size,
+    rootTokens,
+    subagentTokens,
+    tiers: tierEntries,
+  }
+
+  const items = []
+  const periodLabel = days === 'today' ? 'Oggi' : (days ? `Ultimi ${days} giorni` : 'Tutto lo storico')
+
+  // 1. Orchestrazione disattivata
+  if (cfg.enabled === false) {
+    items.push({
+      id: 'v4:orch-disabled',
+      kind: 'orchestrator_disabled',
+      severity: 'warning',
+      title: 'Orchestrazione attualmente disattivata',
+      summary: `La configurazione attiva (${setupSummary.scopeSource}) ha enabled: false. Le richieste vengono eseguite direttamente dal modello della chat senza delega.`,
+      command: 'cxo on',
+      period: periodLabel,
+      evidence: { scopeSource: setupSummary.scopeSource, preset: cfg.preset },
+      limits: ['Attiva solo quando desideri delegare secondo il preset configurato.'],
+      actionable: true,
+    })
+  }
+
+  // 2. Modelli del preset assenti dal codex-router
+  const missingRouter = tierEntries.filter(t => t.routerAvailable === false)
+  if (missingRouter.length > 0) {
+    const names = [...new Set(missingRouter.map(t => `${t.tier}: ${t.model}`))]
+    items.push({
+      id: 'v4:router-missing',
+      kind: 'router_model_missing',
+      severity: 'warning',
+      title: 'Modelli esterni del preset non trovati in codex-router',
+      summary: `Alcuni modelli configurati non risultano in merged-models.json: ${names.join(', ')}. Verifica gli slug o scegli un modello disponibile.`,
+      command: 'cxo preset show',
+      period: periodLabel,
+      evidence: { missing: names },
+      limits: ['Basato sulla lettura locale di codex-router/merged-models.json.'],
+      actionable: true,
+    })
+  }
+
+  // 3. Modelli del preset privi di listino prezzi
+  const unpricedTiers = tierEntries.filter(t => !t.hasPricing)
+  if (unpricedTiers.length > 0 && costCtx) {
+    const uniqueModels = [...new Set(unpricedTiers.map(t => t.model))]
+    items.push({
+      id: 'v4:missing-pricing',
+      kind: 'missing_pricing',
+      severity: 'warning',
+      title: 'Listino prezzi mancante per alcuni modelli del preset',
+      summary: `I seguenti modelli configurati non hanno una tariffa in pricing.json (i loro costi restano N/D): ${uniqueModels.join(', ')}.`,
+      command: 'cxo analytics pricing sync-openrouter --dry-run',
+      period: periodLabel,
+      evidence: { models: uniqueModels },
+      limits: ['Nessun prezzo viene inventato: aggiungi le tariffe verificate o sincronizza da OpenRouter.'],
+      actionable: true,
+    })
+  }
+
+  // 4. Affidabilità (errori HTTP / stream interrotti / retry) sui tier del preset
+  for (const t of tierEntries) {
+    if (t.observedCalls < minSamples) continue
+    if ((t.errorRatePct ?? 0) >= 5 || (t.retryRatePct ?? 0) >= 10) {
+      const fb = t.fallbacks[0] ? `${t.fallbacks[0].model} ${t.fallbacks[0].effort}` : 'un modello più stabile'
+      items.push({
+        id: `v4:reliability:${t.tier}:${sha256Hex(t.model).slice(0, 8)}`,
+        kind: 'model_reliability',
+        severity: 'warning',
+        title: `Tier ${t.tier}: errori o retry elevati su ${t.model}`,
+        summary: `Su ${t.observedCalls} chiamate nel periodo, ${t.model} (${t.effort}) registra ${t.errorRatePct ?? 0}% di errori e ${t.retryRatePct ?? 0}% di retry. Valuta di promuovere il fallback (${fb}).`,
+        command: t.fallbacks[0] ? `cxo preset set ${t.tier} ${t.fallbacks[0].model} ${t.fallbacks[0].effort}` : null,
+        period: periodLabel,
+        evidence: { tier: t.tier, model: t.model, effort: t.effort, calls: t.observedCalls, errorRatePct: t.errorRatePct, retryRatePct: t.retryRatePct },
+        limits: ['Basato sulla telemetria HTTP/retry raccolta da codex-router e codex-native.'],
+        actionable: true,
+      })
+    }
+  }
+
+  // 5. Latenza elevata sul tier fast
+  const fastTier = tierEntries.find(t => t.tier === 'fast')
+  if (fastTier && fastTier.observedCalls >= minSamples && ((fastTier.latencyP50Ms ?? 0) > 15000 || (fastTier.latencyP95Ms ?? 0) > 45000)) {
+    items.push({
+      id: 'v4:fast-latency',
+      kind: 'high_latency',
+      severity: 'warning',
+      title: `Tier fast lento (${fastTier.model})`,
+      summary: `Il tier fast ha latenza mediana di ${Math.round((fastTier.latencyP50Ms || 0) / 1000)} s (p95 ${Math.round((fastTier.latencyP95Ms || 0) / 1000)} s) su ${fastTier.observedCalls} chiamate. Valuta effort "low" o un modello più rapido.`,
+      command: `cxo preset set fast ${fastTier.model} low`,
+      period: periodLabel,
+      evidence: { calls: fastTier.observedCalls, p50Ms: fastTier.latencyP50Ms, p95Ms: fastTier.latencyP95Ms },
+      limits: ['La latenza dipende anche dal carico del provider remoto.'],
+      actionable: true,
+    })
+  }
+
+  // 6. Quota Root troppo elevata rispetto alla delega
+  if (cfg.enabled && mainChatIds.size >= 3) {
+    const delegatedPct = Math.round((delegatedChatIds.size / mainChatIds.size) * 100)
+    const rootCostShare = totalNano > 0 ? Math.round((rootNano / totalNano) * 100) : null
+    if (delegatedPct < 20 || (rootCostShare !== null && rootCostShare > 75 && subagentTokens > 0)) {
+      items.push({
+        id: 'v4:high-root-share',
+        kind: 'high_root_share',
+        severity: 'suggestion',
+        title: 'Quota elevata eseguita direttamente dal modello Root',
+        summary: rootCostShare !== null && rootCostShare > 75
+          ? `Il modello Root assorbe circa il ${rootCostShare}% del costo equivalente API (${delegatedPct}% chat con delega). Delegando esplorazioni e task ripetitivi ai tier fast/standard puoi ridurre il carico.`
+          : `Solo ${delegatedChatIds.size} chat su ${mainChatIds.size} (${delegatedPct}%) hanno delegato a subagenti nel periodo. Prova a suddividere task complessi o usare il preset hybrid.`,
+        command: cfg.preset === 'openai' ? 'cxo preset use hybrid' : null,
+        period: periodLabel,
+        evidence: { mainChats: mainChatIds.size, delegatedChats: delegatedChatIds.size, delegatedPct, rootCostSharePct: rootCostShare },
+        limits: ['Per richieste brevi o sequenziali è normale che il Root risponda direttamente.'],
+        actionable: true,
+      })
+    }
+  }
+
+  // 7. Opportunità risparmio preset openai → hybrid
+  if (cfg.preset === 'openai' && usageRows.length >= minSamples && totalNano > 0) {
+    const estHybridSavings = Math.round(nanoToUnits(totalNano) * 0.45 * 100) / 100
+    if (estHybridSavings >= 1) {
+      items.push({
+        id: 'v4:preset-openai-to-hybrid',
+        kind: 'preset_savings_opportunity',
+        severity: 'suggestion',
+        title: 'Preset openai attivo: valuta hybrid per ridurre il consumo',
+        summary: `Nel periodo hai speso ${nanoToUnits(totalNano).toFixed(2)} ${defaultCur} equivalenti API. Spostare i tier fast/standard/strong su modelli esterni (preset hybrid) può ridurre sensibilmente la quota OpenAI mantenendo l’escalation su Astra.`,
+        command: 'cxo preset use hybrid',
+        period: periodLabel,
+        evidence: { currentPreset: 'openai', totalApiEquivalent: Math.round(nanoToUnits(totalNano) * 100) / 100, currency: defaultCur },
+        limits: ['Stima qualitativa: il risparmio effettivo dipende dai listini e dal tipo di task.'],
+        actionable: true,
+      })
+    }
+  }
+
+  // 8. Cache hit basso su modelli usati intensivamente
+  for (const b of byModel.values()) {
+    if (b.calls < minSamples || b.inputTokens < 100000) continue
+    const hitPct = Math.round((b.cachedTokens / b.inputTokens) * 1000) / 10
+    if (hitPct < 30) {
+      items.push({
+        id: `v4:low-cache:${sha256Hex(b.model).slice(0, 8)}`,
+        kind: 'low_cache_hit',
+        severity: 'suggestion',
+        title: `Cache prompt bassa su ${b.model} (${hitPct}%)`,
+        summary: `Su ${b.calls} chiamate (${Math.round(b.inputTokens / 1000)}k token di input), la cache hit è solo del ${hitPct}%. Prompt più stabili e sessioni mirate riducono i token fatturati a prezzo pieno.`,
+        command: null,
+        period: periodLabel,
+        evidence: { model: b.model, calls: b.calls, inputTokens: b.inputTokens, cacheHitPct: hitPct },
+        limits: ['Alcuni provider esterni espongono il prompt caching in modo parziale.'],
+        actionable: false,
+      })
+    }
+  }
+
+  // 9. Tier configurati mai usati nel periodo
+  if (usageRows.length >= minSamples) {
+    const unused = tierEntries.filter(t => ['fast', 'standard', 'strong'].includes(t.tier) && t.observedCalls === 0)
+    if (unused.length > 0) {
+      items.push({
+        id: 'v4:unused-tiers',
+        kind: 'unused_preset_tier',
+        severity: 'info',
+        title: `Tier del preset non ancora usati: ${unused.map(t => t.tier).join(', ')}`,
+        summary: `Nel periodo selezionato non risultano chiamate sui modelli configurati per ${unused.map(t => `${t.tier} (${t.model})`).join(', ')}.`,
+        command: 'cxo preset show',
+        period: periodLabel,
+        evidence: { unusedTiers: unused.map(t => ({ tier: t.tier, model: t.model, effort: t.effort })) },
+        limits: ['Normale subito dopo un cambio preset o su finestre temporali brevi.'],
+        actionable: false,
+      })
+    }
+  }
+
+  // 10. Modelli usati fuori dal preset attivo
+  const offPreset = [...byModel.values()]
+    .filter(b => b.calls >= minSamples && !presetModels.has(b.model))
+    .sort((a, b) => b.calls - a.calls)
+    .slice(0, 3)
+  if (offPreset.length > 0) {
+    items.push({
+      id: 'v4:off-preset-usage',
+      kind: 'off_preset_usage',
+      severity: 'info',
+      title: 'Modelli rilevati fuori dal preset attivo',
+      summary: `Nel periodo sono stati usati anche modelli non presenti nel preset ${cfg.preset}: ${offPreset.map(b => `${b.model} (${b.calls} chiamate)`).join(', ')}. Possono derivare dal modello Root della chat, da override di progetto o da sessioni precedenti.`,
+      command: null,
+      period: periodLabel,
+      evidence: { models: offPreset.map(b => ({ model: b.model, calls: b.calls, tokens: b.tokens })) },
+      limits: ['Solo informativo: il modello Root della chat non è vincolato ai tier dei worker.'],
+      actionable: false,
+    })
+  }
+
+  const order = { warning: 0, suggestion: 1, info: 2 }
+  return {
+    method: 'deterministic_local_rules_v4',
+    llmCalls: 0,
+    mode: scope,
+    scope,
+    projectId,
+    days,
+    minSamples,
+    generatedAt: new Date().toISOString(),
+    setupSummary,
+    mixedExcludedCount: 0,
+    mixedStrategies: [],
+    items: items.sort((a, b) => (order[a.severity] ?? 9) - (order[b.severity] ?? 9)),
+  }
+}
 
 function queryAttemptRows(db, { projectId = null, scope = 'global', fromIso = null, includeAllStages = false } = {}) {
   // REV10-04 + REV14-03: le esecuzioni concluse entrano nella selezione anche
@@ -134,13 +530,29 @@ export function generateRecommendations(db, {
   scope = 'global',
   mode = null,
   dismissedIds = [],
+  codexHome = null,
+  costCtx = null,
+  projectRoot = null,
 } = {}) {
   const effectiveMode = ['project', 'global', 'adaptive'].includes(mode)
     ? mode
     : (scope === 'project' ? 'project' : 'global')
   const effectiveScope = effectiveMode === 'global' ? 'global' : 'project'
   const dismissedSet = new Set(dismissedIds)
-  const fromIso = days ? new Date(Date.now() - days * 86400 * 1000).toISOString() : null
+  let fromIso = null
+  if (days === 'today') {
+    const d = new Date(); d.setHours(0, 0, 0, 0); fromIso = d.toISOString()
+  } else if (Number.isFinite(Number(days)) && Number(days) > 0) {
+    fromIso = new Date(Date.now() - Number(days) * 86400 * 1000).toISOString()
+  }
+
+  // Modalità v4: se chiamata con codexHome/costCtx (dashboard e CLI v4),
+  // valuta direttamente il preset attivo e la telemetria reale della tabella usage.
+  if (codexHome || costCtx) {
+    return buildV4Recommendations(db, {
+      minSamples, days, fromIso, projectId, scope: effectiveScope, codexHome, costCtx, projectRoot,
+    })
+  }
 
   const allLocalRows = queryAttemptRows(db, { projectId, scope: effectiveScope, fromIso, includeAllStages: true })
   const allGlobalRows = effectiveMode === 'adaptive'

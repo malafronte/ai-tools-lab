@@ -1,14 +1,76 @@
 import fs from 'node:fs'
-import { join } from 'node:path'
+import os from 'node:os'
+import { basename, join, resolve } from 'node:path'
 import {
   resolveAnalyticsPaths,
   rejectLink,
   pseudonym,
   sha256Hex,
   hashRawId,
+  normalizeFsPath,
 } from '../paths.mjs'
 import { loadSqlite, isExcluded, getSourceCutoff } from '../storage/db.mjs'
 import { isTimestampDisabled, isProjectExcludedAt } from '../settings.mjs'
+
+function inferProviderFromModel(model, fallbackProvider = 'openai') {
+  if (typeof model === 'string') {
+    const slash = model.indexOf('/')
+    if (slash > 0) {
+      const prefix = model.slice(0, slash).trim()
+      if (prefix) return prefix
+    }
+  }
+  return typeof fallbackProvider === 'string' && fallbackProvider.trim() ? fallbackProvider.trim() : 'openai'
+}
+
+function isEphemeralTempPath(normalizedPath) {
+  if (!normalizedPath) return true
+  const norm = normalizedPath.replace(/\\/g, '/').toLowerCase()
+  const tmp = normalizeFsPath(os.tmpdir()).replace(/\\/g, '/').toLowerCase()
+  if (tmp && (norm === tmp || norm.startsWith(tmp + '/'))) return true
+  if (norm.includes('/.codex/visualizations/') && (norm.includes('/_tmp/') || norm.endsWith('/_tmp'))) return true
+  return false
+}
+
+function disambiguateDisplayName(normalizedPath, existingNames) {
+  const base = basename(normalizedPath) || 'progetto'
+  if (!existingNames.has(base)) return base
+  const parts = normalizedPath.replace(/\\/g, '/').split('/').filter(Boolean)
+  for (let take = 2; take <= Math.min(4, parts.length); take++) {
+    const candidate = parts.slice(-take).join('/')
+    if (!existingNames.has(candidate)) return candidate
+  }
+  return `${base}-${sha256Hex(normalizedPath).slice(0, 6)}`
+}
+
+function ensureCodexProject(db, analyticsDir, rawCwd, projectByRootHash, excludedProjects, isCwdExcluded, existingNames) {
+  if (!rawCwd) return null
+  const normalized = normalizeFsPath(String(rawCwd))
+  if (!normalized || isEphemeralTempPath(normalized)) return null
+  const rawHash = sha256Hex(String(rawCwd))
+  const rh = sha256Hex(normalized)
+  if (excludedProjects.has(rh) || excludedProjects.has(rawHash) || isExcluded(db, 'project', rh) || isExcluded(db, 'project', rawHash) || isCwdExcluded(normalized)) {
+    return null
+  }
+  if (projectByRootHash.has(rh)) return projectByRootHash.get(rh)
+  if (projectByRootHash.has(rawHash)) return projectByRootHash.get(rawHash)
+  const displayName = disambiguateDisplayName(normalized, existingNames)
+  const id = `proj:${rh.slice(0, 16)}`
+  const pseudo = pseudonym(analyticsDir, 'project', rh)
+  const kind = fs.existsSync(join(normalized, '.git')) ? 'git' : 'folder'
+  const now = new Date().toISOString()
+  db.prepare(`
+    INSERT INTO projects (id, pseudonym, root_hash, display_name, kind, included, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, 1, ?, ?)
+    ON CONFLICT(root_hash) DO UPDATE SET
+      updated_at = excluded.updated_at
+  `).run(id, pseudo, rh, displayName, kind, now, now)
+  const row = db.prepare('SELECT id, included, display_name FROM projects WHERE root_hash = ?').get(rh)
+  if (!row || row.included === 0) return null
+  projectByRootHash.set(rh, row.id)
+  if (row.display_name) existingNames.add(row.display_name)
+  return row.id
+}
 
 function toIso(val) {
   if (!val) return null
@@ -103,15 +165,19 @@ export async function importCodexNative({ db, codexHome, settings }) {
   if (!stats.enabled) return stats
 
   const projectByRootHash = new Map()
-  for (const row of db.prepare('SELECT id, root_hash FROM projects WHERE included = 1').all()) {
+  const existingNames = new Set()
+  for (const row of db.prepare('SELECT id, root_hash, display_name FROM projects WHERE included = 1').all()) {
     projectByRootHash.set(row.root_hash, row.id)
+    if (row.display_name) existingNames.add(row.display_name)
   }
   const excludedProjects = new Set(settings?.excludedProjects || [])
   const codexCutoff = getSourceCutoff(db, 'codex-native')
   const isCwdExcluded = cwd => {
     if (!cwd) return false
-    const rh = sha256Hex(String(cwd))
-    return excludedProjects.has(rh) || isExcluded(db, 'project', rh)
+    const rawHash = sha256Hex(String(cwd))
+    const norm = normalizeFsPath(String(cwd))
+    const rh = norm ? sha256Hex(norm) : rawHash
+    return excludedProjects.has(rh) || excludedProjects.has(rawHash) || isExcluded(db, 'project', rh) || isExcluded(db, 'project', rawHash)
   }
 
   db.exec('BEGIN IMMEDIATE;')
@@ -135,7 +201,9 @@ export async function importCodexNative({ db, codexHome, settings }) {
             const idHash = hashRawId(t.id)
             const threadId = `thread:${idHash.slice(0, 24)}`
             const pseudo = pseudonym(analyticsDir, 'chat', idHash)
-            const projId = t.cwd ? projectByRootHash.get(sha256Hex(String(t.cwd))) || null : null
+            const projId = t.cwd
+              ? ensureCodexProject(db, analyticsDir, t.cwd, projectByRootHash, excludedProjects, isCwdExcluded, existingNames)
+              : null
             db.prepare(`
               INSERT INTO threads (id, pseudonym, project_id, source, model_provider, started_at, updated_at, is_orchestrated)
               VALUES (?, ?, ?, 'codex-native', ?, ?, ?, 0)
@@ -254,7 +322,8 @@ export async function importCodexNative({ db, codexHome, settings }) {
         if (!payload || typeof payload !== 'object') continue
 
         if (type === 'session_meta') {
-          if (payload.cwd) currentCwdHash = sha256Hex(String(payload.cwd))
+          const normCwd = payload.cwd ? normalizeFsPath(String(payload.cwd)) : ''
+          if (normCwd) currentCwdHash = sha256Hex(normCwd)
           if (isCwdExcluded(payload.cwd)) {
             fileExcluded = true
             wasExcluded = true
@@ -268,7 +337,7 @@ export async function importCodexNative({ db, codexHome, settings }) {
             const pseudo = pseudonym(analyticsDir, 'chat', idHash)
             currentProvider = typeof payload.model_provider === 'string' ? payload.model_provider : 'openai'
             if (payload.cwd) {
-              currentProjectId = projectByRootHash.get(sha256Hex(String(payload.cwd))) || currentProjectId
+              currentProjectId = ensureCodexProject(db, analyticsDir, payload.cwd, projectByRootHash, excludedProjects, isCwdExcluded, existingNames) || currentProjectId
             }
             const ts = toIso(obj.timestamp || payload.timestamp) || new Date().toISOString()
             db.prepare(`
@@ -284,7 +353,8 @@ export async function importCodexNative({ db, codexHome, settings }) {
         }
 
         if (type === 'turn_context') {
-          if (payload.cwd) currentCwdHash = sha256Hex(String(payload.cwd))
+          const normCwd = payload.cwd ? normalizeFsPath(String(payload.cwd)) : ''
+          if (normCwd) currentCwdHash = sha256Hex(normCwd)
           if (isCwdExcluded(payload.cwd)) {
             fileExcluded = true
             wasExcluded = true
@@ -295,7 +365,7 @@ export async function importCodexNative({ db, codexHome, settings }) {
           if (typeof payload.model === 'string') currentModel = payload.model
           if (typeof payload.effort === 'string') currentEffort = payload.effort
           if (payload.cwd && !currentProjectId) {
-            currentProjectId = projectByRootHash.get(sha256Hex(String(payload.cwd))) || null
+            currentProjectId = ensureCodexProject(db, analyticsDir, payload.cwd, projectByRootHash, excludedProjects, isCwdExcluded, existingNames) || null
           }
           continue
         }
@@ -321,10 +391,11 @@ export async function importCodexNative({ db, codexHome, settings }) {
           const output = safeInt(u.output_tokens)
           const reasoning = safeInt(u.reasoning_output_tokens)
           const total = safeInt(u.total_tokens) ?? (input !== null && output !== null ? input + output : null)
-          const recProvider = typeof payload.model_provider === 'string'
+          const recModel = typeof payload.model === 'string' ? payload.model : currentModel
+          const rawRecProvider = typeof payload.model_provider === 'string'
             ? payload.model_provider
             : (typeof payload.provider === 'string' ? payload.provider : currentProvider)
-          const recModel = typeof payload.model === 'string' ? payload.model : currentModel
+          const recProvider = inferProviderFromModel(recModel, rawRecProvider)
           const recEffort = typeof payload.effort === 'string'
             ? payload.effort
             : (typeof payload.reasoning_effort === 'string' ? payload.reasoning_effort : currentEffort)
@@ -441,6 +512,7 @@ export async function importCodexNative({ db, codexHome, settings }) {
           // la riconciliazione 1-a-1 per richiesta viene eseguita in reconcileLinks().
           const attrStatus = currentThreadId ? 'thread' : 'unattributed'
           const tcModel = typeof payload.model === 'string' ? payload.model : (typeof infoObj.model === 'string' ? infoObj.model : currentModel)
+          const tcProvider = inferProviderFromModel(tcModel, currentProvider)
           const tcEffort = typeof payload.effort === 'string'
             ? payload.effort
             : (typeof infoObj.effort === 'string' ? infoObj.effort : (typeof payload.reasoning_effort === 'string' ? payload.reasoning_effort : currentEffort))
@@ -457,7 +529,7 @@ export async function importCodexNative({ db, codexHome, settings }) {
             currentThreadId,
             currentTurnId,
             at,
-            currentProvider,
+            tcProvider,
             tcModel,
             tcEffort,
             input,

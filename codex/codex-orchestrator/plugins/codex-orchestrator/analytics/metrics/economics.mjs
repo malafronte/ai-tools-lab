@@ -1495,10 +1495,23 @@ function summarizeAutoReview(rows, prices) {
       byCurrency: Object.fromEntries([...amounts].map(([key, n]) => [key, nanoToUnits(n)])),
     }
   }
+  let knownTokens = 0
+  let tokensKnownTurns = 0
+  let tokensUnknownTurns = 0
+  for (const r of records) {
+    if (r.tokens !== null) {
+      knownTokens += r.tokens
+      tokensKnownTurns++
+    } else {
+      tokensUnknownTurns++
+    }
+  }
   return {
     model: 'codex-auto-review',
     turns: records.length,
-    tokens: records.every(r => r.tokens !== null) ? records.reduce((sum, r) => sum + r.tokens, 0) : null,
+    tokens: tokensKnownTurns > 0 ? knownTokens : null,
+    tokensKnownTurns,
+    tokensUnknownTurns,
     actual: total(prices.actualOf),
     baseline: total(prices.baselineOf),
   }
@@ -1897,6 +1910,26 @@ export function computeSavingsSummary(records = [], {
   for (const candidate of ['openai-only', 'hybrid', 'external-only']) {
     summaries[candidate] = summarizeSavingsMode(normalized, context, candidate)
   }
+  const openaiOnly = summarizeSavingsMode(normalized.filter(r => r.providerBucket === 'openai'), context, 'openai-only')
+  const externalOnly = summarizeSavingsMode(normalized.filter(r => r.providerBucket === 'external'), context, 'external-only')
+  const pickBreakdown = s => ({
+    turns: s.turns.total,
+    tokens: s.tokens.total,
+    actualCost: s.actualCost,
+    baselineCost: s.baselineCost,
+    comparableActualCost: s.comparableActualCost,
+    comparableBaselineCost: s.comparableBaselineCost,
+    savingsAbsolute: s.savingsAbsolute,
+    savingsPct: s.savingsPct,
+    pricedTurns: s.pricedTurns,
+    pricedPct: s.pricedPct,
+    currency: s.currency,
+    byCurrency: s.byCurrency,
+  })
+  const providerBreakdown = {
+    openai: pickBreakdown(openaiOnly),
+    external: pickBreakdown(externalOnly),
+  }
   if (mode === 'all') {
     return {
       ...common,
@@ -1904,9 +1937,10 @@ export function computeSavingsSummary(records = [], {
       modeLabel: SAVINGS_MODE_LABELS.all,
       currency: actualCurrencyOf(summaries),
       modes: summaries,
+      providerBreakdown,
     }
   }
-  return { ...common, ...summaries[mode] }
+  return { ...common, ...summaries[mode], providerBreakdown }
 }
 
 function actualCurrencyOf(summaries) {

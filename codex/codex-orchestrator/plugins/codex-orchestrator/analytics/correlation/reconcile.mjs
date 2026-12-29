@@ -163,42 +163,104 @@ export function reconcileLinks(db) {
       if (matchedTdIds.has(td.id)) result.supersededTurnDeltas++
     }
 
-    // 1b. REV4-05: deduplica cross-source idempotente e O(N) Codex nativo vs Codex Router.
+    // 1a. Normalizzazione retroattiva provider per modelli esterni (es. deepseek/...)
+    // e backfill project_id da parent_thread_id → threads → usage.
+    db.prepare(`
+      UPDATE usage
+      SET provider = substr(model, 1, instr(model, '/') - 1)
+      WHERE source = 'codex-native'
+        AND model LIKE '%/%'
+        AND (provider IS NULL OR provider IN ('openai', 'codex-router', 'unknown', ''))
+        AND instr(model, '/') > 1
+    `).run()
+
+    for (let step = 0; step < 4; step++) {
+      const info = db.prepare(`
+        UPDATE threads
+        SET project_id = (
+          SELECT p.project_id FROM threads p
+          WHERE p.id = threads.parent_thread_id AND p.project_id IS NOT NULL
+        )
+        WHERE project_id IS NULL
+          AND parent_thread_id IS NOT NULL
+          AND EXISTS (
+            SELECT 1 FROM threads p
+            WHERE p.id = threads.parent_thread_id AND p.project_id IS NOT NULL
+          )
+      `).run()
+      if (!info.changes) break
+    }
+
+    db.prepare(`
+      UPDATE usage
+      SET project_id = (
+        SELECT t.project_id FROM threads t
+        WHERE t.id = usage.thread_id AND t.project_id IS NOT NULL
+      )
+      WHERE project_id IS NULL
+        AND thread_id IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM threads t
+          WHERE t.id = usage.thread_id AND t.project_id IS NOT NULL
+        )
+    `).run()
+
+    // 1b. REV4-05 + v4: deduplica cross-source idempotente e O(N) Codex nativo vs Codex Router.
     // - Stesso response_id + provider/input/output/total compatibili → 'superseded' (exact).
     // - Stesso response_id + campi incompatibili → 'conflict' (resta ATTIVA nei totali!).
-    // - Senza response_id condiviso, corrispondenza esatta (provider+model+in+out+total+<=10s) → 'ambiguous'.
+    // - Senza response_id condiviso, match 1-a-1 su (model, input, output, total, <=10s) con
+    //   cached_input_tokens/reasoning_tokens compatibili: arricchisce la riga codex-native con
+    //   la telemetria router (duration_ms, first_token_ms, http_status, retries, provider) e
+    //   marca la riga router duplicata come 'superseded'.
     // - Altrimenti → 'unattributed'.
     const nativeActive = db.prepare(`
-      SELECT id, response_id, provider, model, input_tokens, output_tokens, total_tokens, at
+      SELECT id, response_id, provider, model, input_tokens, cached_input_tokens, output_tokens, reasoning_tokens, total_tokens, at
       FROM usage
       WHERE source = 'codex-native' AND attribution_status != 'superseded'
       ORDER BY at ASC, id ASC
     `).all().map(nr => ({ ...nr, ts: Date.parse(nr.at || '') }))
     const nativeByResp = new Map()
-    const nativeBySignature = new Map()
+    const nativeByTokenSig = new Map()
     for (const nr of nativeActive) {
       if (nr.response_id) {
         if (!nativeByResp.has(nr.response_id)) nativeByResp.set(nr.response_id, [])
         nativeByResp.get(nr.response_id).push(nr)
       }
-      if (nr.provider && nr.model && Number.isFinite(nr.input_tokens) && Number.isFinite(nr.output_tokens) && Number.isFinite(nr.total_tokens)) {
-        const sig = `${nr.provider}|${nr.model}|${nr.input_tokens}|${nr.output_tokens}|${nr.total_tokens}`
-        pushQueue(nativeBySignature, sig, nr)
+      if (nr.model && Number.isFinite(nr.input_tokens) && Number.isFinite(nr.output_tokens) && Number.isFinite(nr.total_tokens)) {
+        const sig = `${nr.model}|${nr.input_tokens}|${nr.output_tokens}|${nr.total_tokens}`
+        pushQueue(nativeByTokenSig, sig, nr)
       }
     }
 
     const routerRows = db.prepare(`
-      SELECT id, response_id, provider, model, input_tokens, output_tokens, total_tokens, at, attribution_status
+      SELECT id, response_id, provider, model, input_tokens, cached_input_tokens, output_tokens, reasoning_tokens, total_tokens,
+             duration_ms, first_token_ms, response_start_ms, http_status, status, retries, upstream_attempts_count, failover_from, stream_aborted,
+             at, attribution_status
       FROM usage
       WHERE source = 'codex-router'
       ORDER BY at ASC, id ASC
     `).all().map(rr => ({ ...rr, ts: Date.parse(rr.at || '') }))
     const now = new Date().toISOString()
     const updRouter = db.prepare('UPDATE usage SET attribution_status = ? WHERE id = ?')
+    const enrichNative = db.prepare(`
+      UPDATE usage
+      SET duration_ms = COALESCE(duration_ms, ?),
+          first_token_ms = COALESCE(first_token_ms, ?),
+          response_start_ms = COALESCE(response_start_ms, ?),
+          http_status = COALESCE(http_status, ?),
+          status = COALESCE(status, ?),
+          retries = COALESCE(retries, ?),
+          upstream_attempts_count = COALESCE(upstream_attempts_count, ?),
+          failover_from = COALESCE(failover_from, ?),
+          stream_aborted = CASE WHEN stream_aborted = 1 OR ? = 1 THEN 1 ELSE 0 END,
+          provider = CASE WHEN (provider IS NULL OR provider IN ('openai', 'codex-router', 'unknown', '')) AND ? IS NOT NULL AND ? NOT IN ('', 'unknown', 'codex-router') THEN ? ELSE provider END
+      WHERE id = ?
+    `)
     const insLink = db.prepare(`
       INSERT OR IGNORE INTO links (id, from_type, from_id, to_type, to_id, method, evidence, confidence, status, created_at)
       VALUES (?, 'usage', ?, 'usage', ?, 'cross_source_match', ?, ?, ?, ?)
     `)
+    const matchedNativeIds = new Set()
 
     for (const rr of routerRows) {
       let targetStatus = 'unattributed'
@@ -212,6 +274,14 @@ export function reconcileLinks(db) {
           const outCompatible = em.output_tokens === null || rr.output_tokens === null || em.output_tokens === rr.output_tokens
           if (provCompatible && totalCompatible && inCompatible && outCompatible) {
             targetStatus = 'superseded'
+            matchedNativeIds.add(em.id)
+            enrichNative.run(
+              rr.duration_ms ?? null, rr.first_token_ms ?? null, rr.response_start_ms ?? null,
+              rr.http_status ?? null, rr.status ?? null, rr.retries ?? null, rr.upstream_attempts_count ?? null,
+              rr.failover_from ?? null, rr.stream_aborted ? 1 : 0,
+              rr.provider ?? null, rr.provider ?? null, rr.provider ?? null,
+              em.id,
+            )
             insLink.run(`lnk:xs:${rr.id}:${em.id}`, rr.id, em.id, 'response_id_exact', 'exact', 'active', now)
             result.crossSourceMatches++
           } else {
@@ -221,21 +291,38 @@ export function reconcileLinks(db) {
         } else if (exactMatches.length > 1) {
           targetStatus = 'conflict'
         }
-      } else if (rr.provider && rr.model && Number.isFinite(rr.input_tokens) && Number.isFinite(rr.output_tokens) && Number.isFinite(rr.total_tokens) && Number.isFinite(rr.ts)) {
-        const sig = `${rr.provider}|${rr.model}|${rr.input_tokens}|${rr.output_tokens}|${rr.total_tokens}`
-        const q = nativeBySignature.get(sig)
+      } else if (rr.model && Number.isFinite(rr.input_tokens) && Number.isFinite(rr.output_tokens) && Number.isFinite(rr.total_tokens) && Number.isFinite(rr.ts)) {
+        const sig = `${rr.model}|${rr.input_tokens}|${rr.output_tokens}|${rr.total_tokens}`
+        const q = nativeByTokenSig.get(sig)
         if (q) {
           const minTs = rr.ts - 10000
           const maxTs = rr.ts + 10000
-          while (q.cursor < q.items.length && Number.isFinite(q.items[q.cursor].ts) && q.items[q.cursor].ts < minTs) {
+          while (q.cursor < q.items.length && (matchedNativeIds.has(q.items[q.cursor].id) || (Number.isFinite(q.items[q.cursor].ts) && q.items[q.cursor].ts < minTs))) {
             q.cursor++
           }
+          let best = null
           for (let i = q.cursor; i < q.items.length; i++) {
             const c = q.items[i]
+            if (matchedNativeIds.has(c.id)) continue
             if (Number.isFinite(c.ts) && c.ts > maxTs) break
-            if (rr.response_id && c.response_id && rr.response_id !== c.response_id) continue
-            targetStatus = 'ambiguous'
+            const cachedOk = c.cached_input_tokens === null || rr.cached_input_tokens === null || c.cached_input_tokens === rr.cached_input_tokens
+            const reasOk = c.reasoning_tokens === null || rr.reasoning_tokens === null || c.reasoning_tokens === rr.reasoning_tokens
+            if (!cachedOk || !reasOk) continue
+            best = c
             break
+          }
+          if (best) {
+            matchedNativeIds.add(best.id)
+            targetStatus = 'superseded'
+            enrichNative.run(
+              rr.duration_ms ?? null, rr.first_token_ms ?? null, rr.response_start_ms ?? null,
+              rr.http_status ?? null, rr.status ?? null, rr.retries ?? null, rr.upstream_attempts_count ?? null,
+              rr.failover_from ?? null, rr.stream_aborted ? 1 : 0,
+              rr.provider ?? null, rr.provider ?? null, rr.provider ?? null,
+              best.id,
+            )
+            insLink.run(`lnk:xs:${rr.id}:${best.id}`, rr.id, best.id, 'token_signature_exact', 'exact', 'active', now)
+            result.crossSourceMatches++
           }
         }
       }

@@ -91,8 +91,17 @@ export function realPathSafe(dirPath) {
   }
 }
 
+export function normalizeFsPath(rawPath) {
+  if (!rawPath || typeof rawPath !== 'string') return ''
+  let p = rawPath.trim()
+  if (p.startsWith('\\\\?\\UNC\\')) p = '\\\\' + p.slice(8)
+  else if (p.startsWith('\\\\?\\')) p = p.slice(4)
+  if (!p) return ''
+  return realPathSafe(p)
+}
+
 export function projectRootHash(rootDir) {
-  return sha256Hex(realPathSafe(rootDir))
+  return sha256Hex(normalizeFsPath(rootDir))
 }
 
 const keyCache = new Map()

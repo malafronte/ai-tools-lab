@@ -46,9 +46,10 @@ import {
   getSavingsModes,
 } from '../metrics/queries.mjs'
 import { buildLiveSnapshot, summarizeLiveSnapshot } from '../metrics/live.mjs'
-import { exportModelsCsv, exportStrategiesCsv, exportModelMetricsCsv } from '../metrics/export.mjs'
+import { exportModelsCsv, exportStrategiesCsv, exportModelMetricsCsv, exportChatsCsv } from '../metrics/export.mjs'
 export { sanitizeCsvCell, toCsv } from '../metrics/export.mjs'
-export { exportModelsCsv, exportStrategiesCsv, exportModelMetricsCsv }
+export { exportModelsCsv, exportStrategiesCsv, exportModelMetricsCsv, exportChatsCsv }
+import { loadConfigWithMeta } from '../../config.mjs'
 import { generateRecommendations, simulateRecommendationReadOnly } from '../recommendations/engine.mjs'
 import { getDemoPayload } from '../demo.mjs'
 
@@ -512,6 +513,8 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
 
         if (pathname === '/api/pricing/sync-openrouter' && req.method === 'POST') {
           try {
+            const body = await readJsonBody(req).catch(() => ({}))
+            const dryRun = body?.dryRun === true
             const openRouterModels = await fetchOpenRouterPricingCatalog()
             const dbSync = await openAnalyticsDb(paths.analyticsDir)
             let observedModels = []
@@ -520,13 +523,24 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
             } finally {
               dbSync.close()
             }
+            try {
+              const cfgMeta = loadConfigWithMeta(codexHome || undefined, liveProjectRoot || undefined)
+              for (const entry of Object.values(cfgMeta.config?.tiers || {})) {
+                if (entry?.model) {
+                  const prov = entry.model.includes('/') ? entry.model.split('/')[0] : 'openai'
+                  observedModels.push({ provider: prov, model: entry.model })
+                }
+              }
+            } catch {}
             const existingPricing = loadPricingConfig(codexHome)
             const patch = buildOpenRouterPricingPatch(openRouterModels, {
               observedModels,
               existingPricing,
             })
-            const saved = savePricingConfig(patch.pricing, codexHome)
+            const saved = dryRun ? patch.pricing : savePricingConfig(patch.pricing, codexHome)
             return sendJson(res, 200, {
+              dryRun,
+              applied: !dryRun,
               pricing: saved,
               updatedCount: patch.updatedCount,
               matchedModels: patch.matchedModels,
@@ -639,7 +653,15 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
             return sendJson(res, 200, getProjects(db, filters, costCtx))
           }
           if (pathname === '/api/models' && req.method === 'GET') {
-            return sendJson(res, 200, getModels(db, filters, costCtx))
+            const modelsData = getModels(db, filters, costCtx)
+            let activePreset = null
+            let presetTiers = null
+            try {
+              const cfgMeta = loadConfigWithMeta(codexHome || undefined, liveProjectRoot || undefined)
+              activePreset = cfgMeta.config.preset
+              presetTiers = cfgMeta.config.tiers
+            } catch {}
+            return sendJson(res, 200, { ...modelsData, activePreset, presetTiers })
           }
           if (pathname === '/api/tasks' && req.method === 'GET') {
             return sendJson(res, 200, getTaskAnalytics(db, filters))
@@ -658,6 +680,9 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
               projectId: filters.projectId,
               scope: filters.scope,
               mode: filters.recMode || (filters.scope === 'project' ? 'project' : 'global'),
+              codexHome,
+              costCtx,
+              projectRoot: liveProjectRoot,
             }))
           }
           if (pathname === '/api/recommendations/simulate' && req.method === 'POST') {
@@ -704,18 +729,31 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
             })
             return res.end(csv)
           }
+          if (pathname === '/api/export/chats.csv' && req.method === 'GET') {
+            const csv = exportChatsCsv(getChats(db, filters, costCtx))
+            res.writeHead(200, {
+              'Content-Type': 'text/csv; charset=utf-8',
+              'Content-Disposition': 'attachment; filename="codex-orchestrator-chats.csv"',
+              'Cache-Control': 'no-store',
+              'X-Content-Type-Options': 'nosniff',
+            })
+            return res.end(csv)
+          }
           if (pathname === '/api/export/json' && req.method === 'GET') {
             const overview = getOverview(db, filters, costCtx)
+            const savings = getSavingsModes(db, filters, costCtx, { mode: 'all' })
             const models = getModels(db, filters, costCtx)
-            let smart
-            try {
-              smart = buildSmartAnalyticsProjection(db, params, { costCtx })
-            } catch (err) {
-              if (err?.code === 'INVALID_SMART_FILTER') {
-                return sendJson(res, 400, { error: err.message })
-              }
-              throw err
-            }
+            const projects = getProjects(db, filters, costCtx)
+            const chats = getChats(db, filters, costCtx)
+            const recommendations = generateRecommendations(db, {
+              minSamples: currentSettings.minSamples || 10,
+              days: filters.days,
+              projectId: filters.projectId,
+              scope: filters.scope,
+              codexHome,
+              costCtx,
+              projectRoot: liveProjectRoot,
+            })
             res.writeHead(200, {
               'Content-Type': 'application/json; charset=utf-8',
               'Content-Disposition': 'attachment; filename="codex-orchestrator-analytics.json"',
@@ -725,8 +763,11 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
             return res.end(JSON.stringify({
               exportedAt: new Date().toISOString(),
               overview,
+              savings,
               models,
-              smart,
+              projects,
+              chats,
+              recommendations,
             }, null, 2))
           }
           return sendJson(res, 404, { error: 'Endpoint non trovato' })
