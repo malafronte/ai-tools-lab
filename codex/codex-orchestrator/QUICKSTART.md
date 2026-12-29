@@ -2,6 +2,18 @@
 
 ## 1. Installa e verifica
 
+### Da agente AI (1 prompt)
+
+Fai leggere la pagina di installazione al tuo agente AI (**Codex**, **Claude Code**, **OpenCode** o **Antigravity**) e lascia che esegua tutto lui:
+
+```text
+Leggi https://github.com/malafronte/ai-tools-lab/blob/main/codex/codex-orchestrator/INSTALL.md e segui tutte le istruzioni per installare Codex Orchestrator (cxo) v4 sul mio PC, verifica con `cxo status` e dimmi i passi finali da fare in Codex.
+```
+
+Se hai già clonato il repository, indica il percorso locale `codex/codex-orchestrator/INSTALL.md`.
+
+### Da terminale (CLI)
+
 Dalla cartella del pacchetto `codex-orchestrator`:
 
 ```powershell
@@ -11,31 +23,47 @@ cxo status
 
 Dopo l'installazione (o un aggiornamento) controlla **Settings → Hooks → codex-orchestrator → UserPromptSubmit** (oppure `/hooks` nella CLI) e scegli **Trust** se riconosci il comando `node "${PLUGIN_ROOT}/cli.mjs" hook`.
 
-## 2. Scegli il preset
+## 2. Scegli il preset (globale o per progetto)
 
-### Solo OpenAI (default)
+> **Dipendenza opzionale:** `openai` non richiede servizi esterni. Per usare `hybrid`, `external` o modelli nel formato `<provider>/<modello>` serve **[codex-router](../../codex-router/README.md)** ([progetto ufficiale](https://github.com/duolahypercho/codex-router)).
 
-```powershell
-cxo preset use openai
+### Da agente AI (`$setup`)
+
+```text
+$setup passa al preset hybrid globalmente e verifica con cxo status
+$setup imposta il preset openai solo per questo progetto
+$setup rimuovi l'override di progetto e torna al preset globale
 ```
 
-### Ibrido con `codex-router`
-
-Usa un modello OpenAI in chat (`gpt-6.3-astra`) e delega esplorazione, sviluppo e review a worker economici via `codex-router`:
+### Da terminale (CLI)
 
 ```powershell
-cxo preset use hybrid
+cxo preset use openai             # solo OpenAI (default)
+cxo preset use hybrid             # chat OpenAI + worker economici via codex-router
+cxo preset use external           # solo modelli esterni via codex-router
+cxo preset use openai --project   # solo per il progetto corrente (.orchestrator/config.json)
 ```
 
-### Solo modelli esterni
+## 3. Personalizza una fascia o crea un profilo su misura (opzionale)
 
-```powershell
-cxo preset use external
+**Da agente AI (`$setup`):**
+
+```text
+$setup configura un profilo personalizzato globale con questi modelli:
+- `fast`: `openrouter/deepseek-v4.1-flash` (`low`)
+- `standard`: `openrouter/deepseek-v4.1-flash` (`high`)
+- `strong`: `opencode-go/deepseek-v4-pro` (`max`)
+- `escalation`: `gpt-6.3-astra` (`high`)
+Applica le modifiche con `cxo preset set` e mostrami `cxo status`.
 ```
 
-Per applicare un preset soltanto al progetto corrente aggiungi `--project` (scrive `.orchestrator/config.json`).
+Oppure per una sola fascia:
 
-## 3. Personalizza una fascia (opzionale)
+```text
+$setup imposta la fascia fast su openrouter/deepseek-flash-latest con effort low solo in questo progetto
+```
+
+**Da terminale (CLI):**
 
 ```powershell
 cxo preset set fast openrouter/deepseek-flash-latest low
@@ -44,7 +72,7 @@ cxo preset set escalation gpt-6.3-astra xhigh
 
 La configurazione passa automaticamente a `preset: "custom"` lasciando intatte le altre fasce.
 
-## 4. Prima delega in chat o da terminale
+## 4. Prima delega in chat o piano articolato
 
 Con l'hook `UserPromptSubmit` approvato non serve richiamare esplicitamente il plugin: apri una nuova chat in Codex e scrivi normalmente, ad esempio:
 
@@ -52,23 +80,18 @@ Con l'hook `UserPromptSubmit` approvato non serve richiamare esplicitamente il p
 Esplora la struttura del repository e segnala i moduli principali senza modificare alcun file.
 ```
 
-Usa `$orchestrate` solo se vuoi forzare esplicitamente la delega:
+Usa `$orchestrate` solo se vuoi forzare esplicitamente una delega o avviare un piano multi-ticket:
 
 ```text
 $orchestrate esplora la struttura del repository e segnala i moduli principali
 ```
 
-Per altri prompt pronti, review indipendente (autoreview) e un mini piano multi-ticket completo di prova, vedi [docs/esempi-e-faq.md](docs/esempi-e-faq.md).
+Per esempi completi di **chat diretta**, **verifiche in parallelo**, **review indipendente (autoreview)** e un **piano multi-ticket DAG con worktree paralleli**, vedi [README.md](README.md) e [docs/esempi-e-faq.md](docs/esempi-e-faq.md).
 
-Oppure interroga direttamente il motore di routing in sola lettura:
+Per interrogare il motore di routing in sola lettura o avviare Codex CLI con il profilo generato per il preset attivo:
 
 ```powershell
 cxo route explore low --chat-model=gpt-6.3-astra --compact
-```
-
-Per avviare Codex CLI direttamente con il profilo generato per il preset attivo:
-
-```powershell
 node start.mjs "Aggiungi i test mancanti per il modulo auth" --preview
 node start.mjs "Aggiungi i test mancanti per il modulo auth"
 ```

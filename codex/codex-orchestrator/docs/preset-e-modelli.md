@@ -60,6 +60,33 @@ Percorsi letti in ordine (il progetto sovrascrive solo le chiavi presenti):
 
 ## Personalizzazione rapida
 
+### Da agente AI / chat Codex
+
+```text
+$setup cambia il preset globale di Codex Orchestrator su `hybrid` e mostrami `cxo status`.
+$setup per questo progetto voglio usare solo modelli OpenAI: imposta il preset `openai` solo a livello di progetto e verifica lo stato effettivo.
+$setup rimuovi l'override di progetto (.orchestrator/config.json) e torna al preset globale.
+```
+
+*Configurare un profilo personalizzato con i tuoi modelli sulle 4 fasce:*
+
+```text
+$setup configura un profilo personalizzato globale con questi modelli:
+- `fast`: `openrouter/deepseek-v4.1-flash` (`low`)
+- `standard`: `openrouter/deepseek-v4.1-flash` (`high`)
+- `strong`: `opencode-go/deepseek-v4-pro` (`max`)
+- `escalation`: `gpt-6.3-astra` (`high`)
+Applica le modifiche con `cxo preset set` e mostrami `cxo status`.
+```
+
+*Setup guidato partendo dai tuoi provider/modelli (con anteprima):*
+
+```text
+$setup aiutami a configurare Codex Orchestrator per questo progetto: ho disponibili OpenAI (`gpt-6.3-astra`, `gpt-6.2-sol`) e DeepSeek su OpenRouter (`openrouter/deepseek-v4.1-flash`). Proponimi le 4 fasce (`fast`, `standard`, `strong`, `escalation`), mostrami l'anteprima e dopo la mia conferma applicala solo a questo progetto.
+```
+
+### Da terminale (CLI)
+
 ```powershell
 cxo preset list
 cxo preset use hybrid
@@ -68,11 +95,11 @@ cxo preset set fast openrouter/deepseek-flash-latest low
 cxo preset set escalation gpt-6.3-astra xhigh
 ```
 
-Quando modifichi manualmente una fascia con `cxo preset set`, il campo `preset` passa automaticamente a `"custom"` senza alterare le altre fasce. Puoi cambiare preset anche in chat con `$setup`; per rimuovere l'override di progetto e tornare al globale, elimina `.orchestrator/config.json` nella cartella del progetto.
+Quando modifichi manualmente una fascia con `cxo preset set`, il campo `preset` passa automaticamente a `"custom"` senza alterare le altre fasce. Per rimuovere l'override di progetto e tornare al globale, elimina `.orchestrator/config.json` nella cartella del progetto.
 
 ## Uso con `codex-router`
 
-I modelli nel formato `<provider>/<modello>` (come `deepseek/deepseek-v4.1-flash` o `openrouter/deepseek-flash-latest`) vengono inoltrati tramite `codex-router`. Se passi `--available=<lista>` a `cxo route` e il modello primario non è presente, il motore seleziona automaticamente il primo `fallback` disponibile.
+Il preset `openai` non richiede dipendenze esterne. I preset `hybrid` ed `external`, così come tutti i modelli nel formato `<provider>/<modello>` (per esempio `deepseek/deepseek-v4.1-flash` o `openrouter/deepseek-flash-latest`), si appoggiano a **[Codex Router (guida in questo repository)](../../../codex-router/README.md)** ([progetto ufficiale `duolahypercho/codex-router`](https://github.com/duolahypercho/codex-router)). Se passi `--available=<lista>` a `cxo route` e il modello primario non è presente, il motore seleziona automaticamente il primo `fallback` disponibile.
 
 È il prefisso prima dello slash (`/`) a distinguere quale provider viene chiamato quando hai più varianti dello stesso modello:
 

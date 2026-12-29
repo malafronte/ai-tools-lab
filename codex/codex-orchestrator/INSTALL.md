@@ -1,12 +1,35 @@
 # INSTALL.md — Installazione, aggiornamento e rimozione
 
+> Questo file è progettato sia per essere **letto ed eseguito direttamente da un agente AI** (Codex, Claude Code, OpenCode o Antigravity) sia per essere seguito manualmente da terminale.
+
 ## Prerequisiti
 
 - **Node.js 22.12** o successivo (`node --version`).
 - **Codex CLI** nel `PATH` (`codex --version`).
 - La cartella `codex-orchestrator` deve restare sul disco perché il marketplace locale `orchestrator-local` registra il suo percorso assoluto.
+- **Opzionale — [`codex-router`](../../codex-router/README.md)** ([progetto ufficiale `duolahypercho/codex-router`](https://github.com/duolahypercho/codex-router)): non serve per il preset `openai`, ma è necessario se vuoi usare i preset **`hybrid`** o **`external`**, i modelli nel formato `<provider>/<modello>` o la raccolta telemetria/costi esterni nella dashboard.
 
 ## Installazione
+
+### Opzione A — Installazione assistita da agente AI (1 prompt)
+
+È il metodo più rapido: lascia che il tuo agente AI legga questa pagina ed esegua tutto al posto tuo.
+
+**Se non hai ancora clonato il repository:**
+
+```text
+Leggi https://github.com/malafronte/ai-tools-lab/blob/main/codex/codex-orchestrator/INSTALL.md e segui tutte le istruzioni per installare Codex Orchestrator (cxo) v4 sul mio PC, verifica con `cxo status` e dimmi i passi finali da fare in Codex.
+```
+
+**Se hai già clonato il repository:**
+
+```text
+Leggi codex/codex-orchestrator/INSTALL.md e segui tutte le istruzioni per installare Codex Orchestrator (cxo) v4 sul mio PC, verifica con `cxo status` e dimmi i passi finali da fare in Codex.
+```
+
+Puoi chiedere nello stesso prompt anche il preset iniziale, per esempio: *«...e imposta il preset `hybrid` globalmente»* oppure *«...e imposta il preset `openai` solo per questo progetto»*.
+
+### Opzione B — Installazione manuale da terminale (CLI)
 
 Dalla cartella che contiene `.agents/plugins/marketplace.json`:
 
@@ -37,15 +60,18 @@ Cosa fa l'installer:
 
 Prima di scrivere, salva un backup temporaneo di `config.toml`, `orchestrator/config.json` e della cache del plugin; in caso di errore esegue il ripristino automatico.
 
-## Istruzioni per l'agente Codex
+## Istruzioni per l'agente AI
 
-Quando l'utente chiede di installare questo plugin:
-1. Verifica `node --version` (>= 22.12) e `codex --version`.
-2. Esegui `node install.mjs` dalla cartella del pacchetto.
-3. Conferma con `codex plugin list --marketplace orchestrator-local --json` che `codex-orchestrator` risulti `installed: true` ed `enabled: true`.
-4. Esegui `cxo status` per verificare la configurazione.
-5. Ricorda all'utente di controllare **Settings → Hooks → codex-orchestrator → UserPromptSubmit** (o `/hooks` nella CLI) e scegliere **Trust** se riconosce il comando `node "${PLUGIN_ROOT}/cli.mjs" hook`.
-6. Ricorda di aprire una **nuova chat** per caricare le 3 skill: `$orchestrate`, `$setup`, `$analytics`.
+Quando l'utente ti chiede di installare questo plugin (da Codex, Claude Code, OpenCode o Antigravity):
+
+1. **Individua o clona il pacchetto:** verifica se `codex/codex-orchestrator/.agents/plugins/marketplace.json` è già sul disco. Se il repository non è ancora presente, clona `https://github.com/malafronte/ai-tools-lab.git` in una cartella **persistente** concordata con l'utente (es. `~/progetti/ai-tools-lab`, **mai** in una cartella temporanea perché il marketplace locale salva il percorso assoluto) ed entra in `codex/codex-orchestrator`.
+2. **Verifica i prerequisiti:** controlla `node --version` (>= 22.12) e `codex --version`.
+3. **Esegui l'installer:** lancia `node install.mjs` (su Windows anche `.\install.ps1`) dalla cartella `codex/codex-orchestrator`.
+4. **Applica il preset richiesto (opzionale):** se l'utente ha indicato un preset, esegui `cxo preset use <openai|hybrid|external>` (oppure `cxo preset use <nome> --project` dalla cartella del progetto target). Se sceglie `hybrid` o `external`, ricordagli che per i modelli esterni serve [codex-router](../../codex-router/README.md) configurato.
+5. **Verifica l'esito:** conferma con `codex plugin list --marketplace orchestrator-local --json` che `codex-orchestrator` risulti `installed: true` ed `enabled: true`, poi esegui `cxo status`.
+6. **Comunica i 2 passaggi finali in Codex:**
+   - controllare **Settings → Hooks → codex-orchestrator → UserPromptSubmit** (o `/hooks` nella CLI) e scegliere **Trust** se riconosce il comando `node "${PLUGIN_ROOT}/cli.mjs" hook`;
+   - aprire una **nuova chat** per attivare l'hook e caricare le 3 skill: `$orchestrate`, `$setup`, `$analytics`.
 
 ## PATH e launcher da terminale
 

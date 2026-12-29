@@ -26,7 +26,7 @@ Laboratorio personale di confronto, guide operative e ricette su strumenti per a
 [![colab](https://img.shields.io/badge/colab-Colab%20CLI%20%7C%20Colibri%20MoE%20%7C%20agenti-34A853)](colab/README.md)
 [![ai-io](https://img.shields.io/badge/ai--io-docs%20I%2FO%20agenti-0EA5E9)](ai-io/come-leggono-i-documenti-gli-agenti.md)
 [![agy](https://img.shields.io/badge/agy-orchestrator%20plugins%20%7C%20Codex%20%7C%20OpenCode%20%7C%20%2Freview-059669)](agy/README.md)
-[![codex](https://img.shields.io/badge/codex-orchestrator%20plugin%20%7C%20effort%20adattivo%20%7C%20apprendimento%20%7C%20feedback-1F6FEB)](codex/codex-orchestrator/README.md)
+[![codex](https://img.shields.io/badge/codex-v4.0%20%7C%203%20preset%20%7C%20delega%20%7C%20piani%20DAG%20%7C%20dashboard-1F6FEB)](codex/codex-orchestrator/README.md)
 [![utilities](https://img.shields.io/badge/utilities-Herdr%20%7C%20Tailscale%20%7C%20SSH-0F172A)](utilities/README.md)
 <a href="#progetti-trattati"><img src="https://img.shields.io/badge/Windows-Claude%20Code%20%7C%20OpenCode%20%7C%20Codex%20%7C%20Antigravity-111827" alt="Platform" height="16"></a>
 [![License](https://img.shields.io/badge/license-MIT-16A34A)](LICENSE)
@@ -487,26 +487,24 @@ Pacchetto esportabile e cross-platform (licenza MIT) di due plugin per **Google 
 | [`agy/docs/opencode-orchestrator.md`](agy/docs/opencode-orchestrator.md) | Guida completa a `opencode-orchestrator` (`provider/model#variant`, modelli `free`, 17 tool MCP, API v2 headless) |
 | [`agy/docs/opencode-casi-d-uso.md`](agy/docs/opencode-casi-d-uso.md) | 11 casi d'uso pratici, diagrammi, comandi/skill/plugin headless, `colab-colibri` e anti-pattern |
 
-### codex — plugin orchestratore per Codex (effort adattivo, apprendimento, feedback)
+### codex — plugin orchestratore per Codex (`cxo` v4.0)
 
-**[Codex Orchestrator 3.2.9](codex/codex-orchestrator/README.md)** coordina i subagenti di Codex. Dopo l’installazione apri una chat e prova a chiedere:
+**[Codex Orchestrator (`cxo`) v4.0](codex/codex-orchestrator/README.md)** coordina i subagenti nativi di Codex senza blocchi né cerimonie in chat, usando un solo concetto: **3 preset** (`openai`, `hybrid`, `external`), gerarchia a profondità massima `2` (`Root → Coordinatore di fase → Worker`), routing in sola lettura, piani multi-ticket DAG con Git worktree paralleli e dashboard locale dei risparmi.
 
-> @Codex Orchestrator guidami nella configurazione. Fammi una domanda alla volta e mostrami l’anteprima prima di salvare.
-
-**Profilo** e **preset** rispondono a due esigenze diverse. Il profilo determina come vengono scelti i modelli per ogni incarico. Il preset applica più impostazioni insieme e può includere un profilo. Per esempio, `openai-only` e `daily` usano entrambi **Adaptive**, ma solo il secondo prevede anche worker esterni. **Smart Delegation** decide quando delegare e si può configurare separatamente.
-
-[Segui una conversazione di esempio](codex/codex-orchestrator/GUIDA-IN-CHAT.md) per configurare il plugin, cambiare una sola scelta o autorizzare Smart per una chat, per un progetto o globalmente fino a revoca. Se preferisci il terminale, trovi anche i comandi [`cxo`](codex/codex-orchestrator/docs/riferimento-cli.md).
+- **Installazione con un solo prompt da agente AI:** fai leggere [`codex/codex-orchestrator/INSTALL.md`](codex/codex-orchestrator/INSTALL.md) a Codex, Claude Code, OpenCode o Antigravity (oppure usa `node install.mjs` / `.\install.ps1` da terminale).
+- **Cambio preset globale o per progetto:** da chat con `$setup` oppure da CLI con `cxo preset use <openai|hybrid|external> [--project]`.
+- **Modelli esterni:** il preset `openai` non ha dipendenze esterne; i preset `hybrid` ed `external` (e i modelli `<provider>/<modello>`) si appoggiano a **[`codex-router`](codex-router/README.md)** ([progetto ufficiale `duolahypercho/codex-router`](https://github.com/duolahypercho/codex-router)).
 
 | Documento | Scopo |
 | --- | --- |
-| [`codex/codex-orchestrator/README.md`](codex/codex-orchestrator/README.md) | Configurazione guidata, profili, preset e comandi CLI |
-| [`codex/codex-orchestrator/INSTALL.md`](codex/codex-orchestrator/INSTALL.md) | Runbook per far installare il plugin a Codex con un solo prompt, più la procedura manuale |
-| [`codex/codex-orchestrator/install.mjs`](codex/codex-orchestrator/install.mjs) | Installer cross-platform (test, marketplace, plugin, override globale, verifica) |
-| [`codex/codex-orchestrator/docs/effort-adattivo.md`](codex/codex-orchestrator/docs/effort-adattivo.md) | Punteggio, otto livelli, rotte ed escalation, profili fissi, personalizzazione |
-| [`codex/codex-orchestrator/docs/apprendimento.md`](codex/codex-orchestrator/docs/apprendimento.md) | Esiti, statistiche, storico locale e globale, algoritmo di raccomandazione, costi |
-| [`codex/codex-orchestrator/docs/feedback-preferenze.md`](codex/codex-orchestrator/docs/feedback-preferenze.md) | Feedback diretto e implicito, hook, pesi, soddisfazione, gestione delle preferenze |
-| [`codex/codex-orchestrator/docs/supervisione.md`](codex/codex-orchestrator/docs/supervisione.md) | Agent loop: eventi, azioni, transizioni, protocollo H1/H2, budget, registro |
-| [`codex/codex-orchestrator/docs/`](codex/codex-orchestrator/docs/configurazione.md) | Configurazione, provider esterni, riferimento CLI, installazione, casi d'uso, risoluzione dei problemi |
+| [`codex/codex-orchestrator/README.md`](codex/codex-orchestrator/README.md) | Panoramica v4.0, preset, installazione da agente AI o CLI ed esempi di prompt (chat diretta e piani articolati) |
+| [`codex/codex-orchestrator/QUICKSTART.md`](codex/codex-orchestrator/QUICKSTART.md) | Primi 5 minuti con `openai` e `codex-router` |
+| [`codex/codex-orchestrator/INSTALL.md`](codex/codex-orchestrator/INSTALL.md) | Runbook per l'installazione assistita da agente AI o manuale da CLI, aggiornamento e rimozione |
+| [`codex/codex-orchestrator/docs/esempi-e-faq.md`](codex/codex-orchestrator/docs/esempi-e-faq.md) | Come funziona in chat, prompt pronti, mini piano `demo-v4` e FAQ |
+| [`codex/codex-orchestrator/docs/preset-e-modelli.md`](codex/codex-orchestrator/docs/preset-e-modelli.md) | I 3 preset, personalizzazione fasce, provider `codex-router` e migrazione da 3.x |
+| [`codex/codex-orchestrator/docs/piani-e-worktree.md`](codex/codex-orchestrator/docs/piani-e-worktree.md) | Dossier leggero, DAG (`cxo plan-run`), `cxo worktree`, profondità 2 e anti-polling |
+| [`codex/codex-orchestrator/docs/dashboard.md`](codex/codex-orchestrator/docs/dashboard.md) | Dashboard risparmi v4, `codex-auto-review`, deduplica cross-source e listini OpenRouter |
+| [`codex/codex-orchestrator/docs/cli.md`](codex/codex-orchestrator/docs/cli.md) | Riferimento completo di tutti i comandi CLI |
 
 ### utilities — controllo remoto degli agenti (Herdr, Tailscale e OpenSSH)
 

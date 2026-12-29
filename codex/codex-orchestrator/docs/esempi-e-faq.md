@@ -34,6 +34,33 @@ Richiama esplicitamente una skill solo quando vuoi un'azione mirata:
 
 `cxo` legge prima `~/.codex/orchestrator/config.json` (globale) e poi `.orchestrator/config.json` (progetto, che sovrascrive solo le chiavi presenti):
 
+**Da agente AI / chat Codex:**
+
+```text
+$setup cambia il preset globale di Codex Orchestrator su `hybrid` e mostrami `cxo status`.
+$setup per questo progetto voglio usare solo modelli OpenAI: imposta il preset `openai` solo a livello di progetto e verifica lo stato effettivo.
+$setup rimuovi l'override di progetto (.orchestrator/config.json) e torna al preset globale.
+```
+
+*Configurare un profilo personalizzato con i tuoi modelli sulle 4 fasce:*
+
+```text
+$setup configura un profilo personalizzato globale con questi modelli:
+- `fast`: `openrouter/deepseek-v4.1-flash` (`low`)
+- `standard`: `openrouter/deepseek-v4.1-flash` (`high`)
+- `strong`: `opencode-go/deepseek-v4-pro` (`max`)
+- `escalation`: `gpt-6.3-astra` (`high`)
+Applica le modifiche con `cxo preset set` e mostrami `cxo status`.
+```
+
+*Setup guidato partendo dai tuoi provider/modelli (con anteprima):*
+
+```text
+$setup aiutami a configurare Codex Orchestrator per questo progetto: ho disponibili OpenAI (`gpt-6.3-astra`, `gpt-6.2-sol`) e DeepSeek su OpenRouter (`openrouter/deepseek-v4.1-flash`). Proponimi le 4 fasce (`fast`, `standard`, `strong`, `escalation`), mostrami l'anteprima e dopo la mia conferma applicala solo a questo progetto.
+```
+
+**Da terminale (CLI):**
+
 ```powershell
 cxo preset list                                    # elenca openai, hybrid, external
 cxo preset use openai                              # cambia il preset globale
@@ -49,13 +76,12 @@ cxo preset set strong opencode-go/deepseek-v4-pro max --project
 cxo preset set escalation gpt-6.3-astra xhigh
 ```
 
-- **Da chat:** puoi usare `$setup` (es. *«`$setup` passa al preset `openai` per questo progetto»*).
-- **Per rimuovere l'override di progetto** e tornare al globale, elimina `.orchestrator/config.json` nella cartella del progetto.
+- **Per rimuovere l'override di progetto** e tornare al globale, elimina `.orchestrator/config.json` nella cartella del progetto (o chiedilo a `$setup`).
 - **Per ripristinare un preset predefinito**, riesegui `cxo preset use <openai|hybrid|external>`.
 
 ### Come capisco quale provider DeepSeek viene usato se ne ho diversi?
 
-Con `codex-router`, è il **prefisso prima dello slash (`/`)** nello slug del modello a indicare esattamente quale provider viene chiamato:
+Per i preset `hybrid` ed `external` (e in generale per ogni modello `<provider>/<modello>`), `cxo` si appoggia a **[Codex Router (guida in questo repository)](../../../codex-router/README.md)** ([progetto ufficiale `duolahypercho/codex-router`](https://github.com/duolahypercho/codex-router)). È il **prefisso prima dello slash (`/`)** nello slug del modello a indicare esattamente quale provider viene chiamato:
 
 | Prefisso nello slug | Provider su `codex-router` | Esempi tipici |
 | --- | --- | --- |
@@ -106,26 +132,29 @@ Svolgi queste due verifiche in parallelo senza modificare file:
 2. Confrontalo con docs/cli.md e segnala eventuali comandi o opzioni mancanti nella documentazione.
 ```
 
+**Cosa verificare in chat:** Root (`gpt-6.3-astra`) interroga `cxo route`, delega con `spawn_agent` a `deepseek/deepseek-v4.1-flash` (effort `low` o `max` in base al prompt) e mostra un riepilogo sobrio con task delegato, modello/effort e gerarchia, senza blocchi né banner cerimoniali.
+
 ---
 
 ## Mini piano multi-ticket di prova (`demo-v4`)
 
 Esempio sicuro e autosufficiente per provare in un solo colpo delega parallela, `cxo plan-run`, `cxo worktree` e autoreview finale a contesto pulito.
 
-### Prompt da incollare in una cartella di prova
+### 1. Primo prompt — Prepara il piano di lavoro
 
 ```text
-Voglio provare il flusso completo di orchestrazione v4 su un piccolo progetto Node.js di prova in questa cartella (inizializza git con un commit iniziale se non è già un repo, senza fare alcun git push).
+Voglio creare una piccola libreria Node.js di prova in questa cartella (`text-utils` con funzioni `slugify`, `truncate` e `wordCount`), un README in italiano, i test automatici e una review finale.
 
-Usa il piano multi-ticket qui sotto salvandolo in `.orchestrator/plans/demo-v4.json`, validalo con `cxo plan-run validate demo-v4` ed eseguilo fino in fondo:
-- Fase P1 in parallelo usando `cxo worktree` separati per `T-01` e `T-02`, poi verifica con `merge-check`, unisci su `main` con `--into main --confirm` e fai `cleanup`.
-- Fase P2 (`T-03`) dopo il merge della P1: scrivi ed esegui `node --test`.
-- Fase P3 (`T-04`): esegui un'autoreview indipendente (`role: "review"`, contesto pulito `fork_turns="none"`). Se emergono finding reali/bloccanti, correggili e fai al massimo un secondo round di verifica; fermati appena non ci sono più rilievi bloccanti.
-
-Tieni l'output in chat sobrio: indica solo i task delegati, modello/effort usati, gerarchia e l'esito finale dei test e della review.
+Non scrivere ancora il codice: prepara prima un piano di lavoro multi-ticket per Codex Orchestrator (`cxo`) salvandolo nel progetto e validalo, prevedendo implementazione e documentazione in parallelo, poi i test e infine una review indipendente. Mostrami il piano prima di iniziare.
 ```
 
-### JSON del piano (`.orchestrator/plans/demo-v4.json`)
+### 2. Secondo prompt — Esegui il piano con `cxo`
+
+```text
+Esegui il piano di lavoro fino in fondo con Codex Orchestrator usando worktree Git separati per i task in parallelo (senza fare `git push`) e chiudi con una review indipendente (massimo 2 round se emergono problemi reali). Tieni il riepilogo in chat sobrio: indica solo i task delegati, i modelli usati e l'esito finale.
+```
+
+### Esempio del JSON generato (`.orchestrator/plans/demo-v4.json`)
 
 ```json
 {
@@ -188,7 +217,9 @@ Tieni l'output in chat sobrio: indica solo i task delegati, modello/effort usati
 
 ### Cosa aspettarti (con il preset `hybrid`)
 
-- **P1:** `T-01` e `T-02` eseguiti in parallelo su due worktree distinti (`deepseek/deepseek-v4.1-flash`, effort `low`), poi verificati, uniti su `main` e ripuliti.
-- **P2:** `T-03` su `deepseek/deepseek-v4.1-flash` (`high`) con suite `node --test` verde.
-- **P3:** `T-04` con `fork_turns="none"` su `deepseek/deepseek-v4.1-flash` (`max`). Cambiando `"complexity": "high"` su `T-04`, la review sale alla fascia `escalation` (`gpt-6.3-astra`, `high`).
+- Dopo il **primo prompt**, hai solo il piano salvato e validato in `.orchestrator/plans/demo-v4.json`, pronto per eventuali modifiche prima di partire.
+- Con il **secondo prompt**, nessuna richiesta di consenso o blocco interno prima di delegare:
+  - **P1:** `T-01` e `T-02` eseguiti in parallelo su due worktree distinti (`deepseek/deepseek-v4.1-flash`, effort `low`), poi verificati, uniti su `main` e ripuliti.
+  - **P2:** `T-03` su `deepseek/deepseek-v4.1-flash` (`high`) con suite `node --test` verde.
+  - **P3:** `T-04` con `fork_turns="none"` su `deepseek/deepseek-v4.1-flash` (`max`). Cambiando `"complexity": "high"` su `T-04`, la review sale alla fascia `escalation` (`gpt-6.3-astra`, `high`).
 - **Verifica finale:** lancia `cxo dashboard` (o `$analytics`) per controllare i consumi suddivisi per provider.
