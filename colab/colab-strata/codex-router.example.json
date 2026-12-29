@@ -17,7 +17,7 @@
     "provider": "colab-strata",
     "listed": true,
     "displayName": "Colab Strata (active)",
-    "description": "Dynamic model served via colab-strata SSH tunnel on 127.0.0.1:8081 (default: Mistral 5 Nano NemoChonk-Nano-95B-A7B GSQ-RCO-IQ3_S 128K).",
+    "description": "Dynamic model served via colab-strata SSH tunnel on 127.0.0.1:8081 (default: Mistral 5 Nano NemoChonk-Nano-95B-A7B GSQ-RCO-IQ3_S 256K).",
     "priority": 100,
     "defaultEffort": "high",
     "reasoningLevels": [
@@ -34,8 +34,8 @@
         "description": "Maximum reasoning"
       }
     ],
-    "contextWindow": 131072,
-    "autoCompact": 111411,
+    "contextWindow": 262144,
+    "autoCompact": 222822,
     "inputModalities": [
       "text",
       "image"

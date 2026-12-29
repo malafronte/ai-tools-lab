@@ -63,7 +63,7 @@ Strata espone **API OpenAI** (`/v1/chat/completions`, `/v1/responses`, `/v1/mode
    # oppure:
    powershell -NoProfile -ExecutionPolicy Bypass -File .\colab-strata\scripts\install.ps1
    ```
-2. Avvia la configurazione consigliata (**`L4`**, 128K context, `nemochonk / GSQ-RCO-IQ3_S`):
+2. Avvia la configurazione consigliata (**`L4`**, 256K context, `nemochonk / GSQ-RCO-IQ3_S`):
    ```powershell
    colab-strata
    ```
@@ -118,7 +118,7 @@ chmod +x ./colab-strata/scripts/colab-strata.sh
 | `-Kv` | `""` | Formato KV cache (`bf16`, `q8_0`, `q4_0`, `int8`, `fp8`, `fp16`, `k8v4`, `k8v8`). |
 | `-Parallel` | `0` | Richieste parallele `1..64` (`0` = default Strata; su NemoChonk è `1`). |
 | `-SourceBuild` | `false` | Compila il motore da sorgente (`Niko1221/Strata`) con cache binaria locale `.tar.xz` invece dei pacchetti firmati precompilati. |
-| `-Ctx` | `131072` | Context window in token (`131072` = 128K; `0` = automatica; NemoChonk supporta fino a `1048576` / 1M). |
+| `-Ctx` | `262144` | Context window in token (`262144` = 256K; `0` = automatica; NemoChonk supporta fino a `1048576` / 1M). |
 | `-LocalPort` / `-RemotePort` | `8081` | Porta locale e remota unica per API OpenAI/Anthropic, Web UI e Monitor (la `8080` è occupata dal proxy interno di Google Colab). |
 | `-ServeModelId` | `active` | Alias stabile esposto in `run-defaults.json` (`aliases: ["active"]`). |
 | `-Session` | `strata` | Nome della sessione Colab (e del preset salvato da `strata launch`). |
@@ -173,7 +173,7 @@ chmod +x ./colab-strata/scripts/colab-strata.sh
    $env:ANTHROPIC_BASE_URL = "http://127.0.0.1:8081"
    $env:ANTHROPIC_AUTH_TOKEN = "strata-local"
    $env:ANTHROPIC_MODEL = "active"
-   $env:CLAUDE_CODE_MAX_CONTEXT_TOKENS = "131072"
+   $env:CLAUDE_CODE_MAX_CONTEXT_TOKENS = "262144"
    $env:CLAUDE_CODE_MAX_OUTPUT_TOKENS = "16384"
    claude
    ```

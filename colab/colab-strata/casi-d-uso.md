@@ -4,7 +4,7 @@ Scenari operativi pronti da copiare su **Windows PowerShell** (con equivalente B
 
 ---
 
-### Caso 1 — Avvio consigliato su `L4` (128K + `Mistral 5 Nano NemoChonk-Nano-95B-A7B GSQ-RCO-IQ3_S`)
+### Caso 1 — Avvio consigliato su `L4` (256K + `Mistral 5 Nano NemoChonk-Nano-95B-A7B GSQ-RCO-IQ3_S`)
 ```powershell
 colab-strata
 ```
@@ -12,7 +12,7 @@ colab-strata
 # Linux / macOS
 ./colab-strata.sh
 ```
-- Alloca `strata` su GPU `L4` (24 GB VRAM + ~53 GB RAM), installa Strata Terminal con i binari firmati precompilati, avvia `nemochonk / GSQ-RCO-IQ3_S` con alias `active` a 128K e apre il tunnel locale sulla porta `8081` (API + Web UI + Monitor).
+- Alloca `strata` su GPU `L4` (24 GB VRAM + ~53 GB RAM), installa Strata Terminal con i binari firmati precompilati, avvia `nemochonk / GSQ-RCO-IQ3_S` con alias `active` a 256K e apre il tunnel locale sulla porta `8081` (API + Web UI + Monitor).
 - Con `Ctrl+C` arresta automaticamente la VM (`colab stop -s strata`).
 
 ---
@@ -35,8 +35,8 @@ colab-strata -ReuseSession
 
 ### Caso 3 — Cambio context window al volo sulla VM già accesa
 ```powershell
-# Porta il contesto a 256K e aggiorna opencode.json
-colab-strata -ReuseSession -Ctx 262144 -NoTunnel -SyncOpenCode
+# Porta il contesto a 128K e aggiorna opencode.json
+colab-strata -ReuseSession -Ctx 131072 -NoTunnel -SyncOpenCode
 
 # Verifica l'endpoint
 Invoke-RestMethod http://127.0.0.1:8081/v1/models | ConvertTo-Json -Depth 5
@@ -49,7 +49,7 @@ opencode reload
 
 ### Caso 4 — Cambio modello dal catalogo Strata con sincronizzazione OpenCode
 ```powershell
-# A) NemoChonk Compact (35.53 GiB) senza visione e con 128K
+# A) NemoChonk Compact (35.53 GiB) senza visione e con 256K
 colab-strata -Family nemochonk -Model Compact -Vision off -SyncOpenCode
 
 # B) Sintassi compatta family/model (Qwen4 Balanced)
@@ -101,7 +101,7 @@ opencode --model colab-strata/active --variant high
 $env:ANTHROPIC_BASE_URL = "http://127.0.0.1:8081"
 $env:ANTHROPIC_AUTH_TOKEN = "strata-local"
 $env:ANTHROPIC_MODEL = "active"
-$env:CLAUDE_CODE_MAX_CONTEXT_TOKENS = "131072"
+$env:CLAUDE_CODE_MAX_CONTEXT_TOKENS = "262144"
 $env:CLAUDE_CODE_MAX_OUTPUT_TOKENS = "16384"
 claude
 ```

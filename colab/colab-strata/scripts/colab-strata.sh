@@ -17,7 +17,7 @@ MTP="auto"
 KV=""
 PARALLEL=0
 SOURCE_BUILD=0
-CTX=131072
+CTX=262144
 LOCAL_PORT=8081
 REMOTE_PORT=8081
 SERVE_MODEL_ID="active"
@@ -68,7 +68,7 @@ Opzioni:
   --kv FORMAT             Formato KV cache (bf16, q8_0, q4_0, int8, fp8, fp16, k8v4, k8v8)
   --parallel N            Richieste parallele 1..64 (0 = default Strata)
   --source-build          Compila da sorgente Niko1221/Strata con cache binaria locale
-  --ctx N                 Context window in token (default: 131072; 0 = auto)
+  --ctx N                 Context window in token (default: 262144; 0 = auto)
   --local-port N          Porta locale API/UI (default: 8081)
   --remote-port N         Porta remota API/UI (default: 8081)
   --serve-model-id ID     Alias stabile esposto in /v1/models (default: active)
@@ -398,7 +398,7 @@ sync_codex_router_config() {
   local base_url="http://127.0.0.1:${LOCAL_PORT}/v1"
   local ctx_tokens="$CTX"
   if [[ "$ctx_tokens" -le 0 ]]; then
-    ctx_tokens=131072
+    ctx_tokens=262144
   fi
   local auto_compact=$(( ctx_tokens * 85 / 100 ))
   local slug="colab-strata/${SERVE_MODEL_ID}"
@@ -534,7 +534,7 @@ if target is None:
     raise SystemExit(f"Modello '{slug}' non trovato in {um_path}")
 
 target["displayName"] = f"Colab Strata ({model_id})"
-target["description"] = f"Dynamic model served via colab-strata SSH tunnel on {base_url} (default: Mistral 5 Nano NemoChonk-Nano-95B-A7B GSQ-RCO-IQ3_S 128K)."
+target["description"] = f"Dynamic model served via colab-strata SSH tunnel on {base_url} (default: Mistral 5 Nano NemoChonk-Nano-95B-A7B GSQ-RCO-IQ3_S 256K)."
 target["contextWindow"] = ctx
 target["autoCompact"] = auto_compact
 target["defaultEffort"] = default_effort

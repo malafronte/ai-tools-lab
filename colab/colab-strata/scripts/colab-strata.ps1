@@ -36,7 +36,7 @@
 
     [switch]$SourceBuild,
 
-    [int]$Ctx = 131072,
+    [int]$Ctx = 262144,
     [int]$LocalPort = 8081,
     [int]$RemotePort = 8081,
     [string]$ServeModelId = 'active',
@@ -1958,9 +1958,9 @@ function Sync-OpenCodeColabStrataConfig {
         $outTokens = if ($ctxTokens -ge 131072) { 16384 } elseif ($ctxTokens -ge 65536) { 8192 } else { 4096 }
         $inTokens = [Math]::Max(1024, $ctxTokens - $outTokens)
     } else {
-        $ctxTokens = 131072
+        $ctxTokens = 262144
         $outTokens = 16384
-        $inTokens = 114688
+        $inTokens = 245760
     }
 
     $baseUrl = "http://127.0.0.1:$LocalPort/v1"
@@ -2082,7 +2082,7 @@ function Sync-CodexRouterColabStrataConfig {
     $userModelsPath = Join-Path $codexRouterDir 'user-models.json'
 
     $baseUrl = "http://127.0.0.1:$LocalPort/v1"
-    $ctxTokens = if ($Ctx -gt 0) { $Ctx } else { 131072 }
+    $ctxTokens = if ($Ctx -gt 0) { $Ctx } else { 262144 }
     $autoCompact = [int][Math]::Floor($ctxTokens * 0.85)
     $slug = "colab-strata/$ServeModelId"
 
@@ -2183,7 +2183,7 @@ function Sync-CodexRouterColabStrataConfig {
     }
 
     Set-JsonProperty -Target $targetModel -Name 'displayName' -Value "Colab Strata ($ServeModelId)"
-    Set-JsonProperty -Target $targetModel -Name 'description' -Value "Dynamic model served via colab-strata SSH tunnel on $baseUrl (default: Mistral 5 Nano NemoChonk-Nano-95B-A7B GSQ-RCO-IQ3_S 128K)."
+    Set-JsonProperty -Target $targetModel -Name 'description' -Value "Dynamic model served via colab-strata SSH tunnel on $baseUrl (default: Mistral 5 Nano NemoChonk-Nano-95B-A7B GSQ-RCO-IQ3_S 256K)."
     Set-JsonProperty -Target $targetModel -Name 'contextWindow' -Value $ctxTokens
     Set-JsonProperty -Target $targetModel -Name 'autoCompact' -Value $autoCompact
     Set-JsonProperty -Target $targetModel -Name 'defaultEffort' -Value $defaultEffort
