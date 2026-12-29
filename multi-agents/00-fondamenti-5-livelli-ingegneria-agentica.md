@@ -145,7 +145,7 @@ Quando il lavoro diventa troppo grande o rischioso per un solo loop, entra in gi
 | --- | --- |
 | **Google Antigravity (`agy`)** | Script Python `run_workflow` (`phase`, `parallel`, `pipeline`, `agent` con JSON `schema`, `with_budget`) o `/swarm` |
 | **OpenAI Codex (nativo, senza `cxo`)** | `PLAN.md` + `AGENTS.md` + `.codex/agents/*.toml` (`developer` / `reviewer` `read-only`) + `git worktree` / `codex exec` manuali (nessun DAG validato nativamente) |
-| **OpenAI Codex + `cxo`** | `cxo plan-run` (DAG validato + `.state.json`) + `cxo worktree` (lock integratore) + **Automatic Review Loop** |
+| **OpenAI Codex + `cxo`** | `cxo plan-run` (DAG validato + `.state.json`) + `cxo worktree` (lock integratore) + review indipendente (`role: "review"`, `fork_turns="none"`) |
 | **OpenCode** | `PLAN.json` + `.opencode/agents/{orchestrator,developer,reviewer}.md` (o plugin come `opencode-swarm` / `OAK`) |
 
 ### Riferimenti autorevoli

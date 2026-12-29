@@ -1,6 +1,6 @@
 # Tutorial — Graph Engineering con OpenAI Codex + `cxo` · .NET 11
 
-Questo progetto mostra come impostare **TaskBoard Mini (ASP.NET Core Minimal API, `net11.0`)** (specifica in [`SPEC.md`](./SPEC.md)) usando **`cxo` (`codex-orchestrator`)**: DAG persistente cross-session, coordinatori di fase, Git worktree paralleli e Automatic Review Loop.
+Questo progetto mostra come impostare **TaskBoard Mini (ASP.NET Core Minimal API, `net11.0`)** (specifica in [`SPEC.md`](./SPEC.md)) usando **`cxo` (`codex-orchestrator` 4.0.0)**: DAG persistente cross-session con `recommendedRoute`, coordinatori di fase (`maxDepth: 2`, `flat-fallback` automatico a `1`), Git worktree paralleli e review indipendente a contesto pulito (`fork_turns="none"`).
 
 ---
 
@@ -16,11 +16,11 @@ git add .
 git commit -m "chore: starter taskboard mini net11"
 
 dotnet --version
-cxo setup verify
-cxo setup apply project daily
+cxo status
+cxo preset use hybrid --project
 ```
 
-> Puoi usare anche `openai-only` se non vuoi abilitare worker esterni, oppure `flash-first` se hai autorizzato DeepSeek fino a `private`.
+> Puoi usare anche `openai` se non vuoi abilitare worker esterni via `codex-router`, oppure `external` per delegare tutto a modelli esterni. *(Gli alias storici `cxo setup verify` e `cxo setup apply project daily` restano compatibili e mappati su `hybrid`.)*
 
 ---
 
@@ -96,7 +96,9 @@ Il motore riparte esattamente dall'ondata successiva senza rileggere la cronolog
 
 Apri `taskboard-codex-demo` in Codex e incolla:
 
-> @Codex Orchestrator esegui il piano DAG `taskboard-v1` (`.orchestrator/plans/taskboard-v1.json`) seguendo `SPEC.md` (ASP.NET Core Minimal API `.NET 11` / `net11.0`) in modalità `full-until-blocked`. Usa `cxo plan-run next` / `advance --write-state` con `--compact`, isola l'ondata parallela `T-02` e `T-03` su Git worktree separati con `cxo worktree`, fai merge sotto lock esclusivo e chiudi con review automatica indipendente (`T-05`, `REVIEW-REPORT.md`) e `dotnet test` verde. Non eseguire `git push`.
+> Esegui il piano DAG `taskboard-v1` (`.orchestrator/plans/taskboard-v1.json`) seguendo `SPEC.md` (ASP.NET Core Minimal API `.NET 11` / `net11.0`) in modalità `full-until-blocked`. Usa `cxo plan-run next` / `advance --write-state` con `--compact` (seguendo le `recommendedRoute` del preset attivo), isola l'ondata parallela `T-02` e `T-03` su Git worktree separati con `cxo worktree`, fai merge sotto lock esclusivo (`--into=main --confirm`) e chiudi con review indipendente (`T-05`, `role: "review"`, `fork_turns="none"`, `REVIEW-REPORT.md`) e `dotnet test` verde. Output sobrio in chat. Non eseguire `git push`.
+
+*(Con l'hook `UserPromptSubmit` approvato in **Settings → Hooks** non serve richiamare `$orchestrate`; aggiungilo solo se vuoi forzare esplicitamente la delega.)*
 
 ---
 
@@ -107,7 +109,7 @@ Apri `taskboard-codex-demo` in Codex e incolla:
 dotnet test
 dotnet run --project src/TaskBoard.Api
 
-# Verifica risparmio, turni di attesa (waitTurns) e dashboard locale
+# Verifica risparmio, stato live e dashboard locale
 cxo analytics savings --compact
 cxo live --compact
 cxo dashboard

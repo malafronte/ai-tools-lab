@@ -1,70 +1,67 @@
-# 10 — OpenAI Codex + `cxo` (`codex-orchestrator` 3.1.1): comandi, preset e workflow
+# 10 — OpenAI Codex + `cxo` (`codex-orchestrator` 4.0.0): comandi, preset e workflow
 
-Questo documento completa [`09-codex-nativo-comandi-plugin-e-cloud.md`](./09-codex-nativo-comandi-plugin-e-cloud.md) mostrando **come si lavora quando aggiungi `codex-orchestrator` (`cxo` 3.1.1)** sopra Codex CLI: comandi, dualità Chat/CLI, preset, DAG `plan-run`, Git worktree sicuri, Review Loop automatico e misurazione del risparmio.
+Questo documento completa [`09-codex-nativo-comandi-plugin-e-cloud.md`](./09-codex-nativo-comandi-plugin-e-cloud.md) mostrando **come si lavora quando aggiungi `codex-orchestrator` (`cxo` 4.0.0)** sopra Codex CLI: hook automatico e skill, i 3 preset, `cxo route` in sola lettura, DAG `plan-run`, Git worktree sicuri, review indipendente e dashboard del risparmio.
 
-Per i dettagli di installazione e riferimento esaustivo vedi i documenti ufficiali in [`../codex/codex-orchestrator/QUICKSTART.md`](../codex/codex-orchestrator/QUICKSTART.md) e [`../codex/codex-orchestrator/docs/riferimento-cli.md`](../codex/codex-orchestrator/docs/riferimento-cli.md).
+Per installazione, esempi pronti e riferimento esaustivo vedi i documenti ufficiali in [`../codex/codex-orchestrator/QUICKSTART.md`](../codex/codex-orchestrator/QUICKSTART.md), [`../codex/codex-orchestrator/docs/cli.md`](../codex/codex-orchestrator/docs/cli.md) e [`../codex/codex-orchestrator/docs/esempi-e-faq.md`](../codex/codex-orchestrator/docs/esempi-e-faq.md).
 
 ---
 
-## 1. Doppia natura: in chat (`@Codex Orchestrator`) oppure da terminale (`cxo`)
+## 1. Doppia natura: uso naturale in chat oppure da terminale (`cxo`)
 
-In `cxo` 3.1.1 ogni operazione principale funziona allo stesso modo sia in linguaggio naturale in chat sia tramite CLI deterministica:
+In `cxo` 4.0.0, una volta approvato l'hook `UserPromptSubmit` in **Settings → Hooks** (o `/hooks` in CLI), **non serve richiamare il plugin a ogni messaggio**: Root (il modello della chat) riceve il promemoria in sola lettura e decide quando delegare secondo il preset attivo. Le **3 skill** (`$orchestrate`, `$setup`, `$analytics`) servono solo per comandi mirati o per forzare un flusso.
 
 | Azione | In chat | Da terminale (`cxo`) |
 | --- | --- | --- |
-| Stato setup, permessi e modelli | «@Codex Orchestrator controlla setup, autorizzazioni e modelli» | `cxo status` |
-| Verifica e cambio preset | «@Codex Orchestrator passa a flash-first» | `cxo setup verify` · `cxo setup apply project flash-first` |
-| Anteprima/ripristino setup | «@Codex Orchestrator prepara il cambio di preset senza applicare» | `cxo setup prepare --scope project --preset daily` · `cxo setup restore --scope project` |
-| Fiducia provider esterni | «@Codex Orchestrator autorizza DeepSeek fino a private» | `cxo trust status` · `cxo trust allow deepseek --up-to private` · `cxo trust deny <id>` |
-| Simulazione piano e Smart Delegation | «@Codex Orchestrator valuta se conviene delegare questo task» | `cxo plan develop simple private low coding` · `cxo smart plan ...` |
-| DAG multi-ticket | «@Codex Orchestrator importa ed esegui il piano in ticket paralleli» | `cxo plan-run import/validate/next/advance --compact` |
-| Git worktree paralleli | «@Codex Orchestrator prepara un worktree per T-02» | `cxo worktree preflight/create/list/inspect/merge-check/merge/cleanup/recover` |
-| Lotti atomici e idempotenti | *(usato dal supervisore Root)* | `cxo review-loop submit-batch` · `cxo event-batch` |
-| Avanzamento live | «@Codex Orchestrator a che punto è il lavoro?» | `cxo live --compact` · `cxo analytics live --json` |
-| Risparmio e listini | «Quanto ho risparmiato?» | `cxo analytics savings --compact` · `cxo analytics pricing sync-openrouter` |
-| Dashboard locale | — | `cxo dashboard` *(in sola lettura su `127.0.0.1`)* |
-| Chiusura economica Flash | — | `cxo continuity handoff --phase closure` |
+| Stato preset e fasce attive | «`$setup` mostra il preset attivo e le fasce» | `cxo status` |
+| Attivazione / disattivazione | «`$setup` disattiva `cxo` per questo progetto» | `cxo on [--project]` · `cxo off [--project]` |
+| Cambio preset globale o di progetto | «`$setup` passa al preset `hybrid` per questo progetto» | `cxo preset list` · `cxo preset use hybrid [--project]` |
+| Personalizzazione di una fascia | «`$setup` imposta `fast` su `openrouter/deepseek-flash-latest` `low`» | `cxo preset set fast openrouter/deepseek-flash-latest low [--project]` |
+| Alias compatibilità 3.x | — | `cxo setup verify` · `cxo setup current` · `cxo setup list` · `cxo setup apply [global\|project] <nome> [--dry-run]` |
+| Routing rapido in sola lettura | *(automatico via hook + `$orchestrate`)* | `cxo route <ruolo> [low\|medium\|high] [--chat-model=...] [--available=...] [--fresh] [--parallel] [--escalate] [--compact]` |
+| DAG multi-ticket | «Esegui il piano `.orchestrator/plans/taskboard-v1.json`» | `cxo plan-run import/validate/next/advance --compact` |
+| Git worktree paralleli | «Isola `T-02` e `T-03` su worktree separati» | `cxo worktree preflight/create/list/inspect/merge-check/merge/cleanup/recover` |
+| Avanzamento live | «`$analytics` a che punto è il lavoro?» | `cxo live --compact` · `cxo analytics live` |
+| Risparmio e listini | «`$analytics` quanto ho risparmiato?» | `cxo analytics savings --compact` · `cxo analytics pricing sync-openrouter` |
+| Dashboard locale | «`$analytics` apri la dashboard» | `cxo dashboard` *(in sola lettura su `127.0.0.1`)* · `cxo dashboard stop` |
 
 ---
 
-## 2. I 4 preset principali ed etichette leggibili
+## 2. I 3 preset v4, ruoli e `codex-router`
 
-Con `supervisor: "follow-chat"` il coordinamento resta sul modello scelto nella tua chat, mentre i preset decidono come instradare i worker:
+In `cxo` 4.0.0 esiste un solo concetto di configurazione: il **preset**. Il preset scelto dall'utente è già l'autorizzazione esplicita: non ci sono più blocchi, consensi stratificati o controlli interni di rischio/privacy.
 
-| Preset | Modalità | Chi esegue | Quando usarlo |
-| --- | --- | --- | --- |
-| **`openai-only`** | Solo OpenAI | Modelli OpenAI | Vuoi restare interamente su OpenAI (non richiede `codex-router`) |
-| **`daily`** | Ibrida | Modelli leggeri/Flash per il semplice, OpenAI per il difficile | Lavoro quotidiano bilanciato con delega automatica |
-| **`flash-first`** | Ibrida | DeepSeek Flash via API diretta per gran parte del lavoro | Conservare la quota OpenAI per il coordinamento |
-| **`external-only`** | Solo Esterni | Solo modelli esterni (con consenso separato per il supervisore) | Risparmiare al 100% la quota OpenAI |
+| Preset | Quando usarlo | `fast` | `standard` | `strong` | `escalation` |
+| --- | --- | --- | --- | --- | --- |
+| **`openai`** *(default)* | Solo OpenAI, zero dipendenze esterne | `gpt-6-luna` (`low`) | `gpt-6.2-sol` (`medium`) | `gpt-6.2-sol` (`xhigh`) | `gpt-6.3-astra` (`high`) |
+| **`hybrid`** | Chat OpenAI + worker economici via `codex-router` | `deepseek/deepseek-v4.1-flash` (`low`) | `deepseek/deepseek-v4.1-flash` (`high`) | `deepseek/deepseek-v4.1-flash` (`max`) | `gpt-6.3-astra` (`high`) |
+| **`external`** | Tutto su modelli esterni via `codex-router` | `deepseek/deepseek-v4.1-flash` (`low`) | `deepseek/deepseek-v4.1-flash` (`high`) | `deepseek/deepseek-v4.1-flash` (`max`) | `deepseek/deepseek-v4-pro` (`high`) |
 
-Le etichette umane sostituiscono i vecchi codici numerici (mantenendo la retrocompatibilità):
+Modificando una singola fascia con `cxo preset set`, il campo `preset` passa automaticamente a `"custom"` senza alterare le altre fasce.
 
-- **Rischio / privacy**: `public` (0), `private` (1), `sensitive` (2 — richiede `--sensitive` e blocca provider non attendibili).
-- **Complessità**: `trivial` (0), `simple` (1), `moderate` (2), `complex` (3).
-- **Incertezza**: `low` (0), `medium` (1), `high` (2).
-
-> **Nota sui provider non OpenAI**: `openai-only` funziona da solo; per usare modelli esterni con `cxo` occorre configurare `codex-router` e autorizzare esplicitamente la fiducia con `cxo trust allow`.
+- **7 ruoli:** `explore` (`fast`), `docs` (`fast`), `test` (`standard`), `develop` (`standard`), `debug` (`strong`), `review` (`strong`), `coordinator` (`standard`).
+- **3 complessità:** `low` (scende di una fascia), `medium` (fascia base del ruolo), `high` (sale di una fascia).
+- **Provider su `codex-router`:** è il prefisso prima dello slash (`/`) a indicare il provider reale (`deepseek/...` = DeepSeek API diretta, `opencode-go/...` = OpenCode Go, `opencode-free/...` = OpenCode Free, `openrouter/...` = OpenRouter).
+- **Sola lettura:** `cxo route` e l'hook `UserPromptSubmit` non scrivono su disco, non aprono SQLite e non chiamano `codex app-server`.
 
 ---
 
 ## 3. Esempi didattici concreti e riusabili sui 3 scenari operativi
 
-### Scenario A — Prompt diretti (Chat e CLI)
+### Scenario A — Prompt diretti (Chat naturale e CLI)
 
-**1. Bugfix semplice e privato in chat:**
+**1. Esplorazione delegata automaticamente in chat (con preset `hybrid`):**
 
-> @Codex Orchestrator aggiungi la validazione `Title` (`1..120`) in `src/TaskBoard.Api/Services/TaskStore.cs` e i relativi test xUnit. È un lavoro semplice e privato: avvia un solo worker e riportami modello, effort, token/costo e risultato di `dotnet test`.
+> Esplora la cartella `src/TaskBoard.Api` e fammi una mappa sintetica dei moduli principali e delle loro responsabilità, senza modificare alcun file.
 
-**2. Cambio preset e verifica fiducia in chat:**
+**2. Review indipendente a contesto pulito in chat:**
 
-> @Codex Orchestrator controlla setup, modelli disponibili e autorizzazioni per questo progetto; poi prepara il passaggio a `flash-first` senza applicarlo ancora.
+> Fai una review indipendente in sola lettura di `src/TaskBoard.Api/Services/TaskStore.cs` e `Endpoints/TaskEndpoints.cs`: segnala eventuali edge case, errori di validazione o bug di concorrenza.
 
-**3. Simulazione deterministica e verifica risparmio da terminale:**
+**3. Routing esplicito e verifica risparmio da terminale:**
 
 ```sh
-cxo plan develop simple private low coding
-cxo smart plan explore simple public low analysis --context=12000 --already=0 --report=500 --overhead=800 --verify=700
+cxo route explore low --chat-model=gpt-6.3-astra --compact
+cxo route review high --fresh --compact
 cxo analytics savings --compact
 ```
 
@@ -75,28 +72,34 @@ Demo completa: [`examples/codex-cxo-web-dossier/`](./examples/codex-cxo-web-doss
 **1. Setup rapido del progetto (da terminale):**
 
 ```sh
-cxo setup verify
-cxo setup apply project daily
-cxo trust allow deepseek --up-to private
+cxo status
+cxo preset use hybrid --project
 ```
+
+*(Gli alias storici `cxo setup verify` e `cxo setup apply project daily` restano comunque compatibili e mappati sul preset `hybrid`.)*
 
 **2. Prompt pronto da incollare in chat Codex:**
 
 ```text
-@Codex Orchestrator implementa integralmente TaskBoard Mini (ASP.NET Core
-Minimal API, .NET 11 / net11.0) seguendo il dossier nella cartella corrente
-(ordine: README.md, 01-SPEC.md, 02-TICKET.md, 03-COLLAUDO.md, AVANZAMENTO.md).
+Implementa integralmente TaskBoard Mini (ASP.NET Core Minimal API, .NET 11 /
+net11.0) seguendo il dossier nella cartella corrente (ordine: README.md,
+01-SPEC.md, 02-TICKET.md, 03-COLLAUDO.md, AVANZAMENTO.md).
 
 Modalità operativa:
-- Usa supervisor: "follow-chat" e delega Adaptive / Smart Delegation.
-- Esegui T-01 in sequenza; isola l'ondata parallela T-02 e T-03 con `cxo worktree`
-  (preflight, create, inspect, merge-check, merge --confirm sotto lock, cleanup).
-- Usa anti-polling e `--compact`. Aggiorna AVANZAMENTO.md a fine fase (unico writer).
-- Chiudi con review indipendente finale (T-05, REVIEW-REPORT.md) e `dotnet test` verde.
+- Root (modello della chat) interroga `cxo route` in sola lettura prima di
+  ogni delega con `spawn_agent`.
+- Esegui T-01 in sequenza; isola l'ondata parallela T-02 e T-03 con
+  `cxo worktree` (preflight, create, inspect, merge-check --into=main,
+  merge --into=main --confirm sotto lock, cleanup).
+- Usa anti-polling e `--compact`. Aggiorna AVANZAMENTO.md a fine fase (unico
+  writer: Root).
+- Chiudi con review indipendente finale (T-05, `role: "review"`,
+  `fork_turns="none"`, max 2 round di fix, REVIEW-REPORT.md) e `dotnet test` verde.
+- Output sobrio in chat: indica solo task delegati, modello/effort e gerarchia.
 - Non eseguire `git commit` né `git push`.
 ```
 
-### Scenario C — Graph Engineering completo (`plan-run` + `worktree` + Review Loop)
+### Scenario C — Graph Engineering completo (`plan-run` + `worktree` + review indipendente)
 
 Demo completa: [`examples/codex-web-graph/`](./examples/codex-web-graph/TUTORIAL.md) (`.NET 11`).
 
@@ -131,7 +134,7 @@ Demo completa: [`examples/codex-web-graph/`](./examples/codex-web-graph/TUTORIAL
 cxo plan-run import --format=markdown --file=04-TICKET.md --plan-id=taskboard-v1 --worktrees=auto --write --compact
 cxo plan-run validate taskboard-v1 --compact
 
-# 2. Calcola l'ondata 1 -> ["T-01"]
+# 2. Calcola l'ondata 1 -> ["T-01"] (con recommendedRoute per ogni ticket pronto)
 cxo plan-run next taskboard-v1 --compact
 
 # 3. Sull'ondata 2 (["T-02", "T-03"], createWorktrees: true), isola e integra sotto lock esclusivo
@@ -149,15 +152,15 @@ cxo plan-run advance taskboard-v1 --report-file=phase-2-report.json --write-stat
 cxo plan-run next taskboard-v1 --state-file=.orchestrator/plans/taskboard-v1.state.json --compact
 ```
 
-**3. Prompt pronto per attivare l'Automatic Review Loop in chat:**
+**3. Prompt pronto per un'autoreview indipendente sul piano o sul codice:**
 
-> @Codex Orchestrator implementa questo progetto con review automatica e correzioni fino alla convergenza.
+> Fai un ciclo di autoreview indipendente (massimo 2–3 round) delegando un revisore a contesto pulito (`role: "review"`, `fork_turns="none"`): correggi solo i problemi reali o bloccanti e fermati appena non ci sono più rilievi critici.
 
 ---
 
-## 4. Osservabilità, risparmio nelle 3 modalità e chiusura Flash
+## 4. Osservabilità e risparmio nelle 3 modalità
 
-1. **Risparmio misurato (`cxo analytics savings`)**: confronta la spesa effettiva con una baseline di riferimento in tutte e tre le viste (`openai-only`, `hybrid`, `external-only`). Con `cxo analytics pricing sync-openrouter` aggiorni i listini equivalenti API in `pricing.json`.
-2. **Vista live «Lavoro in corso» (`cxo live --compact` / `cxo dashboard`)**: mostra in tempo reale fase, ticket, subagenti invocati (modello/effort/stato), worktree attivi ed eventuali richieste `HELP Hn`.
-3. **Telemetria anti-polling**: registra separatamente `rootTurns`, `coordinatorTurns`, `workerTurns` e `waitTurns`, rendendo subito visibile l'overhead di coordinamento.
-4. **Chiusura opzionale con modello economico (`cxo continuity handoff --phase closure`)**: dopo l'esito `accepted` della review indipendente, permette di affidare controlli finali, hash e report a un modello Flash con perimetro `closure-only` e costi tracciati separatamente.
+1. **Risparmio misurato (`cxo analytics savings --compact`)**: confronta la spesa equivalente API nelle viste `openai-only`, `hybrid`, `external-only` e `all`, separando i consumi per singolo provider (inclusi gli import di `codex-router`) ed escludendo automaticamente `codex-auto-review`.
+2. **Listini aggiornabili (`cxo analytics pricing sync-openrouter`)**: recupera e aggiorna localmente i prezzi equivalenti API.
+3. **Vista live (`cxo live --compact` / `cxo dashboard`)**: mostra stato della raccolta, overview, modelli, risparmi e attività corrente su `127.0.0.1` usando lo stesso database SQLite v5 (`~/.codex/orchestrator/analytics/analytics.db`).
+4. **Output sobrio in chat**: nessuna stima token né banner di valutazione durante la conversazione; vengono indicati soltanto i task delegati, il modello/effort scelto e la gerarchia (`Root → Coordinatore di fase → Worker`, profondità massima `2` con `flat-fallback` automatico a `1`).

@@ -7,7 +7,7 @@
 | **Fase 1** | Solution `.NET 11`, `TaskItem` e `TaskStore` | `T-01` | Sequenziale (Root o worker singolo) |
 | **Fase 2** | Minimal API e frontend Kanban in `wwwroot/` | `T-02`, `T-03` | Parallela (`wave-2`, `cxo worktree` separati) |
 | **Fase 3** | `Program.cs` e test E2E xUnit | `T-04` | Sequenziale (dopo merge `T-02 → T-03`) |
-| **Fase 4** | Review indipendente e chiusura | `T-05` | Review Loop (`read-only`, contesto pulito) |
+| **Fase 4** | Review indipendente e chiusura | `T-05` | Review indipendente (`role: "review"`, `fork_turns="none"`, `read-only`) |
 
 ## Tabella dei ticket
 
@@ -22,6 +22,6 @@
 ## Regole di integrazione
 
 1. **Un solo writer di `AVANZAMENTO.md`**: solo il Root aggiorna lo stato a fine fase.
-2. **Merge deterministico**: `T-02 → T-03` tramite `cxo worktree merge --confirm` sotto lock esclusivo.
+2. **Merge deterministico**: `T-02 → T-03` tramite `cxo worktree merge --into=main --confirm` sotto lock esclusivo.
 3. **Anti-polling e `--compact`**: attesa per ondata senza turni di controllo a vuoto.
 4. **Una sola review finale**: nessuna campagna separata per singolo ticket.

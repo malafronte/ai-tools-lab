@@ -9,11 +9,11 @@ Questo documento raccoglie e confronta i **plugin e gli harness di estensione pi
 | Categoria | OpenCode | OpenAI Codex | Google Antigravity (`agy`) |
 | --- | --- | --- | --- |
 | **Orchestrazione / Swarm *batteries-included*** | `oh-my-opencode` (`-slim`), `opencode-workspace` | `oh-my-codex` (OMX), `codex-swarm` | `oh-my-antigravity` (OmA), `Virtual Tech Company` |
-| **DAG / Stato persistente** | `opencode-swarm` (The Hive), `OAK` | `codex-orchestrator` (`cxo` 3.1.1), `codex-swarm` | Workflow nativo `run_workflow` + `LitGravity` |
-| **Git Worktree e isolamento** | `opencode-worktree`, `opencode-worktree-session` | `cxo worktree` (in `cxo` 3.1.1) | `multi-agent-ops` (`Workspace: "branch"`), nativo `share`/`branch` |
-| **Metodologia e Review** | `OAK`, `opencode-subagent-tools` | `Superpowers` per Codex, `cxo` Review Loop | `oh-my-antigravity` (verifica 4 fasi), skill `/review` |
+| **DAG / Stato persistente** | `opencode-swarm` (The Hive), `OAK` | `codex-orchestrator` (`cxo` 4.0.0), `codex-swarm` | Workflow nativo `run_workflow` + `LitGravity` |
+| **Git Worktree e isolamento** | `opencode-worktree`, `opencode-worktree-session` | `cxo worktree` (in `cxo` 4.0.0) | `multi-agent-ops` (`Workspace: "branch"`), nativo `share`/`branch` |
+| **Metodologia e Review** | `OAK`, `opencode-subagent-tools` | `Superpowers` per Codex, `cxo` ruolo `review` (`fork_turns="none"`) | `oh-my-antigravity` (verifica 4 fasi), skill `/review` |
 | **Ponti cross-harness (MCP)** | — | — | `agy/plugins/codex-orchestrator`, `agy/plugins/opencode-orchestrator` |
-| **Costi, trust e analytics** | — *(spazio per adattatore)* | `cxo` 3.1.1 (Adaptive, trust policy, dashboard) | Dual-phase Plan/Execute nativo + budget `with_budget` |
+| **Costi e analytics** | — *(spazio per adattatore)* | `cxo` 4.0.0 (3 preset, `cxo route`, dashboard) | Dual-phase Plan/Execute nativo + budget `with_budget` |
 
 ---
 
@@ -40,7 +40,7 @@ Su Codex CLI, oltre a `spawn_agent`, `multi_agent_v2` e `--worktree`, si sono af
 
 | Plugin / Framework | Cosa fa | Punti di forza |
 | --- | --- | --- |
-| **`codex-orchestrator` (`cxo` 3.1.1)** *([in questo repository](../codex/codex-orchestrator/README.md))* | Sistema completo di orchestrazione, governance e misurazione per Codex | Profilo **Adaptive** (L0–L7), Smart Delegation, trust/privacy policy per provider esterni, DAG `plan-run` + Opzione 2 (coordinatori di fase con `fork_turns="none"`), `cxo worktree` con lock dell'unico integratore, Automatic Review Loop e dashboard locale costi/risparmio |
+| **`codex-orchestrator` (`cxo` 4.0.0)** *([in questo repository](../codex/codex-orchestrator/README.md))* | Sistema snello di orchestrazione, routing a preset e misurazione per Codex | **3 preset** (`openai`, `hybrid`, `external`), `cxo route` e hook `UserPromptSubmit` in sola lettura, DAG `plan-run` con `recommendedRoute` (coordinatori di fase `maxDepth: 2` / `flat-fallback`), `cxo worktree` con lock esclusivo, review indipendente (`fork_turns="none"`) e dashboard locale costi/risparmio |
 | **`oh-my-codex` (OMX)** | Layer di orchestrazione e workflow per Codex CLI | Ruoli specializzati, modalità `autopilot`/`ultrawork`/`swarm`/`pipeline`, stato persistente in `.omx/`, hook e HUD di avanzamento |
 | **`codex-swarm`** | Orchestrazione di flotte parallele di istanze Codex CLI | Scompone specifiche in DAG o code di task eseguiti in parallelo su Git worktree o container isolati |
 | **Superpowers per Codex** *(porting di `obra/superpowers` via `~/.agents/skills/`)* | Framework metodologico basato su skill per lo sviluppo disciplinato | Impone flusso strutturato: brainstorming → pianificazione → TDD → esecuzione subagent-driven → code review |

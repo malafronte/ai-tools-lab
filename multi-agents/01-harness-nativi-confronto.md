@@ -16,7 +16,7 @@ Prima di valutare plugin o architetture personalizzate, conviene distinguere esa
 | **Routing multi-modello / provider** | **Nativo e agnostico**: ogni subagente può usare un modello di qualunque provider configurato | Principalmente modelli OpenAI (con `--oss` verso `ollama`/`lmstudio` o configurazioni gateway esterne) | Selezione tier `Model` (`inherit`, `flash_lite`, `flash`, `pro`) + modalità dual-phase **planning model / execution model** |
 | **Orchestrazione programmatica / swarm** | Solo invocazione tool di subagent e `todowrite` a livello conversazionale | `/subagents` per ispezione; nessun linguaggio di workflow programmatico integrato | **Nativa**: `run_workflow` (script Python async con `schema` JSON obbligatorio, `with_budget`, `tokens_used`) e `/swarm` nativo |
 | **Estendibilità nativa** | Plugin TS/JS (`.opencode/plugins/`), agent Markdown, MCP, permessi granulari (`allow`/`deny`) | Plugin Codex, hook, skill, MCP, configurazione TOML (`.codex/config.toml`) | Plugin (`plugin.json`), MCP `stdio`, custom subagent Markdown, Skill (`SKILL.md`), Rule (`AGENTS.md`), hook |
-| **Limiti nativi principali** | Niente DAG persistente cross-session, niente worktree manager multi-ticket, niente trust policy privacy per provider, niente dashboard risparmio | Niente DAG persistente cross-session, niente coordinamento a fasi automatico con batch atomici, niente Review Loop strutturato, niente dashboard costi/risparmio | I workspace `branch`/`share` nei workflow sono effimeri se non integrati prima dell'uscita; nessuna governance integrata di listini OpenRouter o trust policy multi-provider |
+| **Limiti nativi principali** | Niente DAG persistente cross-session, niente worktree manager multi-ticket, niente routing multi-preset integrato, niente dashboard risparmio | Niente DAG persistente cross-session, niente coordinamento a fasi automatico con `recommendedRoute`, niente dashboard costi/risparmio | I workspace `branch`/`share` nei workflow sono effimeri se non integrati prima dell'uscita; nessuna governance integrata di listini OpenRouter o routing multi-provider |
 
 ---
 
@@ -49,7 +49,7 @@ Per installazione, configurazione in `opencode.jsonc`, esempi pratici e ricette 
 
 ## 2. OpenAI Codex (capacità native)
 
-OpenAI Codex offre primitivi solidi per l'esecuzione multi-agente in-session e per l'isolamento tramite Git worktree, ma lascia all'esterno (a plugin come `cxo`) la governance di piani lunghi, budget, trust e analytics.
+OpenAI Codex offre primitivi solidi per l'esecuzione multi-agente in-session e per l'isolamento tramite Git worktree, ma lascia all'esterno (a plugin come `cxo`) il routing multi-preset, il DAG persistente dei piani lunghi e le analytics.
 
 ### Meccanismi nativi
 

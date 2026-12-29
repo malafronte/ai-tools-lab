@@ -45,15 +45,15 @@ In pratica, ecco come si traducono i 5 comandi di Antigravity in Codex:
 
 | Comando Antigravity | Equivalente in Codex **nativo** | Equivalente con **`cxo`** / plugin |
 | --- | --- | --- |
-| **`/goal`** | Prompt autonomo + `AGENTS.md` + `PLAN.md` | Modalità `full-until-blocked` + Automatic Review Loop (`cxo`) |
-| **`/boost`** | Modello/effort di ragionamento più alto (`/model`) + `reviewer` con `fork_turns="none"` | Escalation Adaptive su difetti/incertezza alta + review loop (`cxo`) |
+| **`/goal`** | Prompt autonomo + `AGENTS.md` + `PLAN.md` | Modalità `full-until-blocked` + review indipendente (`fork_turns="none"`) (`cxo`) |
+| **`/boost`** | Modello/effort di ragionamento più alto (`/model`) + `reviewer` con `fork_turns="none"` | `cxo route --escalate` (fascia `escalation`) + ruolo `review` (`cxo`) |
 | **`/swarm`** | Più `spawn_agent` paralleli + `wait_agent` + `git worktree` manuali | `cxo worktree` paralleli + ondate `cxo plan-run` (oppure `codex-swarm` / `oh-my-codex`) |
-| **`/teamwork`** | Solo composizione manuale multi-sessione | Coordinatori di fase (Opzione 2 con `multi_agent_v2` e `fork_turns="none"`) in `cxo` |
+| **`/teamwork`** | Solo composizione manuale multi-sessione | Coordinatori di fase (`delegationMode: "phase-coordinator"`, `maxDepth: 2`, `fork_turns="none"`) in `cxo` |
 | **`/run-workflow`** | Script esterni in shell/Python che invocano `codex exec` | DAG JSON `cxo plan-run` (`validate`/`next`/`advance`) — oppure workflow esterni (es. LangGraph) |
 
 Per il dettaglio completo della colonna di destra vedi [`10-codex-con-cxo-comandi-e-workflow.md`](./10-codex-con-cxo-comandi-e-workflow.md).
 
-> **In sintesi — perché nascono plugin come `cxo`:** proprio perché Codex CLI (e in larga parte OpenCode) si ferma alle **primitive di base**, i plugin intra-harness come **`cxo`**, `oh-my-codex` o `codex-swarm` colmano il divario costruendo il **livello Graph governato** (DAG persistente cross-session, coordinatori di fase, anti-polling, lock sicuro dei worktree, review loop verificabile, trust policy privacy e dashboard dei costi). Al contrario, in **Antigravity** — che integra già il livello Graph nel core — i plugin come quelli in `agy/plugins/` svolgono soprattutto il ruolo di **ponti MCP cross-harness** per pilotare anche Codex e OpenCode da dentro Antigravity.
+> **In sintesi — perché nascono plugin come `cxo`:** proprio perché Codex CLI (e in larga parte OpenCode) si ferma alle **primitive di base**, i plugin intra-harness come **`cxo`**, `oh-my-codex` o `codex-swarm` colmano il divario costruendo il **livello Graph governato** (DAG persistente cross-session, coordinatori di fase, anti-polling, lock sicuro dei worktree, routing multi-preset e dashboard dei costi). Al contrario, in **Antigravity** — che integra già il livello Graph nel core — i plugin come quelli in `agy/plugins/` svolgono soprattutto il ruolo di **ponti MCP cross-harness** per pilotare anche Codex e OpenCode da dentro Antigravity.
 
 ---
 

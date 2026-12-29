@@ -27,7 +27,7 @@ L'analisi completa dei 5 livelli, con esempi `.NET 11`, diagrammi Excalidraw mod
 Per confrontare correttamente gli harness senza fare confusione, conviene sempre distinguere **da dove proviene** una certa funzionalità:
 
 - **Harness nativo**: ciò che il tool offre di serie per subagenti, isolamento del contesto, gestione workspace/worktree, notifiche e comandi.
-- **Estensione intra-harness**: plugin e runtime costruiti *dentro* un singolo harness per aggiungere DAG persistenti, policy di fiducia, coordinatori di fase, review loop automatici o analytics sui costi (per esempio [`codex-orchestrator` (`cxo`)](../codex/codex-orchestrator/README.md) su Codex, oppure `oh-my-opencode` e `opencode-swarm` su OpenCode).
+- **Estensione intra-harness**: plugin e runtime costruiti *dentro* un singolo harness per aggiungere DAG persistenti, routing a preset, coordinatori di fase, review indipendente o analytics sui costi (per esempio [`codex-orchestrator` (`cxo`)](../codex/codex-orchestrator/README.md) su Codex, oppure `oh-my-opencode` e `opencode-swarm` su OpenCode).
 - **Ponte cross-harness**: plugin che permettono a un harness di agire da *meta-orchestratore* delegando task ad altre CLI locali tramite interfacce ufficiali come MCP `stdio` (come i plugin [`agy/plugins`](../agy/README.md) di Antigravity verso Codex CLI e OpenCode CLI).
 
 ```mermaid
@@ -39,7 +39,7 @@ flowchart TD
     end
 
     subgraph L2["Livello 2 — Estensioni intra-harness"]
-        CXO["cxo 3.1.1 (DAG, worktree lock, Adaptive, Review Loop, Analytics)"]
+        CXO["cxo 4.0.0 (preset, route, DAG, worktree lock, Analytics)"]
         OCP["Ecosistema OpenCode (oh-my-opencode, opencode-swarm, OAK)"]
     end
 
@@ -111,20 +111,20 @@ In [`examples/README.md`](./examples/README.md) trovi il progetto declinato in u
 
 ### B. Estensioni, plugin e scelta del paradigma
 
-- [`04-estensioni-cxo-e-plugin-agy.md`](./04-estensioni-cxo-e-plugin-agy.md) — analisi del valore aggiunto di `cxo` 3.1.1 su Codex e dei ponti MCP `agy/plugins` su Antigravity, con matrice decisionale.
+- [`04-estensioni-cxo-e-plugin-agy.md`](./04-estensioni-cxo-e-plugin-agy.md) — analisi del valore aggiunto di `cxo` 4.0.0 su Codex e dei ponti MCP `agy/plugins` su Antigravity, con matrice decisionale.
 - [`05-ecosistema-plugin-opencode-codex-agy.md`](./05-ecosistema-plugin-opencode-codex-agy.md) — mappa ragionata dei plugin più importanti per tutti e tre gli harness e regole per non sovrapporre orchestratori.
 - [`06-confronto-graph-engineering-vs-dossier.md`](./06-confronto-graph-engineering-vs-dossier.md) — analisi comparativa su effort umano, effort degli agenti e consumo di token su tutti gli 8 scenari demo.
 
 ### C. Guide operative per harness, Cloud vs Locale e costi
 
 - **Antigravity (`agy`)** → [`07-antigravity-comandi-nativi-e-workflow.md`](./07-antigravity-comandi-nativi-e-workflow.md) (tutti gli slash commands, confronto `/goal` vs `/boost` vs `/swarm` vs `/teamwork` vs `/run-workflow` e routine Python) e [`08-antigravity-cloud-vs-locale-e-costi.md`](./08-antigravity-cloud-vs-locale-e-costi.md) (Remote Agents vs Locale, piani, quote e AI Credits).
-- **OpenAI Codex** → [`09-codex-nativo-comandi-plugin-e-cloud.md`](./09-codex-nativo-comandi-plugin-e-cloud.md) (comandi nativi, approccio *primitive-first*, esempi `.NET 11` e Cloud vs Locale/costi) e [`10-codex-con-cxo-comandi-e-workflow.md`](./10-codex-con-cxo-comandi-e-workflow.md) (doppia natura Chat/CLI, preset, `plan-run`, `worktree`, `phase-report.json`, Review Loop e risparmio).
+- **OpenAI Codex** → [`09-codex-nativo-comandi-plugin-e-cloud.md`](./09-codex-nativo-comandi-plugin-e-cloud.md) (comandi nativi, approccio *primitive-first*, esempi `.NET 11` e Cloud vs Locale/costi) e [`10-codex-con-cxo-comandi-e-workflow.md`](./10-codex-con-cxo-comandi-e-workflow.md) (uso naturale via hook/skill e CLI, 3 preset, `cxo route`, `plan-run`, `worktree`, `phase-report.json`, review indipendente e risparmio).
 - **OpenCode** → [`11-opencode-comandi-skill-plugin-e-modelli.md`](./11-opencode-comandi-skill-plugin-e-modelli.md) (slash commands TUI, `opencode run`/`serve`, Custom Commands, Skills, esempi con plugin e nativi senza plugin, costi multi-provider).
 - **Claude Code** → [`12-claude-code-comandi-subagenti-e-workflow.md`](./12-claude-code-comandi-subagenti-e-workflow.md) (slash commands, flag CLI `--worktree`/`-p`, Subagents con riepilogo vs Agent Teams sperimentali, Hooks, Skills, esempi `.NET 11`) e [`13-claude-code-cloud-vs-locale-e-costi.md`](./13-claude-code-cloud-vs-locale-e-costi.md) (Locale vs Web/Cloud, piani Pro/Max/Ultra/Team/Enterprise, API key con prompt caching e checklist costi).
 
 ### D. Laboratorio e riferimenti interni al repository
 
 - [`examples/README.md`](./examples/README.md) — le 10 sottocartelle demo eseguibili su **TaskBoard Mini (`.NET 11`)**.
-- [`../codex/codex-orchestrator/README.md`](../codex/codex-orchestrator/README.md) — panoramica di `codex-orchestrator` (`cxo`) 3.1.1 (con [`orchestrazione-avanzata.md`](../codex/codex-orchestrator/docs/orchestrazione-avanzata.md), [`worktree-paralleli.md`](../codex/codex-orchestrator/docs/worktree-paralleli.md) e [`AUTOMATIC-REVIEW-LOOP.md`](../codex/codex-orchestrator/AUTOMATIC-REVIEW-LOOP.md)).
+- [`../codex/codex-orchestrator/README.md`](../codex/codex-orchestrator/README.md) — panoramica di `codex-orchestrator` (`cxo`) 4.0.0 (con [`piani-e-worktree.md`](../codex/codex-orchestrator/docs/piani-e-worktree.md), [`preset-e-modelli.md`](../codex/codex-orchestrator/docs/preset-e-modelli.md) ed [`esempi-e-faq.md`](../codex/codex-orchestrator/docs/esempi-e-faq.md)).
 - [`../agy/README.md`](../agy/README.md) — architettura e installazione dei plugin `codex-orchestrator` e `opencode-orchestrator` per Antigravity (guide: [`codex-orchestrator.md`](../agy/docs/codex-orchestrator.md), [`opencode-orchestrator.md`](../agy/docs/opencode-orchestrator.md)).
 - [`../opencode/README.md`](../opencode/README.md) — guida tutoriale ai plugin, agenti custom e workflow pratici con `oh-my-opencode`, `opencode-swarm` e plugin worktree.

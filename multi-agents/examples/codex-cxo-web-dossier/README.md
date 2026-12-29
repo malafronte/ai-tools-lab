@@ -1,6 +1,6 @@
 # TaskBoard Mini — Piano a dossier leggero (Codex + `cxo`)
 
-Versione di **TaskBoard Mini** che combina la semplicità di un **dossier Markdown leggero** (nessun `.orchestrator/plans/*.json` precompilato né ciclo manuale `cxo plan-run`) con le garanzie operative di **`codex-orchestrator` (`cxo`)**: delega **Adaptive** / Smart Delegation, `cxo worktree` con lock dell'integratore, anti-polling `--compact`, Automatic Review Loop e dashboard costi/risparmio.
+Versione di **TaskBoard Mini** che combina la semplicità di un **dossier Markdown leggero** (nessun `.orchestrator/plans/*.json` precompilato né ciclo manuale `cxo plan-run`) con le garanzie operative di **`codex-orchestrator` (`cxo` 4.0.0)**: routing a preset (`openai`, `hybrid`, `external`) tramite `cxo route` in sola lettura, `cxo worktree` con lock dell'integratore, anti-polling `--compact`, review indipendente (`fork_turns="none"`) e dashboard costi/risparmio.
 
 ## Cosa cambia rispetto a `codex-web-graph`
 
@@ -13,7 +13,7 @@ Per l'analisi di effort umano e consumo di token leggi [`../../06-confronto-grap
 
 | Documento | Ruolo |
 | --- | --- |
-| [`PROMPT-AVVIO.md`](./PROMPT-AVVIO.md) | Mandato operativo pronto per `@Codex Orchestrator` |
+| [`PROMPT-AVVIO.md`](./PROMPT-AVVIO.md) | Mandato operativo pronto per Codex + `cxo` v4 |
 | [`01-SPEC.md`](./01-SPEC.md) | Specifica funzionale, API REST, UI e criteri `AC-01..AC-06` |
 | [`02-TICKET.md`](./02-TICKET.md) | Piano esecutivo in 4 fasi e 5 ticket (`T-01..T-05`) |
 | [`03-COLLAUDO.md`](./03-COLLAUDO.md) | Matrice di accettazione e verifiche `cxo analytics` |
@@ -28,8 +28,10 @@ git init
 git add .
 git commit -m "chore: dossier taskboard mini (codex + cxo)"
 
-cxo setup verify
-cxo setup apply project daily
+cxo status
+cxo preset use hybrid --project
 ```
+
+*(Gli alias 3.x `cxo setup verify` e `cxo setup apply project daily` restano compatibili.)*
 
 Poi apri la cartella in Codex e incolla [`PROMPT-AVVIO.md`](./PROMPT-AVVIO.md).

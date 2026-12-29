@@ -12,6 +12,8 @@
         {
           "ticketId": "T-01",
           "title": "Solution .NET 11, TaskItem e TaskStore",
+          "role": "develop",
+          "complexity": "medium",
           "dependsOn": [],
           "parallelGroup": null,
           "files": [
@@ -35,6 +37,8 @@
         {
           "ticketId": "T-02",
           "title": "Endpoint ASP.NET Core Minimal API",
+          "role": "develop",
+          "complexity": "medium",
           "dependsOn": [
             "T-01"
           ],
@@ -50,6 +54,8 @@
         {
           "ticketId": "T-03",
           "title": "Interfaccia web Kanban vanilla in wwwroot",
+          "role": "develop",
+          "complexity": "medium",
           "dependsOn": [
             "T-01"
           ],
@@ -72,6 +78,8 @@
         {
           "ticketId": "T-04",
           "title": "Program.cs e test end-to-end xUnit",
+          "role": "test",
+          "complexity": "medium",
           "dependsOn": [
             "T-02",
             "T-03"
@@ -94,6 +102,8 @@
         {
           "ticketId": "T-05",
           "title": "Review indipendente e report",
+          "role": "review",
+          "complexity": "medium",
           "dependsOn": [
             "T-04"
           ],

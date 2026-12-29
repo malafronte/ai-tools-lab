@@ -49,11 +49,11 @@ Un orchestratore che accumula nei propri messaggi interi log di build e interi f
 
 3. **Come evitarlo nella pratica**:
    - **Timeout lunghi in `~/.codex/config.toml`** sotto `[features.multi_agent_v2]` (ad esempio `min_wait_timeout_ms` a 10 minuti e `default_wait_timeout_ms` a 25 minuti): non rallenta i task veloci (la mailbox risveglia comunque subito il parent), ma elimina i risvegli a vuoto sui task lunghi. Lo snippet completo è in [`01-harness-nativi-confronto.md`](./01-harness-nativi-confronto.md).
-   - **Attesa per ondata**: avvia insieme tutti i worker indipendenti dell'ondata, attendi il completamento del lotto senza turni di «controllo progressi» e registra gli esiti in un solo batch (come imposto da `cxo`, che traccia esplicitamente i `waitTurns`).
+   - **Attesa per ondata**: avvia insieme tutti i worker indipendenti dell'ondata, attendi il completamento del lotto senza turni di «controllo progressi» e registra gli esiti in un solo batch.
 
 ### 5. Escalation strutturata e guard-rail di autonomia
 
-- Prevedi un protocollo chiaro di richiesta aiuto (es. `H1`/`H2` in `cxo`) quando un worker incontra un blocco o un dubbio non risolvibile localmente.
+- Prevedi un protocollo chiaro di escalation verso Root quando un worker incontra un blocco o un dubbio non risolvibile localmente.
 - Imposta **limiti espliciti** a round, tentativi, budget di token e numero di worker.
 - In caso di conflitto di merge, fallimento ripetuto o ambiguità sui requisiti, **fermati in modo non distruttivo** preservando branch e worktree.
 - Nessuna operazione remota automatica: `git push` e pubblicazioni restano sempre subordinate a un comando esplicito dell'utente.
@@ -103,7 +103,7 @@ Con uno **stato persistente su disco fuori dalla chat** (ad esempio file JSON in
 
 Quando un piano conta molti ticket suddivisi in macro-fasi, far gestire ogni dettaglio direttamente alla chat principale (**Root**) porta rapidamente a saturare il contesto.
 
-Il pattern **Coordinatori di fase** introduce un livello intermedio a tre piani (in `cxo` chiamato **Opzione 2**):
+Il pattern **Coordinatori di fase** introduce un livello intermedio a tre piani (in `cxo`: `delegationMode: "phase-coordinator"`, `maxDepth: 2`):
 
 ```mermaid
 flowchart TD
@@ -159,5 +159,5 @@ I **Git worktree** risolvono il problema alla radice a livello di filesystem: lo
 
 ## Approfondimenti nel repository
 
-- [`../codex/codex-orchestrator/docs/orchestrazione-avanzata.md`](../codex/codex-orchestrator/docs/orchestrazione-avanzata.md)
-- [`../codex/codex-orchestrator/docs/worktree-paralleli.md`](../codex/codex-orchestrator/docs/worktree-paralleli.md)
+- [`../codex/codex-orchestrator/docs/piani-e-worktree.md`](../codex/codex-orchestrator/docs/piani-e-worktree.md)
+- [`../codex/codex-orchestrator/docs/esempi-e-faq.md`](../codex/codex-orchestrator/docs/esempi-e-faq.md)

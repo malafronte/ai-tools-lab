@@ -1,7 +1,7 @@
 # AVANZAMENTO · TaskBoard Mini .NET 11 (Codex + `cxo`, dossier leggero)
 
 **Stato:** Pronto per l'avvio.
-**Unico writer:** Supervisore Root (`follow-chat`).
+**Unico writer:** Root (modello della chat).
 
 ## Registro dei ticket
 
@@ -18,10 +18,6 @@
 | Metrica | Valore |
 | --- | --- |
 | Modalità delega (`phase-coordinator` / `flat-fallback`) | da rilevare |
-| Turni supervisore Root (`rootTurns`) | 0 |
-| Turni Coordinatori di fase (`coordinatorTurns`) | 0 |
-| Turni Worker foglia (`workerTurns`) | 0 |
-| Turni di attesa/polling (`waitTurns`) | 0 |
 | Worktree creati / integrati / in conflitto | 0 / 0 / 0 |
 | Esito `dotnet test` | non ancora eseguito |
 | Approvazione `AC-01..AC-06` | 0 / 6 |
