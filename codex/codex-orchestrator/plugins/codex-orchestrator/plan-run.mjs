@@ -13,6 +13,18 @@
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join, resolve } from 'node:path'
+import {
+  ROLES,
+  defaultConfig,
+  findProjectRoot,
+  loadConfig,
+  resolveCodexHome,
+} from './config.mjs'
+import {
+  COMPLEXITIES,
+  recommendCoordinatorRoute,
+  recommendTicketRoute,
+} from './routing.mjs'
 
 export const PLAN_SCHEMA_VERSION = 1
 export const PHASE_REPORT_SCHEMA_VERSION = 1
@@ -59,6 +71,7 @@ const PLAN_FIELDS = new Set([
 const PHASE_FIELDS = new Set(['phaseId', 'title', 'tickets'])
 const TICKET_FIELDS = new Set([
   'ticketId', 'title', 'dependsOn', 'parallelGroup', 'files', 'outputs', 'phaseId',
+  'role', 'complexity',
 ])
 const STATE_FIELDS = new Set(['schemaVersion', 'planId', 'tickets', 'blocks'])
 const REPORT_FIELDS = new Set([
@@ -68,7 +81,7 @@ const REPORT_FIELDS = new Set([
 const REPORT_TICKET_FIELDS = new Set(['ticketId', 'status'])
 const OPEN_BLOCK_FIELDS = new Set(['code', 'ticketId', 'detail'])
 const COORDINATOR_FIELDS = new Set(['ref', 'role', 'depth', 'wroteGlobalRegister'])
-const NEXT_OPTION_FIELDS = new Set(['capabilities', 'blocks', 'maxParallel'])
+const NEXT_OPTION_FIELDS = new Set(['capabilities', 'blocks', 'maxParallel', 'config', 'available'])
 const CAPABILITY_FIELDS = new Set(['multiAgentV2', 'coordinatorCanSpawn'])
 
 function fail(code, message, extras = {}) {
@@ -171,6 +184,8 @@ function normalizeTicket(value, label) {
   checkFields(value, TICKET_FIELDS, label)
   const files = normalizeStringList(value.files, 'files', label, { optional: true })
     .map(file => normalizeLogicalFile(file, `${label} (file)`))
+  const role = normalizeEnum(value.role, 'role', ROLES, label, { optional: true, fallback: null })
+  const complexity = normalizeEnum(value.complexity, 'complexity', COMPLEXITIES, label, { optional: true, fallback: null })
   return {
     ticketId: normalizeId(value.ticketId, 'ticketId', label),
     title: normalizeText(value.title, 'title', label, { optional: true }),
@@ -180,6 +195,8 @@ function normalizeTicket(value, label) {
     files,
     outputs: normalizeStringList(value.outputs, 'outputs', label, { optional: true }),
     phaseId: normalizeId(value.phaseId, 'phaseId', label, { optional: true }),
+    ...(role !== null ? { role } : {}),
+    ...(complexity !== null ? { complexity } : {}),
   }
 }
 
@@ -350,6 +367,10 @@ const MARKDOWN_COLUMNS = new Map([
   ['outputs', 'outputs'],
   ['titolo', 'title'],
   ['title', 'title'],
+  ['ruolo', 'role'],
+  ['role', 'role'],
+  ['complessita', 'complexity'],
+  ['complexity', 'complexity'],
 ])
 
 function parseJsonText(text, label) {
@@ -482,6 +503,8 @@ function buildPlanFromMarkdown(text, options = {}) {
       const phaseId = (phaseCell ? slugPhaseToken(phaseCell) : null)
         ?? headingToken
         ?? `phase_${tableNumber + 1}`
+      const roleRaw = cleanCell(cellOf(row, 'role')).toLowerCase()
+      const complexityRaw = cleanCell(cellOf(row, 'complexity')).toLowerCase()
       addTicket(phaseId, {
         ticketId,
         title: cleanCell(cellOf(row, 'title')) || null,
@@ -489,6 +512,8 @@ function buildPlanFromMarkdown(text, options = {}) {
         parallelGroup: cleanCell(cellOf(row, 'parallelGroup')) || null,
         files: splitCellList(cellOf(row, 'files')),
         outputs: splitCellList(cellOf(row, 'outputs'), { commas: false }),
+        ...(roleRaw ? { role: roleRaw } : {}),
+        ...(complexityRaw ? { complexity: complexityRaw } : {}),
       })
     }
   })
@@ -876,7 +901,14 @@ export function nextWave(plan, state, options = {}) {
   const current = normalizePlanState(state, normalizedPlan)
   const { maxParallel } = checkNextOptions(options)
   const capabilities = normalizeCapabilities(options.capabilities)
-  const delegation = detectDelegationMode(capabilities)
+  const routeConfig = options.config ?? defaultConfig()
+  const delegationBase = detectDelegationMode(capabilities)
+  const delegation = delegationBase.delegationMode === 'phase-coordinator'
+    ? {
+        ...delegationBase,
+        recommendedRoute: recommendCoordinatorRoute(routeConfig, { available: options.available }),
+      }
+    : delegationBase
   const blocks = dedupeBlocks([
     ...current.blocks,
     ...normalizeBlocks(options.blocks, normalizedPlan, 'blocchi dell’ondata'),
@@ -968,15 +1000,25 @@ export function nextWave(plan, state, options = {}) {
     : normalizedPlan.useWorktrees === 'never'
       ? false
       : selected.length > 1
-  const wave = selected.map(ticket => ({
-    ticketId: ticket.ticketId,
-    phaseId: ticket.phaseId,
-    title: ticket.title,
-    parallelGroup: ticket.parallelGroup,
-    files: [...ticket.files],
-    delegateTo: delegation.delegationMode,
-    worktree: createWorktrees,
-  }))
+  const phaseById = new Map(normalizedPlan.phases.map(phase => [phase.phaseId, phase]))
+  const wave = selected.map(ticket => {
+    const phase = phaseById.get(ticket.phaseId) ?? null
+    const recommendedRoute = recommendTicketRoute(routeConfig, ticket, phase, {
+      available: options.available,
+    })
+    return {
+      ticketId: ticket.ticketId,
+      phaseId: ticket.phaseId,
+      title: ticket.title,
+      role: recommendedRoute.role,
+      complexity: recommendedRoute.complexity,
+      parallelGroup: ticket.parallelGroup,
+      files: [...ticket.files],
+      delegateTo: delegation.delegationMode,
+      worktree: createWorktrees,
+      recommendedRoute,
+    }
+  })
   return {
     ok: true,
     complete: false,
@@ -1155,16 +1197,33 @@ function loadPlanFromSource(source, cwd) {
 }
 
 function compactWave(result) {
+  const waveEntries = result.wave ?? []
   const compact = {
     ok: result.ok,
     planId: result.planId,
     complete: result.complete === true,
     delegationMode: result.delegation?.delegationMode ?? null,
     createWorktrees: result.createWorktrees ?? null,
-    wave: (result.wave ?? []).map(ticket => ticket.ticketId),
+    wave: waveEntries.map(ticket => ticket.ticketId),
     deferred: (result.deferred ?? []).map(ticket => ticket.ticketId),
     stopReason: result.stopReason ?? null,
     requiresApproval: false,
+  }
+  if (waveEntries.length > 0 && waveEntries.every(t => t.recommendedRoute)) {
+    compact.routes = Object.fromEntries(
+      waveEntries.map(t => [t.ticketId, {
+        tier: t.recommendedRoute.tier,
+        model: t.recommendedRoute.model,
+        effort: t.recommendedRoute.effort,
+      }]),
+    )
+  }
+  if (result.delegation?.recommendedRoute) {
+    compact.coordinatorRoute = {
+      tier: result.delegation.recommendedRoute.tier,
+      model: result.delegation.recommendedRoute.model,
+      effort: result.delegation.recommendedRoute.effort,
+    }
   }
   if (result.code !== undefined) compact.code = result.code
   if (result.blockedTickets) {
@@ -1266,24 +1325,27 @@ function stateFromFlags(flags, plan, cwd) {
   return createPlanState(plan)
 }
 
-function nextOptionsFromFlags(flags) {
-  return flags.capabilities !== undefined
-    ? { capabilities: parseJsonFlag(flags.capabilities, 'capacità host') }
-    : {}
+function nextOptionsFromFlags(flags, config = null) {
+  return {
+    ...(flags.capabilities !== undefined
+      ? { capabilities: parseJsonFlag(flags.capabilities, 'capacità host') }
+      : {}),
+    ...(config ? { config } : {}),
+  }
 }
 
-function cliNext(tokens, { cwd, compact }) {
+function cliNext(tokens, { cwd, compact, config }) {
   const { flags, positional } = parseFlags(tokens, {
     values: ['state', 'state-file', 'capabilities'],
   })
   if (positional.length !== 1) fail('PLAN_INVALID_FIELD', 'Usare plan-run next PLAN_ID')
   const plan = validatePlan(readJsonFile(planPathFor(cwd, positional[0]), 'piano'))
   const state = stateFromFlags(flags, plan, cwd)
-  const result = nextWave(plan, state, nextOptionsFromFlags(flags))
+  const result = nextWave(plan, state, nextOptionsFromFlags(flags, config))
   return compact ? compactWave(result) : result
 }
 
-function cliAdvance(tokens, { cwd, compact }) {
+function cliAdvance(tokens, { cwd, compact, config }) {
   const { flags, positional } = parseFlags(tokens, {
     values: ['state', 'state-file', 'capabilities', 'report', 'report-file'],
     booleans: ['write-state'],
@@ -1299,7 +1361,7 @@ function cliAdvance(tokens, { cwd, compact }) {
   const report = flags.report !== undefined
     ? parseJsonFlag(flags.report, 'rapporto di fase')
     : readJsonFile(resolve(cwd, flags['report-file']), 'rapporto di fase')
-  const result = advancePlan(plan, state, report, nextOptionsFromFlags(flags))
+  const result = advancePlan(plan, state, report, nextOptionsFromFlags(flags, config))
   if (flags['write-state'] === true && result.ok === true) {
     const path = planStatePathFor(cwd, plan.planId)
     fs.mkdirSync(join(cwd, ...PLAN_PLANS_DIR.split('/')), { recursive: true })
@@ -1329,14 +1391,15 @@ function cliAdvance(tokens, { cwd, compact }) {
 export function runPlanRunCli(args = [], context = {}) {
   if (!isPlainObject(context)) fail('PLAN_INVALID_FIELD', 'Contesto CLI del piano non valido')
   const cwd = context.cwd ?? process.cwd()
+  const config = context.config ?? loadConfig(resolveCodexHome(context.env), findProjectRoot(cwd))
   const [command = 'help', ...rawRest] = Array.isArray(args) ? args : []
   const compact = rawRest.includes('--compact')
   const rest = rawRest.filter(token => token !== '--compact')
   if (['help', '--help', '-h'].includes(command)) return { help: PLAN_RUN_HELP }
   if (command === 'validate') return cliValidate(rest, { cwd, compact })
   if (command === 'import') return cliImport(rest, { cwd, compact })
-  if (command === 'next') return cliNext(rest, { cwd, compact })
-  if (command === 'advance') return cliAdvance(rest, { cwd, compact })
+  if (command === 'next') return cliNext(rest, { cwd, compact, config })
+  if (command === 'advance') return cliAdvance(rest, { cwd, compact, config })
   fail('PLAN_INVALID_FIELD', `Comando piano sconosciuto: ${command}. Usare validate, import, next o advance.`)
 }
 

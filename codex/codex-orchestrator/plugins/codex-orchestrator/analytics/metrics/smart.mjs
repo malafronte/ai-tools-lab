@@ -29,7 +29,7 @@ import {
   SMART_SCHEMA_VERSION,
   validateAnalyticsProjection,
   validateAnalyticsRow,
-} from '../../smart/contracts.mjs'
+} from '../catalog.mjs'
 
 const COST_PRECISION = 1e12
 const smartDecisionStorageKey = (projectKey, decisionId) => `${projectKey}:${decisionId}`

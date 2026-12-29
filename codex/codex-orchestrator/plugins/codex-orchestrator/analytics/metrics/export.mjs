@@ -1,6 +1,6 @@
 import { modelIdentityKey } from './economics.mjs'
 import { sha256Hex } from '../paths.mjs'
-import { SMART_EXPORT_COLUMNS } from '../../smart/contracts.mjs'
+import { SMART_EXPORT_COLUMNS } from '../catalog.mjs'
 
 export function serializeReviews(report, format) {
   if (format === 'reviews.json') return JSON.stringify(report, null, 2)

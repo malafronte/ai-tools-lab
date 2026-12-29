@@ -9,7 +9,7 @@ import {
   resolveSmartPaths,
   validateSmartEvent,
   validateSmartEventStream,
-} from '../../smart/contracts.mjs'
+} from '../catalog.mjs'
 import {
   addExclusion,
   getSourceCutoff,

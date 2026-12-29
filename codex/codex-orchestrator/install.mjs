@@ -17,26 +17,23 @@ const manifest=dir=>load(join(dir,'.agents','plugins','marketplace.json'))
 const normalize=dir=>resolve(dir.replace(/^\\\\\?\\/,''))
 const same=(a,b)=>process.platform==='win32' ? normalize(a).toLowerCase()===normalize(b).toLowerCase() : normalize(a)===normalize(b)
 
-export function completionMessage({version,updated=false,dryRun=false,verifyCommand='codex-orchestrator status'}={}) {
+export function completionMessage({version,updated=false,dryRun=false,verifyCommand='cxo status'}={}) {
   if(dryRun) {
     return [
       '[ANTEPRIMA] Installazione simulata: nessuna modifica eseguita.',
       updated
-        ? '[ANTEPRIMA] Aggiornamento simulato: il setup esistente verrebbe conservato.'
-        : '[ANTEPRIMA] Dopo un’installazione reale verranno mostrati il comando di verifica e l’invito a $orchestrator-setup.',
+        ? '[ANTEPRIMA] Aggiornamento simulato: la configurazione esistente verrebbe conservata.'
+        : '[ANTEPRIMA] Al termine dell’installazione reale verrà creata la configurazione globale con il preset openai (solo se mancante).',
     ].join('\n')
   }
   return [
     `Installato ${id} ${version}`,
     updated
-      ? 'Aggiornamento completato: il setup esistente è stato conservato.'
-      : 'Installazione completata: nessun setup, hook o automazione è stata attivata.',
-    'Smart Delegation automatica richiede il trust dell’hook, anche con consenso Smart permanente.',
-    'Controlla Settings → Hooks → codex-orchestrator → UserPromptSubmit oppure /hooks nella CLI.',
-    'Se Codex richiede una revisione, verifica node "${PLUGIN_ROOT}/cli.mjs" hook e scegli Trust solo se riconosci il comando.',
-    'Dopo un aggiornamento Codex può richiedere una nuova approvazione. Senza trust manca il promemoria automatico.',
+      ? 'Aggiornamento completato: la configurazione esistente è stata conservata.'
+      : 'Installazione completata: configurazione pronta con il preset openai.',
+    'Dopo installazione o aggiornamento controlla Settings → Hooks → codex-orchestrator → UserPromptSubmit (o /hooks nella CLI) e scegli Trust se riconosci il comando node "${PLUGIN_ROOT}/cli.mjs" hook.',
     `Verifica: ${verifyCommand}`,
-    'Avvia $orchestrator-setup per configurare il plugin o rivedere le tue scelte.',
+    'Apri una nuova chat e usa $orchestrate per delegare, $setup per cambiare preset (openai, hybrid, external) e $analytics per la dashboard.',
   ].join('\n')
 }
 
@@ -214,9 +211,18 @@ export function install(argv,run=execute,home=resolve(process.env.CODEX_HOME || 
   const updating=installed.some(x=>x.name===name && x.installed) ||
     fs.existsSync(join(home,'orchestrator','config.json'))
   const actions=migration(installed,markets,configText)
-  if(!o['skip-init']) actions.push(['node',join(folder,'cli.mjs'),'init','global'])
+  if(!o['skip-init'] && !fs.existsSync(join(home,'orchestrator','config.json')))
+    actions.push(['node',join(folder,'cli.mjs'),'preset','use','openai'])
   const runTests=Boolean(o['with-tests']) && !o['skip-tests']
-  const tests=['node','--test',join(root,'orchestrator.test.mjs')]
+  const tests=['node','--test',
+    join(root,'config.test.mjs'),
+    join(root,'routing.test.mjs'),
+    join(root,'cli.test.mjs'),
+    join(root,'plan-run.test.mjs'),
+    join(root,'worktree.test.mjs'),
+    join(root,'analytics.test.mjs'),
+    join(root,'distribution.test.mjs'),
+  ]
   if(o['dry-run']) {
     for(const action of [...(runTests?[tests]:[]),...actions,['codex',...verifyList]])
       console.log('[SIMULAZIONE]',JSON.stringify(action))

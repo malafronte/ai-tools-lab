@@ -1,4 +1,4 @@
-import { STATES } from '../../review/contracts.mjs'
+import { REVIEW_STATES as STATES } from '../catalog.mjs'
 import { readReviewLoops } from '../sources/review-loop.mjs'
 import { computeRunEconomics } from './economics.mjs'
 import { nanoToUnits } from './costs.mjs'

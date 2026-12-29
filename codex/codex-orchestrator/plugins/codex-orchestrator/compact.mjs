@@ -39,13 +39,14 @@ const KIND_RULES = Object.freeze({
   generic: { drop: [] },
   status: {
     drop: [
-      'paths', 'policy', 'identity', 'providerPolicy', 'learning', 'feedback',
+      'paths', 'sources', 'policy', 'identity', 'providerPolicy', 'learning', 'feedback',
       'flashWorkersOnly', 'sensitiveProviders', 'trustSource', 'sensitiveExternalModels',
       'globalOpenaiOnly', 'node', 'catalog', 'categories', 'required', 'hook',
-      'assistance', 'smartActivation', 'smartOrigin',
+      'assistance', 'smartActivation', 'smartOrigin', 'roleDefaults',
     ],
     dropPaths: ['smart.config', 'smart.origin', 'smart.availability.configuredRoutes'],
   },
+  route: { drop: ['fallbackUsed'] },
   // `routes` duplica il ruolo develop di `roles`: nell'output compatto resta
   // solo la mappa completa per fase.
   plan: { drop: ['origins', 'requested', 'baseline', 'available', 'routes'] },

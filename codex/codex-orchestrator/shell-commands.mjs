@@ -69,5 +69,5 @@ export function shellCommands({bin=join(homedir(),'.local','bin'),remove=false,d
     throw error
   }
   if(!remove && !dirs.some(dir=>key(dir)===key(bin)))
-    console.warn('Aggiungi al PATH della shell la cartella',bin,'e riapri il terminale. Vedi STRATEGIA.md.')
+    console.warn('Aggiungi al PATH della shell la cartella',bin,'e riapri il terminale. Vedi INSTALL.md.')
 }

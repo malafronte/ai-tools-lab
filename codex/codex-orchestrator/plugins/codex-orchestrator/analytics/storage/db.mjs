@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { join, dirname } from 'node:path'
 import { ensureDir0700, rejectLink } from '../paths.mjs'
-import { isId, validateAnalyticsRow } from '../../smart/contracts.mjs'
+import { isId, validateAnalyticsRow } from '../catalog.mjs'
 import { smartProjectKeyForRoot, resolveSmartProject } from '../smart-projects.mjs'
 
 export const SCHEMA_VERSION = 5

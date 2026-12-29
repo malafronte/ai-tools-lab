@@ -1,5 +1,3 @@
-import {inspectHookTrust} from '../../smart/hook-trust.mjs'
-import { smartHistory } from '../smart-history.mjs'
 import plugin from '../../plugin.json' with { type: 'json' }
 import http from 'node:http'
 import fs from 'node:fs'
@@ -22,7 +20,7 @@ import { reconcileLinks, reconcileSmartCorrelations } from '../correlation/recon
 import {
   SMART_CATEGORIES,
   isVersionToken,
-} from '../../smart/contracts.mjs'
+} from '../catalog.mjs'
 import { resolveSmartProject } from '../smart-projects.mjs'
 import {
   buildCostContext,
@@ -53,7 +51,6 @@ export { sanitizeCsvCell, toCsv } from '../metrics/export.mjs'
 export { exportModelsCsv, exportStrategiesCsv, exportModelMetricsCsv }
 import { generateRecommendations, simulateRecommendationReadOnly } from '../recommendations/engine.mjs'
 import { getDemoPayload } from '../demo.mjs'
-import { resolveUxHttpRoute } from './ux-http.mjs'
 
 const WEB_ROOT = fileURLToPath(new URL('../web/', import.meta.url))
 const smartDecisionStorageKey = (projectKey, decisionId) => `${projectKey}:${decisionId}`
@@ -78,9 +75,9 @@ function sha256(str) {
 // V3-08 — Firma dei file di stato della vista live.
 //
 // Il canale SSE `/api/events` emette eventi incrementali `live_update` quando
-// questa firma cambia: piani e run di `.orchestrator`, `worktrees-state.json`,
-// campagne `review-loops` e segmenti `ux-continuity`. La firma riassume solo
-// mtime e dimensione dei file: nessun contenuto viene letto o esposto.
+// questa firma cambia: piani e run di `.orchestrator`, `worktrees-state.json`
+// e campagne storiche `review-loops`. La firma riassume solo mtime e dimensione
+// dei file: nessun contenuto viene letto o esposto.
 // ---------------------------------------------------------------------------
 
 const LIVE_WATCH_POLL_MS = 600
@@ -125,7 +122,6 @@ function collectLiveStateSignature(projectRoot, codexHome) {
   addFile(join(root, '.orchestrator', 'worktrees-state.json'))
   if (typeof codexHome === 'string' && codexHome.length > 0) {
     visit(join(codexHome, 'orchestrator', 'review-loops'), 2)
-    addFile(join(codexHome, 'orchestrator', 'ux-continuity', 'v1', 'state.json'))
   }
   return sha256(parts.join('\n'))
 }
@@ -415,7 +411,6 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
 
   let actualPort = port
 
-  let hookCheck
   const server = http.createServer(async (req, res) => {
     try {
       const host = req.headers.host || ''
@@ -452,11 +447,6 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
           })
         }
 
-        if (pathname === '/api/hook-trust' && req.method === 'GET') {
-          hookCheck ??= inspectHookTrust(codexHome,liveProjectRoot).finally(()=>{ hookCheck=null })
-          return sendJson(res,200,await hookCheck,{'Cache-Control':'no-store'})
-        }
-
         if (pathname === '/api/demo' && req.method === 'GET') {
           return sendJson(res, 200, getDemoPayload())
         }
@@ -486,33 +476,6 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
         }
 
         const params = Object.fromEntries(url.searchParams.entries())
-        if (pathname.startsWith('/api/ux/')) {
-          const cookies = parseCookies(req.headers.cookie)
-          const authorized = safeEqual(String(cookies.cxo_session || ''), sessionToken)
-          let body = {}
-          if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
-            try {
-              body = await readJsonBody(req)
-            } catch {
-              return sendJson(res, 400, { error: 'JSON non valido', code: 'UX_INVALID_BODY' })
-            }
-          }
-          const routed = await resolveUxHttpRoute({
-            method: req.method,
-            pathname,
-            params,
-            body,
-            codexHome,
-            projectRoot: extraProjectRoots.find(Boolean) ?? null,
-            authorized,
-          })
-          if (!routed) return sendJson(res, 404, { error: 'Endpoint UX non trovato' })
-          if (routed.json) {
-            return sendJson(res, routed.status, routed.json, routed.headers ?? {})
-          }
-          res.writeHead(routed.status, routed.headers ?? {})
-          return res.end(routed.body ?? '')
-        }
         const currentSettings = loadSettings(codexHome)
         const staleTimeoutMs = (currentSettings.staleRunTimeoutMinutes || 30) * 60000
         const filters = parseFilters({ ...params, staleTimeoutMs })
@@ -601,17 +564,6 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
               return sendJson(res, 200, getSavingsModes(db, savingsFilters, costCtx, { mode: rawMode }))
             } catch (err) {
               return sendJson(res, 400, { error: err?.message || 'Parametri risparmio non validi' })
-            }
-          }
-          if (pathname === '/api/analytics/smart/history' && req.method === 'GET') {
-            try {
-              const offset = Number(params.offset || 0)
-              if (!Number.isSafeInteger(offset) || offset < 0) return sendJson(res,400,{error:'Offset non valido'})
-              const filters = parseSmartAnalyticsFilters(params)
-              return sendJson(res,200,smartHistory(db,loadSettings(codexHome),filters,params.chat,offset))
-            } catch (error) {
-              if (error.code === 'INVALID_SMART_FILTER') return sendJson(res,400,{error:error.message})
-              throw error
             }
           }
           const smartExport = pathname === '/api/export/smart.csv'

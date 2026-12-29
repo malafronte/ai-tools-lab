@@ -1,4 +1,4 @@
-import { catalog as ENGINE_CATALOG } from '../../engine.mjs'
+import { catalog as ENGINE_CATALOG } from '../catalog.mjs'
 import {
   resolveAnalyticsPaths,
   readJsonOptional,

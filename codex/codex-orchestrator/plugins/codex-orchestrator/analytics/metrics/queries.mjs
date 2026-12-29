@@ -1,4 +1,4 @@
-import { categories as ENGINE_CATEGORIES } from '../../engine.mjs'
+import { categories as ENGINE_CATEGORIES } from '../catalog.mjs'
 import { computeCoverage } from '../correlation/reconcile.mjs'
 import { computeCostSummary, isAutoReview, simulateSavings, getBaselineCatalog, nanoToUnits, findPricingRule, SAVINGS_MODES } from './costs.mjs'
 import {

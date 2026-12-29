@@ -1,8 +1,11 @@
 import fs from 'node:fs'
 import { join, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { listCampaigns, migrateEvent } from '../../review/store.mjs'
-import { nextState } from '../../review/contracts.mjs'
+import {
+  listHistoricalReviewCampaigns as listCampaigns,
+  migrateHistoricalReviewEvent as migrateEvent,
+  nextHistoricalReviewState as nextState,
+} from '../catalog.mjs'
 import { projectRootHash, resolveAnalyticsPaths, sha256Hex } from '../paths.mjs'
 import { getSourceCutoff, isExcluded } from '../storage/db.mjs'
 import { isProjectExcludedAt, isTimestampDisabled, loadSettings } from '../settings.mjs'
