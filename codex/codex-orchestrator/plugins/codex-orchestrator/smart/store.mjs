@@ -259,7 +259,122 @@ function ensureDirectory(path, { create = false, strict = true } = {}) {
   return true
 }
 
-function ensureLayout(paths, { create = false, projectKey, requestGroupId }) {
+function assertNoSymlinkAncestors(targetDir) {
+  const root = resolve(targetDir)
+  check(root !== dirname(root), 'UNSAFE_PATH', 'Percorso non valido')
+  const ancestors = []
+  for (let current = root; ; current = dirname(current)) {
+    ancestors.unshift(current)
+    if (dirname(current) === current) break
+  }
+  for (const current of ancestors) {
+    const info = lstatPath(current)
+    if (info) {
+      check(!info.isSymbolicLink() && info.isDirectory(), 'UNSAFE_PATH',
+        'Componente del percorso non sicuro')
+    }
+  }
+}
+
+function resolveFallbackPaths(fallbackRoot, projectKey, requestGroupId = null) {
+  check(typeof fallbackRoot === 'string' && fallbackRoot.length > 0
+    && !fallbackRoot.includes('\0') && isAbsolute(fallbackRoot), 'UNSAFE_PATH',
+  'Percorso di fallback Smart non valido')
+  check(safePathId(projectKey), 'UNSAFE_PATH', 'projectKey non sicuro per il percorso')
+  if (requestGroupId !== null) {
+    check(safePathId(requestGroupId), 'UNSAFE_PATH', 'requestGroupId non sicuro per il percorso')
+  }
+  const smartDir = resolve(fallbackRoot)
+  const stateDir = join(smartDir, 'state')
+  const eventsDir = join(smartDir, 'events')
+  const locksDir = join(smartDir, 'locks')
+  const projectStateDir = join(stateDir, projectKey)
+  const projectEventsDir = join(eventsDir, projectKey)
+  const requestStateFile = requestGroupId === null ? null : join(projectStateDir, `${requestGroupId}.json`)
+  const requestEventFile = requestGroupId === null ? null : join(projectEventsDir, `${requestGroupId}.jsonl`)
+  check(isPathInside(smartDir, stateDir), 'UNSAFE_PATH')
+  check(isPathInside(smartDir, eventsDir), 'UNSAFE_PATH')
+  check(isPathInside(smartDir, locksDir), 'UNSAFE_PATH')
+  check(isPathInside(smartDir, projectStateDir), 'UNSAFE_PATH')
+  check(isPathInside(smartDir, projectEventsDir), 'UNSAFE_PATH')
+  if (requestStateFile) check(isPathInside(smartDir, requestStateFile), 'UNSAFE_PATH')
+  if (requestEventFile) check(isPathInside(smartDir, requestEventFile), 'UNSAFE_PATH')
+  assertNoSymlinkAncestors(smartDir)
+  return {
+    isFallback: true,
+    codexHome: smartDir,
+    orchestratorDir: dirname(smartDir),
+    smartDir,
+    stateDir,
+    eventsDir,
+    locksDir,
+    projectStateDir,
+    projectEventsDir,
+    requestStateFile,
+    requestEventFile
+  }
+}
+
+function hasRequestFiles(paths) {
+  try {
+    return Boolean(
+      (paths.requestStateFile && lstatPath(paths.requestStateFile))
+      || (paths.requestEventFile && lstatPath(paths.requestEventFile))
+    )
+  } catch (error) {
+    if (error?.code === 'STORAGE_UNAVAILABLE' || error?.code === 'STORAGE_READ_ONLY') return false
+    throw error
+  }
+}
+
+function ensureFallbackLayout(paths, { create = false, projectKey, requestGroupId }) {
+  assertNoSymlinkAncestors(paths.smartDir)
+  if (create) {
+    const runsDir = dirname(paths.smartDir)
+    try {
+      fs.mkdirSync(runsDir, { recursive: true, mode: 0o700 })
+    } catch (error) {
+      throw mapFsError(error)
+    }
+    assertNoSymlinkAncestors(runsDir)
+    const gitignore = join(runsDir, '.gitignore')
+    try {
+      fs.writeFileSync(gitignore, '*\n', { flag: 'wx', mode: 0o600 })
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw mapFsError(error)
+    }
+    try {
+      ensureDirectory(paths.smartDir, { create: true, strict: true })
+      ensureDirectory(paths.stateDir, { create: true, strict: true })
+      ensureDirectory(paths.eventsDir, { create: true, strict: true })
+      ensureDirectory(paths.locksDir, { create: true, strict: true })
+      ensureDirectory(paths.projectStateDir, { create: true, strict: true })
+      ensureDirectory(paths.projectEventsDir, { create: true, strict: true })
+      ensureDirectory(lockDirectory(paths, projectKey), { create: true, strict: true })
+    } catch (error) {
+      throw mapFsError(error)
+    }
+  } else {
+    if (!ensureDirectory(paths.smartDir, { strict: true })) return
+    if (ensureDirectory(paths.stateDir, { strict: true })) {
+      ensureDirectory(paths.projectStateDir, { strict: true })
+    }
+    if (ensureDirectory(paths.eventsDir, { strict: true })) {
+      ensureDirectory(paths.projectEventsDir, { strict: true })
+    }
+    if (ensureDirectory(paths.locksDir, { strict: true })) {
+      ensureDirectory(lockDirectory(paths, projectKey), { strict: true })
+    }
+  }
+  check(isPathInside(paths.smartDir, paths.requestStateFile), 'UNSAFE_PATH')
+  check(isPathInside(paths.smartDir, paths.requestEventFile), 'UNSAFE_PATH')
+  check(isPathInside(paths.locksDir, lockDirectory(paths, projectKey)), 'UNSAFE_PATH')
+  check(safePathId(requestGroupId), 'UNSAFE_PATH')
+}
+
+function ensureLayout(paths, options) {
+  if (paths.isFallback) return ensureFallbackLayout(paths, options)
+  const { create = false, projectKey, requestGroupId } = options
   assertHomeSafe(paths.codexHome)
   if (create) {
     if (!lstatPath(paths.codexHome)) {
@@ -441,6 +556,7 @@ function withRequestLock(paths, projectKey, requestGroupId, fn) {
       throw mapFsError(error)
     }
     const deadline = Date.now() + LOCK_WAIT_MS
+    let transientRenameAttempts = 0
     while (!held) {
       const observed = lstatPath(lockPath)
       if (observed) {
@@ -489,6 +605,11 @@ function withRequestLock(paths, projectKey, requestGroupId, fn) {
           throw mapFsError(error)
         }
         if (!lstatPath(lockPath) && ['EPERM', 'EACCES'].includes(error.code)) {
+          if (process.platform === 'win32' && transientRenameAttempts < 3 && Date.now() < deadline) {
+            transientRenameAttempts++
+            sleepSync(LOCK_POLL_MS)
+            continue
+          }
           throw mapFsError(error)
         }
         if (Date.now() >= deadline) throw fail('LOCKED', { message: 'Registro Smart occupato' })
@@ -816,17 +937,115 @@ function directoryStorageState(path) {
   }
 }
 
-function filesystemStorageState(paths, projectKey) {
+function probeDirectoryWritable(path) {
+  let current = resolve(path)
+  while (true) {
+    let info
+    try {
+      info = lstatPath(current)
+    } catch (error) {
+      if (error?.code === 'STORAGE_UNAVAILABLE' || error?.code === 'STORAGE_READ_ONLY') {
+        return 'read_only'
+      }
+      throw error
+    }
+    if (info) {
+      if (!info.isDirectory() || info.isSymbolicLink()) return 'unavailable'
+      if ((info.mode & 0o200) === 0) return 'read_only'
+      if (process.platform !== 'win32' && (info.mode & 0o100) === 0) return 'read_only'
+      try {
+        fs.accessSync(current, fs.constants.W_OK | fs.constants.X_OK)
+      } catch (error) {
+        return ['EACCES', 'EPERM', 'EROFS'].includes(error.code) ? 'read_only' : 'unavailable'
+      }
+      const probe = join(current, `.cxo-write-probe-${process.pid}-${randomUUID()}.tmp`)
+      let fd
+      try {
+        fd = fs.openSync(probe, fs.constants.O_WRONLY | fs.constants.O_CREAT
+          | fs.constants.O_EXCL | (fs.constants.O_NOFOLLOW ?? 0), 0o600)
+        return 'writable'
+      } catch (error) {
+        if (['EACCES', 'EPERM', 'EROFS'].includes(error?.code)) return 'read_only'
+        if (['ENOSPC', 'EDQUOT', 'EIO'].includes(error?.code)) return 'unavailable'
+        return 'unavailable'
+      } finally {
+        if (fd !== undefined) {
+          try { fs.closeSync(fd) } catch { /* best effort */ }
+        }
+        try { fs.rmSync(probe, { force: true }) } catch { /* best effort */ }
+      }
+    }
+    const parent = dirname(current)
+    if (parent === current) return 'unavailable'
+    current = parent
+  }
+}
+
+function filesystemStorageState(paths, projectKey, { probe = false } = {}) {
+  const dirState = probe ? probeDirectoryWritable : directoryStorageState
   const results = [
     fileStorageState(paths.requestStateFile),
     fileStorageState(paths.requestEventFile),
-    directoryStorageState(paths.projectStateDir),
-    directoryStorageState(paths.projectEventsDir),
-    directoryStorageState(lockDirectory(paths, projectKey))
+    dirState(paths.projectStateDir),
+    dirState(paths.projectEventsDir),
+    dirState(lockDirectory(paths, projectKey))
   ]
   if (results.includes('unavailable')) return 'unavailable'
   if (results.includes('read_only')) return 'read_only'
   return 'writable'
+}
+
+function inspectPathsWritable(paths) {
+  const checks = [probeDirectoryWritable(paths.smartDir)]
+  for (const sub of [
+    paths.stateDir,
+    paths.eventsDir,
+    paths.locksDir,
+    paths.projectStateDir,
+    paths.projectEventsDir
+  ]) {
+    if (sub && lstatPath(sub)) checks.push(probeDirectoryWritable(sub))
+  }
+  if (checks.includes('unavailable')) return 'unavailable'
+  if (checks.includes('read_only')) return 'read_only'
+  return 'writable'
+}
+
+export function inspectSmartStorage({ codexHome, projectKey, fallbackRoot } = {}) {
+  let primary = 'unavailable'
+  try {
+    const primaryPaths = resolveSmartPaths(codexHome, { projectKey })
+    assertHomeSafe(primaryPaths.codexHome)
+    primary = inspectPathsWritable(primaryPaths)
+  } catch (error) {
+    primary = error?.code === 'STORAGE_READ_ONLY' || error?.storage === 'read_only'
+      ? 'read_only' : 'unavailable'
+  }
+  let fallback = null
+  if (fallbackRoot !== undefined && fallbackRoot !== null) {
+    try {
+      const fallbackPaths = resolveFallbackPaths(fallbackRoot, projectKey)
+      fallback = inspectPathsWritable(fallbackPaths)
+    } catch (error) {
+      fallback = error?.code === 'STORAGE_READ_ONLY' || error?.storage === 'read_only'
+        ? 'read_only' : 'unavailable'
+    }
+  }
+  return {
+    mode: primary === 'writable' ? 'codex_home'
+      : fallback === 'writable' ? 'workspace_fallback'
+        : 'unavailable',
+    primary,
+    fallback,
+    writable: primary === 'writable' || fallback === 'writable'
+  }
+}
+
+function isStorageFailure(error) {
+  return error?.code === 'STORAGE_READ_ONLY'
+    || error?.code === 'STORAGE_UNAVAILABLE'
+    || (error?.code === 'budget_unverifiable'
+      && (error?.storage === 'read_only' || error?.storage === 'unavailable'))
 }
 
 function canonicalState(normalized, requestGroupId, { limits, reservations, revision } = {}) {
@@ -848,17 +1067,16 @@ function persistState(paths, state) {
 }
 
 function parseStateOptions(options) {
-  expectFields(options, ['projectKey', 'requestGroupId'], ['codexHome'])
+  expectFields(options, ['projectKey', 'requestGroupId'], ['codexHome', 'fallbackRoot'])
   return {
     codexHome: options.codexHome,
     projectKey: options.projectKey,
-    requestGroupId: options.requestGroupId
+    requestGroupId: options.requestGroupId,
+    fallbackRoot: options.fallbackRoot
   }
 }
 
-export function readSmartState(options) {
-  const { codexHome, projectKey, requestGroupId } = parseStateOptions(options)
-  const paths = resolveStorePaths(codexHome, projectKey, requestGroupId)
+function readFromPaths(paths, projectKey, requestGroupId) {
   ensureLayout(paths, { create: false, projectKey, requestGroupId })
   const filesystemState = filesystemStorageState(paths, projectKey)
   const raw = loadRaw(paths, requestGroupId)
@@ -870,14 +1088,33 @@ export function readSmartState(options) {
   }
 }
 
-export function reserveWorker(options) {
-  expectFields(options, ['projectKey', 'reservation', 'limits'], ['codexHome'])
-  const reservationInput = options.reservation
-  validateReservation(reservationInput)
-  validateLimits(options.limits)
-  const projectKey = options.projectKey
-  const requestGroupId = reservationInput.requestGroupId
-  const paths = resolveStorePaths(options.codexHome, projectKey, requestGroupId)
+export function readSmartState(options) {
+  const { codexHome, projectKey, requestGroupId, fallbackRoot } = parseStateOptions(options)
+  const hasFallback = fallbackRoot !== undefined && fallbackRoot !== null
+  const primaryPaths = resolveStorePaths(codexHome, projectKey, requestGroupId)
+  if (!hasFallback) {
+    return readFromPaths(primaryPaths, projectKey, requestGroupId)
+  }
+  const fallbackPaths = resolveFallbackPaths(fallbackRoot, projectKey, requestGroupId)
+  const primaryHasFiles = hasRequestFiles(primaryPaths)
+  const fallbackHasFiles = hasRequestFiles(fallbackPaths)
+  if (!primaryHasFiles && fallbackHasFiles) {
+    return {
+      ...readFromPaths(fallbackPaths, projectKey, requestGroupId),
+      storageMode: 'workspace_fallback'
+    }
+  }
+  const primaryResult = readFromPaths(primaryPaths, projectKey, requestGroupId)
+  if (!primaryHasFiles && primaryResult.budget.storage !== 'writable') {
+    const fallbackResult = readFromPaths(fallbackPaths, projectKey, requestGroupId)
+    if (fallbackResult.budget.storage === 'writable') {
+      return { ...fallbackResult, storageMode: 'workspace_fallback' }
+    }
+  }
+  return { ...primaryResult, storageMode: 'codex_home' }
+}
+
+function reserveWorkerOnPaths(paths, projectKey, requestGroupId, reservationInput, limitsInput) {
   ensureLayout(paths, { create: false, projectKey, requestGroupId })
   const initialStorage = filesystemStorageState(paths, projectKey)
   if (initialStorage !== 'writable') {
@@ -940,8 +1177,8 @@ export function reserveWorker(options) {
       }
       verifyReservationDecision(normalized.derived.roots.get(reservation.decisionId), reservation)
       const effectiveLimits = normalized.state?.limits
-        ? intersectLimits(normalized.state.limits, options.limits)
-        : cloneLimits(options.limits)
+        ? intersectLimits(normalized.state.limits, limitsInput)
+        : cloneLimits(limitsInput)
       const preBudget = buildBudget({
         requestGroupId,
         limits: effectiveLimits,
@@ -984,12 +1221,59 @@ export function reserveWorker(options) {
   }
 }
 
-export function appendSmartEvent(options) {
-  expectFields(options, ['projectKey', 'requestGroupId', 'event'], ['codexHome'])
-  const { codexHome, projectKey, requestGroupId } = options
-  validateSmartEvent(options.event)
-  check(options.event.requestGroupId === requestGroupId, 'REQUEST_MISMATCH')
-  const paths = resolveStorePaths(codexHome, projectKey, requestGroupId)
+export function reserveWorker(options) {
+  expectFields(options, ['projectKey', 'reservation', 'limits'], ['codexHome', 'fallbackRoot'])
+  const reservationInput = options.reservation
+  validateReservation(reservationInput)
+  validateLimits(options.limits)
+  const projectKey = options.projectKey
+  const requestGroupId = reservationInput.requestGroupId
+  const hasFallback = options.fallbackRoot !== undefined && options.fallbackRoot !== null
+  const primaryPaths = resolveStorePaths(options.codexHome, projectKey, requestGroupId)
+  if (!hasFallback) {
+    return reserveWorkerOnPaths(primaryPaths, projectKey, requestGroupId, reservationInput, options.limits)
+  }
+  const fallbackPaths = resolveFallbackPaths(options.fallbackRoot, projectKey, requestGroupId)
+  const primaryHasFiles = hasRequestFiles(primaryPaths)
+  const fallbackHasFiles = hasRequestFiles(fallbackPaths)
+  if (!primaryHasFiles && fallbackHasFiles) {
+    return {
+      ...reserveWorkerOnPaths(fallbackPaths, projectKey, requestGroupId, reservationInput, options.limits),
+      storageMode: 'workspace_fallback'
+    }
+  }
+  const primaryProbe = primaryHasFiles
+    ? filesystemStorageState(primaryPaths, projectKey, { probe: true })
+    : (() => {
+        try {
+          return inspectPathsWritable(primaryPaths)
+        } catch {
+          return 'unavailable'
+        }
+      })()
+  if (primaryProbe !== 'writable' && !primaryHasFiles) {
+    return {
+      ...reserveWorkerOnPaths(fallbackPaths, projectKey, requestGroupId, reservationInput, options.limits),
+      storageMode: 'workspace_fallback'
+    }
+  }
+  try {
+    return {
+      ...reserveWorkerOnPaths(primaryPaths, projectKey, requestGroupId, reservationInput, options.limits),
+      storageMode: 'codex_home'
+    }
+  } catch (error) {
+    if (isStorageFailure(error) && !primaryHasFiles) {
+      return {
+        ...reserveWorkerOnPaths(fallbackPaths, projectKey, requestGroupId, reservationInput, options.limits),
+        storageMode: 'workspace_fallback'
+      }
+    }
+    throw error
+  }
+}
+
+function appendSmartEventOnPaths(paths, projectKey, requestGroupId, eventInput) {
   ensureLayout(paths, { create: false, projectKey, requestGroupId })
   const initialStorage = filesystemStorageState(paths, projectKey)
   if (initialStorage !== 'writable') throw storageError(initialStorage)
@@ -1000,7 +1284,7 @@ export function appendSmartEvent(options) {
       if (filesystemState !== 'writable') throw storageError(filesystemState)
       const raw = loadRaw(paths, requestGroupId)
       const normalized = normalizeLoaded(raw, requestGroupId, filesystemState)
-      const incoming = jsonClone(options.event)
+      const incoming = jsonClone(eventInput)
       const existing = normalized.events.find(event => event.eventId === incoming.eventId)
       if (existing) {
         if (!isDeepStrictEqual(existing, incoming)) {
@@ -1076,9 +1360,57 @@ export function appendSmartEvent(options) {
   }
 }
 
-export function reconcileSmartState(options) {
-  const { codexHome, projectKey, requestGroupId } = parseStateOptions(options)
-  const paths = resolveStorePaths(codexHome, projectKey, requestGroupId)
+export function appendSmartEvent(options) {
+  expectFields(options, ['projectKey', 'requestGroupId', 'event'], ['codexHome', 'fallbackRoot'])
+  const { codexHome, projectKey, requestGroupId, fallbackRoot } = options
+  validateSmartEvent(options.event)
+  check(options.event.requestGroupId === requestGroupId, 'REQUEST_MISMATCH')
+  const hasFallback = fallbackRoot !== undefined && fallbackRoot !== null
+  const primaryPaths = resolveStorePaths(codexHome, projectKey, requestGroupId)
+  if (!hasFallback) {
+    return appendSmartEventOnPaths(primaryPaths, projectKey, requestGroupId, options.event)
+  }
+  const fallbackPaths = resolveFallbackPaths(fallbackRoot, projectKey, requestGroupId)
+  const primaryHasFiles = hasRequestFiles(primaryPaths)
+  const fallbackHasFiles = hasRequestFiles(fallbackPaths)
+  if (!primaryHasFiles && fallbackHasFiles) {
+    return {
+      ...appendSmartEventOnPaths(fallbackPaths, projectKey, requestGroupId, options.event),
+      storageMode: 'workspace_fallback'
+    }
+  }
+  const primaryProbe = primaryHasFiles
+    ? filesystemStorageState(primaryPaths, projectKey, { probe: true })
+    : (() => {
+        try {
+          return inspectPathsWritable(primaryPaths)
+        } catch {
+          return 'unavailable'
+        }
+      })()
+  if (primaryProbe !== 'writable' && !primaryHasFiles) {
+    return {
+      ...appendSmartEventOnPaths(fallbackPaths, projectKey, requestGroupId, options.event),
+      storageMode: 'workspace_fallback'
+    }
+  }
+  try {
+    return {
+      ...appendSmartEventOnPaths(primaryPaths, projectKey, requestGroupId, options.event),
+      storageMode: 'codex_home'
+    }
+  } catch (error) {
+    if (isStorageFailure(error) && !primaryHasFiles) {
+      return {
+        ...appendSmartEventOnPaths(fallbackPaths, projectKey, requestGroupId, options.event),
+        storageMode: 'workspace_fallback'
+      }
+    }
+    throw error
+  }
+}
+
+function reconcileSmartStateOnPaths(paths, projectKey, requestGroupId) {
   ensureLayout(paths, { create: false, projectKey, requestGroupId })
   const initialStorage = filesystemStorageState(paths, projectKey)
   if (initialStorage !== 'writable') throw storageError(initialStorage)
@@ -1108,5 +1440,52 @@ export function reconcileSmartState(options) {
     })
   } catch (error) {
     throw mapFsError(error)
+  }
+}
+
+export function reconcileSmartState(options) {
+  const { codexHome, projectKey, requestGroupId, fallbackRoot } = parseStateOptions(options)
+  const hasFallback = fallbackRoot !== undefined && fallbackRoot !== null
+  const primaryPaths = resolveStorePaths(codexHome, projectKey, requestGroupId)
+  if (!hasFallback) {
+    return reconcileSmartStateOnPaths(primaryPaths, projectKey, requestGroupId)
+  }
+  const fallbackPaths = resolveFallbackPaths(fallbackRoot, projectKey, requestGroupId)
+  const primaryHasFiles = hasRequestFiles(primaryPaths)
+  const fallbackHasFiles = hasRequestFiles(fallbackPaths)
+  if (!primaryHasFiles && fallbackHasFiles) {
+    return {
+      ...reconcileSmartStateOnPaths(fallbackPaths, projectKey, requestGroupId),
+      storageMode: 'workspace_fallback'
+    }
+  }
+  const primaryProbe = primaryHasFiles
+    ? filesystemStorageState(primaryPaths, projectKey, { probe: true })
+    : (() => {
+        try {
+          return inspectPathsWritable(primaryPaths)
+        } catch {
+          return 'unavailable'
+        }
+      })()
+  if (primaryProbe !== 'writable' && !primaryHasFiles) {
+    return {
+      ...reconcileSmartStateOnPaths(fallbackPaths, projectKey, requestGroupId),
+      storageMode: 'workspace_fallback'
+    }
+  }
+  try {
+    return {
+      ...reconcileSmartStateOnPaths(primaryPaths, projectKey, requestGroupId),
+      storageMode: 'codex_home'
+    }
+  } catch (error) {
+    if (isStorageFailure(error) && !primaryHasFiles) {
+      return {
+        ...reconcileSmartStateOnPaths(fallbackPaths, projectKey, requestGroupId),
+        storageMode: 'workspace_fallback'
+      }
+    }
+    throw error
   }
 }

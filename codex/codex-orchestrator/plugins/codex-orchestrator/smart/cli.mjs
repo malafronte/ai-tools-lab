@@ -8,6 +8,7 @@ import {estimateWork, diagnostics} from './guided.mjs'
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
 import { dirname, join, resolve } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import {
   check,
   categories,
@@ -46,6 +47,7 @@ import {
   reserveWorker,
   appendSmartEvent,
   reconcileSmartState,
+  inspectSmartStorage,
 } from './store.mjs'
 import {
   smartActivationState,
@@ -956,7 +958,7 @@ function buildDecidedEvent({ input, decision, requestGroupId, decisionId, c, now
 }
 
 function sameJson(left, right) {
-  return JSON.stringify(left) === JSON.stringify(right)
+  return isDeepStrictEqual(left, right)
 }
 
 function plannedDecision(evaluated, value, ctx) {
@@ -970,9 +972,11 @@ function plannedDecision(evaluated, value, ctx) {
 
 function projectStateContext(ctx) {
   const root = ctx.root || ctx.cwd || process.cwd()
+  const fallbackRoot = ctx.dir ? join(ctx.dir, 'smart') : join(root, '.orchestrator', 'runs', 'smart')
   return {
     codexHome: codexHomeOf(ctx),
     projectKey: smartProjectKey(root),
+    fallbackRoot,
   }
 }
 
@@ -1068,17 +1072,25 @@ function reservationFrom(choice, { decisionId, requestGroupId, runRef, reservati
 }
 
 function readReservationsReadOnly(ctx, requestGroupId) {
-  try {
-    const paths = resolveSmartPaths(codexHomeOf(ctx), {
-      projectKey: smartProjectKey(ctx.root || ctx.cwd || process.cwd()),
-      requestGroupId,
-    })
-    if (!fs.existsSync(paths.requestStateFile)) return []
-    const state = JSON.parse(fs.readFileSync(paths.requestStateFile, 'utf8'))
-    return Array.isArray(state.reservations) ? state.reservations : []
-  } catch {
-    return []
+  const storeCtx = projectStateContext(ctx)
+  const paths = resolveSmartPaths(storeCtx.codexHome, {
+    projectKey: storeCtx.projectKey,
+    requestGroupId,
+  })
+  const candidates = [
+    paths.requestStateFile,
+    join(storeCtx.fallbackRoot, 'state', storeCtx.projectKey, `${requestGroupId}.json`),
+  ]
+  for (const file of candidates) {
+    try {
+      if (!fs.existsSync(file)) continue
+      const state = JSON.parse(fs.readFileSync(file, 'utf8'))
+      if (Array.isArray(state.reservations)) return state.reservations
+    } catch {
+      // Prova il prossimo archivio disponibile.
+    }
   }
+  return []
 }
 
 function chooseReviewLink(value, ctx, decisionId, runRef) {
@@ -1281,6 +1293,7 @@ async function startCommand(rest, ctx) {
   return {
     decision,
     started: true,
+    ...(reserved.storageMode ? { storageMode: reserved.storageMode } : {}),
     ...(workflow ? {reviewWorkflow:workflow,
       nextAction:linkedReplayed || engineRun.replayed ? 'replay'
         : workflow==='review-loop' ? 'worker_reserved' : 'spawn_agent'} : {}),
@@ -1410,22 +1423,35 @@ async function linkCommand(rest, ctx) {
 }
 
 function findRequestForRun(ctx, runRef) {
-  const paths = resolveSmartPaths(codexHomeOf(ctx), {
-    projectKey: smartProjectKey(ctx.root || ctx.cwd || process.cwd()),
+  const storeCtx = projectStateContext(ctx)
+  const paths = resolveSmartPaths(storeCtx.codexHome, {
+    projectKey: storeCtx.projectKey,
   })
-  if (!paths.projectEventsDir || !fs.existsSync(paths.projectEventsDir)) return null
-  for (const entry of fs.readdirSync(paths.projectEventsDir, { withFileTypes: true })) {
-    if (!entry.isFile() || !entry.name.endsWith('.jsonl')) continue
-    const requestGroupId = entry.name.slice(0, -6)
-    if (!isId(requestGroupId)) continue
+  const dirs = [
+    paths.projectEventsDir,
+    join(storeCtx.fallbackRoot, 'events', storeCtx.projectKey),
+  ]
+  for (const eventsDir of dirs) {
+    if (!eventsDir || !fs.existsSync(eventsDir)) continue
+    let entries
     try {
-      const lines = fs.readFileSync(join(paths.projectEventsDir, entry.name), 'utf8')
-        .split(/\r?\n/).filter(Boolean)
-      if (lines.some(line => {
-        const event = JSON.parse(line)
-        return event.runRef === runRef
-      })) return requestGroupId
-    } catch {}
+      entries = fs.readdirSync(eventsDir, { withFileTypes: true })
+    } catch {
+      continue
+    }
+    for (const entry of entries) {
+      if (!entry.isFile() || !entry.name.endsWith('.jsonl')) continue
+      const requestGroupId = entry.name.slice(0, -6)
+      if (!isId(requestGroupId)) continue
+      try {
+        const lines = fs.readFileSync(join(eventsDir, entry.name), 'utf8')
+          .split(/\r?\n/).filter(Boolean)
+        if (lines.some(line => {
+          const event = JSON.parse(line)
+          return event.runRef === runRef
+        })) return requestGroupId
+      } catch {}
+    }
   }
   return null
 }
@@ -1655,7 +1681,8 @@ async function doctorCommand(rest,ctx) {
   const eligible=host.routes.filter(r=>r.status==='available'
     && (r.provider==='openai' || host.permissions.externalSend)
     && configured.some(c=>routesEqual(c,r)))
-  const diagnostic=doctorReport(status,host,values,sources,eligible,ctx.c.enabled,configured)
+  const storage=inspectSmartStorage(projectStateContext(ctx))
+  const diagnostic=doctorReport(status,host,values,sources,eligible,ctx.c.enabled,configured,storage)
   const hookTrust=await inspectHookTrust(codexHomeOf(ctx),ctx.root)
   return withHookTrust(diagnostic,hookTrust,
     Boolean(ctx.observedHook?.(smartChatRef(ctx.threadId),values.trace)))

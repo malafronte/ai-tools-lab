@@ -69,6 +69,7 @@ export function inspectHookTrust(home,root,launch=spawn) {
       if(child) {
         const stop=setTimeout(()=>child.kill(),500)
         stop.unref()
+        child.unref?.()
         child.once('close',()=>clearTimeout(stop))
       }
     }
@@ -78,7 +79,7 @@ export function inspectHookTrust(home,root,launch=spawn) {
       if(!bin && launch===spawn) return finish()
       child=launch(bin,['app-server'],{cwd:home,env:{...process.env,CODEX_HOME:home},
         stdio:['pipe','pipe','ignore'],shell:false,windowsHide:true})
-      timer=setTimeout(()=>finish(),6000)
+      timer=setTimeout(()=>finish(),2500)
       for(const stream of [child,child.stdin,child.stdout]) stream.on('error',()=>finish())
       child.once('close',()=>finish())
       const send=data=>child.stdin.write(JSON.stringify(data)+'\n')

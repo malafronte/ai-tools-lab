@@ -120,7 +120,7 @@ export function delegationReport(host, values, sources, configured) {
   }
 }
 
-export function doctorReport(status, host, values, sources, eligible, enabled, configured) {
+export function doctorReport(status, host, values, sources, eligible, enabled, configured, storage = null) {
   const issues = []
   const active = status.activation.active
   if (!enabled || !status.enabled || status.blockedReason) issues.push('policy_denied')
@@ -130,6 +130,7 @@ export function doctorReport(status, host, values, sources, eligible, enabled, c
   issues.push(...report.delegation.issues)
   if (!eligible.length) issues.push('no_eligible_route')
   if (!host.chat.idKnown) issues.push('chat_id_missing')
+  if (storage && storage.writable === false) issues.push('storage_unwritable')
   const provenance = {
     identity:sources.identity ?? (host.chat.route ? 'arguments' : 'missing'),
     catalog:sources.catalog ?? (values.available!==undefined ? 'arguments' : 'missing'),
@@ -143,13 +144,15 @@ export function doctorReport(status, host, values, sources, eligible, enabled, c
     automaticReady:ready && active && status.activation.mode==='auto',
     activation:status.activation, threshold:status.config.minNetContextTokens,
     identity:{status:host.chat.identity,route:host.chat.route}, capabilities:{...host.capabilities,parallel:report.delegation.parallel},
-    ...report, availableRoutes:eligible, provenance, issues,
+    ...report, ...(storage ? { storage } : {}), availableRoutes:eligible, provenance, issues,
     advice:[
       ...(!active ? ['Verifica il consenso con cxo smart status.'] : []),
       ...(issues.includes('unknown_identity') ? ['Recupera model e reasoningEffort con read_thread senza turni.'] : []),
       ...(report.catalog.warnings.length ? ['Rileggi il catalogo completo con list_agent_models. Verifica gli effort dei worker mancanti senza inventarne la disponibilità.'] : []),
       ...(issues.includes('delegation_denied') ? ['Lo strumento può essere presente anche se la delega non è autorizzata per questa richiesta.'] : []),
       ...(issues.includes('parallel_unknown') ? ['Il numero di slot non è stato osservato. Verifica se è consentito almeno un avvio singolo.'] : []),
+      ...(storage?.writable === false ? ['Archivio operativo Smart non scrivibile né in CODEX_HOME né nel progetto. Verifica i permessi della sandbox.'] : []),
+      ...(storage?.mode === 'workspace_fallback' ? ['CODEX_HOME è in sola lettura: l’archivio operativo Smart usa automaticamente il fallback locale del progetto (.orchestrator/runs/smart) mantenendo la protezione dai duplicati.'] : []),
       ...(!eligible.length ? ['Controlla list_agent_models e il profilo attivo.'] : []),
       ...(!host.capabilities.canDelegate || !host.capabilities.parallel ?
         ['Verifica spawn_agent, autorizzazione e slot del turno.'] : []),

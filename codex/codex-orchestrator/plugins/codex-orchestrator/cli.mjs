@@ -254,16 +254,27 @@ function smartActivationFor(c, chatRef) {
 function smartTurnFile(chatRef) {
   return join(resolveSmartPaths(codexHome).smartDir,'hook-turns',chatRef+'.json')
 }
-function observedHook(chatRef,trace) {
-  if(!chatRef || !/^[a-f0-9]{16}$/.test(trace??'')) return false
+function smartTurnFallbackFile(chatRef) {
+  return join(dir,'smart','hook-turns',chatRef+'.json')
+}
+function readTurnHashes(file) {
   try {
-    const file=smartTurnFile(chatRef)
     rejectLink(dirname(file))
     rejectLink(file)
-    const {traceHash,updatedAt}=read(file)
-    const age=Date.now()-updatedAt
-    return age>=0 && age<3600000 && traceHash===hashRawId(trace)
-  } catch { return false }
+    if(!fs.existsSync(file)) return null
+    return read(file)
+  } catch { return null }
+}
+function observedHook(chatRef,trace) {
+  if(!chatRef || !/^[a-f0-9]{16}$/.test(trace??'')) return false
+  const target=hashRawId(trace)
+  for(const file of [smartTurnFile(chatRef),smartTurnFallbackFile(chatRef)]) {
+    const data=readTurnHashes(file)
+    if(!data) continue
+    const age=Date.now()-data.updatedAt
+    if(age>=0 && age<3600000 && data.traceHash===target) return true
+  }
+  return false
 }
 function smartTurnAlreadyDelivered(chatRef, input, trace) {
   const rel=relative(resolve(root),resolve(codexHome))
@@ -272,22 +283,37 @@ function smartTurnAlreadyDelivered(chatRef, input, trace) {
     ?? input.prompt_id ?? input.promptId ?? input.event_id ?? input.eventId
   // Anche gli host privi di ID turno possono confermare il trace appena emesso.
   const turnHash=hashRawId(String(raw??'').trim() || trace).slice(0,32)
-  const file=smartTurnFile(chatRef)
-  try {
-    rejectLink(dirname(file))
-    rejectLink(file)
-    const previous=fs.existsSync(file)?read(file):{}
-    const recent=Array.isArray(previous?.recentTurnHashes)
+  const primary=smartTurnFile(chatRef)
+  const fallback=smartTurnFallbackFile(chatRef)
+  let recent=[]
+  for(const file of [primary,fallback]) {
+    const previous=readTurnHashes(file)
+    const list=Array.isArray(previous?.recentTurnHashes)
       ? previous.recentTurnHashes.filter(item=>typeof item==='string')
       : previous?.lastTurnHash ? [previous.lastTurnHash] : []
-    if(recent.includes(turnHash)) return true
-    fs.mkdirSync(dirname(file),{recursive:true, mode:0o700})
-    rejectLink(dirname(file))
-    // Solo impronte del turno e del trace, mai il prompt.
-    save(file,{schemaVersion:1,lastTurnHash:turnHash,traceHash:hashRawId(trace),
-      recentTurnHashes:[turnHash,...recent.filter(item=>item!==turnHash)].slice(0,8),
-      updatedAt:Date.now()})
-  } catch {}
+    if(list.includes(turnHash)) return true
+    for(const item of list) if(!recent.includes(item)) recent.push(item)
+  }
+  // Solo impronte del turno e del trace, mai il prompt.
+  const record={schemaVersion:1,lastTurnHash:turnHash,traceHash:hashRawId(trace),
+    recentTurnHashes:[turnHash,...recent.filter(item=>item!==turnHash)].slice(0,8),
+    updatedAt:Date.now()}
+  try {
+    rejectLink(dirname(primary))
+    rejectLink(primary)
+    fs.mkdirSync(dirname(primary),{recursive:true, mode:0o700})
+    rejectLink(dirname(primary))
+    save(primary,record)
+  } catch {
+    try {
+      prepareDir()
+      rejectLink(dirname(fallback))
+      rejectLink(fallback)
+      fs.mkdirSync(dirname(fallback),{recursive:true, mode:0o700})
+      rejectLink(dirname(fallback))
+      save(fallback,record)
+    } catch {}
+  }
   return false
 }
 async function hook(c) {
@@ -620,7 +646,8 @@ function planOrStart(cmd, rawArgs, {c,global,stats,identity}) {
         return globalRows = []
       }
     }
-    const local=stats(false)
+    let local=[]
+    try { local=stats(false) } catch { local=[] }
     const rate=c.learning.explorationPct
     const budget=c.learning.explorationBudget
     let explore=false
@@ -1040,7 +1067,8 @@ async function main(rawArgs) {
   }
   if(cmd==='smart') {
     const {smartCli}=await import('./smart/cli.mjs')
-    const localRows=stats(false)
+    let localRows=[]
+    try { localRows=stats(false) } catch { localRows=[] }
     let globalRows=[]
     if(c.learning.global) {
       try {globalRows=stats(true)} catch {globalRows=[]}

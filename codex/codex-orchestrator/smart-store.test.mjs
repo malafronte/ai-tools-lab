@@ -2,13 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
-import { join } from 'node:path'
-import { spawn } from 'node:child_process'
+import { dirname, join } from 'node:path'
+import { spawn, spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 import {
   appendSmartEvent,
+  inspectSmartStorage,
   readSmartState,
   reconcileSmartState,
   reserveWorker
@@ -960,4 +961,142 @@ test('sola lettura, log corrotto, stato corrotto e opzioni sconosciute falliscon
     codexHome: env.codexHome,
     projectKey: env.projectKey
   }), { code: 'MISSING_FIELD' })
+})
+
+function canWriteProbe(dir) {
+  const probe = join(dir, `.cxo-test-probe-${process.pid}-${randomUUID()}.tmp`)
+  try {
+    const fd = fs.openSync(probe, 'wx')
+    fs.closeSync(fd)
+    return true
+  } catch (error) {
+    if (['EACCES', 'EPERM', 'EROFS'].includes(error?.code)) return false
+    return true
+  } finally {
+    try { fs.rmSync(probe, { force: true }) } catch { /* best effort */ }
+  }
+}
+
+function lockDirectoryWrite(dir) {
+  if (process.platform === 'win32') {
+    const user = os.userInfo().username
+    const deny = spawnSync('icacls', [dir, '/deny', `${user}:(OI)(CI)(W)`], {
+      encoding: 'utf8',
+      windowsHide: true
+    })
+    if (deny.status === 0 && !canWriteProbe(dir)) {
+      return {
+        mode: 'acl',
+        restore: () => {
+          spawnSync('icacls', [dir, '/remove:d', user], {
+            encoding: 'utf8',
+            windowsHide: true
+          })
+        }
+      }
+    }
+    if (deny.status === 0) {
+      spawnSync('icacls', [dir, '/remove:d', user], {
+        encoding: 'utf8',
+        windowsHide: true
+      })
+    }
+  }
+  const previous = fs.statSync(dir).mode
+  fs.chmodSync(dir, 0o555)
+  return {
+    mode: 'chmod',
+    restore: () => fs.chmodSync(dir, previous)
+  }
+}
+
+test('3.2.11 · inspectSmartStorage e fallback nel workspace con CODEX_HOME in sola lettura', t => {
+  const env = sandbox(t, 'req_fallback_1')
+  fs.mkdirSync(env.codexHome, { recursive: true })
+  const fallbackRoot = join(env.outside, '.orchestrator', 'runs', 'smart')
+  const lock = lockDirectoryWrite(env.codexHome)
+  if (process.platform === 'win32' && lock.mode !== 'acl') {
+    t.diagnostic('ACL deny di icacls non applicabile nella sandbox corrente: verifica eseguita con attributo di sola lettura (chmod 0o555)')
+  }
+  let restored = false
+  const restore = () => {
+    if (restored) return
+    restored = true
+    lock.restore()
+  }
+  t.after(restore)
+
+  const inspected = inspectSmartStorage({
+    codexHome: env.codexHome,
+    projectKey: env.projectKey,
+    fallbackRoot
+  })
+  assert.equal(inspected.primary, 'read_only')
+  assert.equal(inspected.fallback, 'writable')
+  assert.equal(inspected.mode, 'workspace_fallback')
+  assert.equal(inspected.writable, true)
+
+  const opts = {
+    codexHome: env.codexHome,
+    projectKey: env.projectKey,
+    requestGroupId: env.requestGroupId,
+    fallbackRoot
+  }
+  const root = delegateRoot(env.requestGroupId, 'dec_fallback', '2026-12-20T10:00:00Z')
+  // Senza fallbackRoot il comportamento esistente di fallimento resta intatto.
+  assert.throws(() => appendSmartEvent({
+    codexHome: env.codexHome,
+    projectKey: env.projectKey,
+    requestGroupId: env.requestGroupId,
+    event: root
+  }), { code: 'STORAGE_READ_ONLY' })
+
+  const appended = appendSmartEvent({ ...opts, event: root })
+  assert.equal(appended.storageMode, 'workspace_fallback')
+  assert.equal(appended.replayed, false)
+  assert.equal(fs.readFileSync(join(dirname(fallbackRoot), '.gitignore'), 'utf8'), '*\n')
+
+  const res = reservation(env.requestGroupId, root.decisionId, 'unit_fb_1', 'run_fb_1')
+  const first = reserveWorker({
+    codexHome: env.codexHome,
+    projectKey: env.projectKey,
+    fallbackRoot,
+    reservation: res,
+    limits: limits({ maxWorkersPerRequest: 1 })
+  })
+  assert.equal(first.storageMode, 'workspace_fallback')
+  assert.equal(first.replayed, false)
+  assert.equal(first.budget.used.reservedWorkers, 1)
+
+  // Protezione duplicati e limiti di budget preservati anche su fallback.
+  const replay = reserveWorker({
+    codexHome: env.codexHome,
+    projectKey: env.projectKey,
+    fallbackRoot,
+    reservation: clone(res),
+    limits: limits({ maxWorkersPerRequest: 1 })
+  })
+  assert.equal(replay.storageMode, 'workspace_fallback')
+  assert.equal(replay.replayed, true)
+  assert.throws(() => reserveWorker({
+    codexHome: env.codexHome,
+    projectKey: env.projectKey,
+    fallbackRoot,
+    reservation: reservation(env.requestGroupId, root.decisionId, 'unit_fb_1', 'run_fb_dup'),
+    limits: limits({ maxWorkersPerRequest: 1 })
+  }), { code: 'already_handled' })
+  assert.throws(() => reserveWorker({
+    codexHome: env.codexHome,
+    projectKey: env.projectKey,
+    fallbackRoot,
+    reservation: reservation(env.requestGroupId, root.decisionId, 'unit_fb_2', 'run_fb_2'),
+    limits: limits({ maxWorkersPerRequest: 1 })
+  }), { code: 'worker_budget_exhausted' })
+
+  // Dopo il ripristino dei permessi sul primario, readSmartState trova comunque lo stato nel fallback.
+  restore()
+  const reread = readSmartState(opts)
+  assert.equal(reread.storageMode, 'workspace_fallback')
+  assert.equal(reread.events.length, 1)
+  assert.equal(reread.budget.used.reservedWorkers, 1)
 })

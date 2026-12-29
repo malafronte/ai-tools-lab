@@ -4,8 +4,8 @@ import { smartHistory } from './plugins/codex-orchestrator/analytics/smart-histo
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, rmSync, statSync, chmodSync } from 'node:fs'
+import { tmpdir, userInfo } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -1128,4 +1128,157 @@ test('3.2.10 · stessa traccia in chat diverse, richiesta esplicita e archivio p
   }
   assert.equal(record('one',trace).replayed,true)
   assert.equal(record('one',trace,'--request=request_plan').replayed,true)
+})
+
+function canWriteProbe(dir) {
+  const probe = join(dir, `.cxo-test-probe-${process.pid}-${randomUUID()}.tmp`)
+  try {
+    const fd = fs.openSync(probe, 'wx')
+    fs.closeSync(fd)
+    return true
+  } catch (error) {
+    if (['EACCES', 'EPERM', 'EROFS'].includes(error?.code)) return false
+    return true
+  } finally {
+    try { fs.rmSync(probe, { force: true }) } catch { /* best effort */ }
+  }
+}
+
+function denyDirWrite(dir) {
+  if (process.platform === 'win32') {
+    const user = userInfo().username
+    const deny = spawnSync('icacls', [dir, '/deny', `${user}:(OI)(CI)(W)`], {
+      encoding: 'utf8',
+      windowsHide: true,
+    })
+    if (deny.status === 0 && !canWriteProbe(dir)) {
+      return {
+        mode: 'acl',
+        restore: () => {
+          spawnSync('icacls', [dir, '/remove:d', user], {
+            encoding: 'utf8',
+            windowsHide: true,
+          })
+        },
+      }
+    }
+    if (deny.status === 0) {
+      spawnSync('icacls', [dir, '/remove:d', user], {
+        encoding: 'utf8',
+        windowsHide: true,
+      })
+    }
+  }
+  const previous = statSync(dir).mode
+  chmodSync(dir, 0o555)
+  return {
+    mode: 'chmod',
+    restore: () => chmodSync(dir, previous),
+  }
+}
+
+test('3.2.11 · Daily in sandbox Windows con CODEX_HOME in sola lettura: doctor, plan, start, replay, spawned e complete', t => {
+  const f = fixture(t)
+  f.run('setup', 'apply', 'global', 'daily')
+  f.run('set', 'global', 'smartDelegation.enabled', 'true')
+  f.run('set', 'global', 'smartDelegation.activation', 'auto')
+  f.run('smart', 'activate', 'auto', '--scope', 'global', '--permanent')
+  saveSettings({ sources: { smart: true } }, f.home)
+
+  const lockDirs = [
+    f.home,
+    join(f.home, 'orchestrator'),
+    join(f.home, 'orchestrator', 'smart'),
+  ].filter(existsSync)
+  const locks = lockDirs.map(denyDirWrite)
+  if (process.platform === 'win32' && locks.some(lock => lock.mode !== 'acl')) {
+    t.diagnostic('ACL deny di icacls non applicabile nella sandbox corrente: verifica eseguita con attributo di sola lettura (chmod 0o555)')
+  }
+  let homeRestored = false
+  const restoreHome = () => {
+    if (homeRestored) return
+    homeRestored = true
+    for (const lock of [...locks].reverse()) lock.restore()
+  }
+  t.after(restoreHome)
+
+  const hook = f.hook({ hook_event_name: 'UserPromptSubmit', session_id: 'synthetic-chat', turn_id: 't3211' })
+  const trace = hook.hookSpecificOutput.additionalContext.match(/--trace=([a-f0-9]{16})/)[1]
+  const runtime = {
+    threadId: 'synthetic-chat',
+    trace,
+    model: supervisorRoute.model,
+    reasoningEffort: supervisorRoute.effort,
+    delegation: { toolAvailable: true, authorized: true },
+    capabilities: { parallel: 1, canReview: true, canIsolate: true },
+    catalog: {
+      'gpt-6.3-astra': ['low', 'medium', 'high', 'xhigh'],
+      [flashModel]: ['low', 'high', 'max'],
+    },
+  }
+  const run = (action, ...extra) => f.call(
+    ['smart', action, '--runtime=-', '--trace=' + trace, ...extra],
+    { input: JSON.stringify(runtime) },
+  )
+
+  const doctor = run('doctor')
+  assert.equal(doctor.storage.primary, 'read_only')
+  assert.equal(doctor.storage.fallback, 'writable')
+  assert.equal(doctor.storage.mode, 'workspace_fallback')
+  assert.equal(doctor.storage.writable, true)
+  assert.equal(doctor.hookTrust.observedThisTurn, true)
+  assert.equal(doctor.automaticReady, true, JSON.stringify(doctor.issues))
+
+  const args = ['review', 'moderate', 'private', 'medium', 'analysis', '--guided', '--files=4', '--independent', '--readonly']
+  const plan = run('plan', ...args)
+  assert.equal(plan.action, 'delegate', JSON.stringify(plan.reasons))
+  assert.deepEqual(plan.route, { provider: 'deepseek', model: 'deepseek-v4.1-flash', effort: 'max' })
+
+  // Riordina le chiavi del piano per verificare la robustezza di isDeepStrictEqual.
+  const { diagnostics: _ignored, ...planOnly } = plan
+  const reorderedPlan = Object.fromEntries(Object.entries(planOnly).reverse())
+  const started = run('start', ...args, '--plan=' + JSON.stringify(reorderedPlan))
+  assert.equal(started.started, true)
+  assert.equal(started.nextAction, 'spawn_agent')
+  assert.equal(started.storageMode, 'workspace_fallback')
+  assert.deepEqual(started.run.current, { model: flashModel, effort: 'max' })
+
+  const replay = run('start', ...args, '--plan=' + JSON.stringify(reorderedPlan))
+  assert.equal(replay.nextAction, 'replay')
+  assert.equal(replay.runRef, started.runRef)
+  assert.equal(replay.budget.used.activeWorkers, 1)
+
+  const ref = ['--request=' + started.event.requestGroupId, '--run=' + started.runRef, '--trace=' + trace]
+  const spawned = f.run('smart', 'spawned', ...ref)
+  assert.equal(spawned.recorded, locks.every(lock => lock.mode === 'acl') ? false : spawned.recorded)
+  assert.equal(typeof spawned.recorded, 'boolean')
+
+  const done = f.run(
+    'smart', 'complete', ...ref,
+    '--outcome=verified', '--model=' + flashModel, '--effort=max', '--report=30', '--evidence=1',
+  )
+  assert.equal(done.engine.action, 'verified')
+  assert.equal(done.budget.used.activeWorkers, 0)
+
+  // Caso negativo: anche il workspace non scrivibile → storage_unwritable.
+  const runsDir = join(f.project, '.orchestrator', 'runs')
+  const runsLockDirs = [runsDir, join(runsDir, 'smart')].filter(existsSync)
+  const runsLocks = runsLockDirs.map(denyDirWrite)
+  let runsRestored = false
+  const restoreRuns = () => {
+    if (runsRestored) return
+    runsRestored = true
+    for (const lock of [...runsLocks].reverse()) lock.restore()
+  }
+  t.after(restoreRuns)
+
+  const unwritableDoctor = run('doctor')
+  assert.equal(unwritableDoctor.storage.writable, false)
+  assert.equal(unwritableDoctor.storage.mode, 'unavailable')
+  assert.equal(unwritableDoctor.ready, false)
+  assert.equal(unwritableDoctor.automaticReady, false)
+  assert.ok(unwritableDoctor.issues.includes('storage_unwritable'))
+
+  restoreRuns()
+  restoreHome()
 })

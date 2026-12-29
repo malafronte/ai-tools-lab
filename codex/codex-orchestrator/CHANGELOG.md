@@ -4,6 +4,15 @@ Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** pubblicate in ques
 
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [3.2.11] — 2026-12-28
+
+### Corretto
+
+- Esegue un probe reale di scrittura per l’archivio operativo Smart e usa automaticamente `.orchestrator/runs/smart` nel workspace quando `CODEX_HOME` è in sola lettura nella sandbox Windows, preservando la protezione dai duplicati e i limiti di budget.
+- Espone `storage` (`mode`, `primary`, `fallback`, `writable`) in `cxo smart doctor` e segnala `storage_unwritable` solo quando nessun archivio è scrivibile.
+- Applica il fallback locale anche a `hook-turns` così `observedThisTurn` resta coerente e isola la delega da eventuali errori dello storico locale o di SQLite.
+- Sostituisce `JSON.stringify` con `isDeepStrictEqual` nel confronto `--plan`, aggiunge retry brevi per `EPERM`/`EACCES` transitori del lock su Windows e riduce il timeout di `inspectHookTrust` a 2,5 secondi.
+
 ## [3.2.10] — 2026-12-28
 
 - Accetta il trace del turno anche in `smart status`.
