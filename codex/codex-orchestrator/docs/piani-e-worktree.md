@@ -55,3 +55,12 @@ Tutti i comandi lavorano esclusivamente in locale con lock esclusivo dell'integr
 - Lancia tutti i worker dell'ondata corrente e attendi il completamento senza turni di controllo a vuoto.
 - Solo `Root` aggiorna lo stato del piano e `AVANZAMENTO.md`.
 - Passa `--compact` (oppure imposta `CXO_COMPACT=1`) su `status`, `route`, `plan-run`, `worktree`, `analytics savings` e `live` per ridurre i byte di output JSON.
+
+## Review indipendente (autoreview) di un piano
+
+In v4.0 il vecchio motore `review-loop` della 3.x è stato rimosso: la review indipendente si ottiene usando il ruolo **`review`**, che forza sempre una delega a contesto pulito (**`fork_turns="none"`**). Non va confusa con `codex-auto-review`, che è il meccanismo interno di Codex per l'auto-approvazione dei comandi (`--approve-for-me`).
+
+- `complexity: "medium"` → fascia `strong` (in `hybrid`: `deepseek/deepseek-v4.1-flash`, `max`).
+- `complexity: "high"` o `--escalate` → fascia `escalation` (in `hybrid`: `gpt-6.3-astra`, `high`).
+
+Per prompt pronti (review singola o ciclo multi-round) e un esempio completo di piano multi-ticket (`demo-v4.json`), vedi [esempi-e-faq.md](esempi-e-faq.md).

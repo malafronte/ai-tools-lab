@@ -68,11 +68,22 @@ cxo preset set fast openrouter/deepseek-flash-latest low
 cxo preset set escalation gpt-6.3-astra xhigh
 ```
 
-Quando modifichi manualmente una fascia con `cxo preset set`, il campo `preset` passa automaticamente a `"custom"` senza alterare le altre fasce.
+Quando modifichi manualmente una fascia con `cxo preset set`, il campo `preset` passa automaticamente a `"custom"` senza alterare le altre fasce. Puoi cambiare preset anche in chat con `$setup`; per rimuovere l'override di progetto e tornare al globale, elimina `.orchestrator/config.json` nella cartella del progetto.
 
 ## Uso con `codex-router`
 
 I modelli nel formato `<provider>/<modello>` (come `deepseek/deepseek-v4.1-flash` o `openrouter/deepseek-flash-latest`) vengono inoltrati tramite `codex-router`. Se passi `--available=<lista>` a `cxo route` e il modello primario non è presente, il motore seleziona automaticamente il primo `fallback` disponibile.
+
+È il prefisso prima dello slash (`/`) a distinguere quale provider viene chiamato quando hai più varianti dello stesso modello:
+
+| Prefisso nello slug | Provider su `codex-router` |
+| --- | --- |
+| `deepseek/...` | DeepSeek API diretta *(default di `hybrid` ed `external`)* |
+| `opencode-go/...` | OpenCode Go |
+| `opencode-free/...` | OpenCode Free |
+| `openrouter/...` | OpenRouter |
+
+Puoi verificare il provider attivo con `cxo status` e i consumi reali suddivisi per provider con `cxo dashboard` (o `cxo analytics savings --compact`), che legge anche `~/.codex/codex-router/usage-events.jsonl`.
 
 ## Migrazione automatica da 3.x
 

@@ -28,7 +28,7 @@ node install.mjs          # oppure .\install.ps1 su Windows
 cxo status                # verifica preset e fasce attive
 ```
 
-Poi apri una nuova chat in Codex e usa le **3 skill**: `$orchestrate`, `$setup`, `$analytics`. Vedi [INSTALL.md](INSTALL.md) per opzioni, aggiornamento, rimozione e rollback.
+Poi apri una nuova chat in Codex e approva l'hook `UserPromptSubmit` in **Settings → Hooks** (`/hooks`): da quel momento **non serve richiamare il plugin a ogni messaggio** perché Root è il modello della chat e delega da solo secondo il preset attivo. Usa esplicitamente le **3 skill** (`$orchestrate`, `$setup`, `$analytics`) solo per comandi mirati. Vedi [INSTALL.md](INSTALL.md) per opzioni, aggiornamento, rimozione e rollback.
 
 ## 3 esempi d'uso
 
@@ -44,8 +44,8 @@ In chat l'output resta sobrio: niente stime token né banner di valutazione; mos
 ### 2. Piano multi-ticket DAG e worktree paralleli
 
 ```powershell
-cxo plan-run validate .orchestrator/plans/taskboard-v1.json
-cxo plan-run next .orchestrator/plans/taskboard-v1.json --compact
+cxo plan-run validate taskboard-v1
+cxo plan-run next taskboard-v1 --compact
 cxo worktree preflight
 ```
 
@@ -63,6 +63,7 @@ La dashboard gira in locale su `127.0.0.1` usando `~/.codex/orchestrator/analyti
 - [QUICKSTART.md](QUICKSTART.md) — Primi 5 minuti con OpenAI e `codex-router`
 - [INSTALL.md](INSTALL.md) — Installazione, aggiornamento, rimozione e rollback
 - [CHANGELOG.md](CHANGELOG.md) — Cronologia versioni (inclusa la 4.0.0)
+- [docs/esempi-e-faq.md](docs/esempi-e-faq.md) — Come funziona in chat, prompt pronti, mini piano di prova e FAQ
 - [docs/preset-e-modelli.md](docs/preset-e-modelli.md) — I 3 preset, personalizzazione fasce e migrazione da 3.x
 - [docs/piani-e-worktree.md](docs/piani-e-worktree.md) — Dossier leggero, DAG, profondità 2 e anti-polling
 - [docs/dashboard.md](docs/dashboard.md) — Dashboard risparmi, `codex-auto-review` e listini

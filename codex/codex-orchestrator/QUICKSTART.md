@@ -46,11 +46,19 @@ La configurazione passa automaticamente a `preset: "custom"` lasciando intatte l
 
 ## 4. Prima delega in chat o da terminale
 
-Apri una nuova chat in Codex e scrivi:
+Con l'hook `UserPromptSubmit` approvato non serve richiamare esplicitamente il plugin: apri una nuova chat in Codex e scrivi normalmente, ad esempio:
+
+```text
+Esplora la struttura del repository e segnala i moduli principali senza modificare alcun file.
+```
+
+Usa `$orchestrate` solo se vuoi forzare esplicitamente la delega:
 
 ```text
 $orchestrate esplora la struttura del repository e segnala i moduli principali
 ```
+
+Per altri prompt pronti, review indipendente (autoreview) e un mini piano multi-ticket completo di prova, vedi [docs/esempi-e-faq.md](docs/esempi-e-faq.md).
 
 Oppure interroga direttamente il motore di routing in sola lettura:
 
