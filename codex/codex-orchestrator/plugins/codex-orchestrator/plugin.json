@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "codex-orchestrator",
-  "version": "4.0.3",
+  "version": "4.0.4",
   "description": "Orchestrazione leggera con 3 preset (openai, hybrid, external), routing in sola lettura, piani multi-ticket DAG, worktree paralleli e dashboard risparmi.",
   "skills": "./skills/",
   "extensions": {

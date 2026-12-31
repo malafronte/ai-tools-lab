@@ -1,6 +1,6 @@
 {
   "name": "codex-orchestrator",
-  "version": "4.0.3",
+  "version": "4.0.4",
   "hooks": "./hooks/hooks.json",
   "description": "Orchestrazione leggera con 3 preset (openai, hybrid, external), routing in sola lettura, piani multi-ticket DAG, worktree paralleli e dashboard risparmi.",
   "skills": "./skills/",

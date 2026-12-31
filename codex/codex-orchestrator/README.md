@@ -2,7 +2,7 @@
 
 **Codex Orchestrator** è un plugin nativo per **OpenAI Codex** che sceglie e coordina automaticamente il modello e il livello di ragionamento più adatti a ciascun compito, aiutandoti a lavorare più velocemente e a contenere i costi.
 
-A ogni messaggio il modello della chat valuta se rispondere direttamente o affidare un compito a un subagente. Per un chiarimento breve conviene di solito la risposta diretta. Per una revisione indipendente può essere utile un secondo modello con un contesto pulito.
+A ogni turno il modello della chat valuta tre possibilità. Può rispondere direttamente, delegare una parte del lavoro oppure affidare un compito completo a un subagente. Per esempio, mentre implementa una modifica può far aggiornare la guida a un altro modello. Il modello principale coordina il lavoro, integra i contributi e verifica il risultato.
 
 Funziona subito con i soli modelli **OpenAI**. Quando vuoi delegare parte del lavoro a modelli esterni economici (come DeepSeek su OpenRouter o altri provider), si appoggia a **[Codex Router (guida in questo repository)](../../codex-router/README.md)** ([progetto ufficiale `duolahypercho/codex-router`](https://github.com/duolahypercho/codex-router)). Include inoltre una dashboard locale per tenere sotto controllo consumi e risparmi.
 

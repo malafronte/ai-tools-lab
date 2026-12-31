@@ -4,6 +4,12 @@ Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** sono documentate i
 
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [4.0.4] — 2026-12-31
+
+- A ogni turno il modello valuta anche la delega parziale e privilegia il lavoro autonomo in parallelo quando il beneficio giustifica il coordinamento.
+- La chat mantiene la verifica finale e usa le rotte già calcolate dall’hook. La CLI conserva le azioni `direct` e `delegate`.
+- Aggiunge un test con sviluppo in chat e documentazione delegabile. Dopo l’aggiornamento controlla il Trust con `cxo setup verify`.
+
 ## [4.0.3] — 2026-12-31
 
 - Usa `direct` quando la lista dei modelli disponibili esclude tutti i candidati.

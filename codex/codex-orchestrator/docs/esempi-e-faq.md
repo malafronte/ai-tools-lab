@@ -21,6 +21,12 @@ La gerarchia (profondità massima `2`) è:
 
 Quando `cxo route` coincide già con il modello della chat e non servono contesto pulito né parallelismo, restituisce `action: "direct"` e risolve direttamente Root senza lanciare subagenti.
 
+### Quando conviene delegare solo una parte?
+
+Se chiedi «Implementa la modifica e aggiorna le guide», il modello può sviluppare la funzione e affidare a un worker la documentazione. Al termine controlla che gli esempi corrispondano al codice. Per una review indipendente può delegare l’intera analisi. Per un chiarimento breve può rispondere direttamente.
+
+La scelta dipende dal beneficio atteso rispetto al coordinamento. Una parte può restare in chat anche quando un’altra conviene delegarla. Per verificare quali worker hanno effettivamente lavorato apri **Conversazioni** nella dashboard.
+
 ### Devo richiamare esplicitamente il plugin in chat?
 
 Dopo il Trust di `UserPromptSubmit` in **Settings → Hooks** (oppure `/hooks`), a ogni richiesta l’hook calcola le opzioni di `cxo route` in memoria. Il modello della chat usa la conversazione per scegliere se rispondere direttamente o delegare.

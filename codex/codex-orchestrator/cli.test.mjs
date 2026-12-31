@@ -266,3 +266,23 @@ test('ogni turno principale riceve le rotte del progetto senza ripetere il promp
     assert.deepEqual(routes.targets.strong, ['deepseek/deepseek-v4.1-flash', 'max'])
   }
 })
+
+test('la delega parziale consente di tenere lo sviluppo in chat e affidare le guide a un worker', t => {
+  const { codexHome, projectRoot } = makeEnv(t)
+  const event = {
+    hook_event_name: 'UserPromptSubmit',
+    session_id: 'mixed',
+    prompt: 'Implementa la modifica e aggiorna le guide',
+    model: 'gpt-6.2-sol',
+    reasoning_effort: 'medium',
+  }
+  const result = runCli(['hook'], { codexHome, cwd: projectRoot, input: JSON.stringify(event) })
+  assert.equal(result.status, 0, result.stderr)
+  const context = JSON.parse(result.stdout).hookSpecificOutput.additionalContext
+  assert.match(context, /esecuzione diretta, delega parziale e delega completa/)
+  assert.match(context, /verifica finale/)
+  const routes = JSON.parse(context.split('\n').find(line => line.startsWith('{')))
+  assert.equal(routes.roles.develop[1], 'direct')
+  const docsTier = routes.roles.docs[1]
+  assert.deepEqual(routes.targets[docsTier], ['gpt-6-luna', 'low'])
+})

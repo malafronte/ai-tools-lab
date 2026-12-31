@@ -18,9 +18,19 @@ description: "Delega task isolabili, esplorazioni, review indipendenti, piani mu
 3. **Gerarchia massima = 2:** `Root → Coordinatore di fase → Worker`. Se l'host non espone `multi_agent_v2`, passa automaticamente a `flat-fallback` (profondità 1).
 4. Valuta ogni richiesta in silenzio. Comunica solo progressi utili, senza banner o resoconti del routing.
 
-## Chat diretta (stile Antigravity)
+## Scelta per ogni richiesta
 
-A ogni turno scegli ruolo e complessità in base alla conversazione. Usa le opzioni di `cxo route` già calcolate da UserPromptSubmit. Richiama la CLI (`../../cli.mjs` o `cxo`) solo se mancano le opzioni o servono parametri aggiuntivi, ad esempio disponibilità, parallelismo o escalation.
+Valuta esecuzione diretta, delega parziale e delega completa nel contesto della conversazione. Cerca anche una singola parte che un worker possa completare mentre tu prosegui. Preferisci la delega se il tempo risparmiato, il minor costo o una verifica indipendente giustificano il coordinamento.
+
+- **Diretta** — Per un chiarimento o un controllo rapido rispondi tu.
+- **Parziale** — Se aggiorni codice e guide, puoi affidare la guida a un worker indicando i file di sua competenza e il comportamento atteso. Nel frattempo implementa e testa il codice. Integra la guida e verifica gli esempi.
+- **Completa** — Per una review autonoma puoi affidare l’intera analisi a un revisore con contesto pulito. Verifica i riscontri prima di rispondere.
+
+Scegli ruolo e complessità per ciascuna parte. Una rotta `direct` vale per quella parte. Mantieni in chat il coordinamento, le decisioni trasversali e la verifica finale.
+
+## Rotte disponibili
+
+Usa le opzioni di `cxo route` già calcolate da UserPromptSubmit. Richiama la CLI (`../../cli.mjs` o `cxo`) solo se mancano le opzioni o servono parametri aggiuntivi, ad esempio disponibilità, parallelismo o escalation.
 
 ```text
 cxo route <ruolo> [low|medium|high] [--chat-model=<modello>] [--chat-effort=<effort>] [--available=<lista>] [--fresh] [--parallel] [--escalate] [--compact]
@@ -28,7 +38,7 @@ cxo route <ruolo> [low|medium|high] [--chat-model=<modello>] [--chat-effort=<eff
 
 Ruoli: `explore`, `docs`, `test`, `develop`, `debug`, `review`, `coordinator`.
 
-- **`action: "direct"`** → risolvi direttamente in chat senza lanciare subagenti.
+- **`action: "direct"`** → svolgi in chat la parte interessata.
 - **`action: "delegate"`** → valuta il vantaggio rispetto al costo di coordinamento. Gestisci direttamente richieste rapide o inseparabili dal contesto. Per una delega utile invoca `spawn_agent` con esattamente `model` ed `effort` restituiti; aggiungi `fork_turns="none"` quando `forkTurns === "none"` (review indipendenti, esplorazioni corpose o contesto pulito).
 - **Escalation reale:** usa `--escalate` solo dopo un fallimento o uno stallo effettivo del worker.
 

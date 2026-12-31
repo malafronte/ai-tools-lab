@@ -82,7 +82,17 @@ Con l'hook `UserPromptSubmit` approvato non serve richiamare esplicitamente il p
 Esplora la struttura del repository e segnala i moduli principali senza modificare alcun file.
 ```
 
-Usa `$orchestrate` solo se vuoi forzare esplicitamente una delega o avviare un piano multi-ticket:
+Per provare la delega parziale, scegli un progetto con una CLI e un README e invia questa richiesta.
+
+```text
+Confronta le opzioni della CLI con gli esempi nel README. In parallelo,
+verifica quali opzioni sono coperte dai test. Riassumi le differenze
+e indica i file interessati, senza modificarli.
+```
+
+Il modello può affidare la verifica dei test a un worker mentre esamina il README. Apri **Conversazioni** in `cxo dashboard` per vedere quali subagenti sono stati avviati. Su un progetto piccolo può convenire una risposta diretta. Il campo `hookStatus` di `cxo setup verify` indica lo stato dell’hook, mentre la scelta di delegare dipende dal lavoro richiesto.
+
+Per chiedere esplicitamente una delega o avviare un piano multi-ticket, usa `$orchestrate`.
 
 ```text
 $orchestrate esplora la struttura del repository e segnala i moduli principali
