@@ -32,7 +32,7 @@ Scegli ruolo e complessità per ciascuna parte. Una rotta `direct` vale per quel
 
 ## Rotte disponibili
 
-Usa le opzioni di `cxo route` già calcolate da UserPromptSubmit. Richiama la CLI (`../../cli.mjs` o `cxo`) solo se mancano le opzioni o servono parametri aggiuntivi, ad esempio disponibilità, parallelismo o escalation.
+L’hook trasmette la regola di delega per ogni preset. Consulta `cxo route` dalla cartella del progetto per la singola parte candidata, usando modello ed effort della chat se disponibili. Se il launcher manca, puoi invocare con `node` il `cli.mjs` del plugin, due livelli sopra questa skill.
 
 ```text
 cxo route <ruolo> [low|medium|high] [--chat-model=<modello>] [--chat-effort=<effort>] [--available=<lista>] [--fresh] [--parallel] [--escalate] [--compact]
@@ -41,7 +41,7 @@ cxo route <ruolo> [low|medium|high] [--chat-model=<modello>] [--chat-effort=<eff
 Ruoli: `explore`, `docs`, `test`, `develop`, `debug`, `review`, `coordinator`.
 
 - **`action: "direct"`** → svolgi in chat la parte interessata.
-- **`action: "delegate"`** → quando la parte soddisfa la regola di delega, avvia l’agente prima di svolgerla. Passa a `spawn_agent` il `model` e l’`effort` restituiti dalla rotta. Aggiungi `fork_turns="none"` quando `forkTurns === "none"` (review indipendenti, esplorazioni corpose o contesto pulito).
+- **`action: "delegate"`** → quando la parte soddisfa la regola di delega, avvia l’agente prima di svolgerla. Passa a `spawn_agent` il `model` e l’`effort` restituiti dalla rotta. Aggiungi `fork_turns="none"` quando `forkTurns === "none"` (review indipendenti, esplorazioni corpose o contesto pulito). Rispetta `maxDepth` e comunica al coordinatore la profondità residua.
 - **Escalation reale:** usa `--escalate` solo dopo un fallimento o uno stallo effettivo del worker.
 
 ## Piani multi-ticket e worktree paralleli

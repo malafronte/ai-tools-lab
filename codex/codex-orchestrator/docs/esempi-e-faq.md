@@ -15,7 +15,7 @@ Guida pratica per capire subito come lavora **Codex Orchestrator (`cxo`) v4.0** 
 
 La gerarchia (profondità massima `2`) è:
 
-1. **Root (modello della chat):** valuta le opzioni di `cxo route` fornite dall’hook, avvia i worker per le parti autonome che soddisfano la regola di delega, sintetizza la risposta ed è l'unico a scrivere lo stato globale del piano.
+1. **Root (modello della chat):** consulta `cxo route` per le parti candidate alla delega, avvia i worker per le parti autonome che soddisfano la regola di delega, sintetizza la risposta ed è l'unico a scrivere lo stato globale del piano.
 2. **Coordinatore di fase** *(solo nei piani `cxo plan-run` con `multi_agent_v2`)*: subagente dedicato alla singola fase con contesto pulito (`fork_turns="none"`), instradato sulla fascia `standard`.
 3. **Worker:** subagenti delegati sulle fasce `fast`, `standard`, `strong` o `escalation` in base a ruolo e complessità.
 
@@ -29,7 +29,7 @@ La stessa regola vale per una verifica indipendente con un esito controllabile. 
 
 ### Devo richiamare esplicitamente il plugin in chat?
 
-Dopo il Trust di `UserPromptSubmit` in **Settings → Hooks** (oppure `/hooks`), a ogni richiesta l’hook calcola le opzioni di `cxo route` in memoria. Il modello della chat usa la conversazione per scegliere se rispondere direttamente o delegare.
+Dopo il Trust di `UserPromptSubmit` in **Settings → Hooks** (oppure `/hooks`), l’hook ricorda alla chat quando delegare. La chat usa `cxo route` per le parti che individua come candidate. Le richieste immediate possono essere gestite direttamente.
 
 Richiama esplicitamente una skill solo quando vuoi un'azione mirata:
 - **`$setup`** per cambiare preset o personalizzare una fascia dalla chat;
@@ -138,7 +138,7 @@ Svolgi queste due verifiche in parallelo senza modificare file:
 2. Confrontalo con docs/cli.md e segnala eventuali comandi o opzioni mancanti nella documentazione.
 ```
 
-A ogni richiesta l’hook calcola in memoria le opzioni di `cxo route`. Il modello sceglie ruolo e complessità per ciascuna parte. Se la parte ha un risultato verificabile, può procedere in parallelo o beneficia di una verifica indipendente e la rotta prevede la delega, il modello avvia il worker prima di svolgerla. Il routing ordinario avviene senza messaggi dedicati né processi aggiuntivi.
+L’hook trasmette la stessa regola per ogni preset. La chat sceglie ruolo e complessità per ciascuna parte candidata e ne chiede la rotta a `cxo route`. Se la parte ha un risultato verificabile, può procedere in parallelo o beneficia di una verifica indipendente e la rotta prevede la delega, la chat avvia il worker prima di svolgerla.
 
 ---
 

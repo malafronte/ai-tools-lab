@@ -36,7 +36,7 @@ Svolgi queste due verifiche in parallelo senza modificare file:
 2. Confrontalo con docs/cli.md e segnala eventuali comandi o opzioni mancanti nella documentazione.
 ```
 
-A ogni richiesta l’hook calcola in memoria le opzioni di `cxo route`. Il modello sceglie ruolo e complessità per ciascuna parte. Se la parte ha un risultato verificabile, può procedere in parallelo o beneficia di una verifica indipendente e la rotta prevede la delega, il modello avvia il worker prima di svolgerla. Il routing ordinario avviene senza messaggi dedicati né processi aggiuntivi.
+L’hook trasmette la stessa regola per ogni preset. La chat sceglie ruolo e complessità per ciascuna parte candidata e ne chiede la rotta a `cxo route`. Se la parte ha un risultato verificabile, può procedere in parallelo o beneficia di una verifica indipendente e la rotta prevede la delega, la chat avvia il worker prima di svolgerla.
 
 ### B. Piano di lavoro articolato multi-ticket di prova (`demo-v4`)
 

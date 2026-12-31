@@ -4,6 +4,12 @@ Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** sono documentate i
 
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [4.0.6] — 2026-12-31
+
+- Usa lo stesso prompt di delega per tutti i preset. La chat consulta `cxo route` per ciascuna parte candidata e riceve dal motore la rotta richiesta.
+- Passa al comando modello ed effort del turno quando disponibili, così il motore può riconoscere una rotta `direct` già coperta dalla chat.
+- Verifica che il prompt sia identico con `openai`, `hybrid` ed `external` e che la CLI rispetti il preset effettivo.
+
 ## [4.0.5] — 2026-12-31
 
 - L’hook chiede di avviare subito un agente per una parte con esito verificabile, se può procedere in parallelo o beneficia di una verifica indipendente e la rotta prevede la delega.

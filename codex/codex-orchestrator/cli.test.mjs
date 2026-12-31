@@ -251,20 +251,35 @@ test('avviso di trust per il solo hook CXO, anche se abilitato ma modificato', a
   assert.equal(hookStatus({ hooks: [], errors: [{}] }).status, 'unknown')
 })
 
-test('ogni turno principale riceve le rotte del progetto senza ripetere il prompt', t => {
+test('ogni preset riceve la stessa regola e consulta il proprio routing su richiesta', t => {
   const { codexHome, projectRoot } = makeEnv(t)
-  const setup = runCli(['preset', 'use', 'hybrid', '--project'], { codexHome, cwd: projectRoot })
-  assert.equal(setup.status, 0, setup.stderr)
-  for (const prompt of ['Rivedi la funzione di esempio', 'procedi']) {
-    const event = { hook_event_name: 'UserPromptSubmit', session_id: 'sessione', prompt }
-    const result = runCli(['hook'], { codexHome, cwd: projectRoot, input: JSON.stringify(event) })
-    const context = JSON.parse(result.stdout).hookSpecificOutput.additionalContext
-    assert.match(context, /A ogni turno valuta in silenzio/)
-    assert.equal(context.includes(prompt), false)
-    const routes = JSON.parse(context.split('\n').find(line => line.startsWith('{')))
-    assert.equal(routes.roles.review[1], 'strong')
-    assert.deepEqual(routes.targets.strong, ['deepseek/deepseek-v4.1-flash', 'max'])
+  const env = { codexHome, cwd: projectRoot }
+  const prompts = ['Rivedi la funzione di esempio', 'procedi']
+  const contexts = []
+  for (const [preset, complexity, model] of [
+    ['openai', 'medium', 'gpt-6.2-sol'],
+    ['hybrid', 'medium', 'deepseek/deepseek-v4.1-flash'],
+    ['external', 'high', 'deepseek/deepseek-v4-pro'],
+  ]) {
+    const setup = runCli(['preset', 'use', preset, '--project'], env)
+    assert.equal(setup.status, 0, setup.stderr)
+    for (const prompt of prompts) {
+      const event = { hook_event_name: 'UserPromptSubmit', session_id: 'sessione', prompt }
+      const result = runCli(['hook'], { ...env, input: JSON.stringify(event) })
+      assert.equal(result.status, 0, result.stderr)
+      const context = JSON.parse(result.stdout).hookSpecificOutput.additionalContext
+      assert.match(context, /^Quando CXO è attivo, a ogni turno valuta in silenzio/)
+      assert.match(context, /cxo route <ruolo> <low\|medium\|high> --compact/)
+      assert.match(context, /cli\.mjs/)
+      assert.doesNotMatch(context, /"roles"|"targets"/)
+      assert.equal(context.includes(prompt), false)
+      contexts.push(context)
+    }
+    const result = runCli(['route', 'review', complexity, '--compact'], env)
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(JSON.parse(result.stdout).model, model)
   }
+  assert.equal(new Set(contexts).size, 1)
 })
 
 test('la delega parziale consente di tenere lo sviluppo in chat e affidare le guide a un worker', t => {
@@ -284,8 +299,18 @@ test('la delega parziale consente di tenere lo sviluppo in chat e affidare le gu
   assert.match(context, /la sua rotta prevede la delega, avvia un agente prima di svolgere quella parte/)
   assert.match(context, /chiarimenti rapidi, le attività inseparabili e le parti con rotta `direct`/)
   assert.match(context, /verifica finale/)
-  const routes = JSON.parse(context.split('\n').find(line => line.startsWith('{')))
-  assert.equal(routes.roles.develop[1], 'direct')
-  const docsTier = routes.roles.docs[1]
-  assert.deepEqual(routes.targets[docsTier], ['gpt-6-luna', 'low'])
+  const flags = ['--chat-model=gpt-6.2-sol', '--chat-effort=medium']
+  assert.ok(context.includes(`--compact ${flags.join(' ')}`))
+  assert.match(context, /forkTurns/)
+  assert.match(context, /maxDepth/)
+  const env = { codexHome, cwd: projectRoot }
+  const dev = runCli(['route', 'develop', 'medium', '--compact', ...flags], env)
+  assert.equal(dev.status, 0, dev.stderr)
+  assert.equal(JSON.parse(dev.stdout).action, 'direct')
+  const docs = runCli(['route', 'docs', 'medium', '--compact', ...flags], env)
+  assert.equal(docs.status, 0, docs.stderr)
+  const { action, model, effort, forkTurns, maxDepth } = JSON.parse(docs.stdout)
+  assert.deepEqual({ action, model, effort, forkTurns, maxDepth }, {
+    action: 'delegate', model: 'gpt-6-luna', effort: 'low', forkTurns: 'none', maxDepth: 2,
+  })
 })
