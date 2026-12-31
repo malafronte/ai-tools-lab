@@ -1,6 +1,6 @@
 # Riferimento CLI (`cxo` v4.0)
 
-Senza argomenti, `cxo` esegue `cxo status`. Per l’aiuto generale usa `cxo help`, `cxo --help` o `cxo -h`. Le famiglie che offrono un aiuto proprio lo indicano nelle sezioni dedicate.
+Senza argomenti, `cxo` esegue `cxo status`. Per l’aiuto generale usa `cxo help`, `cxo --help` o `cxo -h`. L’installazione genera anche il launcher `codex-orchestrator`, che espone gli stessi comandi e flag di `cxo`. Le famiglie che offrono un aiuto proprio lo indicano nelle sezioni dedicate.
 
 `--compact` si può usare in qualsiasi posizione, anche prima del comando. `CXO_COMPACT=1` e `CXO_COMPACT=true` hanno lo stesso effetto. La modalità compatta si applica ai risultati JSON formattati da `cxo`, con l’eccezione di `hook`, che usa sempre il formato ordinario. Le esportazioni scritte direttamente su file o su stdout usano il formato richiesto.
 
@@ -141,7 +141,7 @@ Per `smart`, il formato predefinito è JSON. `--csv` o un percorso `--out` con e
 | --- | --- |
 | Progetto | `--project` per il progetto corrente oppure `--project-id ID`. |
 | Periodo | `--days N` (intero da 1 a 3650), `--from DATA`, `--to DATA`. |
-| Campagna e stato | `--campaign ID` o `--campaign-id ID`, `--state STATO`, `--severity P0\|P1\|P2\|P3`. |
+| Campagna e stato | `--campaign ID` o `--campaign-id ID`, `--state STATO` (valori ammessi: `draft`, `working`, `testing`, `reviewing`, `triage`, `fixing`, `final_check`, `paused`, `accepted`, `cancelled`, `incomplete`, `unknown`), `--severity P0\|P1\|P2\|P3`. |
 | Esecuzione e thread | `--run-id ID`, `--thread-id ID`. |
 | Dimensioni | `--role RUOLO`, `--category CAT`, `--provider PROVIDER`, `--model MODELLO`, `--effort EFFORT`. |
 | Paginazione | `--page N`, `--page-size N`. I valori predefiniti sono pagina 1 e 25 risultati per pagina. |
@@ -152,9 +152,10 @@ Per `smart`, il formato predefinito è JSON. `--csv` o un percorso `--out` con e
 
 | Formato | Contenuto e opzioni |
 | --- | --- |
-| `json` (predefinito) | Riepilogo, modelli e Smart nello stesso risultato. Accetta `--project`, `--days N\|today`, `--category CAT` e `--baseline ID`. Per filtrare per ID solo la sezione Smart, usa `--project=ID`. `--setup VERSIONE` filtra la versione nella sezione Smart. |
+| `json` (predefinito) | Esporta un oggetto JSON con `exportedAt`, `overview`, `savings`, `models`, `projects`, `chats` e `recommendations`, senza la sezione Smart. Accetta `--out FILE`, `--project` (booleano, per il progetto corrente), `--days N\|today`, `--category CAT` e `--baseline ID` (incide sui valori di risparmio; una baseline sconosciuta genera errore). `--mode` viene letto dal parser condiviso ma non incide sul risultato. Non interpreta `--project=ID` e ignora `--setup VERSIONE`; per la sezione Smart usa `smart.csv` o `smart.json`. |
 | `csv`, `strategies.csv` | Esporta le strategie in CSV. Accetta `--project`, `--days N\|today` e `--category CAT`. |
 | `models.csv`, `models` | Esporta le metriche dei modelli in CSV. Accetta `--project`, `--days N\|today` e `--category CAT`. |
+| `chats.csv`, `chats` | Esporta le chat in CSV. Accetta `--out FILE`, `--project` (senza ID, per il progetto corrente), `--days N\|today` e `--category CAT`. `--baseline ID` modifica la colonna `savings_pct`; `--mode` viene letto dal parser condiviso ma non incide sul risultato. |
 | `smart.csv`, `smart.json` | Accetta `--project [ID]`, `--days N\|today`, `--setup VERSIONE`, `--category CAT` e `--demo`. Con `--demo`, anche `--csv` o un percorso `--out` con estensione `.csv` può selezionare CSV. |
 | `reviews.csv`, `review-findings.csv`, `reviews.json` | Accetta i filtri delle revisioni e include tutti i risultati filtrati anche quando si passano flag di paginazione. |
 
