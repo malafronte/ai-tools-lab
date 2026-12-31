@@ -280,6 +280,9 @@ test('la delega parziale consente di tenere lo sviluppo in chat e affidare le gu
   assert.equal(result.status, 0, result.stderr)
   const context = JSON.parse(result.stdout).hookSpecificOutput.additionalContext
   assert.match(context, /esecuzione diretta, delega parziale e delega completa/)
+  assert.match(context, /ha un risultato verificabile, può procedere in parallelo o beneficia di una verifica indipendente/)
+  assert.match(context, /la sua rotta prevede la delega, avvia un agente prima di svolgere quella parte/)
+  assert.match(context, /chiarimenti rapidi, le attività inseparabili e le parti con rotta `direct`/)
   assert.match(context, /verifica finale/)
   const routes = JSON.parse(context.split('\n').find(line => line.startsWith('{')))
   assert.equal(routes.roles.develop[1], 'direct')

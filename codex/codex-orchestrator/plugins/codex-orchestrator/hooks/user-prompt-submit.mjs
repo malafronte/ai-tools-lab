@@ -28,11 +28,11 @@ export function runHook(codexHome, projectRoot) {
       hookEventName: 'UserPromptSubmit',
       additionalContext: [
         `CXO ${config.preset}, profondità ≤${config.maxDepth}. A ogni turno valuta in silenzio esecuzione diretta, delega parziale e delega completa.`,
-        'Cerca parti autonome (ricerca, sviluppo, test, documentazione, review). Preferisci delegarle se parallelismo, risparmio o verifica indipendente giustificano il coordinamento. Gestisci tu richieste immediate e parti inseparabili.',
+        'Quando CXO è attivo, se una parte del lavoro ha un risultato verificabile, può procedere in parallelo o beneficia di una verifica indipendente, e la sua rotta prevede la delega, avvia un agente prima di svolgere quella parte. Gestisci direttamente i chiarimenti rapidi, le attività inseparabili e le parti con rotta `direct`. Mantieni in carico l’integrazione e la verifica finale.',
         'Scegli per ciascuna parte fra le opzioni di cxo route già calcolate (ruolo → low/medium/high, fascia → modello/effort).',
         JSON.stringify(chatRoutes(config, input.model, input.reasoning_effort)),
-        'Esegui tu le parti direct. Per le altre, se conviene, usa spawn_agent con modello/effort indicati, fork_turns="none" e contesto sufficiente. Se indisponibile usa cxo route --available o svolgi tu la parte.',
-        'Mantieni coordinamento, decisioni trasversali e verifica finale. Evita annunci di routing e chiamate duplicate.',
+        'Per le parti da delegare usa spawn_agent con modello/effort indicati, fork_turns="none" e contesto sufficiente. Se indisponibile usa cxo route --available o svolgi tu la parte.',
+        'Mantieni il coordinamento e le decisioni trasversali. Evita annunci di routing e chiamate duplicate.',
       ].join('\n'),
     },
   }

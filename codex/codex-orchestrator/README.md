@@ -2,7 +2,7 @@
 
 **Codex Orchestrator** è un plugin nativo per **OpenAI Codex** che sceglie e coordina automaticamente il modello e il livello di ragionamento più adatti a ciascun compito, aiutandoti a lavorare più velocemente e a contenere i costi.
 
-A ogni turno il modello della chat valuta tre possibilità. Può rispondere direttamente, delegare una parte del lavoro oppure affidare un compito completo a un subagente. Per esempio, mentre implementa una modifica può far aggiornare la guida a un altro modello. Il modello principale coordina il lavoro, integra i contributi e verifica il risultato.
+A ogni turno il modello della chat valuta tre possibilità. Può rispondere direttamente, delegare una parte del lavoro oppure affidare un compito completo a un subagente. Se una parte ha un risultato verificabile, può procedere in parallelo o beneficia di una verifica indipendente e ha una rotta di delega, la chat avvia il subagente appena la individua. Il modello principale coordina il lavoro, integra i contributi e verifica il risultato.
 
 Funziona subito con i soli modelli **OpenAI**. Quando vuoi delegare parte del lavoro a modelli esterni economici (come DeepSeek su OpenRouter o altri provider), si appoggia a **[Codex Router (guida in questo repository)](../../codex-router/README.md)** ([progetto ufficiale `duolahypercho/codex-router`](https://github.com/duolahypercho/codex-router)). Include inoltre una dashboard locale per tenere sotto controllo consumi e risparmi.
 
@@ -36,7 +36,7 @@ Svolgi queste due verifiche in parallelo senza modificare file:
 2. Confrontalo con docs/cli.md e segnala eventuali comandi o opzioni mancanti nella documentazione.
 ```
 
-A ogni richiesta l’hook calcola in memoria le opzioni di `cxo route`. Il modello della chat sceglie ruolo e complessità in base alla conversazione e delega solo se conviene. Il routing ordinario avviene senza messaggi dedicati né processi aggiuntivi.
+A ogni richiesta l’hook calcola in memoria le opzioni di `cxo route`. Il modello sceglie ruolo e complessità per ciascuna parte. Se la parte ha un risultato verificabile, può procedere in parallelo o beneficia di una verifica indipendente e la rotta prevede la delega, il modello avvia il worker prima di svolgerla. Il routing ordinario avviene senza messaggi dedicati né processi aggiuntivi.
 
 ### B. Piano di lavoro articolato multi-ticket di prova (`demo-v4`)
 

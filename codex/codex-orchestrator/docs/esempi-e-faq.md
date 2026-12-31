@@ -15,17 +15,17 @@ Guida pratica per capire subito come lavora **Codex Orchestrator (`cxo`) v4.0** 
 
 La gerarchia (profondità massima `2`) è:
 
-1. **Root (modello della chat):** valuta le opzioni di `cxo route` fornite dall’hook, delega i compiti quando conviene, sintetizza la risposta ed è l'unico a scrivere lo stato globale del piano.
+1. **Root (modello della chat):** valuta le opzioni di `cxo route` fornite dall’hook, avvia i worker per le parti autonome che soddisfano la regola di delega, sintetizza la risposta ed è l'unico a scrivere lo stato globale del piano.
 2. **Coordinatore di fase** *(solo nei piani `cxo plan-run` con `multi_agent_v2`)*: subagente dedicato alla singola fase con contesto pulito (`fork_turns="none"`), instradato sulla fascia `standard`.
 3. **Worker:** subagenti delegati sulle fasce `fast`, `standard`, `strong` o `escalation` in base a ruolo e complessità.
 
 Quando `cxo route` coincide già con il modello della chat e non servono contesto pulito né parallelismo, restituisce `action: "direct"` e risolve direttamente Root senza lanciare subagenti.
 
-### Quando conviene delegare solo una parte?
+### Quando parte una delega parziale?
 
-Se chiedi «Implementa la modifica e aggiorna le guide», il modello può sviluppare la funzione e affidare a un worker la documentazione. Al termine controlla che gli esempi corrispondano al codice. Per una review indipendente può delegare l’intera analisi. Per un chiarimento breve può rispondere direttamente.
+Se chiedi «Aggiorna la CLI e verifica quali opzioni sono documentate», la verifica può procedere mentre la chat modifica il codice. Quando la rotta della verifica prevede la delega, la chat avvia il worker prima di svolgere quella parte e poi controlla che il risultato sia coerente con la modifica.
 
-La scelta dipende dal beneficio atteso rispetto al coordinamento. Una parte può restare in chat anche quando un’altra conviene delegarla. Per verificare quali worker hanno effettivamente lavorato apri **Conversazioni** nella dashboard.
+La stessa regola vale per una verifica indipendente con un esito controllabile. La chat gestisce i chiarimenti rapidi, le attività inseparabili e le rotte `direct`. Per vedere quali worker hanno lavorato apri **Conversazioni** nella dashboard.
 
 ### Devo richiamare esplicitamente il plugin in chat?
 
@@ -138,7 +138,7 @@ Svolgi queste due verifiche in parallelo senza modificare file:
 2. Confrontalo con docs/cli.md e segnala eventuali comandi o opzioni mancanti nella documentazione.
 ```
 
-A ogni richiesta l’hook calcola in memoria le opzioni di `cxo route`. Il modello della chat sceglie ruolo e complessità in base alla conversazione e delega solo se conviene. Il routing ordinario avviene senza messaggi dedicati né processi aggiuntivi.
+A ogni richiesta l’hook calcola in memoria le opzioni di `cxo route`. Il modello sceglie ruolo e complessità per ciascuna parte. Se la parte ha un risultato verificabile, può procedere in parallelo o beneficia di una verifica indipendente e la rotta prevede la delega, il modello avvia il worker prima di svolgerla. Il routing ordinario avviene senza messaggi dedicati né processi aggiuntivi.
 
 ---
 

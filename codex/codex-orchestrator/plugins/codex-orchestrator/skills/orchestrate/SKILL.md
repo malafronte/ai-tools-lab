@@ -20,10 +20,12 @@ description: "Delega task isolabili, esplorazioni, review indipendenti, piani mu
 
 ## Scelta per ogni richiesta
 
-Valuta esecuzione diretta, delega parziale e delega completa nel contesto della conversazione. Cerca anche una singola parte che un worker possa completare mentre tu prosegui. Preferisci la delega se il tempo risparmiato, il minor costo o una verifica indipendente giustificano il coordinamento.
+Valuta esecuzione diretta, delega parziale e delega completa nel contesto della conversazione.
+
+Quando CXO è attivo, se una parte del lavoro ha un risultato verificabile, può procedere in parallelo o beneficia di una verifica indipendente, e la sua rotta prevede la delega, avvia un agente prima di svolgere quella parte. Gestisci direttamente i chiarimenti rapidi, le attività inseparabili e le parti con rotta `direct`. Mantieni in carico l’integrazione e la verifica finale.
 
 - **Diretta** — Per un chiarimento o un controllo rapido rispondi tu.
-- **Parziale** — Se aggiorni codice e guide, puoi affidare la guida a un worker indicando i file di sua competenza e il comportamento atteso. Nel frattempo implementa e testa il codice. Integra la guida e verifica gli esempi.
+- **Parziale** — Se lo sviluppo resta in chat e una verifica delle guide è delegabile, avvia il worker indicando i file da controllare e il risultato atteso. Nel frattempo implementa e testa il codice. Integra i riscontri e verifica gli esempi.
 - **Completa** — Per una review autonoma puoi affidare l’intera analisi a un revisore con contesto pulito. Verifica i riscontri prima di rispondere.
 
 Scegli ruolo e complessità per ciascuna parte. Una rotta `direct` vale per quella parte. Mantieni in chat il coordinamento, le decisioni trasversali e la verifica finale.
@@ -39,7 +41,7 @@ cxo route <ruolo> [low|medium|high] [--chat-model=<modello>] [--chat-effort=<eff
 Ruoli: `explore`, `docs`, `test`, `develop`, `debug`, `review`, `coordinator`.
 
 - **`action: "direct"`** → svolgi in chat la parte interessata.
-- **`action: "delegate"`** → valuta il vantaggio rispetto al costo di coordinamento. Gestisci direttamente richieste rapide o inseparabili dal contesto. Per una delega utile invoca `spawn_agent` con esattamente `model` ed `effort` restituiti; aggiungi `fork_turns="none"` quando `forkTurns === "none"` (review indipendenti, esplorazioni corpose o contesto pulito).
+- **`action: "delegate"`** → quando la parte soddisfa la regola di delega, avvia l’agente prima di svolgerla. Passa a `spawn_agent` il `model` e l’`effort` restituiti dalla rotta. Aggiungi `fork_turns="none"` quando `forkTurns === "none"` (review indipendenti, esplorazioni corpose o contesto pulito).
 - **Escalation reale:** usa `--escalate` solo dopo un fallimento o uno stallo effettivo del worker.
 
 ## Piani multi-ticket e worktree paralleli

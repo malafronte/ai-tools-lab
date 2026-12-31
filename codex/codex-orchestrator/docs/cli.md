@@ -46,7 +46,7 @@ Sia `preset use` sia `setup apply` accettano questi alias dei preset 3.x.
 cxo route RUOLO [low|medium|high] [--chat-model=MODELLO] [--chat-effort=EFFORT] [--available=MODELLI] [--fresh] [--parallel] [--escalate]
 ```
 
-`route` restituisce una decisione `direct` o `delegate` in sola lettura. I ruoli sono `explore`, `docs`, `test`, `develop`, `debug`, `review` e `coordinator`. La complessità predefinita è `medium`. La delega parziale combina queste decisioni su parti diverse della stessa richiesta. Per esempio, il modello può scegliere `direct` per lo sviluppo e `delegate` per le guide.
+`route` restituisce una decisione `direct` o `delegate` in sola lettura. I ruoli sono `explore`, `docs`, `test`, `develop`, `debug`, `review` e `coordinator`. La complessità predefinita è `medium`. La delega parziale combina queste decisioni su parti diverse della stessa richiesta. Per esempio, la chat può svolgere lo sviluppo in `direct` e avviare in parallelo una verifica autonoma sulle guide con `delegate`.
 
 `--chat-model`, `--chat-effort` e `--available` accettano sia `--nome=VALORE` sia `--nome VALORE`. Per `--available` il valore può essere una lista di modelli separati da virgole, un array JSON di modelli o un oggetto JSON che associa ciascun modello a un array di effort. Se nessun candidato è disponibile nella lista fornita, la chat prosegue con `direct`.
 

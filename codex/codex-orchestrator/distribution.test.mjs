@@ -28,7 +28,7 @@ function listJsFiles(dir) {
   return out
 }
 
-test('distribution: manifest coerenti alla versione 4.0.4', () => {
+test('distribution: manifest coerenti alla versione 4.0.5', () => {
   const market = readJson(join(ROOT, '.agents', 'plugins', 'marketplace.json'))
   const manifest = readJson(join(PLUGIN_DIR, 'plugin.json'))
   const codexManifest = readJson(join(PLUGIN_DIR, '.codex-plugin', 'plugin.json'))
@@ -37,9 +37,9 @@ test('distribution: manifest coerenti alla versione 4.0.4', () => {
   assert.equal(market.plugins.length, 1)
   assert.equal(market.plugins[0].name, 'codex-orchestrator')
   assert.equal(manifest.name, 'codex-orchestrator')
-  assert.equal(manifest.version, '4.0.4')
+  assert.equal(manifest.version, '4.0.5')
   assert.equal(codexManifest.name, 'codex-orchestrator')
-  assert.equal(codexManifest.version, '4.0.4')
+  assert.equal(codexManifest.version, '4.0.5')
   assert.equal(codexManifest.hooks, './hooks/hooks.json')
   assert.equal(manifest.extensions['com.openai'].hooks, './hooks/hooks.json')
 })
@@ -130,8 +130,8 @@ test('distribution: install.mjs --dry-run e completionMessage v4', () => {
     assert.match(joined, /preset.*use.*openai/)
     assert.equal(calls.some(c => c.includes('init')), false)
 
-    const msg = completionMessage({ version: '4.0.4', updated: false })
-    assert.match(msg, /4\.0\.4/)
+    const msg = completionMessage({ version: '4.0.5', updated: false })
+    assert.match(msg, /4\.0\.5/)
     assert.match(msg, /\$orchestrate/)
     assert.match(msg, /\$setup/)
     assert.match(msg, /\$analytics/)

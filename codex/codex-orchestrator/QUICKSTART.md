@@ -90,7 +90,7 @@ verifica quali opzioni sono coperte dai test. Riassumi le differenze
 e indica i file interessati, senza modificarli.
 ```
 
-Il modello può affidare la verifica dei test a un worker mentre esamina il README. Apri **Conversazioni** in `cxo dashboard` per vedere quali subagenti sono stati avviati. Su un progetto piccolo può convenire una risposta diretta. Il campo `hookStatus` di `cxo setup verify` indica lo stato dell’hook, mentre la scelta di delegare dipende dal lavoro richiesto.
+Se la verifica dei test è autonoma e la sua rotta prevede la delega, la chat avvia il worker prima di svolgere quella verifica e prosegue con il README. Al termine confronta i risultati. Apri **Conversazioni** in `cxo dashboard` per vedere quali subagenti sono stati avviati. Il campo `hookStatus` di `cxo setup verify` indica lo stato del Trust dell’hook.
 
 Per chiedere esplicitamente una delega o avviare un piano multi-ticket, usa `$orchestrate`.
 

@@ -4,6 +4,12 @@ Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** sono documentate i
 
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [4.0.5] — 2026-12-31
+
+- L’hook chiede di avviare subito un agente per una parte con esito verificabile, se può procedere in parallelo o beneficia di una verifica indipendente e la rotta prevede la delega.
+- La chat gestisce direttamente i chiarimenti rapidi, le attività inseparabili e le rotte `direct`. Integra i contributi e verifica il risultato finale.
+- Il test dell’hook verifica che la regola di avvio anticipato arrivi nel contesto del modello.
+
 ## [4.0.4] — 2026-12-31
 
 - A ogni turno il modello valuta anche la delega parziale e privilegia il lavoro autonomo in parallelo quando il beneficio giustifica il coordinamento.
