@@ -4,6 +4,11 @@ Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** sono documentate i
 
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [4.0.7] — 2026-12-31
+
+- Elenca i formati `chats.csv` e `chats` nell’aiuto integrato di `analytics`, allineandolo ai formati già gestiti dal parser.
+- Completa `docs/cli.md` con i formati di export `chats.csv` e `chats`, i valori ammessi di `--state` nelle revisioni, la descrizione corretta dell’export `json` e il launcher `codex-orchestrator`.
+
 ## [4.0.6] — 2026-12-31
 
 - Usa lo stesso prompt di delega per tutti i preset. La chat consulta `cxo route` per ciascuna parte candidata e riceve dal motore la rotta richiesta.
