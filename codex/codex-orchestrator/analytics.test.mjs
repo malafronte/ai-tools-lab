@@ -253,6 +253,9 @@ test('analytics: server HTTP e CLI (--compact) con endpoint UX/trust rimossi', a
       const res = await fetch(handle.url + path)
       assert.equal(res.status, 200, `GET ${path} atteso 200, ottenuto ${res.status}`)
     }
+    const diagnostic = await fetch(handle.url + '/api/hook-status')
+    assert.equal(diagnostic.status, 200)
+    assert.equal((await diagnostic.json()).status, 'unknown')
     for (const path of ['/api/hook-trust', '/api/ux/status', '/api/analytics/smart/history']) {
       const res = await fetch(handle.url + path)
       assert.equal(res.status, 404, `GET ${path} atteso 404, ottenuto ${res.status}`)

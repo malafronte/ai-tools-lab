@@ -15,7 +15,7 @@ Guida pratica per capire subito come lavora **Codex Orchestrator (`cxo`) v4.0** 
 
 La gerarchia (profondità massima `2`) è:
 
-1. **Root (modello della chat):** riceve il prompt, interroga `cxo route`, delega i task, sintetizza la risposta ed è l'unico a scrivere lo stato globale del piano.
+1. **Root (modello della chat):** valuta le opzioni di `cxo route` fornite dall’hook, delega i compiti quando conviene, sintetizza la risposta ed è l'unico a scrivere lo stato globale del piano.
 2. **Coordinatore di fase** *(solo nei piani `cxo plan-run` con `multi_agent_v2`)*: subagente dedicato alla singola fase con contesto pulito (`fork_turns="none"`), instradato sulla fascia `standard`.
 3. **Worker:** subagenti delegati sulle fasce `fast`, `standard`, `strong` o `escalation` in base a ruolo e complessità.
 
@@ -23,7 +23,7 @@ Quando `cxo route` coincide già con il modello della chat e non servono contest
 
 ### Devo richiamare esplicitamente il plugin in chat?
 
-**Di norma no.** Una volta approvato l'hook `UserPromptSubmit` in **Settings → Hooks** (o `/hooks` in CLI), a ogni messaggio Codex inietta automaticamente il promemoria di 3 righe con il preset attivo, `maxDepth: 2` e la regola di consultare `cxo route` prima di `spawn_agent`.
+Dopo il Trust di `UserPromptSubmit` in **Settings → Hooks** (oppure `/hooks`), a ogni richiesta l’hook calcola le opzioni di `cxo route` in memoria. Il modello della chat usa la conversazione per scegliere se rispondere direttamente o delegare.
 
 Richiama esplicitamente una skill solo quando vuoi un'azione mirata:
 - **`$setup`** per cambiare preset o personalizzare una fascia dalla chat;
@@ -132,7 +132,7 @@ Svolgi queste due verifiche in parallelo senza modificare file:
 2. Confrontalo con docs/cli.md e segnala eventuali comandi o opzioni mancanti nella documentazione.
 ```
 
-**Cosa verificare in chat:** Root (`gpt-6.3-astra`) interroga `cxo route`, delega con `spawn_agent` a `deepseek/deepseek-v4.1-flash` (effort `low` o `max` in base al prompt) e mostra un riepilogo sobrio con task delegato, modello/effort e gerarchia, senza blocchi né banner cerimoniali.
+A ogni richiesta l’hook calcola in memoria le opzioni di `cxo route`. Il modello della chat sceglie ruolo e complessità in base alla conversazione e delega solo se conviene. Il routing ordinario avviene senza messaggi dedicati né processi aggiuntivi.
 
 ---
 

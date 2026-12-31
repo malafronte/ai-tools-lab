@@ -1,8 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { defaultConfig } from './plugins/codex-orchestrator/config.mjs'
+import { defaultConfig, ROLES } from './plugins/codex-orchestrator/config.mjs'
 import {
+  chatRoutes,
+  COMPLEXITIES,
   decideRoute,
   inferTicketRoutingHints,
   recommendCoordinatorRoute,
@@ -122,6 +124,35 @@ test('fallback trasparente quando il modello primario non è in available', () =
   assert.equal(mapRes.fallbackUsed, true)
 })
 
+test('una disponibilità esplicita senza candidati mantiene il modello della chat', () => {
+  const res = decideRoute({
+    config: defaultConfig('hybrid'),
+    role: 'review',
+    chatModel: 'modello-della-chat',
+    chatEffort: 'high',
+    available: ['modello-della-chat'],
+    parallel: true,
+    escalate: true,
+  })
+
+  assert.equal(res.action, 'direct')
+  assert.equal(res.tier, null)
+  assert.equal(res.model, 'modello-della-chat')
+  assert.equal(res.effort, 'high')
+  assert.equal(res.forkTurns, null)
+  assert.equal(res.fallbackUsed, false)
+  assert.match(res.reason, /nessun modello configurato disponibile/)
+})
+
+test('una disponibilità esplicita vuota senza modello della chat restituisce direct', () => {
+  for (const available of [[], {}]) {
+    const res = decideRoute({ available })
+    assert.equal(res.action, 'direct')
+    assert.equal(res.model, null)
+    assert.equal(res.effort, null)
+  }
+})
+
 test('orchestrazione disattivata restituisce direct senza errori', () => {
   const cfg = defaultConfig('hybrid')
   cfg.enabled = false
@@ -159,4 +190,32 @@ test('recommendTicketRoute e recommendCoordinatorRoute inferiscono ruolo e compl
   assert.equal(coordRoute.role, 'coordinator')
   assert.equal(coordRoute.tier, 'standard')
   assert.equal(coordRoute.forkTurns, 'none')
+})
+
+test('la chat riceve le stesse scelte di cxo route per ogni ruolo, complessità e preset', () => {
+  for (const preset of ['openai', 'hybrid', 'external']) {
+    const config = defaultConfig(preset)
+    config.roleDefaults.docs = 'strong'
+    const { model, effort } = config.tiers.fast
+    const { roles, targets } = chatRoutes(config, model, effort)
+    for (const role of ROLES) {
+      for (const [index, complexity] of COMPLEXITIES.entries()) {
+        const route = decideRoute({ config, role, complexity, chatModel: model, chatEffort: effort })
+        const choice = roles[role][index]
+        if (route.action === 'direct') assert.equal(choice, 'direct')
+        else assert.deepEqual(targets[choice], [route.model, route.effort])
+      }
+    }
+  }
+})
+
+test('ticket e coordinatore restano in chat quando la lista è vuota', () => {
+  const config = defaultConfig()
+  const options = { available: [] }
+  const ticket = recommendTicketRoute(config, { title: 'Review' }, null, options)
+  const coordinator = recommendCoordinatorRoute(config, options)
+  for (const route of [ticket, coordinator]) {
+    assert.equal(route.action, 'direct')
+    assert.equal(route.forkTurns, null)
+  }
 })

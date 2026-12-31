@@ -3,6 +3,7 @@
 // Hook `UserPromptSubmit` e `cxo route` operano rigorosamente in sola lettura:
 // zero scritture su disco, zero SQLite, zero chiamate a `codex app-server`.
 
+import { runHook } from './hooks/user-prompt-submit.mjs'
 import fs from 'node:fs'
 import { join } from 'node:path'
 import {
@@ -56,9 +57,9 @@ function parseFlagValue(args, name) {
 }
 
 function parseAvailable(raw) {
-  if (!raw) return null
+  if (raw == null) return null
   const trimmed = raw.trim()
-  if (!trimmed) return null
+  if (!trimmed) return []
   if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
     try {
       return JSON.parse(trimmed)
@@ -69,10 +70,17 @@ function parseAvailable(raw) {
   return trimmed.split(',').map(item => item.trim()).filter(Boolean)
 }
 
-function buildStatus(codexHome, projectRoot) {
+async function buildStatus(codexHome, projectRoot) {
   const meta = loadConfigWithMeta(codexHome, projectRoot)
   const { config, paths, sources, migrated, warnings } = meta
+  const { inspectHook } = await import('./hook-status.mjs')
+  const trust = await inspectHook(codexHome)
+  if (trust.warning) {
+    warnings.push(trust.warning)
+    console.error(trust.warning)
+  }
   return {
+    hookStatus: trust.status,
     schemaVersion: config.schemaVersion,
     enabled: config.enabled,
     preset: config.preset,
@@ -85,37 +93,6 @@ function buildStatus(codexHome, projectRoot) {
     sources,
     ...(migrated.global || migrated.project ? { migrated } : {}),
     ...(warnings.length ? { warnings } : {}),
-  }
-}
-
-function runHook(codexHome, projectRoot) {
-  let input
-  try {
-    const raw = fs.readFileSync(0, 'utf8')
-    if (!raw || !raw.trim()) return {}
-    input = JSON.parse(raw)
-  } catch {
-    return {}
-  }
-  if (!input || input.hook_event_name !== 'UserPromptSubmit' || !input.session_id || input.agent_id) {
-    return {}
-  }
-  let config
-  try {
-    config = loadConfig(codexHome, projectRoot)
-  } catch {
-    return {}
-  }
-  if (config.enabled !== true) return {}
-  return {
-    hookSpecificOutput: {
-      hookEventName: 'UserPromptSubmit',
-      additionalContext: [
-        `Codex Orchestrator attivo (preset: ${config.preset}, maxDepth: ${config.maxDepth}).`,
-        'Per task isolabili, esplorazioni, review indipendenti o compiti più complessi applica la skill orchestrate usando `cxo route` prima di `spawn_agent`; rispetta anti-polling e profondità massima 2.',
-        'Output in chat sobrio: niente stime token né banner di valutazione; indica solo eventuali task delegati, modello/effort e gerarchia.',
-      ].join('\n'),
-    },
   }
 }
 
@@ -157,13 +134,16 @@ function runPreset(args, codexHome, projectRoot) {
   fail(`Sottocomando preset sconosciuto: «${sub}». Usare list, use o set.`)
 }
 
-function runSetupAlias(args, codexHome, projectRoot) {
+async function runSetupAlias(args, codexHome, projectRoot) {
   const dryRun = args.includes('--dry-run')
   const cleanArgs = args.filter(arg => arg !== '--dry-run')
   const [sub = 'verify', ...rest] = cleanArgs
 
   if (sub === 'verify') {
-    return { ok: true, ...buildStatus(codexHome, projectRoot) }
+    const status = await buildStatus(codexHome, projectRoot)
+    const ok = ['trusted', 'managed'].includes(status.hookStatus)
+    if (!ok) process.exitCode = 1
+    return { ok, ...status }
   }
   if (sub === 'current') {
     return buildStatus(codexHome, projectRoot)

@@ -4,6 +4,23 @@ Tutte le modifiche rilevanti a **Codex Orchestrator (`cxo`)** sono documentate i
 
 Il formato si ispira a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e il versionamento segue il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [4.0.3] — 2026-12-31
+
+- Usa `direct` quando la lista dei modelli disponibili esclude tutti i candidati.
+- Segnala il vecchio comando dell’hook come `outdated`. Solo `cxo setup verify` restituisce codice 1 in caso di verifica negativa o inconcludente.
+- Aggiorna il trust nella dashboard al ritorno in primo piano e ogni minuto mentre è visibile.
+- Allinea la guida di installazione e le FAQ al routing automatico.
+
+## [4.0.2] — 2026-12-31
+
+- A ogni richiesta principale l’hook usa il motore di `cxo route` in memoria. Il modello della chat valuta in silenzio se delegare in base al contesto e al costo di coordinamento.
+- Dopo l’aggiornamento verifica il trust dello script modificato con `cxo setup verify`.
+
+## 4.0.1 — 2026-12-31
+
+- Separa UserPromptSubmit dalla CLI e conserva il comando `cxo hook`. Il nuovo comando richiede una prima autorizzazione in Codex.
+- Mostra lo stato di trust restituito da Codex nella CLI e segnala eventuali problemi nella dashboard e all’avvio tramite `start.mjs`.
+
 ## [4.0.0] — 2026-12-29
 
 Rework architetturale completo orientato a semplicità, zero attrito e compatibilità con i flussi avanzati.

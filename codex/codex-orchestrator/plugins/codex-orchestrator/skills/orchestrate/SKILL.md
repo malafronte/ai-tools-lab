@@ -16,11 +16,11 @@ description: "Delega task isolabili, esplorazioni, review indipendenti, piani mu
 1. **Il preset scelto dall'utente è già l'autorizzazione.** Nessun blocco, nessun consenso extra e nessun controllo interno di rischio/privacy prima di delegare.
 2. **Sola lettura per instradare.** `cxo route` e l'hook `UserPromptSubmit` non scrivono su disco, non aprono SQLite e non chiamano `codex app-server`.
 3. **Gerarchia massima = 2:** `Root → Coordinatore di fase → Worker`. Se l'host non espone `multi_agent_v2`, passa automaticamente a `flat-fallback` (profondità 1).
-4. **Output sobrio in chat.** Niente stime token né banner di valutazione: indica solo quali task vengono delegati, a quale modello/effort e con quale gerarchia.
+4. Valuta ogni richiesta in silenzio. Comunica solo progressi utili, senza banner o resoconti del routing.
 
 ## Chat diretta (stile Antigravity)
 
-Risolvi la CLI (`../../cli.mjs` rispetto a questa skill, oppure `cxo` nel `PATH`) e interroga `route` prima di delegare:
+A ogni turno scegli ruolo e complessità in base alla conversazione. Usa le opzioni di `cxo route` già calcolate da UserPromptSubmit. Richiama la CLI (`../../cli.mjs` o `cxo`) solo se mancano le opzioni o servono parametri aggiuntivi, ad esempio disponibilità, parallelismo o escalation.
 
 ```text
 cxo route <ruolo> [low|medium|high] [--chat-model=<modello>] [--chat-effort=<effort>] [--available=<lista>] [--fresh] [--parallel] [--escalate] [--compact]
@@ -29,7 +29,7 @@ cxo route <ruolo> [low|medium|high] [--chat-model=<modello>] [--chat-effort=<eff
 Ruoli: `explore`, `docs`, `test`, `develop`, `debug`, `review`, `coordinator`.
 
 - **`action: "direct"`** → risolvi direttamente in chat senza lanciare subagenti.
-- **`action: "delegate"`** → invoca `spawn_agent` con esattamente `model` ed `effort` restituiti; aggiungi `fork_turns="none"` quando `forkTurns === "none"` (review indipendenti, esplorazioni corpose o contesto pulito).
+- **`action: "delegate"`** → valuta il vantaggio rispetto al costo di coordinamento. Gestisci direttamente richieste rapide o inseparabili dal contesto. Per una delega utile invoca `spawn_agent` con esattamente `model` ed `effort` restituiti; aggiungi `fork_turns="none"` quando `forkTurns === "none"` (review indipendenti, esplorazioni corpose o contesto pulito).
 - **Escalation reale:** usa `--escalate` solo dopo un fallimento o uno stallo effettivo del worker.
 
 ## Piani multi-ticket e worktree paralleli

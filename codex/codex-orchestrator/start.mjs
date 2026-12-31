@@ -5,7 +5,7 @@
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
-import { runCodex } from './codex-process.mjs'
+import { runCodex } from './plugins/codex-orchestrator/codex-process.mjs'
 import { findProjectRoot, loadConfig, resolveCodexHome } from './plugins/codex-orchestrator/config.mjs'
 
 const PROFILE = 'codex-orchestrator'
@@ -101,6 +101,10 @@ if (options.preview) {
   }, null, 2))
   process.exit(0)
 }
+
+const { inspectHook } = await import('./plugins/codex-orchestrator/hook-status.mjs')
+const { warning } = await inspectHook(codexHome)
+if (warning) console.error(warning)
 
 mkdirSync(codexHome, { recursive: true })
 const temporary = `${profilePath}.${randomUUID()}.tmp`

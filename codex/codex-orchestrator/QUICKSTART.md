@@ -21,7 +21,9 @@ node install.mjs
 cxo status
 ```
 
-Dopo l'installazione (o un aggiornamento) controlla **Settings → Hooks → codex-orchestrator → UserPromptSubmit** (oppure `/hooks` nella CLI) e scegli **Trust** se riconosci il comando `node "${PLUGIN_ROOT}/cli.mjs" hook`.
+Dopo l'installazione (o un aggiornamento) controlla **Settings → Hooks → codex-orchestrator → UserPromptSubmit** (oppure `/hooks` nella CLI) e scegli **Trust** se riconosci il comando `node "${PLUGIN_ROOT}/hooks/user-prompt-submit.mjs"`.
+
+Esegui `cxo setup verify --compact` nella cartella del progetto. Cerca `"ok":true` per il trust e `"enabled":true` per l’orchestrazione. Se il progetto è disattivato, usa `cxo on --project` per riattivarlo. Per gli avvisi consulta la [diagnostica](docs/cli.md#diagnostica-dellhook).
 
 ## 2. Scegli il preset (globale o per progetto)
 

@@ -6,7 +6,7 @@ import {dirname,join,resolve} from 'node:path'
 import {homedir} from 'node:os'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {parseArgs} from 'node:util'
-import {runCodex} from './codex-process.mjs'
+import {runCodex} from './plugins/codex-orchestrator/codex-process.mjs'
 
 const root=dirname(fileURLToPath(import.meta.url))
 const name='codex-orchestrator', market='orchestrator-local'
@@ -31,7 +31,7 @@ export function completionMessage({version,updated=false,dryRun=false,verifyComm
     updated
       ? 'Aggiornamento completato: la configurazione esistente è stata conservata.'
       : 'Installazione completata: configurazione pronta con il preset openai.',
-    'Dopo installazione o aggiornamento controlla Settings → Hooks → codex-orchestrator → UserPromptSubmit (o /hooks nella CLI) e scegli Trust se riconosci il comando node "${PLUGIN_ROOT}/cli.mjs" hook.',
+    'Dopo installazione o aggiornamento controlla Settings → Hooks → codex-orchestrator → UserPromptSubmit (o /hooks nella CLI) e scegli Trust se riconosci il comando node "${PLUGIN_ROOT}/hooks/user-prompt-submit.mjs".',
     `Verifica: ${verifyCommand}`,
     'Apri una nuova chat e usa $orchestrate per delegare, $setup per cambiare preset (openai, hybrid, external) e $analytics per la dashboard.',
   ].join('\n')

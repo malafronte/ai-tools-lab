@@ -1212,6 +1212,7 @@ function compactWave(result) {
   if (waveEntries.length > 0 && waveEntries.every(t => t.recommendedRoute)) {
     compact.routes = Object.fromEntries(
       waveEntries.map(t => [t.ticketId, {
+        action: t.recommendedRoute.action,
         tier: t.recommendedRoute.tier,
         model: t.recommendedRoute.model,
         effort: t.recommendedRoute.effort,
@@ -1220,6 +1221,7 @@ function compactWave(result) {
   }
   if (result.delegation?.recommendedRoute) {
     compact.coordinatorRoute = {
+      action: result.delegation.recommendedRoute.action,
       tier: result.delegation.recommendedRoute.tier,
       model: result.delegation.recommendedRoute.model,
       effort: result.delegation.recommendedRoute.effort,

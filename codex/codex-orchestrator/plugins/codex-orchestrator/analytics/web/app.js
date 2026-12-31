@@ -1,4 +1,4 @@
-// Client locale della Codex Orchestrator Dashboard v4.0.0.
+// Client locale della Codex Orchestrator Dashboard v4.
 // 7 viste focalizzate sull'architettura v4 (preset, subagenti, costi, suggerimenti).
 // Nessuna dipendenza esterna o CDN. Tutti i testi utente sono escapati.
 
@@ -1420,7 +1420,24 @@ function setupEvents() {
   } catch {}
 }
 
+async function refreshHookStatus() {
+  const banner = el('hookWarning')
+  try {
+    const { warning } = await apiGet('/api/hook-status')
+    banner.textContent = warning || ''
+    banner.classList.toggle('hidden', !warning)
+  } catch {
+    banner.textContent = 'Verifica del trust non disponibile. Esegui cxo setup verify.'
+    banner.classList.remove('hidden')
+  }
+}
+
 async function init() {
+  refreshHookStatus()
+  window.addEventListener('focus', refreshHookStatus)
+  setInterval(() => {
+    if (!document.hidden) refreshHookStatus()
+  }, 60_000)
   const savedTheme = localStorage.getItem('cxo-theme')
   if (savedTheme === 'dark' || savedTheme === 'light') {
     document.documentElement.setAttribute('data-theme', savedTheme)

@@ -1,3 +1,4 @@
+import { inspectHook } from '../../hook-status.mjs'
 import plugin from '../../plugin.json' with { type: 'json' }
 import http from 'node:http'
 import fs from 'node:fs'
@@ -353,6 +354,7 @@ export async function runFullSync(codexHome, extraProjectRoots = []) {
 export async function createDashboardServer({ codexHome, port = 0, extraProjectRoots = [] } = {}) {
   const paths = resolveAnalyticsPaths(codexHome)
   const sessionToken = randomBytes(32).toString('hex')
+  let hookCheck
   const sseClients = new Set()
   // V3-08: la vista live proietta il lavoro in corso del progetto registrato
   // (fallback: directory corrente) senza mai leggere contenuti.
@@ -446,6 +448,12 @@ export async function createDashboardServer({ codexHome, port = 0, extraProjectR
           return sendJson(res, 200, { ok: true, csrfToken: sessionToken }, {
             'Set-Cookie': `cxo_session=${encodeURIComponent(sessionToken)}; HttpOnly; SameSite=Strict; Path=/`,
           })
+        }
+
+        if (pathname === '/api/hook-status' && req.method === 'GET') {
+          // Condividi soltanto la verifica in corso tra le schede aperte.
+          hookCheck ??= inspectHook(paths.codexHome).finally(() => { hookCheck = null })
+          return sendJson(res, 200, await hookCheck)
         }
 
         if (pathname === '/api/demo' && req.method === 'GET') {

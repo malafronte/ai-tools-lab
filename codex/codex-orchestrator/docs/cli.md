@@ -12,7 +12,7 @@ Negli esempi, le parentesi quadre indicano argomenti facoltativi, quelle tonde r
 
 | Comando | Scopo |
 | --- | --- |
-| `cxo status` | Mostra preset attivo, fasce configurate, `enabled`, `maxDepth` e `parallel`. |
+| `cxo status` | Mostra preset attivo, fasce configurate, `enabled`, `maxDepth`, `parallel` e `hookStatus`. |
 | `cxo on [--project]` / `cxo off [--project]` | Attiva o disattiva l’orchestrazione. Lo scope predefinito è globale. |
 | `cxo preset [list]` | Elenca i preset inclusi (`openai`, `hybrid`, `external`) e mostra quello corrente. |
 | `cxo preset use NOME [--project]` | Applica un preset. Con `--project` scrive in `.orchestrator/config.json`, altrimenti usa la configurazione globale. |
@@ -27,7 +27,7 @@ Gli alias per gli esempi storici di `multi-agents` sono disponibili sotto `cxo s
 
 | Alias | Equivalente v4 |
 | --- | --- |
-| `cxo setup verify` | `cxo status` con `ok: true` |
+| `cxo setup verify` | Restituisce JSON ed esce con codice 0 per un hook corrente autorizzato o gestito, 1 se la verifica fallisce o è inconcludente. `cxo status` mostra gli stessi avvisi e resta utilizzabile. |
 | `cxo setup current` | `cxo status` |
 | `cxo setup list` | `cxo preset list` |
 | `cxo setup apply [global\|project] NOME [--dry-run]` | Applica il preset nello scope indicato, con `global` come predefinito. `--dry-run` mostra la configurazione risultante e il percorso di destinazione. |
@@ -48,7 +48,22 @@ cxo route RUOLO [low|medium|high] [--chat-model=MODELLO] [--chat-effort=EFFORT] 
 
 `route` restituisce una decisione `direct` o `delegate` in sola lettura. I ruoli sono `explore`, `docs`, `test`, `develop`, `debug`, `review` e `coordinator`. La complessità predefinita è `medium`.
 
-`--chat-model`, `--chat-effort` e `--available` accettano sia `--nome=VALORE` sia `--nome VALORE`. Per `--available` il valore può essere una lista di modelli separati da virgole, un array JSON di modelli o un oggetto JSON che associa ciascun modello a un array di effort.
+`--chat-model`, `--chat-effort` e `--available` accettano sia `--nome=VALORE` sia `--nome VALORE`. Per `--available` il valore può essere una lista di modelli separati da virgole, un array JSON di modelli o un oggetto JSON che associa ciascun modello a un array di effort. Se nessun candidato è disponibile nella lista fornita, la chat prosegue con `direct`.
+
+## Diagnostica dell’hook
+
+`cxo setup verify` interroga Codex tramite `hooks/list`. Il campo `ok` indica se il comando dell’hook è quello previsto ed è autorizzato. Il campo `enabled` indica se CXO è attivo nella configurazione effettiva del progetto.
+
+| `hookStatus` | Cosa fare |
+| --- | --- |
+| `trusted`, `managed` | Il comando è autorizzato dall’utente o gestito da Codex. Verifica anche `enabled`. |
+| `untrusted`, `modified` | Apri **Settings → Hooks → codex-orchestrator → UserPromptSubmit** o `/hooks`. Controlla il comando e scegli **Trust** se lo riconosci. |
+| `outdated` | Il comando punta a uno script diverso da `hooks/user-prompt-submit.mjs`. Aggiorna il plugin installato. |
+| `disabled` | Riattiva l’hook nelle impostazioni di Codex. |
+| `missing` | Verifica che il marketplace locale mostri il plugin installato e attivo. |
+| `unknown` | La verifica è inconcludente. Controlla direttamente `/hooks` e la disponibilità di `codex` nel PATH. |
+
+Per gli script usa il codice di uscita di `cxo setup verify` (0 o 1). Per consultare la configurazione usa `cxo status`. La diagnostica scrive gli avvisi su stderr e il JSON su stdout.
 
 ## Piani multi-ticket
 

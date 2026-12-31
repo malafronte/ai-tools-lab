@@ -2,6 +2,10 @@
 
 La dashboard funziona interamente in locale su `127.0.0.1` e non invia dati verso l'esterno. Il database SQLite vive in `~/.codex/orchestrator/analytics/analytics.db` (schema v5).
 
+## Avviso sul trust
+
+La dashboard verifica l’hook all’apertura, quando torna in primo piano e ogni minuto mentre è visibile. Se Codex richiede un intervento, la barra sopra le schede mostra come procedere. Quando torni alla dashboard dopo aver concesso il Trust, la barra si aggiorna. Puoi controllare lo stesso [stato da terminale](cli.md#diagnostica-dellhook) con `cxo setup verify`.
+
 ## Le 7 schede della dashboard v4
 
 - **Panoramica:** riepilogo del risparmio nelle 3 modalità (`openai-only`, `hybrid`, `external-only`), esclusione di `codex-auto-review`, KPI economici e di delega (`chat con delega`, `quota token delegati`, `quota provider esterni`), grafici giornalieri **Root vs Subagenti** e ripartizione per provider/modello.

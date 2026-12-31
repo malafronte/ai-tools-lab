@@ -86,8 +86,10 @@ test('alias di compatibilità setup verify/apply/dry-run', (t) => {
   const { codexHome, projectRoot } = makeEnv(t)
 
   const verify = runCli(['setup', 'verify'], { codexHome, cwd: projectRoot })
-  assert.equal(verify.status, 0, verify.stderr)
-  assert.equal(JSON.parse(verify.stdout).ok, true)
+  assert.equal(verify.status, 1, verify.stderr)
+  assert.equal(JSON.parse(verify.stdout).ok, false)
+  assert.equal(JSON.parse(verify.stdout).hookStatus, 'unknown')
+  assert.match(verify.stderr, /Impossibile verificare/)
 
   const dry = runCli(['setup', 'apply', 'global', 'openai-only', '--dry-run'], { codexHome, cwd: projectRoot })
   assert.equal(dry.status, 0, dry.stderr)
@@ -128,6 +130,12 @@ test('route in chat diretta: down-routing, direct, fresh, escalate, available, -
   )
   assert.equal(JSON.parse(fresh.stdout).action, 'delegate')
   assert.equal(JSON.parse(fresh.stdout).forkTurns, 'none')
+
+  for (const available of ['--available=', '--available=[]', '--available=other']) {
+    const result = runCli(['route', 'review', available, '--compact'], { codexHome, cwd: projectRoot })
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(JSON.parse(result.stdout).action, 'direct')
+  }
 
   const esc = runCli(
     ['route', 'debug', 'high', '--escalate', '--available=gpt-6.3-astra,gpt-6.2-sol', '--compact'],
@@ -203,4 +211,58 @@ test('status, route e hook funzionano con percorso CODEX_HOME non scrivibile sen
   assert.equal(hk.status, 0, hk.stderr)
   assert.equal(JSON.parse(hk.stdout).hookSpecificOutput.hookEventName, 'UserPromptSubmit')
   assert.equal(fs.existsSync(join(projectRoot, '.orchestrator')), false)
+})
+
+test('il comando registrato esegue il modulo autonomo e conserva il contratto di cxo hook', t => {
+  const { codexHome, projectRoot } = makeEnv(t)
+  const manifest = new URL('./plugins/codex-orchestrator/hooks/hooks.json', import.meta.url)
+  const { command } = JSON.parse(fs.readFileSync(manifest, 'utf8')).hooks.UserPromptSubmit[0].hooks[0]
+  assert.equal(command, 'node "${PLUGIN_ROOT}/hooks/user-prompt-submit.mjs"')
+  const input = JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: 'test' })
+  const hook = spawnSync(process.execPath, [fileURLToPath(new URL('user-prompt-submit.mjs', manifest))], {
+    cwd: projectRoot, input, encoding: 'utf8', env: { ...process.env, CODEX_HOME: codexHome },
+  })
+  assert.equal(hook.status, 0, hook.stderr)
+  const alias = runCli(['hook'], { codexHome, cwd: projectRoot, input })
+  assert.deepEqual(JSON.parse(hook.stdout), JSON.parse(alias.stdout))
+})
+
+test('avviso di trust per il solo hook CXO, anche se abilitato ma modificato', async () => {
+  const { hookStatus } = await import('./plugins/codex-orchestrator/hook-status.mjs')
+  const hook = {
+    pluginId: 'codex-orchestrator@orchestrator-local',
+    eventName: 'userPromptSubmit',
+    enabled: true,
+    command: 'node "${PLUGIN_ROOT}/hooks/user-prompt-submit.mjs"',
+  }
+  const other = { ...hook, pluginId: 'other', trustStatus: 'trusted' }
+  for (const trustStatus of ['modified', 'untrusted', 'trusted', 'managed']) {
+    const result = hookStatus({ hooks: [other, { ...hook, trustStatus }] })
+    assert.equal(result.status, trustStatus)
+    if (['trusted', 'managed'].includes(trustStatus)) assert.equal(result.warning, null)
+    else assert.match(result.warning, /Settings → Hooks.*Trust/)
+  }
+  const check = command => hookStatus({ hooks: [{ ...hook, trustStatus: 'trusted', command }] })
+  assert.equal(check('node "${PLUGIN_ROOT}/cli.mjs" hook').status, 'outdated')
+  assert.equal(check('node "C:\\My Plugins\\hooks\\user-prompt-submit.mjs"').status, 'trusted')
+  assert.equal(check(undefined).status, 'unknown')
+  assert.equal(hookStatus({ hooks: [other] }).status, 'missing')
+  assert.equal(hookStatus({ hooks: [{ ...hook, enabled: false }] }).status, 'disabled')
+  assert.equal(hookStatus({ hooks: [], errors: [{}] }).status, 'unknown')
+})
+
+test('ogni turno principale riceve le rotte del progetto senza ripetere il prompt', t => {
+  const { codexHome, projectRoot } = makeEnv(t)
+  const setup = runCli(['preset', 'use', 'hybrid', '--project'], { codexHome, cwd: projectRoot })
+  assert.equal(setup.status, 0, setup.stderr)
+  for (const prompt of ['Rivedi la funzione di esempio', 'procedi']) {
+    const event = { hook_event_name: 'UserPromptSubmit', session_id: 'sessione', prompt }
+    const result = runCli(['hook'], { codexHome, cwd: projectRoot, input: JSON.stringify(event) })
+    const context = JSON.parse(result.stdout).hookSpecificOutput.additionalContext
+    assert.match(context, /A ogni turno valuta in silenzio/)
+    assert.equal(context.includes(prompt), false)
+    const routes = JSON.parse(context.split('\n').find(line => line.startsWith('{')))
+    assert.equal(routes.roles.review[1], 'strong')
+    assert.deepEqual(routes.targets.strong, ['deepseek/deepseek-v4.1-flash', 'max'])
+  }
 })

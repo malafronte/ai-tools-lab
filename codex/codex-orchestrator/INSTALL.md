@@ -52,7 +52,7 @@ Opzioni supportate:
 | `--bin-dir DIR` | Directory alternativa per i launcher |
 
 Cosa fa l'installer:
-1. Verifica manifest e versione (`4.0.0`) tra `plugin.json`, `.codex-plugin/plugin.json` e `.agents/plugins/marketplace.json`.
+1. Verifica che `plugin.json` e `.codex-plugin/plugin.json` riportino la stessa versione (`4.0.3`) e che `.agents/plugins/marketplace.json` punti alla cartella del plugin.
 2. Interroga solo i marketplace locali e rimuove eventuali duplicati legacy.
 3. Registra `orchestrator-local` e installa `codex-orchestrator@orchestrator-local`.
 4. Se manca `~/.codex/orchestrator/config.json`, inizializza il preset predefinito `openai` tramite `cli.mjs preset use openai`.
@@ -70,8 +70,12 @@ Quando l'utente ti chiede di installare questo plugin (da Codex, Claude Code, Op
 4. **Applica il preset richiesto (opzionale):** se l'utente ha indicato un preset, esegui `cxo preset use <openai|hybrid|external>` (oppure `cxo preset use <nome> --project` dalla cartella del progetto target). Se sceglie `hybrid` o `external`, ricordagli che per i modelli esterni serve [codex-router](../../codex-router/README.md) configurato.
 5. **Verifica l'esito:** conferma con `codex plugin list --marketplace orchestrator-local --json` che `codex-orchestrator` risulti `installed: true` ed `enabled: true`, poi esegui `cxo status`.
 6. **Comunica i 2 passaggi finali in Codex:**
-   - controllare **Settings → Hooks → codex-orchestrator → UserPromptSubmit** (o `/hooks` nella CLI) e scegliere **Trust** se riconosce il comando `node "${PLUGIN_ROOT}/cli.mjs" hook`;
+   - controllare **Settings → Hooks → codex-orchestrator → UserPromptSubmit** (o `/hooks` nella CLI) e scegliere **Trust** se riconosce il comando `node "${PLUGIN_ROOT}/hooks/user-prompt-submit.mjs"`;
    - aprire una **nuova chat** per attivare l'hook e caricare le 3 skill: `$orchestrate`, `$setup`, `$analytics`.
+
+## Verifica dopo un aggiornamento
+
+Dalla cartella del progetto esegui `cxo setup verify`. Codex può richiedere di nuovo il Trust anche se il comando visualizzato è identico. Se compare `modified` o `untrusted`, controlla lo script registrato e autorizzalo in **Settings → Hooks**. Ripeti la verifica e controlla che `ok` ed `enabled` siano entrambi `true`. Per `outdated` aggiorna il pacchetto del marketplace attivo. [Tutti gli stati della verifica](docs/cli.md#diagnostica-dellhook).
 
 ## PATH e launcher da terminale
 

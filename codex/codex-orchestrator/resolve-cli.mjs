@@ -3,7 +3,7 @@ import {existsSync,statSync} from 'node:fs'
 import {homedir} from 'node:os'
 import {dirname,join,resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
-import {runCodex} from './codex-process.mjs'
+import {runCodex} from './plugins/codex-orchestrator/codex-process.mjs'
 
 const root=dirname(fileURLToPath(import.meta.url))
 const name='codex-orchestrator'

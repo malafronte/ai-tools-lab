@@ -2,7 +2,7 @@
 
 **Codex Orchestrator** è un plugin nativo per **OpenAI Codex** che sceglie e coordina automaticamente il modello e il livello di ragionamento più adatti a ciascun compito, aiutandoti a lavorare più velocemente e a contenere i costi.
 
-Il modello aperto nella tua chat resta il regista principale e affida in automatico ai subagenti di Codex le attività isolabili — esplorazioni del codice, analisi in parallelo, review indipendenti o i ticket di un piano articolato — senza blocchi né continue richieste di conferma e mantenendo le risposte in chat sobrie ed essenziali.
+A ogni messaggio il modello della chat valuta se rispondere direttamente o affidare un compito a un subagente. Per un chiarimento breve conviene di solito la risposta diretta. Per una revisione indipendente può essere utile un secondo modello con un contesto pulito.
 
 Funziona subito con i soli modelli **OpenAI**. Quando vuoi delegare parte del lavoro a modelli esterni economici (come DeepSeek su OpenRouter o altri provider), si appoggia a **[Codex Router (guida in questo repository)](../../codex-router/README.md)** ([progetto ufficiale `duolahypercho/codex-router`](https://github.com/duolahypercho/codex-router)). Include inoltre una dashboard locale per tenere sotto controllo consumi e risparmi.
 
@@ -12,7 +12,7 @@ Prima di provare questi esempi, completa l'[Installazione rapida](#installazione
 
 ### A. Chat diretta — 3 prompt naturali per attivare la delega automatica
 
-Con una chat aperta su `gpt-6.3-astra` e il preset **`hybrid`** attivo, questi tre prompt **non nominano né `$orchestrate` né `cxo`**: servono a verificare che la delega scatti in automatico grazie all'hook `UserPromptSubmit`.
+Prova questi tre esempi con il preset **`hybrid`**. La scelta dipende dal contesto e dai modelli disponibili. Nella scheda **Conversazioni** della dashboard puoi verificare se è stato avviato un subagente.
 
 #### 1. Esplorazione codebase → delega su `fast` (`deepseek/deepseek-v4.1-flash`, effort `low`)
 
@@ -36,7 +36,7 @@ Svolgi queste due verifiche in parallelo senza modificare file:
 2. Confrontalo con docs/cli.md e segnala eventuali comandi o opzioni mancanti nella documentazione.
 ```
 
-**Cosa verificare in chat:** Root (`gpt-6.3-astra`) interroga `cxo route`, delega con `spawn_agent` a `deepseek/deepseek-v4.1-flash` (effort `low` o `max` in base al prompt) e mostra un riepilogo sobrio con task delegato, modello/effort e gerarchia, senza blocchi né banner cerimoniali.
+A ogni richiesta l’hook calcola in memoria le opzioni di `cxo route`. Il modello della chat sceglie ruolo e complessità in base alla conversazione e delega solo se conviene. Il routing ordinario avviene senza messaggi dedicati né processi aggiuntivi.
 
 ### B. Piano di lavoro articolato multi-ticket di prova (`demo-v4`)
 
@@ -169,6 +169,8 @@ node install.mjs          # oppure .\install.ps1 su Windows
 cxo status                # verifica preset e fasce attive
 ```
 
+Esegui `cxo setup verify` dopo ogni aggiornamento. Se leggi `modified`, verifica il comando in **Settings → Hooks → codex-orchestrator → UserPromptSubmit** e scegli **Trust**. Consulta la [tabella degli stati](docs/cli.md#diagnostica-dellhook) per gli altri esiti. La dashboard lo controlla all’apertura, quando torna in primo piano e ogni minuto finché la pagina è visibile. Anche `start.mjs` avvisa prima di avviare una sessione. Se Codex blocca l’hook, l’avviso resta disponibile tramite questi canali.
+
 Poi apri una nuova chat in Codex e approva l'hook `UserPromptSubmit` in **Settings → Hooks** (`/hooks`): da quel momento **non serve richiamare il plugin a ogni messaggio** perché Root è il modello della chat e delega da solo secondo il preset attivo. Usa esplicitamente le **3 skill** (`$orchestrate`, `$setup`, `$analytics`) solo per comandi mirati. Vedi [INSTALL.md](INSTALL.md) per prerequisiti, opzioni, aggiornamento, rimozione e rollback.
 
 ## I 3 preset inclusi e come personalizzarli
@@ -242,7 +244,7 @@ L'override di progetto viene salvato in `.orchestrator/config.json` e sovrascriv
 
 - [QUICKSTART.md](QUICKSTART.md) — Primi 5 minuti con OpenAI e `codex-router`
 - [INSTALL.md](INSTALL.md) — Installazione (da agente AI o CLI), aggiornamento, rimozione e rollback
-- [CHANGELOG.md](CHANGELOG.md) — Cronologia versioni (inclusa la 4.0.0)
+- [CHANGELOG.md](CHANGELOG.md) — Cronologia delle versioni
 - [docs/esempi-e-faq.md](docs/esempi-e-faq.md) — Come funziona in chat, prompt pronti, mini piano di prova e FAQ
 - [docs/preset-e-modelli.md](docs/preset-e-modelli.md) — I 3 preset, personalizzazione fasce e migrazione da 3.x
 - [docs/piani-e-worktree.md](docs/piani-e-worktree.md) — Dossier leggero, DAG, profondità 2 e anti-polling

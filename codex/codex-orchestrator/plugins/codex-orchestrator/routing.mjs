@@ -203,7 +203,6 @@ export function resolveAvailableRoute(config, targetTier, available = null) {
     }
   }
 
-  // Nessun blocco: se nessun modello configurato è nell'elenco, resta sul primario.
   return {
     tier: targetTier,
     model: primary.model,
@@ -242,6 +241,20 @@ export function decideRoute({
 
   const targetTier = selectTier({ config: cfg, role, complexity, escalate })
   const resolved = resolveAvailableRoute(cfg, targetTier, available)
+
+  if (!resolved.availableMatch) {
+    return {
+      action: 'direct',
+      tier: null,
+      model: chatModel ?? null,
+      effort: chatEffort ?? null,
+      forkTurns: null,
+      maxDepth,
+      fallbackUsed: false,
+      reason: 'nessun modello configurato disponibile per la delega',
+    }
+  }
+
   const normalizedRole = typeof role === 'string' ? role.trim().toLowerCase() : 'develop'
   const needFresh = Boolean(fresh) || normalizedRole === 'review' || normalizedRole === 'coordinator'
 
@@ -350,10 +363,11 @@ export function recommendTicketRoute(config, ticket, phase = null, options = {})
     escalate: Boolean(options.escalate),
   })
   return {
+    action: decision.action,
     tier: decision.tier,
     model: decision.model,
     effort: decision.effort,
-    forkTurns: 'none',
+    forkTurns: decision.forkTurns,
     role,
     complexity,
   }
@@ -369,10 +383,27 @@ export function recommendCoordinatorRoute(config, options = {}) {
     escalate: Boolean(options.escalate),
   })
   return {
+    action: decision.action,
     tier: decision.tier,
     model: decision.model,
     effort: decision.effort,
-    forkTurns: 'none',
+    forkTurns: decision.forkTurns,
     role: 'coordinator',
   }
+}
+
+// Il modello della chat conosce il contesto del turno. Gli passiamo le opzioni
+// già risolte dalla stessa funzione della CLI, deduplicando modello ed effort.
+export function chatRoutes(config, chatModel, chatEffort) {
+  const targets = new Map()
+  const roles = {}
+  for (const role of ROLES) {
+    roles[role] = COMPLEXITIES.map(complexity => {
+      const route = decideRoute({ config, role, complexity, chatModel, chatEffort })
+      if (route.action === 'direct') return 'direct'
+      targets.set(route.tier, [route.model, route.effort])
+      return route.tier
+    })
+  }
+  return { roles, targets: Object.fromEntries(targets) }
 }

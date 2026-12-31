@@ -99,7 +99,7 @@ Quando modifichi manualmente una fascia con `cxo preset set`, il campo `preset` 
 
 ## Uso con `codex-router`
 
-Il preset `openai` non richiede dipendenze esterne. I preset `hybrid` ed `external`, così come tutti i modelli nel formato `<provider>/<modello>` (per esempio `deepseek/deepseek-v4.1-flash` o `openrouter/deepseek-flash-latest`), si appoggiano a **[Codex Router (guida in questo repository)](../../../codex-router/README.md)** ([progetto ufficiale `duolahypercho/codex-router`](https://github.com/duolahypercho/codex-router)). Se passi `--available=<lista>` a `cxo route` e il modello primario non è presente, il motore seleziona automaticamente il primo `fallback` disponibile.
+Il preset `openai` non richiede dipendenze esterne. I preset `hybrid` ed `external`, così come tutti i modelli nel formato `<provider>/<modello>` (per esempio `deepseek/deepseek-v4.1-flash` o `openrouter/deepseek-flash-latest`), si appoggiano a **[Codex Router (guida in questo repository)](../../../codex-router/README.md)** ([progetto ufficiale `duolahypercho/codex-router`](https://github.com/duolahypercho/codex-router)). Se passi `--available=<lista>` a `cxo route` e il modello primario non è presente, il motore cerca un modello alternativo fra i fallback e le fasce vicine. Se l’elenco è vuoto o esclude tutti i candidati, restituisce `direct` e il lavoro resta nella chat corrente.
 
 È il prefisso prima dello slash (`/`) a distinguere quale provider viene chiamato quando hai più varianti dello stesso modello:
 
