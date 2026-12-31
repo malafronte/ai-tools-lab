@@ -152,7 +152,7 @@ export async function runAnalyticsCli(cmd, args = [], ctx = {}) {
         'cxo analytics pricing sync-openrouter [--dry-run] [--json]',
         'cxo analytics recommendations [--days N] [--json]',
         'cxo analytics doctor [--json]',
-        'cxo analytics export csv|strategies.csv|models.csv|json [--project] [--days N] [--out FILE]',
+        'cxo analytics export csv|strategies.csv|models.csv|chats.csv|chats|json [--project] [--days N] [--out FILE]',
         'cxo analytics disable',
         'cxo analytics enable',
       ],
